@@ -20,7 +20,8 @@ func _ready() -> void:
 	_studio.msaa_3d = Viewport.MSAA_4X
 	_studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_studio)
-	for f in DirAccess.get_files_at("res://art/toys"):
+	var faces: bool = OS.get_cmdline_user_args().has("faces")
+	for f in DirAccess.get_files_at("res://art/toys") if not faces else PackedStringArray():
 		if f.begins_with("item_") and f.ends_with(".res"):
 			var what: String = f.trim_suffix(".res")
 			var n: MeshInstance3D = ToyModels.toy(what)
@@ -28,7 +29,7 @@ func _ready() -> void:
 			_studio.show_thing(n, 0.6)
 			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.28, SIDE * 0.5, SIDE * 0.5125, 0.42)
 			await _shoot(what)
-	for f in DirAccess.get_files_at(SRC):
+	for f in DirAccess.get_files_at(SRC) if not faces else PackedStringArray():
 		if f.begins_with("page_mini_") and f.ends_with(".json"):
 			var j: Dictionary = _read(f.trim_suffix(".json"))
 			var n: MeshInstance3D = MeshInstance3D.new()
@@ -39,13 +40,14 @@ func _ready() -> void:
 			_studio.frame(Vector2(SIDE, SIDE), SIDE * 0.44, SIDE * 0.5, SIDE * 0.72, 0.42, 10.0)
 			await _shoot(f.trim_prefix("page_").trim_suffix(".json"))
 	for who: String in ["marina", "marina2", "marina3", "marina4"]:
+		clock.time = 1.2                   # the moment when she looks at us with her eyes open
 		var c: VinylCharacter = VinylCharacter.new()
 		c.in_studio = true
-		c.setup(who)
+		c.setup(who, 1.0)
 		c.mood = "happy"
 		_studio.show_person(c, "marina", Vector2(SIDE, SIDE))
-		for m in c.studio_materials():
-			m.set_shader_parameter("lids", Vector4.ZERO)          # not in the middle of a blink
+		if who == "marina4":               # room for the beret
+			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.24, SIDE * 0.5, SIDE * 1.5, 0.12)
 		await _shoot("face_" + who)
 	get_tree().quit()
 

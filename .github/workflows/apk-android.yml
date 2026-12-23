@@ -32,7 +32,7 @@ jobs:
           path: |
             ~/godot
             ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT }}-android-1
+          key: godot-${{ env.GODOT }}-android-2
 
       - name: Baixa o Godot e os modelos de exportação do Android
         if: steps.guardado.outputs.cache-hit != 'true'
@@ -45,7 +45,7 @@ jobs:
           mv /tmp/godot/Godot_v* ~/godot/godot
           chmod +x ~/godot/godot
           curl -fsSL --retry 4 -o /tmp/modelos.tpz "$base/Godot_v${GODOT}-stable_export_templates.tpz"
-          unzip -q -j /tmp/modelos.tpz 'templates/android_*.apk' 'templates/version.txt' -d "$modelos"
+          unzip -q -j /tmp/modelos.tpz 'templates/android_*' 'templates/version.txt' -d "$modelos"
           rm -f /tmp/modelos.tpz /tmp/godot.zip
 
       - name: Diz ao Godot onde estão o Android SDK e o Java
@@ -91,21 +91,36 @@ jobs:
       - name: Testes
         run: ~/godot/godot --headless --path . --script res://tests/run_tests.gd
 
+      - name: Gradle guardado de uma compilação para outra
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-godot-${{ env.GODOT }}-1
+
       - name: Compila o APK de release
         run: |
           mkdir -p builds
           versao="$(grep -m1 'version/name' export_presets.cfg | cut -d'"' -f2)"
           apk="builds/marina-v${versao}-release.apk"
-          ~/godot/godot --headless --path . --export-release "Android" "$apk"
+          # um só APK para celular, tablet e televisão (a TV pede a compilação com Gradle)
+          tools/ci/android_tv.sh
+          ~/godot/godot --headless --path . --export-release "Android (celular e TV)" "$apk" || true
+          if [ ! -s "$apk" ]; then
+            echo "::warning::A compilação com Gradle falhou: este APK não aparece na tela inicial do Android TV"
+            ~/godot/godot --headless --path . --export-release "Android" "$apk"
+          fi
           test -s "$apk"
           ferramentas="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$ferramentas/apksigner" verify --print-certs "$apk" | head -2
-          "$ferramentas/aapt2" dump badging "$apk" | grep -E "^package:|^native-code|^minSdk|^targetSdk|^sdkVersion"
+          "$ferramentas/aapt2" dump badging "$apk" | grep -E "^package:|^native-code|^minSdk|^targetSdk|^sdkVersion|leanback|touchscreen|banner|^launchable"
           echo "APK=$apk" >> "$GITHUB_ENV"
           {
             echo "### $(basename "$apk")"
             echo "- $(du -h "$apk" | cut -f1), assinado $ASSINATURA"
-            echo "- arm64-v8a (aparelhos), armeabi-v7a (aparelhos antigos) e x86_64 (emulador)"
+            echo "- arm64-v8a (aparelhos), armeabi-v7a (aparelhos e TVs mais antigos) e x86_64 (emulador)"
+            "$ferramentas/aapt2" dump badging "$apk" | grep -q leanback-launchable && echo "- aparece na tela inicial do Android TV"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guarda o APK

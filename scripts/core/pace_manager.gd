@@ -60,7 +60,7 @@ func _ready() -> void:
 	_load_prefs()
 	_seed_initial_tier()
 	_apply_tier(tier, false)
-	print("Marina: %s, qualidade %s" % [RenderingServer.get_video_adapter_name(), get_tier_settings()["name"]])
+	print("Marina: %s, qualidade %s%s" % [RenderingServer.get_video_adapter_name(), get_tier_settings()["name"], ", televisão" if on_tv() else ""])
 	var vp: Viewport = get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
 		vp.size_changed.connect(_on_viewport_resized)

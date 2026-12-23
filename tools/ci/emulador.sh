@@ -1,5 +1,6 @@
 #!/bin/bash
-# Instala o APK no emulador ligado, abre o jogo, fotografa a tela e guarda o que o Godot disse.
+# Instala o APK no emulador ligado, abre o jogo, brinca um pouco só com o controle (setas, OK, Voltar), fotografa cada
+# passo e guarda o que o Godot disse.
 # emulador.sh arquivo.apk pasta
 apk="$1"
 pasta="${2:-capturas}"
@@ -9,18 +10,37 @@ adb install -r "$apk" || exit 1
 # sem o aviso de tela cheia do Android por cima do jogo
 adb shell settings put secure immersive_mode_confirmations confirmed
 # o emulador do GitHub desenha com o processador: tela menor
-adb shell wm size 540x1200
-adb shell wm density 210
+adb shell wm size "${TELA:-540x1200}"
+adb shell wm density "${DENSIDADE:-210}"
 adb logcat -c
 adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 > /dev/null
 foto() { adb exec-out screencap -p > "$pasta/$1.png"; }
-sleep 100
+tecla() { for k in "$@"; do adb shell input keyevent "$k"; sleep "${PAUSA:-2}"; done; }
+# até a abertura aparecer (ou dois minutos)
+for _ in $(seq 60); do
+  adb logcat -d -s godot:V | grep -q "abertura na tela" && break
+  sleep 2
+done
+sleep 6
 foto 1-abertura
-# toca em "Começar" do primeiro capítulo
-read -r larg alt < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
-adb shell input tap $((larg * 3 / 4)) $((alt * 72 / 100))
-sleep 60
-foto 2-depois-do-toque
+# 20 baixo, 19 cima, 21 esquerda, 22 direita, 23 OK, 4 voltar
+tecla 20 20
+foto 2-anel-no-capitulo-2
+tecla 19 23
+sleep 25
+foto 3-primeira-pagina
+tecla 23
+sleep 5
+tecla 23
+sleep 8
+PAUSA=3 tecla 23 23
+foto 4-conversa
+for _ in $(seq 14); do tecla 23; done
+foto 5-na-vila
+tecla 4
+sleep 3
+tecla 22 20
+foto 6-menu-pelo-voltar
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
 adb shell dumpsys SurfaceFlinger | grep -i "GLES:" | head -2
