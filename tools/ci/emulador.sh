@@ -16,13 +16,14 @@ adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 > /dev/null
 foto() { adb exec-out screencap -p > "$pasta/$1.png"; }
 sleep 100
 foto 1-abertura
-# toca no meio da tela, como quem quer jogar
+# toca em "Começar" do primeiro capítulo
 read -r larg alt < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
-adb shell input tap $((larg / 2)) $((alt * 3 / 4))
+adb shell input tap $((larg * 3 / 4)) $((alt * 72 / 100))
 sleep 60
 foto 2-depois-do-toque
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
+adb shell dumpsys SurfaceFlinger | grep -i "GLES:" | head -2
 echo "::group::O que o Godot disse"
 cut -c7-400 "$pasta/godot.log" | awk '{q=$0; sub(/^[0-9:.]+ +[0-9]+ +[0-9]+ /,"",q); if (visto[q]++ < 3) print} END {for (q in visto) if (visto[q] > 3) print visto[q] "x " q}' | head -${LINHAS:-160}
 echo "::endgroup::"
