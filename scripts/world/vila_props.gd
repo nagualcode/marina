@@ -78,8 +78,8 @@ func build_vila(terrain: DioramaTerrain, bridge_repaired: bool = false) -> void:
 	_build_bench(Vector3(15.9, 0.0, 7.6), 0.0)
 
 	# Exit Signposts
-	_build_sign(Vector3(26.9, 0.0, 8.7), 0.3)
-	_build_sign(Vector3(15.2, 0.0, 21.2), PI * 0.5)
+	_build_sign(Vector3(26.9, 0.0, 8.7), 0.3, "Bosque")
+	_build_sign(Vector3(15.2, 0.0, 21.2), PI * 0.5, "Praia")
 
 	# Trees around perimeter (exact spots from prototype L1667)
 	var trees: Array = [
@@ -418,13 +418,27 @@ func _build_lamp_post(pos: Vector3) -> void:
 	_add_mesh(self, ProcMesh.sphere(0.16, 0.18, 0.16, 10), "#fff2b0", 0.95, 0, pos + Vector3(0, 2.02, 0), Vector3.ZERO, Vector3.ONE, 0.0, 0.55)
 
 
-func _build_sign(pos: Vector3, yaw: float) -> void:
+func _build_sign(pos: Vector3, yaw: float, text_key: String = "") -> void:
 	var root: Node3D = Node3D.new()
 	root.position = pos
 	root.rotation.y = yaw
 	add_child(root)
 	_add_mesh(root, ProcMesh.cylinder(0.06, 0.05, 1.05, 0.015, 8), "#8a5a3a", 0.36, 2, Vector3(0, 0, 0))
-	_box(root, Vector3(0.88, 0.32, 0.08), 0.025, "#e6c38c", 0.38, 2, Vector3(0.12, 0.85, 0))
+	_box(root, Vector3(0.96, 0.34, 0.08), 0.025, "#e6c38c", 0.38, 2, Vector3(0.12, 0.85, 0))
+	if not text_key.is_empty():
+		var txt: String = I18n.t(text_key)
+		for side in [1.0, -1.0]:
+			var lbl: Label3D = Label3D.new()
+			lbl.text = txt
+			lbl.font = UiTheme.get_font()
+			lbl.font_size = 44
+			lbl.pixel_size = 0.0046
+			lbl.modulate = Color("#4a2d1c")
+			lbl.outline_size = 0
+			lbl.position = Vector3(0.12, 0.85, side * 0.048)
+			if side < 0.0:
+				lbl.rotation.y = PI
+			root.add_child(lbl)
 
 
 func _build_bush(pos: Vector3) -> void:

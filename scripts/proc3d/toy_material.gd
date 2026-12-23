@@ -31,6 +31,8 @@ static func get_mat(hex_or_color: Variant, gloss: float = 0.45, pattern_id: int 
 	mat.set_shader_parameter("emission_strength", emission)
 	mat.set_shader_parameter("ao_base_y", ao_base_y)
 	mat.set_shader_parameter("ao_range", ao_range)
+	mat.set_shader_parameter("detail_tex", ProcTextures.get_detail_texture())
+	mat.set_shader_parameter("cell_tex", ProcTextures.get_cell_texture())
 	_cache[key] = mat
 	return mat
 

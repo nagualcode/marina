@@ -140,12 +140,14 @@ func run_opening_if_needed() -> void:
 	await hud.show_story_page(
 		"Vila Ventania",
 		"Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico. A mamãe dela trabalha num navio de velas, e o seu melhor amigo é um gatinho branco chamado Mingau.",
-		"Continuar"
+		"Continuar",
+		"hill"
 	)
 	await hud.show_story_page(
 		"Cap. 1 — O gatinho e o vento",
 		"Mas hoje de manhã... a caminha do Mingau estava vazia. Só ficou uma trilha de patinhas na janela e um redemoinho de vento que girava, girava, como quem dá risadinha.",
-		"Procurar o Mingau"
+		"Procurar o Mingau",
+		"window"
 	)
 	GameState.set_flag("intro_seen", true)
 	hud.show_toast("Vila Ventania", 3.2)

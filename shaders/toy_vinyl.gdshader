@@ -10,36 +10,17 @@ uniform vec2 wind_dir = vec2(0.9, -0.4);
 uniform float wind_strength = 0.14;
 uniform float ao_base_y = 0.0;
 uniform float ao_range = 0.45;
+uniform sampler2D detail_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cell_tex : filter_linear_mipmap, repeat_enable;
 
 varying vec3 v_world_pos;
 varying vec3 v_local_pos;
 varying vec3 v_world_normal;
 
-float hash31(vec3 p) {
-	p = fract(p * 0.1031);
-	p += dot(p, p.yzx + 33.33);
-	return fract((p.x + p.y) * p.z);
-}
-
-float vnoise(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float n000 = hash31(i);
-	float n100 = hash31(i + vec3(1.0, 0.0, 0.0));
-	float n010 = hash31(i + vec3(0.0, 1.0, 0.0));
-	float n110 = hash31(i + vec3(1.0, 1.0, 0.0));
-	float n001 = hash31(i + vec3(0.0, 0.0, 1.0));
-	float n101 = hash31(i + vec3(1.0, 0.0, 1.0));
-	float n011 = hash31(i + vec3(0.0, 1.0, 1.0));
-	float n111 = hash31(i + vec3(1.0, 1.0, 1.0));
-	float nx00 = mix(n000, n100, f.x);
-	float nx10 = mix(n010, n110, f.x);
-	float nx01 = mix(n001, n101, f.x);
-	float nx11 = mix(n011, n111, f.x);
-	float nxy0 = mix(nx00, nx10, f.y);
-	float nxy1 = mix(nx01, nx11, f.y);
-	return mix(nxy0, nxy1, f.z);
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
 }
 
 void vertex() {
@@ -54,7 +35,6 @@ void vertex() {
 		vec2 wdir = normalize(wind_dir + vec2(0.001, 0.0));
 		vec3 world_off = vec3(wdir.x * sway * h_fac, 0.0, wdir.y * sway * h_fac);
 		wp.xyz += world_off;
-		// Fast local offset without 4x4 matrix inversion (scale-safe via column lengths)
 		mat3 m3 = mat3(MODEL_MATRIX);
 		vec3 inv_s2 = vec3(
 			1.0 / max(dot(m3[0], m3[0]), 1e-6),
@@ -73,24 +53,30 @@ void fragment() {
 	float pat_ao = 1.0;
 
 	if (pattern_id == 1) {
-		// Soft sculpted foliage mottling
-		float n = vnoise(v_local_pos * 4.5 + v_world_pos * 0.4);
-		float n2 = vnoise(v_local_pos * 10.0);
-		float m = mix(n, n2, 0.35);
-		alb *= mix(vec3(0.84, 0.90, 0.78), vec3(1.10, 1.08, 0.96), m);
-		pat_ao = mix(0.76, 1.04, m);
+		// Soft sculpted foliage mottling + Voronoi leaf relief (fast 2D texture lookups!)
+		vec2 uv1 = v_local_pos.xz * 0.48 + vec2(v_local_pos.y * 0.35, v_world_pos.x * 0.08);
+		float n = texture(detail_tex, uv1).r;
+		vec3 cel = texture(cell_tex, uv1 * 1.6).rgb;
+		float m = mix(n, cel.r, 0.42);
+		alb *= mix(vec3(0.82, 0.89, 0.76), vec3(1.12, 1.09, 0.96), m);
+		pat_ao = mix(0.76, 1.05, m);
 		g *= mix(0.55, 1.0, m);
+		vec2 sl = (cel.gb - vec2(0.5)) * 0.25;
+		NORMAL = normalize(NORMAL + vec3(sl.x, sl.y, 0.0));
 	} else if (pattern_id == 2) {
-		// Warm painted wood grain
-		float ring = sin((v_local_pos.x * 7.0 + v_local_pos.z * 7.0) + vnoise(v_local_pos * 5.0) * 3.0) * 0.5 + 0.5;
-		float streak = vnoise(vec3(v_local_pos.x * 3.0, v_local_pos.y * 12.0, v_local_pos.z * 3.0));
-		alb *= 0.88 + 0.22 * mix(ring, streak, 0.55);
+		// Warm painted wood grain from detail_tex.b
+		vec2 wuv = vec2(v_local_pos.x * 0.45 + v_local_pos.z * 0.45, v_local_pos.y * 1.8);
+		float k = texture(detail_tex, wuv).b;
+		alb *= 0.86 + 0.26 * k;
 	} else if (pattern_id == 3) {
-		// Cobble / stone mottling
-		float st = vnoise(v_world_pos * 3.8);
-		float st2 = vnoise(v_world_pos * 9.5);
-		alb *= 0.86 + 0.28 * mix(st, st2, 0.35);
-		pat_ao = mix(0.86, 1.04, st);
+		// Sculpted stone / cobble mottling + cell crevices
+		vec2 suv = v_world_pos.xz * 0.32 + vec2(v_world_pos.y * 0.42, v_world_pos.y * 0.21);
+		float st = texture(detail_tex, suv).r;
+		vec3 cel = texture(cell_tex, suv * 1.25).rgb;
+		alb *= (0.85 + 0.26 * st) * mix(0.84, 1.04, smoothstep(0.05, 0.25, cel.r));
+		pat_ao = mix(0.84, 1.04, st);
+		vec2 sl = (cel.gb - vec2(0.5)) * 0.28;
+		NORMAL = normalize(NORMAL + vec3(sl.x, sl.y, 0.0));
 	} else if (pattern_id == 4) {
 		// Cozy striped awning / umbrella
 		float s = fract((v_local_pos.x + 10.0) * 2.2);
@@ -100,13 +86,13 @@ void fragment() {
 		// Subtle terracotta roof tile scallops
 		float row = v_local_pos.y * 6.5;
 		float col = v_local_pos.x * 5.5 + 0.5 * mod(floor(row), 2.0);
-		float shade = 0.88 + 0.20 * hash31(vec3(floor(row), floor(col), 2.0));
-		float groove = 1.0 - 0.16 * smoothstep(0.82, 0.98, fract(row));
+		float shade = 0.88 + 0.20 * hash21(vec2(floor(row), floor(col)));
+		float groove = 1.0 - 0.18 * smoothstep(0.80, 0.98, fract(row));
 		alb *= shade * groove;
 	}
 
 	float ground_ao = mix(0.74, 1.0, smoothstep(ao_base_y - 0.05, ao_base_y + ao_range, v_world_pos.y));
-	float sky_ao = mix(0.85, 1.0, smoothstep(-0.8, 0.35, v_world_normal.y));
+	float sky_ao = mix(0.84, 1.0, smoothstep(-0.8, 0.35, v_world_normal.y));
 	float ao = ground_ao * sky_ao * pat_ao;
 
 	ALBEDO = alb * ao;
@@ -125,11 +111,11 @@ void light() {
 	float att = clamp(ATTENUATION, 0.0, 1.0);
 	float lit_amt = wrapped * mix(1.0, att, smoothstep(-0.14, 0.14, nl));
 	// Richly saturated tint in shadow terminator, clean true albedo in sunlight
-	vec3 shadow_tint = mix(0.68 + 0.32 * ALBEDO, vec3(1.0), lit_amt);
+	vec3 shadow_tint = mix(0.66 + 0.34 * ALBEDO, vec3(1.0), lit_amt);
 	DIFFUSE_LIGHT += shadow_tint * lc * lit_amt * 0.86;
 	// Subtle warm subsurface bounce on soft plastic terminator
 	float back = smoothstep(-0.65, 0.12, nl) * (1.0 - lit_amt);
-	DIFFUSE_LIGHT += ALBEDO * lc * back * 0.10;
+	DIFFUSE_LIGHT += ALBEDO * lc * back * 0.11;
 	// Crisp vinyl specular highlight + soft sky rim
 	vec3 h_vec = normalize(LIGHT + VIEW);
 	float nh = max(dot(NORMAL, h_vec), 1e-4);
@@ -140,5 +126,5 @@ void light() {
 	float inv_nv = 1.0 - nv;
 	float inv_nv2 = inv_nv * inv_nv;
 	float fres = (inv_nv2 * inv_nv2) * (0.03 + 0.10 * g_eff) * att;
-	SPECULAR_LIGHT += lc * sp * 0.45 + vec3(0.75, 0.88, 1.0) * fres * 0.09;
+	SPECULAR_LIGHT += lc * sp * 0.46 + vec3(0.75, 0.88, 1.0) * fres * 0.10;
 }

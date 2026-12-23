@@ -105,6 +105,37 @@ func _run() -> void:
 	_set_window_size(Vector2i(720, 1280))
 	w_inst.region_map.open_preview("colina")
 	await _save_shot("07_region_map_portrait.png")
+	w_inst.region_map.close()
+
+	# 8. Live 3D Dialogue Portrait + 3D Inventory Icons (portrait 720x1280)
+	w_inst._build_place_contents("vila", "start")
+	w_inst.camera_rig.focus_on(Vector3(9.5, 0.7, 7.0), 17.5)
+	w_inst.hud.call("_set_dialogue_portrait", "marina")
+	w_inst.hud._dlg_speaker_panel.visible = true
+	w_inst.hud._dlg_speaker_label.text = "Marina"
+	w_inst.hud._dlg_text.text = "Olha só! O vento trouxe cheirinho de *bolo* da Dona Broa!"
+	w_inst.hud._dlg_text.visible_characters = -1
+	w_inst.hud._dlg_next_hint.visible = true
+	w_inst.hud._dlg_catcher.visible = true
+	await _save_shot("08_dialogue_portrait_3d.png")
+	w_inst.hud.call("_close_dialogue")
+
+	# 9. 3D ART3 Illustrated Story Card (portrait 720x1280)
+	w_inst.hud._story_title.text = "Vila Ventania"
+	w_inst.hud._story_body.text = "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico e o Mingau."
+	w_inst.hud._story_meta.visible = false
+	w_inst.hud.call("_mount_story_art", "hill")
+	w_inst.hud._story_backdrop.visible = true
+	await _save_shot("09_story_card_art3.png")
+	w_inst.hud._story_backdrop.visible = false
+	w_inst.hud.call("_mount_story_art", "")
+
+	# 10. 3D Interactive Music Box Minigame (portrait 720x1280)
+	w_inst.minigames.call("_setup_memory", "musicbox")
+	w_inst.minigames._status_lbl.text = "Sua vez!"
+	w_inst.minigames._backdrop.visible = true
+	w_inst.minigames.call("_on_layout_changed", PaceManager.layout_info)
+	await _save_shot("10_minigame_3d_musicbox.png")
 
 	GameState.reset_chapter()
 	w_inst.queue_free()

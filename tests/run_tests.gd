@@ -205,6 +205,22 @@ func _run_all() -> void:
 		_assert(bool(gs.call("has_flag", "tart_ilha")), "Reloading on Bosque island keeps tart_ilha true (no soft-lock)")
 		gs.call("reset_chapter")
 
+	# 10. v0.3.0 visual maturity tests (SENSOR orientation, ProcTextures, MultiMesh scatter, PortraitStudio, FxManager, MiniatureLens)
+	_assert(int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) == 6, "Android orientation set to SENSOR (6) for Portrait + Landscape")
+	var dtex: ImageTexture = ProcTextures.get_detail_texture()
+	var ctex: ImageTexture = ProcTextures.get_cell_texture()
+	_assert(dtex != null and dtex.get_width() == ProcTextures.TEX_SIZE, "ProcTextures detail_tex generated (%dx%d)" % [dtex.get_width(), dtex.get_height()])
+	_assert(ctex != null and ctex.get_width() == ProcTextures.TEX_SIZE, "ProcTextures cell_tex generated (%dx%d)" % [ctex.get_width(), ctex.get_height()])
+	_assert(w_inst.get("lens") != null, "WorldScene mounted MiniatureLens")
+	_assert(w_inst.get("fx") != null, "WorldScene mounted FxManager")
+	var item_3d: Node3D = PortraitStudio.build_item_3d("lanternaacesa")
+	_assert(item_3d != null and item_3d.get_child_count() > 0, "PortraitStudio builds 3D item miniature")
+	item_3d.free()
+	var art_stage: Node3D = Node3D.new()
+	var art_refs: Dictionary = PortraitStudio.build_story_art_scene(art_stage, "hill")
+	_assert(art_refs.get("sails", null) != null, "PortraitStudio builds ART3 'hill' scene with windmill sails")
+	art_stage.free()
+
 	w_inst.queue_free()
 	await process_frame
 

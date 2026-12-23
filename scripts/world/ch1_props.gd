@@ -170,13 +170,27 @@ func _house(top_left: Vector3, w: float, d: float, wall_col: String, roof_col: S
 	_box(root, Vector3(0.56, 0.50, 0.10), 0.03, "#ffeeb0", 0.85, 0, Vector3(w * 0.22, 1.04, d * 0.5 + 0.02), Vector3.ZERO, 0.30)
 
 
-func _sign(pos: Vector3, yaw: float) -> void:
+func _sign(pos: Vector3, yaw: float, text_key: String = "") -> void:
 	var root: Node3D = Node3D.new()
 	root.position = pos
 	root.rotation.y = yaw
 	add_child(root)
 	_add_mesh(root, ProcMesh.cylinder(0.06, 0.05, 1.05, 0.015, 8), "#8a5a3a", 0.36, 2, Vector3.ZERO)
-	_box(root, Vector3(0.88, 0.32, 0.08), 0.025, "#e6c38c", 0.38, 2, Vector3(0.12, 0.85, 0))
+	_box(root, Vector3(0.96, 0.34, 0.08), 0.025, "#e6c38c", 0.38, 2, Vector3(0.12, 0.85, 0))
+	if not text_key.is_empty():
+		var txt: String = I18n.t(text_key)
+		for side in [1.0, -1.0]:
+			var lbl: Label3D = Label3D.new()
+			lbl.text = txt
+			lbl.font = UiTheme.get_font()
+			lbl.font_size = 44
+			lbl.pixel_size = 0.0046
+			lbl.modulate = Color("#4a2d1c")
+			lbl.outline_size = 0
+			lbl.position = Vector3(0.12, 0.85, side * 0.048)
+			if side < 0.0:
+				lbl.rotation.y = PI
+			root.add_child(lbl)
 
 
 func _rock(pos: Vector3, mossy: bool = false, sc: float = 1.0) -> void:
@@ -253,7 +267,7 @@ func _build_bosque(terrain: DioramaTerrain, flags: Dictionary) -> void:
 		var orb: MeshInstance3D = _add_mesh(el, ProcMesh.sphere(0.11, 0.11, 0.11, 8), "#ffe87a", 0.85, 0, Vector3(cos(a) * 1.35, 1.8 + sin(a) * 0.4, sin(a) * 1.35), Vector3.ZERO, Vector3.ONE, 0.0, 0.55, false)
 		_ambient.append({"node": orb, "kind": "mote", "base": orb.position, "phase": float(k) * 1.1, "speed": 1.1})
 
-	_sign(Vector3(1.6, 0.0, 11.2), PI)
+	_sign(Vector3(1.6, 0.0, 11.2), PI, "Vila")
 
 	# 8-mushroom fairy ring at (9.0, 4.4)
 	for k in 8:
@@ -375,8 +389,8 @@ func _build_praia(terrain: DioramaTerrain, flags: Dictionary) -> void:
 	add_child(shell_node)
 	shell_node.visible = not bool(flags.get("has_concha", false))
 
-	_sign(Vector3(14.2, 0.0, 1.4), 0.0)
-	_sign(Vector3(7.6, 0.0, 8.2), PI)
+	_sign(Vector3(14.2, 0.0, 1.4), 0.0, "Vila")
+	_sign(Vector3(7.6, 0.0, 8.2), PI, "Mina")
 
 	for t in [[9.2, 1.4, 3], [17.6, 1.2, 3], [6.6, 3.6, 3], [11.0, 0.8, 0]]:
 		var ta: Array = t as Array
@@ -433,7 +447,7 @@ func _build_tunel(terrain: DioramaTerrain, flags: Dictionary) -> void:
 	_add_mesh(lever_arm, ProcMesh.sphere(0.12, 0.12, 0.12, 10), "#ee4f3f", 0.85, 0, Vector3(0, 0.96, 0))
 	set_lever_state(bool(flags.get("desvio", false)))
 
-	_sign(Vector3(7.2, 0.0, 5.4), 0.35)
+	_sign(Vector3(7.2, 0.0, 5.4), 0.35, "Desvio")
 
 	# 6 glowing crystal clusters + 3 soft OmniLight3D accents (mobile GLES3 safe!)
 	var crystals: Array = [
@@ -563,7 +577,7 @@ func _build_colina(terrain: DioramaTerrain, _flags: Dictionary) -> void:
 	_add_mesh(self, ProcMesh.cylinder(0.86, 0.65, 1.85, 0.08, 14), "#a8a094", 0.26, 3, Vector3(22.6, 1.38, 6.4))
 	_add_mesh(self, ProcMesh.cylinder(0.66, 0.62, 0.16, 0.04, 14), "#78bf52", 0.32, 1, Vector3(22.6, 3.16, 6.4))
 
-	_sign(Vector3(14.6, 0.0, 6.6), 0.2)
+	_sign(Vector3(14.6, 0.0, 6.6), 0.2, "Pico")
 	for t in [[3.6, 5.4, 3], [11.6, 3.0, 3], [15.6, 4.2, 0], [2.0, 14.2, 3], [8.6, 17.2, 0], [15.4, 11.6, 3]]:
 		var ta: Array = t as Array
 		_tree(Vector3(float(ta[0]), 0.0, float(ta[1])), int(ta[2]), lod, terrain)

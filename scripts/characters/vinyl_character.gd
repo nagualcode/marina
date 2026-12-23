@@ -95,8 +95,12 @@ const SIZES: Dictionary = {
 	"old": {"hip": 0.35, "sh": 0.73, "head": 1.01, "hr": 0.256, "w": 0.175, "arm": 0.325, "leg": 0.35},
 }
 
+const GHOST_SHADER: Shader = preload("res://shaders/ghost_silhouette.gdshader")
+
 var char_id: String = "marina"
 var mode: String = "idle"
+var mood: String = "normal"
+var is_talking: bool = false
 var seed_v: float = 0.0
 var is_moving: bool = false
 var target_yaw: float = 0.0
@@ -115,6 +119,7 @@ var _wing_r: Node3D
 var _tail_pivot: Node3D
 var _eye_l: MeshInstance3D
 var _eye_r: MeshInstance3D
+var _mouth_node: MeshInstance3D
 var _lift_item_node: Node3D
 var _indicator_node: Node3D
 var _shadow_disc: MeshInstance3D
@@ -296,7 +301,7 @@ func _build_humanoid(look: Dictionary) -> void:
 		_part(_head_pivot, ProcMesh.sphere(hr * 0.15, hr * 0.10, hr * 0.05, 8), str(look.get("cheek", "#ff8f86")), 0.22, Vector3(s * hr * 0.56, -hr * 0.18, hr * 0.80), Vector3(0, s * 0.45, 0), Vector3.ONE, false)
 
 	_part(_head_pivot, ProcMesh.sphere(hr * 0.08, hr * 0.065, hr * 0.08, 8), ToyMaterial.shade(skin_col, 0.94), 0.45, Vector3(0, -hr * 0.14, hr * 0.99), Vector3.ZERO, Vector3.ONE, false)
-	_part(_head_pivot, ProcMesh.torus(hr * 0.15, hr * 0.026, 12, 6), "#9a3b42", 0.45, Vector3(0, -hr * 0.28, hr * 0.90), Vector3(PI * 0.5, 0, 0), Vector3(1.0, 0.45, 0.6), false)
+	_mouth_node = _part(_head_pivot, ProcMesh.torus(hr * 0.15, hr * 0.026, 12, 6), "#9a3b42", 0.45, Vector3(0, -hr * 0.28, hr * 0.90), Vector3(PI * 0.5, 0, 0), Vector3(1.0, 0.45, 0.6), false)
 
 	if bool(look.get("glasses", false)):
 		for s in [-1.0, 1.0]:
@@ -586,6 +591,25 @@ func hide_lift_item() -> void:
 		mode = "idle"
 
 
+func enable_occluded_silhouette() -> void:
+	if _body_pivot == null:
+		return
+	var ghost_mat: ShaderMaterial = ShaderMaterial.new()
+	ghost_mat.shader = GHOST_SHADER
+	_apply_ghost_recursive(_body_pivot, ghost_mat)
+
+
+func _apply_ghost_recursive(node: Node, ghost_mat: ShaderMaterial) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.material_override != null:
+			var dup: Material = mi.material_override.duplicate() as Material
+			dup.next_pass = ghost_mat
+			mi.material_override = dup
+	for ch in node.get_children():
+		_apply_ghost_recursive(ch, ghost_mat)
+
+
 func face_toward(world_pos: Vector3) -> void:
 	var d: Vector3 = world_pos - global_position
 	if d.x * d.x + d.z * d.z > 0.001:
@@ -611,11 +635,22 @@ func _process(delta: float) -> void:
 	_blink_timer -= delta
 	if _blink_timer <= 0.0:
 		_blink_timer = 2.6 + fmod(absf(sin(_time + seed_v) * 10.0), 2.4)
-	var blink: bool = _blink_timer < 0.11
+	var blink: bool = _blink_timer < 0.11 or mood == "sleep"
 	if _eye_l != null and _eye_r != null:
-		var sy: float = 0.18 if blink else 1.0
-		_eye_l.scale.y = sy
-		_eye_r.scale.y = sy
+		var sy: float = 0.16 if blink else (1.24 if (mood == "surprised" or mood == "scared") else (0.82 if mood == "happy" else 1.0))
+		var sx: float = 1.15 if (mood == "surprised" or mood == "scared") else 1.0
+		_eye_l.scale = Vector3(sx, sy, 1.0)
+		_eye_r.scale = Vector3(sx, sy, 1.0)
+	if _mouth_node != null:
+		if is_talking:
+			var talk_open: float = 0.55 + absf(sin(_time * 18.0 + seed_v)) * 1.15
+			_mouth_node.scale = Vector3(1.05, 0.45, talk_open)
+		elif mood == "surprised" or mood == "scared":
+			_mouth_node.scale = Vector3(0.75, 0.55, 1.35)
+		elif mood == "happy":
+			_mouth_node.scale = Vector3(1.22, 0.45, 0.72)
+		else:
+			_mouth_node.scale = Vector3(1.0, 0.45, 0.60)
 
 	var hip_y: float = float(_sz.get("hip", 0.34))
 	var b: float = sin(_time * 2.4 + seed_v)

@@ -12,6 +12,8 @@ var lantern_light: OmniLight3D
 var hud: GameHUD
 var minigames: MinigameOverlay
 var region_map: RegionMap
+var lens: MiniatureLens
+var fx: FxManager
 var story: Ch1Story
 
 var marina: VinylCharacter
@@ -42,6 +44,7 @@ var _drag_dist: float = 0.0
 var _last_pinch_dist: float = 0.0
 var _mouse_down: bool = false
 var _step_snd_timer: float = 0.0
+var _fx_timer: float = 0.0
 var _time: float = 0.0
 var _gust_t: float = 0.0
 var _held_by_gust: bool = false
@@ -68,7 +71,17 @@ func _ready() -> void:
 	marina = VinylCharacter.new()
 	marina.name = "Marina"
 	marina.setup("marina", 1.0)
+	if not preview_mode:
+		marina.enable_occluded_silhouette()
 	add_child(marina)
+
+	lens = MiniatureLens.new()
+	lens.name = "MiniatureLens"
+	add_child(lens)
+
+	fx = FxManager.new()
+	fx.name = "FxManager"
+	add_child(fx)
 
 	lantern_light = OmniLight3D.new()
 	lantern_light.name = "LanternGlow"
@@ -134,6 +147,8 @@ func _apply_biome_lighting(place_key: String) -> void:
 	var sky_mat: ProceduralSkyMaterial = env.sky.sky_material as ProceduralSkyMaterial
 	var dusk: bool = place_key == "vila" and GameState.has_flag("final")
 	var shadows_ok: bool = bool(PaceManager.get_tier_settings().get("shadows", true))
+	if lens != null:
+		lens.set_biome_mood(place_key, dusk)
 
 	if place_key == "tunel":
 		env.background_mode = Environment.BG_COLOR
@@ -713,6 +728,17 @@ func _process(delta: float) -> void:
 	if _exit_cooldown > 0.0:
 		_exit_cooldown -= delta
 
+	# Ambient chimney smoke in Vila & wind wisps on Colina
+	if fx != null:
+		_fx_timer -= delta
+		if _fx_timer <= 0.0:
+			_fx_timer = 0.72 if current_place == "vila" else 0.55
+			if current_place == "vila":
+				fx.spawn_smoke(Vector3(6.6, 3.05, 4.1))
+				fx.spawn_smoke(Vector3(11.1, 3.05, 6.2))
+			elif current_place == "colina":
+				fx.spawn_wind_wisp(Vector3(12.0, 1.4 + fmod(_time * 0.7, 1.8), 6.2 + sin(_time) * 2.2))
+
 	if _tap_ring_timer > 0.0:
 		_tap_ring_timer -= delta
 		var u: float = 1.0 - clampf(_tap_ring_timer / 0.55, 0.0, 1.0)
@@ -847,3 +873,5 @@ func _step_snd(delta: float) -> void:
 	if _step_snd_timer <= 0.0:
 		_step_snd_timer = 0.28
 		SynthAudio.play_sfx("step")
+		if fx != null:
+			fx.spawn_dust(marina.global_position)

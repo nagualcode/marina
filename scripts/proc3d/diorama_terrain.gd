@@ -70,6 +70,7 @@ func build_place(key: String, flags: Dictionary = {}) -> void:
 		_build_cloud_bed()
 	else:
 		_build_water_mesh()
+	_build_ground_scatter()
 	_init_nav()
 
 
@@ -300,6 +301,9 @@ func _build_height_and_mesh() -> void:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = GROUND_SHADER
 	mat.set_shader_parameter("gloss", 0.14 if not is_cave else 0.08)
+	mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_cave else (0.14 if is_sky else 0.20))
+	mat.set_shader_parameter("detail_tex", ProcTextures.get_detail_texture())
+	mat.set_shader_parameter("cell_tex", ProcTextures.get_cell_texture())
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = "GroundMesh"
@@ -450,6 +454,7 @@ func _build_water_mesh() -> void:
 	mat.set_shader_parameter("shallow_color", _palette["sea_shallow"] as Color)
 	mat.set_shader_parameter("deep_color", _palette["sea_deep"] as Color)
 	mat.set_shader_parameter("foam_strength", 1.0)
+	mat.set_shader_parameter("detail_tex", ProcTextures.get_detail_texture())
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = "WaterMesh"
@@ -465,6 +470,7 @@ func _build_water_mesh() -> void:
 	skirt_mat.set_shader_parameter("shallow_color", _palette["sea_deep"] as Color)
 	skirt_mat.set_shader_parameter("deep_color", (_palette["sea_deep"] as Color).darkened(0.12))
 	skirt_mat.set_shader_parameter("foam_strength", 0.0)
+	skirt_mat.set_shader_parameter("detail_tex", ProcTextures.get_detail_texture())
 	var skirt: MeshInstance3D = MeshInstance3D.new()
 	skirt.name = "SeaHorizon"
 	skirt.mesh = skirt_plane
@@ -472,6 +478,98 @@ func _build_water_mesh() -> void:
 	skirt.position = Vector3(float(map_w) * 0.5, WATER_Y - 0.08, float(map_h) * 0.5)
 	skirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(skirt)
+
+
+func _build_ground_scatter() -> void:
+	if is_cave:
+		return
+	# Scatter 3D sculpted grass tufts and wildflowers/pebbles via MultiMeshInstance3D (2 draw calls total!)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 4100 + place_key.hash() % 900
+
+	var tuft_xforms: Array[Transform3D] = []
+	var flower_xforms: Array[Transform3D] = []
+	var flower_cols: Array[Color] = []
+
+	var grass_col: Color = _palette.get("grass_a", Color("#64bd4f")) as Color
+	var accent_palette: Array[Color] = [
+		Color("#fff3a0"), Color("#ff8fb1"), Color("#ffffff"), Color("#9cd8ff"), Color("#ffb86c")
+	]
+	if place_key == "praia":
+		accent_palette = [Color("#fff5e6"), Color("#ffd4de"), Color("#ffe6a8"), Color("#e0d6c8")]
+
+	for j in range(1, map_h - 1):
+		for i in range(1, map_w - 1):
+			var ch: String = _tile_at(i, j)
+			if ch == "." or ch == "w" or ch == "p" or ch == "d":
+				continue
+			# Keep away from cliff edges so tufts sit squarely on solid ground
+			if not (is_land_tile(i - 1, j) and is_land_tile(i + 1, j) and is_land_tile(i, j - 1) and is_land_tile(i, j + 1)):
+				continue
+			var count: int = 4 if (ch == "g" or ch == "m") else (2 if ch == "s" else 1)
+			for _k in count:
+				var px: float = float(i) + rng.randf_range(0.14, 0.86)
+				var pz: float = float(j) + rng.randf_range(0.14, 0.86)
+				var near_path: bool = false
+				for path_arr in paths:
+					var pts: Array = path_arr as Array
+					for s_idx in (pts.size() - 1):
+						if _dist_to_seg(Vector2(px, pz), pts[s_idx] as Vector2, pts[s_idx + 1] as Vector2) < 0.85:
+							near_path = true
+							break
+					if near_path:
+						break
+				if near_path:
+					continue
+				var yaw: float = rng.randf_range(0.0, TAU)
+				var sc: float = rng.randf_range(0.75, 1.32)
+				if ch == "s":
+					# Beach pebbles / tiny shells on sand
+					if rng.randf() < 0.38:
+						var b_s: Basis = Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(Vector3(sc * 0.9, sc * 0.45, sc * 0.75))
+						flower_xforms.append(Transform3D(b_s, Vector3(px, 0.02, pz)))
+						flower_cols.append(accent_palette[rng.randi() % accent_palette.size()])
+				else:
+					var b_t: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.14, 0.14), yaw, rng.randf_range(-0.14, 0.14))).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.25), sc))
+					tuft_xforms.append(Transform3D(b_t, Vector3(px, 0.0, pz)))
+					if rng.randf() < (0.28 if place_key == "vila" or place_key == "colina" else 0.16):
+						var fsc: float = rng.randf_range(0.72, 1.18)
+						var b_f: Basis = Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(Vector3(fsc, fsc, fsc))
+						flower_xforms.append(Transform3D(b_f, Vector3(px + rng.randf_range(-0.12, 0.12), 0.14, pz + rng.randf_range(-0.12, 0.12))))
+						flower_cols.append(accent_palette[rng.randi() % accent_palette.size()])
+
+	if not tuft_xforms.is_empty():
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = ProcMesh.cylinder(0.055, 0.008, 0.22, 0.005, 5)
+		mm.instance_count = tuft_xforms.size()
+		for idx in tuft_xforms.size():
+			mm.set_instance_transform(idx, tuft_xforms[idx])
+		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmi.name = "GrassTufts"
+		mmi.multimesh = mm
+		mmi.material_override = ToyMaterial.get_mat(grass_col.darkened(0.08), 0.25, 0, 0.22)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+
+	if not flower_xforms.is_empty():
+		var mmf: MultiMesh = MultiMesh.new()
+		mmf.transform_format = MultiMesh.TRANSFORM_3D
+		mmf.use_colors = true
+		mmf.mesh = ProcMesh.sphere(0.068, 0.042, 0.068, 6)
+		mmf.instance_count = flower_xforms.size()
+		for idx in flower_xforms.size():
+			mmf.set_instance_transform(idx, flower_xforms[idx])
+			mmf.set_instance_color(idx, flower_cols[idx])
+		var mmif: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		mmif.name = "Wildflowers"
+		mmif.multimesh = mmf
+		var fmat: StandardMaterial3D = StandardMaterial3D.new()
+		fmat.vertex_color_use_as_albedo = true
+		fmat.roughness = 0.45
+		mmif.material_override = fmat
+		mmif.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmif)
 
 
 func _estimate_shore_alpha(x: float, z: float) -> float:

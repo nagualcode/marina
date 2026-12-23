@@ -19,6 +19,12 @@ const FROG_SYMS: Array[String] = ["Do", "Sol", "Mi", "Ré"]
 
 var _backdrop: ColorRect
 var _card: PanelContainer
+var _stage_panel: PanelContainer
+var _stage_vp: SubViewport
+var _stage_root: Node3D
+var _stage_cam: Camera3D
+var _stage_pieces: Array[Node3D] = []
+var _stage_time: float = 0.0
 var _title_lbl: Label
 var _status_lbl: Label
 var _dots_row: HBoxContainer
@@ -67,17 +73,38 @@ func _build_ui() -> void:
 
 	_card = PanelContainer.new()
 	_card.custom_minimum_size = Vector2(520, 0)
-	_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 30, UiTheme.COL_GOLD, 4, 24, 22, 16))
+	_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 30, UiTheme.COL_GOLD, 4, 24, 20, 16))
 	cc.add_child(_card)
 
 	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
+	v.add_theme_constant_override("separation", 12)
 	_card.add_child(v)
 
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.style_label(_title_lbl, UiTheme.COL_COCOA, 26)
 	v.add_child(_title_lbl)
+
+	# Live Interactive 3D Minigame Stage (0% GPU when closed!)
+	var sc_wrap: CenterContainer = CenterContainer.new()
+	v.add_child(sc_wrap)
+	_stage_panel = PanelContainer.new()
+	_stage_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("#fff2d8"), 20, UiTheme.COL_GOLD, 2, 0, 0, 4))
+	var svc: SubViewportContainer = SubViewportContainer.new()
+	svc.custom_minimum_size = Vector2(320, 140)
+	svc.stretch = true
+	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage_vp = SubViewport.new()
+	_stage_vp.size = Vector2i(420, 184)
+	_stage_vp.own_world_3d = true
+	_stage_vp.world_3d = PortraitStudio.create_studio_world(Color("#fff2d8"), false)
+	_stage_vp.msaa_3d = Viewport.MSAA_2X
+	_stage_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	svc.add_child(_stage_vp)
+	_stage_root = Node3D.new()
+	_stage_vp.add_child(_stage_root)
+	_stage_panel.add_child(svc)
+	sc_wrap.add_child(_stage_panel)
 
 	_status_lbl = Label.new()
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -182,6 +209,7 @@ func play_luminhos() -> bool:
 		_pads_row.add_child(b)
 		_pad_btns.append(b)
 	_update_lum_dots()
+	_build_3d_stage("luminhos")
 	_on_layout_changed(PaceManager.layout_info)
 	_backdrop.visible = true
 	SynthAudio.hush(true)
@@ -208,6 +236,7 @@ func _on_luminho_tap(idx: int) -> void:
 	b.disabled = true
 	b.text = "✓"
 	UiTheme.style_button(b, Color("#40524c"), Color("#9ee09e"), 48, Color("#60786c"), 2, 24, 8, 8)
+	_pulse_stage_piece(_lum_caught)
 	_lum_caught += 1
 	SynthAudio.play_sfx("catch")
 	_update_lum_dots()
@@ -280,6 +309,7 @@ func _setup_memory(kind: String) -> void:
 		_pads_row.add_child(b)
 		_pad_btns.append(b)
 	_update_dots(0)
+	_build_3d_stage(kind)
 
 
 func _start_memory(kind: String) -> bool:
@@ -314,6 +344,7 @@ func _update_dots(filled: int) -> void:
 func _flash_pad(idx: int) -> void:
 	if idx < 0 or idx >= _pad_btns.size():
 		return
+	_pulse_stage_piece(idx)
 	var b: Button = _pad_btns[idx]
 	var col: Color = Color.html(_cols[idx])
 	var fsz: int = 16 if _kind == "cook" else (22 if _kind == "frogs" else 28)
@@ -393,5 +424,110 @@ func _finish(won: bool) -> void:
 	_active = false
 	_run_token += 1
 	_backdrop.visible = false
+	_stage_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	SynthAudio.hush(false)
 	_completed.emit(won)
+
+
+func _build_3d_stage(kind: String) -> void:
+	for ch in _stage_root.get_children():
+		_stage_root.remove_child(ch)
+		ch.queue_free()
+	_stage_pieces.clear()
+
+	var is_dark: bool = (kind == "luminhos")
+	var bg: Color = Color("#1b2440") if is_dark else (Color("#cceeff") if kind == "chimes" else Color("#fff2d8"))
+	_stage_panel.add_theme_stylebox_override("panel", UiTheme.box(bg, 20, Color("#dfff9a") if is_dark else UiTheme.COL_GOLD, 2, 0, 0, 4))
+	if _stage_vp.world_3d != null and _stage_vp.world_3d.environment != null:
+		_stage_vp.world_3d.environment.background_color = bg
+		_stage_vp.world_3d.environment.ambient_light_color = Color("#9bb0e0") if is_dark else Color("#fff4e4")
+	PortraitStudio.add_studio_lights(_stage_root, Color("#fff4dc"), 0.85 if is_dark else 1.1)
+
+	_stage_cam = Camera3D.new()
+	_stage_cam.fov = 34.0
+	_stage_root.add_child(_stage_cam)
+	_stage_cam.look_at_from_position(Vector3(0.0, 0.95, 2.85), Vector3(0.0, 0.22, 0.0), Vector3.UP)
+
+	match kind:
+		"musicbox":
+			PortraitStudio._m(_stage_root, ProcMesh.rounded_box(Vector3(1.65, 0.42, 0.92), 0.06, 2), "#c98548", 0.55, Vector3(0, 0.0, 0), Vector3.ZERO, Vector3.ONE, 2)
+			PortraitStudio._m(_stage_root, ProcMesh.rounded_box(Vector3(1.65, 0.12, 0.88), 0.04, 2), "#b06e38", 0.55, Vector3(0, 0.58, -0.44), Vector3(-1.15, 0, 0), Vector3.ONE, 2)
+			for i in 5:
+				var k_node: Node3D = Node3D.new()
+				k_node.position = Vector3((float(i) - 2.0) * 0.28, 0.26, 0.08)
+				PortraitStudio._m(k_node, ProcMesh.rounded_box(Vector3(0.20, 0.14, 0.42), 0.03, 2), BOX_COLS[i], 0.82, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, 0, 0.15)
+				_stage_root.add_child(k_node)
+				_stage_pieces.append(k_node)
+		"chimes":
+			PortraitStudio._m(_stage_root, ProcMesh.rounded_box(Vector3(1.85, 0.12, 0.14), 0.03, 1), "#e8574a", 0.55, Vector3(0, 0.78, 0))
+			for sx in [-0.84, 0.84]:
+				PortraitStudio._m(_stage_root, ProcMesh.cylinder(0.05, 0.04, 1.35, 0.01, 8), "#9e6e42", 0.40, Vector3(sx, -0.55, 0), Vector3.ZERO, Vector3.ONE, 2)
+			for i in 5:
+				var tube: Node3D = Node3D.new()
+				tube.position = Vector3((float(i) - 2.0) * 0.30, 0.74, 0.0)
+				var lt: float = 0.86 - float(i) * 0.09
+				PortraitStudio._m(tube, ProcMesh.cylinder(0.068, 0.068, lt, 0.02, 10), BOX_COLS[i], 0.88, Vector3(0, -lt, 0), Vector3.ZERO, Vector3.ONE, 0, 0.18)
+				_stage_root.add_child(tube)
+				_stage_pieces.append(tube)
+		"frogs":
+			for i in 4:
+				var fx: float = (float(i) - 1.5) * 0.62
+				PortraitStudio._m(_stage_root, ProcMesh.cylinder(0.26, 0.26, 0.04, 0.01, 10), "#4da852", 0.35, Vector3(fx, -0.05, 0))
+				var fr: VinylCharacter = VinylCharacter.new()
+				fr.setup("frog", float(i) * 1.3, FROG_COLS[i])
+				fr.position = Vector3(fx, 0.0, 0.0)
+				_stage_root.add_child(fr)
+				_stage_pieces.append(fr)
+		"cook":
+			PortraitStudio._m(_stage_root, ProcMesh.mould("bowl", 1), "#f5e4c8", 0.65, Vector3(0, -0.15, 0), Vector3.ZERO, Vector3(0.75, 0.55, 0.75))
+			PortraitStudio._m(_stage_root, ProcMesh.sphere(0.55, 0.12, 0.55, 10), "#f4cb84", 0.45, Vector3(0, 0.12, 0))
+			for i in 5:
+				var ing: Node3D = Node3D.new()
+				ing.position = Vector3((float(i) - 2.0) * 0.36, 0.42, -0.18)
+				PortraitStudio._m(ing, ProcMesh.sphere(0.14, 0.14, 0.14, 10), COOK_COLS[i], 0.65)
+				_stage_root.add_child(ing)
+				_stage_pieces.append(ing)
+		"luminhos":
+			var lan: Node3D = PortraitStudio.build_item_3d("lanternaacesa")
+			lan.position = Vector3(0, 0.12, 0)
+			lan.scale = Vector3(1.5, 1.5, 1.5)
+			_stage_root.add_child(lan)
+			for i in 5:
+				var a: float = TAU * float(i) / 5.0
+				var orb: Node3D = Node3D.new()
+				orb.position = Vector3(cos(a) * 0.92, 0.32 + sin(a * 2.0) * 0.20, sin(a) * 0.45)
+				PortraitStudio._m(orb, ProcMesh.sphere(0.11, 0.11, 0.11, 10), "#eeff9c", 0.92, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, 0, 1.2)
+				_stage_root.add_child(orb)
+				_stage_pieces.append(orb)
+	_stage_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+func _pulse_stage_piece(idx: int) -> void:
+	if idx < 0 or idx >= _stage_pieces.size():
+		return
+	var node: Node3D = _stage_pieces[idx]
+	if not is_instance_valid(node):
+		return
+	var tw: Tween = create_tween()
+	if _kind == "chimes":
+		tw.tween_property(node, "rotation:z", 0.36, 0.12)
+		tw.tween_property(node, "rotation:z", -0.24, 0.18)
+		tw.tween_property(node, "rotation:z", 0.0, 0.18)
+	elif _kind == "luminhos":
+		tw.tween_property(node, "position", Vector3(0.0, 0.16, 0.0), 0.35).set_trans(Tween.TRANS_BACK)
+		tw.parallel().tween_property(node, "scale", Vector3(0.45, 0.45, 0.45), 0.35)
+	else:
+		var y0: float = node.position.y
+		tw.tween_property(node, "position:y", y0 + 0.24, 0.14).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(node, "position:y", y0, 0.18).set_trans(Tween.TRANS_BOUNCE)
+
+
+func _process(delta: float) -> void:
+	if not _active:
+		return
+	_stage_time += delta
+	if _kind == "luminhos":
+		for i in _stage_pieces.size():
+			if i >= _lum_caught and is_instance_valid(_stage_pieces[i]):
+				var a: float = _stage_time * 1.4 + float(i) * 1.25
+				_stage_pieces[i].position = Vector3(cos(a) * 0.92, 0.32 + sin(_stage_time * 2.6 + float(i)) * 0.20, sin(a) * 0.45)
