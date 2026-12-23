@@ -18,4 +18,23 @@ sleep 30
 foto 2-depois-do-toque
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
-grep -E "SCRIPT ERROR|SHADER ERROR|ERROR|FATAL" "$pasta/godot.log" | sort | uniq -c | head -20
+echo "::group::O que o Godot disse"
+cut -c1-400 "$pasta/godot.log" | sed 's/^[0-9-]* [0-9:.]* *[0-9]* *[0-9]* //' | awk '!visto[$0]++' | head -${LINHAS:-160}
+echo "::endgroup::"
+if [ -n "$FOTO_NO_LOG" ]; then
+  python3 -m pip install -q --break-system-packages pillow
+  for f in "$pasta"/*.png; do
+    echo "::group::$(basename "$f")"
+    python3 - "$f" <<'PY'
+import base64, io, sys
+from PIL import Image
+im = Image.open(sys.argv[1]).convert('RGB')
+im.thumbnail((420, 900))
+b = io.BytesIO(); im.save(b, 'JPEG', quality=62)
+s = base64.b64encode(b.getvalue()).decode()
+for k in range(0, len(s), 160): print('FOTO', s[k:k+160])
+PY
+    echo "::endgroup::"
+  done
+fi
+exit 0
