@@ -117,6 +117,24 @@ static func room_for_icon(btn: Button, left: float, right: float) -> void:
 		btn.add_theme_stylebox_override(st, sb)
 
 
+## the text at the size asked for, smaller when the room is short, and in two lines when it would become too small
+static func fit_text(l: Label, px: int, room: float, least: int = 14) -> void:
+	var one: float = get_font().get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var q: int = px if one <= room else int(floorf(float(px) * room / one))
+	var two: bool = q < least
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if two else TextServer.AUTOWRAP_OFF
+	l.add_theme_constant_override("line_spacing", -4 if two else 0)
+	l.add_theme_font_size_override("font_size", least if two else q)
+
+
+## a button as wide as this at most: long words go on two lines
+static func fit_button(b: Button, room: float) -> void:
+	var pad: float = b.get_theme_stylebox("normal").get_minimum_size().x
+	var long: bool = b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x > room - pad
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
+	b.size = Vector2(room, b.custom_minimum_size.y)
+
+
 static func style_label(lbl: Label, col: Color = COL_COCOA, font_sz: int = 20) -> void:
 	lbl.add_theme_font_override("font", get_font())
 	lbl.add_theme_font_size_override("font_size", font_sz)

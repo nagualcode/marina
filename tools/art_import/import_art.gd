@@ -5,6 +5,7 @@ extends Node
 const SRC: String = "res://tools/art_baker/out/"
 const ART: String = "res://art/"
 const KINDS: PackedStringArray = ["", "&", ""]
+const ROOFS: Dictionary = {"dance": 2.1, "floor": 2.1, "luminhos": 3.9}      ## sets with something hanging over them that may be cut
 
 var _bin: PackedByteArray
 var _shapes: Dictionary = {}
@@ -80,6 +81,7 @@ func _import_page(page: String) -> void:
 				a.tall.append(float(q[4]) if q.size() > 4 else 0.0)
 		for c in (j["col"] if j["col"] != null else []):
 			a.colors.append(Color(str(c)))
+		a.extent = a.measure(float(ROOFS.get(a.key, INF)))
 	_save(a, ART + "pages/" + page + ".res")
 
 

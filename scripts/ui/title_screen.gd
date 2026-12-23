@@ -306,7 +306,7 @@ func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	btns.add_child(btn_new)
 
 	var btn_start: Button = Button.new()
-	btn_start.custom_minimum_size = Vector2(114, 42)
+	btn_start.custom_minimum_size = Vector2(96, 42)
 	UiTheme.style_button(btn_start, btn_col, Color("#ffffff"), 20, btn_border, 2, 16, 14, 6)
 	btn_start.visible = not has_save
 	btn_start.pressed.connect(func() -> void: _launch_chapter(ch, true))
@@ -496,14 +496,25 @@ func _on_layout_changed(info: Dictionary) -> void:
 	var l: float = maxf(14.0, float(ins.get("left", 0.0)) + 14.0) + maxf(14.0, float(ins.get("right", 0.0)) + 14.0)
 	_title_room = sz.x - l - 20.0 if is_portrait else sz.x - l - 364.0 - 60.0
 	_title_high = 104.0 if is_portrait and sz.y > 760.0 else 84.0
-	var wide: float = minf(sz.x - l, 460.0) if is_portrait else 364.0
-	for ch in _ch_cards:
-		(_ch_cards[ch]["card"] as Control).custom_minimum_size.x = wide
+	_card_wide = minf(sz.x - l, 460.0) if is_portrait else 364.0
 	_size_logo()
+	_fit_cards()
 
 
 var _title_room: float = 360.0
 var _title_high: float = 100.0
+
+
+var _card_wide: float = 364.0
+
+
+## the names of the chapters fit beside their buttons in any language, on the narrowest phone
+func _fit_cards() -> void:
+	for ch in _ch_cards:
+		var card: Control = _ch_cards[ch]["card"] as Control
+		card.custom_minimum_size.x = _card_wide
+		var btns: Control = (_ch_cards[ch]["start"] as Control).get_parent() as Control
+		UiTheme.fit_text(_ch_cards[ch]["title"] as Label, 17, _card_wide - 56.0 - 22.0 - 20.0 - btns.get_combined_minimum_size().x)
 
 
 func _size_logo() -> void:
@@ -533,6 +544,7 @@ func _refresh_labels() -> void:
 		(refs["cont"] as Button).text = I18n.t("Continuar")
 		(refs["new"] as Button).tooltip_text = I18n.t("Novo jogo")
 		(refs["start"] as Button).text = I18n.t("Começar")
+	_fit_cards()
 
 	_confirm_title.text = I18n.t("Começar de novo?")
 	_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": _pending_new_chapter})

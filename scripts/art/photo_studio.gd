@@ -293,12 +293,11 @@ func page_size(dots: Vector2) -> void:
 
 
 # ---------- the sets of the challenges ----------
-const SE: float = 0.625      ## the game looks down from here
+const SE: float = StageArt.SE      ## the game looks down from here
 const LIFT: float = 12.0     ## far from the floor, where nothing is in its own shade
 
-## place: the light of where it happens (PlaceArt.lights); room: how much of the picture the set may take;
-## mid: where its middle goes, in parts of the picture
-func show_set(a: StageArt, dots: Vector2, place: Dictionary, room: Vector2, mid: Vector2) -> void:
+## place: the light of where it happens (PlaceArt.lights); area: the part of the picture that is free for the set, in dots
+func show_set(a: StageArt, dots: Vector2, place: Dictionary, area: Rect2) -> void:
 	var ground: float = 1.0 if place.is_empty() or place["sunC"][0] < 0.5 else 0.22
 	var l: Dictionary = {}
 	for q: String in ["sun", "sunC", "sky", "gnd"]:
@@ -310,20 +309,20 @@ func show_set(a: StageArt, dots: Vector2, place: Dictionary, room: Vector2, mid:
 	var w: float = maxf(0.35, 1.25 * ground) * a.lamp
 	l["lights"] = [[-1.7, 2.4, LIFT + 9.0, 22.0, 0.98 * w, 0.88 * w, 0.68 * w]]
 	_bring(a, l)
-	place_set(dots, room, mid)
+	place_set(dots, area)
 	_aim_lamp(Vector3(0.0, LIFT, 0.0), maxf(a.size.x, a.size.y) * 0.62)
 
 
-func place_set(dots: Vector2, room: Vector2, mid: Vector2) -> void:
+func place_set(dots: Vector2, area: Rect2) -> void:
 	if art == null:
 		return
-	var e: float = asin(SE)
-	var seen: float = art.size.y * cos(e - art.tilt) + maxf(art.depth, 0.6) * SE * 0.7
-	var s: float = minf(dots.x * room.x / art.size.x, dots.y * room.y / seen)
+	var x: Rect2 = art.extent
+	var s: float = minf(area.size.x / x.size.x, area.size.y / x.size.y)
 	# the whole set leans back to face the camera, instead of the camera going down: the lamps fall as in the world
 	table.transform = Transform3D(Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, -art.tilt), Vector3(0.0, LIFT, 0.0)).translated_local(Vector3(0.0, -art.middle, 0.0))
 	var d: float = 24.0
-	frame(dots, s, dots.x * mid.x, dots.y * mid.y, SE, d)
+	var c: Vector2 = area.get_center() + Vector2(-x.get_center().x, x.get_center().y) * s
+	frame(dots, s, c.x, c.y, SE, d)
 	cam.position.y += LIFT
 	cam.far = d + 20.0
 

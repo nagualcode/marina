@@ -12,6 +12,7 @@ const LUMINHOS: int = 5
 
 ## what each challenge is called, which notes it sings, how it goes, what its pieces are called (when the picture
 ## alone does not say it) and its own words for listening, playing, missing, going on and winning
+const BEADS: float = 27.0          ## from one bead to the next
 const GAMES: Dictionary = {
 	"musicbox": {"title": "Caixinha de Música", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "voice": "bell", "play": "Agora toque nas pedrinhas para lembrar", "bad": "Quase! Escute mais uma vez...", "good": "É essa a canção!"},
 	"chimes": {"title": "Sinos de vento", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "voice": "bell", "hear": "Escute a canção da caixinha...", "play": "Toque a canção da caixinha", "bad": "Fufufu! O vento embaralhou... de novo!", "good": "O vento parou para escutar!"},
@@ -178,13 +179,32 @@ func _on_layout_changed(_info: Dictionary) -> void:
 	var d: float = _dots()
 	var dots: Vector2 = (sz * d).floor()
 	_studio.size = Vector2i(maxi(8, int(dots.x)), maxi(8, int(dots.y)))
-	var room: Vector2 = Vector2(0.62, 0.72) if lying else Vector2(0.95, 0.6)
-	var mid: Vector2 = Vector2(0.5, 0.585) if lying else Vector2(0.5, 0.56)
-	_studio.place_set(dots, room, mid)
+	var free: Rect2 = _area()
+	_studio.place_set(dots, Rect2(free.position * d, free.size * d))
 	_btn_close.position = Vector2(sz.x - right - 58.0, top + 12.0)
 	_btn_replay.reset_size()
 	_btn_replay.position = Vector2(sz.x - right - _btn_replay.size.x - 16.0, sz.y - low - 72.0) if lying else Vector2((sz.x - _btn_replay.size.x) * 0.5, sz.y - low - 92.0)
 	_place_head()
+
+
+## what is left for the set between the words, the beads and the button, in points
+func _area() -> Rect2:
+	var sz: Vector2 = _view()
+	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+	var top: float = float(ins.get("top", 0.0))
+	var low: float = float(ins.get("bottom", 0.0)) + (18.0 if _game.has("names") else 4.0)
+	if sz.x > sz.y:
+		return Rect2(188.0, top + 72.0, sz.x - 376.0, sz.y - top - low - 80.0)
+	return Rect2(12.0, top + 178.0, sz.x - 24.0, sz.y - top - low - 178.0 - 104.0)
+
+
+## the beads that count the notes: under the words, or in the corner when there is no height to spare
+func _bead(k: int, many: int) -> Vector2:
+	var sz: Vector2 = _view()
+	if sz.x > sz.y:
+		var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+		return Vector2(float(ins.get("left", 0.0)) + 34.0 + float(k) * BEADS, float(ins.get("top", 0.0)) + 36.0)
+	return Vector2(sz.x * 0.5 + (float(k) - float(many - 1) * 0.5) * BEADS, _head.position.y + _head.size.y + 24.0)
 
 
 func _place_head() -> void:
@@ -316,7 +336,7 @@ func _open_set(kind: String) -> void:
 	var st: ArtStage = world.get("stage") as ArtStage if world != null else null
 	if st != null:
 		place = st.light
-	_studio.show_set(_art, _view(), place, Vector2(0.9, 0.6), Vector2(0.5, 0.56))
+	_studio.show_set(_art, _view(), place, _area())
 	_on_layout_changed(PaceManager.layout_info)
 	_backdrop.visible = true
 	_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
@@ -608,10 +628,8 @@ func _draw_over() -> void:
 	var f: Font = UiTheme.get_font()
 	# the beads: how far the tune has gone
 	var many: int = LUMINHOS if _kind == "luminhos" else ((_rounds[_round_idx] as Array).size() if _round_idx < _rounds.size() else _marks.size())
-	var gap: float = 27.0
-	var mid: Vector2 = Vector2(_view().x * 0.5, _head.position.y + _head.size.y + 24.0)
 	for k in many:
-		var p: Vector2 = mid + Vector2((float(k) - float(many - 1) * 0.5) * gap, 0.0)
+		var p: Vector2 = _bead(k, many)
 		var on: bool = k < _marks.size()
 		var r: float = 8.5 * (1.0 + (0.55 * maxf(0.0, 1.0 - (_t - float(_marks[k][1])) * 4.0) if on else 0.0))
 		_over.draw_circle(p + Vector2(0, 2), r + 2.5, Color(0.08, 0.04, 0.12, 0.35), true, -1.0, true)

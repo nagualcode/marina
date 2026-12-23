@@ -75,7 +75,7 @@ var _story_title: Label
 var _story_body: Label
 var _story_stars: HBoxContainer
 var _story_meta: Label
-var _story_btns: HBoxContainer
+var _story_btns: BoxContainer
 
 var _wipe_rect: ColorRect
 
@@ -87,6 +87,7 @@ var _dlg_done_typing: bool = false
 var _dlg_waiting_choice: bool = false
 var _dlg_signal_fired: bool = false
 var _toast_timer: float = 0.0
+var _toast_fall: Tween
 var _got_timer: float = 0.0
 var _telemetry_accum: float = 0.0
 var _sv_accum: float = 0.0
@@ -263,6 +264,7 @@ func _build_dialogue() -> void:
 	_dlg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dlg_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_dlg_box.resized.connect(_place_name_tag)
+	_dlg_box.minimum_size_changed.connect(_dlg_box.reset_size, CONNECT_DEFERRED)
 	_dlg_catcher.add_child(_dlg_box)
 
 	_dlg_row = HBoxContainer.new()
@@ -337,6 +339,7 @@ func _build_story_modal() -> void:
 
 	_story_card = PanelContainer.new()
 	_story_card.add_theme_stylebox_override("panel", UiTheme.paper(28, 9, 9, 7))
+	_story_card.minimum_size_changed.connect(_settle_story, CONNECT_DEFERRED)
 	_story_backdrop.add_child(_story_card)
 	_story_split = BoxContainer.new()
 	_story_split.vertical = true
@@ -385,7 +388,7 @@ func _build_story_modal() -> void:
 	_story_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.style_label(_story_meta, UiTheme.COL_COCOA_SOFT, 14)
 	_story_words.add_child(_story_meta)
-	_story_btns = HBoxContainer.new()
+	_story_btns = BoxContainer.new()
 	_story_btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	_story_btns.add_theme_constant_override("separation", 12)
 	_story_words.add_child(_story_btns)
@@ -554,6 +557,8 @@ func _place_dialogue() -> void:
 	var words: float = wide - (36.0 if not _dlg_frame.visible else 26.0 + side + 13.0)
 	_dlg_text.custom_minimum_size = Vector2(words, 50.0)
 	_dlg_text.size = Vector2(words, 50.0)
+	for b: Button in _dlg_choices.get_children():
+		UiTheme.fit_button(b, words)
 	_dlg_box.custom_minimum_size = Vector2(wide, 0.0)
 	_dlg_box.reset_size()
 	_dlg_box.position.x = (l + r - wide) * 0.5
@@ -632,16 +637,31 @@ func _place_story() -> void:
 	var m: ShaderMaterial = _story_art.material as ShaderMaterial
 	m.set_shader_parameter("dots", art)
 	m.set_shader_parameter("corners", Vector4(20, 20, 20, 20))
+	var words: float = (_story_card.custom_minimum_size.x - art.x - 54.0) if lying else art.x - 22.0
 	for l: Label in [_story_title, _story_body]:
-		l.custom_minimum_size.x = (_story_card.custom_minimum_size.x - art.x - 54.0) if lying else art.x - 22.0
+		l.custom_minimum_size.x = words
+		l.size = Vector2(words, 0.0)          # a label only knows how high it is once it knows how wide
+	# two buttons side by side, or one over the other when their words are long; lying down there is no height to spare
+	for small: bool in [false, true]:
+		var row: float = -12.0
+		for b: Button in _story_btns.get_children():
+			b.add_theme_font_size_override("font_size", 15 if small else 18)
+			b.custom_minimum_size = Vector2(110.0 if small else 150.0, 42.0 if small else 48.0)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			row += b.get_combined_minimum_size().x + 12.0
+		_story_btns.vertical = row > words
+		if not _story_btns.vertical or not lying:
+			break
+	if _story_btns.vertical:
+		for b: Button in _story_btns.get_children():
+			b.custom_minimum_size.x = minf(words, 260.0)
+	_settle_story()
+
+
+## the card is just as high as what is written on it, and stands in the middle
+func _settle_story() -> void:
 	_story_card.reset_size()
-	_story_card.position = ((sz - _story_card.size) * 0.5).round()
-	# a label only knows how high it is once it knows how wide: look again in the next frame
-	if is_inside_tree():
-		(func() -> void:
-			_story_card.reset_size()
-			_story_card.position = ((_view() - _story_card.size) * 0.5).round()
-		).call_deferred()
+	_story_card.position = ((_view() - _story_card.size) * 0.5).round()
 
 
 # ---------- words ----------
@@ -733,6 +753,9 @@ func show_toast(text_key: String, dur: float = 3.2) -> void:
 		_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_toast_label.custom_minimum_size.x = minf(room - 44.0, 460.0)
 	var fresh: bool = not _toast_panel.visible
+	if _toast_fall != null:
+		_toast_fall.kill()                    # the one before may still be falling into place
+	_toast_panel.modulate.a = 1.0
 	_toast_panel.visible = true
 	_toast_timer = dur
 	_toast_panel.reset_size()
@@ -747,9 +770,9 @@ func show_toast(text_key: String, dur: float = 3.2) -> void:
 		if fresh:
 			_toast_panel.modulate.a = 0.0
 			_toast_panel.position.y = y - 70.0
-			var tw: Tween = _toast_panel.create_tween().set_parallel(true)
-			tw.tween_property(_toast_panel, "position:y", y, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
+			_toast_fall = _toast_panel.create_tween().set_parallel(true)
+			_toast_fall.tween_property(_toast_panel, "position:y", y, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			_toast_fall.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
 
 
 func show_got(item_id: String, amount: int = 1) -> void:
@@ -774,7 +797,9 @@ func _show_found(picture: Control, small: String, big: String, dur: float) -> vo
 	_got_panel.reset_size()
 	var place: Callable = func() -> void:
 		_got_panel.reset_size()
-		_got_panel.position = Vector2(roundf((_view().x - (_safe.offset_left - _safe.offset_right) - _got_panel.size.x) * 0.5), roundf(_view().y * (0.15 if _view().y > _view().x else 0.13)))
+		# above Marina, or beside her when there is no height to spare: she is holding the thing over her head
+		var free: float = _view().x - (_safe.offset_left - _safe.offset_right) - _got_panel.size.x
+		_got_panel.position = Vector2(roundf(free * 0.5), roundf(_view().y * 0.15)) if _view().y > _view().x else Vector2(roundf(free * 0.92), roundf(_view().y * 0.3))
 	place.call()
 	if is_inside_tree():
 		place.call_deferred()
@@ -973,7 +998,6 @@ func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]
 		var b: Button = Button.new()
 		b.text = I18n.t(options[i])
 		b.custom_minimum_size = Vector2(0, 44)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var main: bool = i == 0
 		UiTheme.style_button(b, UiTheme.COL_CORAL if main else UiTheme.COL_CREAM_SOFT, Color.WHITE if main else UiTheme.COL_COCOA, 21, UiTheme.COL_CORAL_DARK if main else Color("#ecd9c0"), 2, 16, 14, 6)
 		b.pressed.connect(func() -> void:

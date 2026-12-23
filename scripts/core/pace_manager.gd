@@ -322,11 +322,17 @@ func refresh_layout() -> void:
 
 
 ## screen dots to a point: about 160 points to an inch, as every phone counts
+static var forced_dots: float = 0.0       ## the art viewers pretend to be another screen with this
+
 static func dots_to_point(win: Vector2) -> float:
+	if forced_dots > 0.0:
+		return forced_dots
 	if OS.has_feature("android") or OS.has_feature("ios"):
 		return clampf(float(DisplayServer.screen_get_dpi()) / 160.0, 1.0, 4.5)
 	return maxf(1.0, minf(win.x, win.y) / 780.0) if win.x > 0.0 else 1.0
 
+
+const LEAST_POINTS: float = 396.0
 
 ## Everything of the interface is measured in points, so that a button is as easy to touch on any screen, upright or
 ## lying down; on a big screen it all grows a little.
@@ -339,6 +345,8 @@ func _set_measure() -> void:
 		return
 	var short: float = minf(win.x, win.y) / dots_to_point(win)
 	var grow: float = maxf(clampf(short / 430.0, 1.0, 1.4), short / 600.0)
+	if short < LEAST_POINTS:
+		grow = maxf(short / LEAST_POINTS, 0.72)       # the narrowest phones see the same page, a little smaller
 	var base: float = minf(win.x / float(w.content_scale_size.x), win.y / float(w.content_scale_size.y))
 	var f: float = dots_to_point(win) * grow / maxf(0.01, base)
 	if absf(w.content_scale_factor - f) > 0.002:

@@ -1,186 +1,139 @@
 extends Node
-## Visual verification screenshot harness for complete Chapter 1 (all 5 locations, festival dusk, and Region Map).
+## Photographs the game: every place, page, talk and challenge. See tools/capture_screenshots.sh.
+## … res://tools/capture_screenshots.tscn -- [only=lugares,fim] [out=/tmp/fotos] [size=1080x2400] [points=393] [lang=en] [tier=2]
+## size: the window; points: how many points its short side has (360 = a narrow phone); tier: 0 ULTRA … 5 BATTERY
 
-const OUT_DIR: String = "res://screenshots"
+const DEFAULT_DIR: String = "res://screenshots"
+const LONG: String = "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico. A mamãe dela trabalha num navio de velas, e o seu melhor amigo é um gatinho branco chamado Mingau."
+
+## what to photograph: name -> what to open, in which chapter, place and moment
+var _shots: Array[Dictionary] = [
+	{"name": "abertura", "do": "title"},
+	{"name": "conversa", "say": ["vovo", "Que vento mais arteiro, hein, minha flor? Ele passou por aqui, assobiou na chaminé e *levou o Mingau* no colo, lá pros lados da praia!"]},
+	{"name": "escolhas", "ask": ["broa", "Me ajuda, meu bem? Receita é que nem música: se troca a ordem, desanda. Olhe, escute e faça igual!", ["Vamos cozinhar!", "Agora não"]]},
+	{"name": "narrador", "say": ["narr", "Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir."]},
+	{"name": "dica", "do": "hint"},
+	{"name": "pagina", "do": "page"},
+	{"name": "fim-1", "do": "end", "ch": 1, "flags": "final"},
+	{"name": "fim-2", "do": "end", "ch": 2},
+	{"name": "fim-3", "do": "end", "ch": 3},
+	{"name": "pausa", "do": "menu", "items": "lanternaacesa,concha,machadinha,laranja,bolinho"},
+	{"name": "mochila", "items": "lanternaacesa,concha,machadinha,laranja,bolinho,pena,toras"},
+	{"name": "presente", "do": "got:lanternaacesa"},
+	{"name": "mapa-1", "do": "map", "ch": 1},
+	{"name": "mapa-2", "do": "map", "ch": 2, "place": "feira"},
+	{"name": "mapa-3", "do": "map", "ch": 3, "place": "marte"},
+]
+
+var _o: Dictionary = {}
+var _dir: String = ""
 
 
 func _ready() -> void:
 	call_deferred("_run")
 
 
-func _wait_frames(n: int) -> void:
+func _frames(n: int) -> void:
 	for _i in n:
 		await get_tree().process_frame
 
 
-func _save_shot(filename: String) -> void:
-	await _wait_frames(8)
+func _save(shot: String) -> void:
 	await RenderingServer.frame_post_draw
-	var img: Image = get_viewport().get_texture().get_image()
-	var abs_dir: String = ProjectSettings.globalize_path(OUT_DIR)
-	DirAccess.make_dir_recursive_absolute(abs_dir)
-	var full: String = abs_dir.path_join(filename)
-	var err: Error = img.save_png(full)
-	print("SHOT: %s (%dx%d) err=%d" % [full, img.get_width(), img.get_height(), err])
-
-
-func _set_window_size(sz: Vector2i) -> void:
-	get_tree().root.size = sz
-	DisplayServer.window_set_size(sz)
-	PaceManager.refresh_layout()
+	var full: String = _dir.path_join(shot + ".png")
+	var err: Error = get_viewport().get_texture().get_image().save_png(full)
+	print("FOTO %s%s" % [full, "" if err == OK else " ERRO %d" % err])
 
 
 func _run() -> void:
-	var root: Window = get_tree().root
-	GameState.persistence_enabled = false
-	I18n.persistence_enabled = false
-	PaceManager.persistence_enabled = false
-	SynthAudio.persistence_enabled = false
-	GameState.reset_chapter()
+	for a in OS.get_cmdline_user_args():
+		_o[a.get_slice("=", 0)] = a.substr(a.find("=") + 1)
+	for n: Node in [GameState, I18n, PaceManager, SynthAudio]:
+		n.set("persistence_enabled", false)          # nothing of this is saved
+	PaceManager.enabled_adaptive = false
+	I18n.set_lang(str(_o.get("lang", "pt")))
+	if _o.has("tier"):
+		PaceManager.set_tier(int(_o["tier"]))
+	if _o.has("size"):
+		get_window().size = Vector2i(int(str(_o["size"]).get_slice("x", 0)), int(str(_o["size"]).get_slice("x", 1)))
+	if _o.has("points"):
+		PaceManager.forced_dots = float(mini(get_window().size.x, get_window().size.y)) / float(_o["points"])
+	PaceManager.refresh_layout()
+	_dir = ProjectSettings.globalize_path(str(_o.get("out", DEFAULT_DIR)))
+	DirAccess.make_dir_recursive_absolute(_dir)
+	for k: String in Ch1Places.ALL_KEYS:
+		_shots.append({"name": "lugar-" + k, "group": "lugares", "place": k, "ch": 1 + int(k in Ch1Places.get_chapter_map(2)["keys"]) + 2 * int(k in Ch1Places.get_chapter_map(3)["keys"])})
+	_shots.append({"name": "vila-festa", "group": "lugares", "place": "vila", "flags": "final"})
+	for g: String in MinigameOverlay.GAMES:
+		_shots.append({"name": "desafio-" + g, "group": "desafios", "do": "game:" + g})
+	var only: PackedStringArray = str(_o.get("only", "")).split(",", false)
+	for s in _shots:
+		if only.is_empty() or only.has(str(s["name"])) or only.has(str(s.get("group", "telas"))):
+			await _take(s)
+	get_tree().quit()
 
-	# 1. Title screen portrait 720x1280
-	_set_window_size(Vector2i(720, 1280))
-	var t_inst: Node = (load("res://scenes/title_screen.tscn") as PackedScene).instantiate()
-	root.add_child(t_inst)
-	await _wait_frames(10)
-	await _save_shot("01_title_portrait.png")
-	_set_window_size(Vector2i(1280, 720))
-	I18n.set_lang("ja")
-	await _wait_frames(8)
-	await _save_shot("11_title_landscape_ja.png")
-	I18n.set_lang("pt")
-	t_inst.queue_free()
-	await _wait_frames(2)
 
-	# Mount WorldScene once and tour all 5 locations + Region Map
-	GameState.flags["intro_seen"] = true
-	GameState.flags["ponte_ok"] = true
-	GameState.seen_places = {"vila": true, "bosque": true, "praia": true, "tunel": true, "colina": true}
-	GameState.eggs = {"poco": true, "moinho": true, "sapos": true, "castelo": true}
-	GameState.give_item("lanternaacesa", 1)
-	GameState.give_item("concha", 1)
-
-	var w_inst: WorldScene = (load("res://scenes/world_scene.tscn") as PackedScene).instantiate() as WorldScene
-	root.add_child(w_inst)
-	await _wait_frames(4)
-
-	# 2. Vila Ventania twilight festival 1280x720
-	_set_window_size(Vector2i(1280, 720))
-	GameState.flags["final"] = true
-	w_inst._build_place_contents("vila", "nuvem")
-	w_inst.marina.position = Vector3(14.5, 0.0, 13.0)
-	w_inst.camera_rig.yaw_deg = 0.0
-	w_inst.camera_rig.focus_on(Vector3(14.8, 0.8, 11.2), 18.5)
-	w_inst.hud.show_toast("Vila Ventania", 8.0)
-	PaceManager.show_telemetry = false
-	w_inst.hud._refresh_labels()
-	await _save_shot("02_vila_dusk_festival.png")
-	GameState.flags.erase("final")
-
-	# 3. Bosque dos Sussurros lake, Dona Tartaruga, Raposo & Luminhos island 1280x720
-	w_inst._build_place_contents("bosque", "vila")
-	w_inst.marina.position = Vector3(10.0, 0.0, 12.6)
-	w_inst.camera_rig.focus_on(Vector3(14.4, 0.7, 12.2), 20.5)
-	w_inst.hud.show_toast("Bosque dos Sussurros", 8.0)
-	await _save_shot("03_bosque_lake_tortoise.png")
-
-	# 4. Praia dos Búzios lighthouse, pier, boats, mine mouth 1280x720
-	GameState.flags["castelo_lvl"] = 2
-	w_inst._build_place_contents("praia", "vila")
-	w_inst.marina.position = Vector3(13.2, 0.0, 9.2)
-	w_inst.camera_rig.focus_on(Vector3(13.4, 1.0, 9.8), 26.5)
-	w_inst.hud.show_toast("Praia dos Búzios", 8.0)
-	await _save_shot("04_praia_lighthouse_pier.png")
-
-	# 5. Túnel da Velha Mina dark cavern lit by Marina's lantern + crystals + trolinho 1280x720
-	w_inst._build_place_contents("tunel", "praia")
-	w_inst.marina.position = Vector3(6.2, 0.0, 7.2)
-	w_inst.camera_rig.focus_on(Vector3(9.6, 0.5, 6.8), 20.5)
-	w_inst.hud.show_toast("Túnel da Velha Mina", 8.0)
-	await _save_shot("05_tunel_minecart_lantern.png")
-
-	# 6. Colina dos Ventos floating hilltop above clouds, rope bridge, wind chimes, Mingau & Sopro 1280x720
-	w_inst._build_place_contents("colina", "tunel")
-	w_inst.marina.position = Vector3(14.8, 0.0, 7.6)
-	w_inst.camera_rig.focus_on(Vector3(16.6, 1.3, 8.6), 24.5)
-	w_inst.hud.show_toast("Colina dos Ventos", 8.0)
-	await _save_shot("06_colina_clouds_peak.png")
-
-	# 7. Region Map portrait 720x1280
-	_set_window_size(Vector2i(720, 1280))
-	w_inst.region_map.open_preview("colina")
-	await _save_shot("07_region_map_portrait.png")
-	w_inst.region_map.close()
-
-	# 8. Live 3D Dialogue Portrait + 3D Inventory Icons (portrait 720x1280)
-	w_inst._build_place_contents("vila", "start")
-	w_inst.camera_rig.focus_on(Vector3(9.5, 0.7, 7.0), 17.5)
-	w_inst.hud.call("_set_dialogue_portrait", "marina")
-	w_inst.hud._dlg_speaker_panel.visible = true
-	w_inst.hud._dlg_speaker_label.text = "Marina"
-	w_inst.hud._dlg_text.text = "Olha só! O vento trouxe cheirinho de *bolo* da Dona Broa!"
-	w_inst.hud._dlg_text.visible_characters = -1
-	w_inst.hud._dlg_next_hint.visible = true
-	w_inst.hud._dlg_catcher.visible = true
-	await _save_shot("08_dialogue_portrait_3d.png")
-	w_inst.hud.call("_close_dialogue")
-
-	# 9. 3D ART3 Illustrated Story Card (portrait 720x1280)
-	w_inst.hud._story_title.text = "Vila Ventania"
-	w_inst.hud._story_body.text = "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico e o Mingau."
-	w_inst.hud._story_meta.visible = false
-	w_inst.hud.call("_mount_story_art", "hill")
-	w_inst.hud._story_backdrop.visible = true
-	await _save_shot("09_story_card_art3.png")
-	w_inst.hud._story_backdrop.visible = false
-	w_inst.hud.call("_mount_story_art", "")
-
-	# 10. 3D Interactive Music Box Minigame (portrait 720x1280)
-	w_inst.minigames.call("_setup_memory", "musicbox")
-	w_inst.minigames._status_lbl.text = "Sua vez!"
-	w_inst.minigames._backdrop.visible = true
-	w_inst.minigames.call("_on_layout_changed", PaceManager.layout_info)
-	await _save_shot("10_minigame_3d_musicbox.png")
-	w_inst.minigames._backdrop.visible = false
-
-	# 12. Chapter 2 — Feira Funk (landscape 1280x720)
-	_set_window_size(Vector2i(1280, 720))
-	GameState.reset_chapter(2)
-	GameState.flags["groove"] = true
-	w_inst._build_place_contents("feira", "mapa")
-	w_inst.marina.position = Vector3(13.6, 0.0, 10.2)
-	w_inst.camera_rig.yaw_deg = 0.0
-	w_inst.camera_rig.focus_on(Vector3(14.2, 0.8, 7.6), 21.5)
-	w_inst.hud.show_toast("Capítulo 2 — Feira Funk", 8.0)
-	await _save_shot("12_ch2_feira_funk.png")
-
-	# 13. Chapter 2 — Pirâmide do Ritmo (landscape 1280x720)
-	GameState.flags["portao_ok"] = true
-	GameState.flags["festa"] = true
-	GameState.flags["tele_ok"] = true
-	w_inst._build_place_contents("piramide", "mapa")
-	w_inst.marina.position = Vector3(12.0, 0.0, 14.2)
-	w_inst.camera_rig.focus_on(Vector3(12.0, 1.0, 9.5), 21.0)
-	w_inst.hud.show_toast("Capítulo 2 — Pirâmide do Ritmo", 8.0)
-	await _save_shot("13_ch2_piramide.png")
-
-	# 14. Chapter 3 — Champ de Mars & Yellow Eiffel Tower 1906 (landscape 1280x720)
-	GameState.reset_chapter(3)
-	w_inst._build_place_contents("marte", "mapa")
-	w_inst.marina.position = Vector3(12.1, 0.0, 16.4)
-	w_inst.camera_rig.focus_on(Vector3(15.2, 1.6, 11.2), 24.5)
-	w_inst.hud.show_toast("Capítulo 3 — Champ de Mars (1906)", 8.0)
-	await _save_shot("14_ch3_marte_eiffel.png")
-
-	# 15. Chapter 3 — Bagatelle & Santos Dumont's 14-bis (landscape 1280x720)
-	GameState.flags["envernizado"] = true
-	w_inst._build_place_contents("bagatelle", "mapa")
-	w_inst.marina.position = Vector3(11.6, 0.0, 14.8)
-	w_inst.camera_rig.focus_on(Vector3(13.8, 1.1, 13.8), 21.5)
-	w_inst.hud.show_toast("Capítulo 3 — Bagatelle (14-bis)", 8.0)
-	await _save_shot("15_ch3_bagatelle_14bis.png")
-
-	GameState.reset_chapter(1)
-	w_inst.queue_free()
-	await _wait_frames(1)
-	get_tree().quit(0)
+func _take(s: Dictionary) -> void:
+	var ch: int = int(s.get("ch", 1))
+	GameState.reset_chapter(ch)
+	for f in ["intro_seen", "intro2", "intro3"]:
+		GameState.flags[f] = true
+	for f in str(s.get("flags", "")).split(",", false):
+		GameState.flags[f] = true
+	for i in str(s.get("items", "")).split(",", false):
+		GameState.give_item(i, 1)
+	for k: String in Ch1Places.ALL_KEYS:
+		GameState.seen_places[k] = true
+	for k in ["poco", "moinho", "sapos", "castelo"]:
+		GameState.eggs[k] = true
+	if s.has("place"):
+		GameState.place = str(s["place"])
+	GameState.entry_key = "mapa"
+	var e: Dictionary = Ch1Places.get_place(GameState.place)["entries"]
+	GameState.player_pos = e.get("mapa", e.values()[0])
+	var what: String = str(s.get("do", ""))
+	if what == "title":
+		var t: Node = (load("res://scenes/title_screen.tscn") as PackedScene).instantiate()
+		add_child(t)
+		await _frames(30)
+		await _save(str(s["name"]))
+		t.queue_free()
+		await _frames(2)
+		return
+	var w: WorldScene = (load("res://scenes/world_scene.tscn") as PackedScene).instantiate() as WorldScene
+	add_child(w)
+	await _frames(4)
+	if s.has("say"):
+		w.hud.say(s["say"][0], s["say"][1])
+	elif s.has("ask"):
+		var opts: Array[String] = []
+		opts.assign(s["ask"][2])
+		w.hud.ask(s["ask"][0], s["ask"][1], opts)
+	elif what == "hint":
+		w.hud.show_toast(GameState.get_hint())
+	elif what == "page":
+		w.hud.show_story_page("Vila Ventania", LONG, "Continuar", "hill")
+	elif what == "end":
+		match ch:
+			1: w.hud.show_end_card(48, 7, GameState.TOTAL_EGGS)
+			2: w.hud.show_end_card(35, 4, GameState.TOTAL_EGGS, "Fim do Capítulo 2", "A nave-caixinha voou de volta para casa e um grão de areia rosa ficou brilhando na tampa.", "Passear pelo sonho")
+			3: w.hud.show_end_card(52, 10, GameState.TOTAL_EGGS, "Fim do Capítulo 3", "Marina devolveu a pedra azul à Vovó Celeste e voou nos céus de Paris de 1906 no 14-bis!", "Passear por Paris")
+	elif what == "menu":
+		w.hud.open_menu()
+	elif what == "map":
+		w.region_map.open_preview(GameState.place)
+	elif what.begins_with("got:"):
+		w.hud.show_got(what.trim_prefix("got:"), 1)
+		w.marina.mode = "lift"
+		w.marina.show_lift_item("", what.trim_prefix("got:"))
+	elif what.begins_with("game:"):
+		if what == "game:luminhos":
+			w.minigames.play_luminhos()
+		else:
+			w.minigames._start_memory(what.trim_prefix("game:"))
+	if w.hud._dlg_active:
+		w.hud._finish_typing()
+	await _frames(int(_o.get("wait", 34)))
+	await _save(str(s["name"]))
+	w.queue_free()
+	await _frames(2)

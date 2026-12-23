@@ -32,7 +32,7 @@ func _ready() -> void:
 		box.size = cell
 		add_child(s)
 		if a.pieces > 0 or names[k].begins_with("set_"):
-			s.show_set(a, cell, place, Vector2(0.92, 0.8), Vector2(0.5, 0.52))
+			s.show_set(a, cell, place, Rect2(cell * 0.04, cell * 0.92))
 			s.light_piece(int(o.get("lit", -1)))
 		else:
 			s.show_page(a, cell)

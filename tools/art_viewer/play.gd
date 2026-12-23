@@ -22,6 +22,9 @@ func _run() -> void:
 	I18n.set_lang(str(o.get("lang", "pt")))
 	if o.has("tier"):
 		PaceManager.set_tier(int(o["tier"]))
+	if o.has("points"):                       # as if the short side of the screen had this many points
+		PaceManager.forced_dots = float(mini(get_window().size.x, get_window().size.y)) / float(o["points"])
+		PaceManager._update_layout()
 	GameState.reset_chapter(int(o.get("ch", 1)))
 	GameState.flags["intro_seen"] = true
 	GameState.flags["intro2"] = true
@@ -42,6 +45,11 @@ func _run() -> void:
 		GameState.player_pos = Vector3(float(q[0]), 0.0, float(q[1]))
 	var what: String = str(o.get("do", ""))
 	var t0: int = Time.get_ticks_msec()
+	if o.has("saves"):                        # the title with adventures already begun
+		for c in str(o["saves"]).split(","):
+			var fa: FileAccess = FileAccess.open(GameState.save_path_for(int(c)), FileAccess.WRITE)
+			fa.store_string("{}")
+			fa.close()
 	if what == "title":
 		add_child((load("res://scenes/title_screen.tscn") as PackedScene).instantiate())
 	else:
