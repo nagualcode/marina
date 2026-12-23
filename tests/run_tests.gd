@@ -10,5 +10,10 @@ func _init() -> void:
 
 
 func _go() -> void:
-	suite = (load("res://tests/suite.gd") as GDScript).new() as RefCounted
+	var body: GDScript = load("res://tests/suite.gd") as GDScript
+	if body == null or not body.can_instantiate():
+		printerr("FAIL: tests/suite.gd does not load")
+		quit(1)
+		return
+	suite = body.new() as RefCounted
 	suite.call("run", self)

@@ -22,6 +22,95 @@ func _reaches(path: PackedVector3Array, goal: Vector3) -> bool:
 	return not path.is_empty() and path[path.size() - 1].distance_to(goal) < 0.8
 
 
+## four things to choose from, two by two, as a menu would offer them
+class Menu extends Node:
+	var pressed: Array[String] = []
+	var closed: int = 0
+	var level: int = 900
+
+	func pilot_level() -> int:
+		return level
+
+	func pilot_choices() -> Array[Dictionary]:
+		var out: Array[Dictionary] = []
+		for k in 4:
+			var id: String = ["a", "b", "c", "d"][k]
+			out.append({"id": id, "rect": Rect2(Vector2(20 + (k % 2) * 120, 20 + (k / 2) * 60), Vector2(100, 44)), "press": func() -> void: pressed.append(id), "main": k == 0})
+		return out
+
+	func pilot_back() -> void:
+		closed += 1
+
+
+func _press(key: int) -> void:
+	for on in [true, false]:
+		var e: InputEventKey = InputEventKey.new()
+		e.keycode = key as Key
+		e.pressed = on
+		Input.parse_input_event(e)
+		await tree.process_frame
+	await tree.process_frame
+
+
+## the game without a finger
+func _controls(gs: Node, i18n: Node) -> void:
+	var pilot: Node = root.get_node_or_null("Pilot")
+	_assert(pilot != null, "Pilot autoload present")
+	for a in ["go_left", "go_right", "go_up", "go_down", "act", "back", "open_map", "open_bag"]:
+		var key: bool = false
+		var pad: bool = false
+		if InputMap.has_action(a):
+			for e in InputMap.action_get_events(a):
+				key = key or e is InputEventKey
+				pad = pad or e is InputEventJoypadButton
+		_assert(key and pad, "Action '%s' answers to a keyboard and to a joystick" % a)
+	_assert(not bool(ProjectSettings.get_setting("application/config/quit_on_go_back", true)), "The Back of Android opens the menu instead of leaving the game")
+
+	var m: Menu = Menu.new()
+	m.add_to_group("pilot")
+	root.add_child(m)
+	await tree.process_frame
+	pilot.set("by_keys", false)
+	await _press(KEY_RIGHT)
+	_assert(bool(pilot.get("by_keys")) and str((pilot.get("_chosen") as Dictionary).get("id", "")) == "a", "The first arrow only shows the ring, on the main choice")
+	await _press(KEY_RIGHT)
+	await _press(KEY_DOWN)
+	_assert(str((pilot.get("_chosen") as Dictionary).get("id", "")) == "d", "The arrows take the ring to the choice on that side")
+	await _press(KEY_ENTER)
+	_assert(",".join(m.pressed) == "d", "The main key presses what is in the ring, once")
+	await _press(KEY_ESCAPE)
+	_assert(m.closed == 1, "The key that goes back reaches the open screen")
+	var under: Menu = Menu.new()
+	under.level = 901
+	under.add_to_group("pilot")
+	root.add_child(under)
+	await _press(KEY_SPACE)
+	_assert(",".join(under.pressed) == "a" and m.pressed.size() == 1, "The screen on top gets the keys")
+	under.queue_free()
+	m.queue_free()
+	await tree.process_frame
+
+	var dict: Dictionary = i18n.get("_dict")
+	i18n.call("_ensure_dict_loaded")
+	dict = i18n.get("_dict")
+	var all: bool = true
+	for q: String in (pilot.get("WORDS") as Dictionary).values():
+		all = all and dict.has(q) and (dict[q] as Array).size() == 3
+	_assert(all, "What is said to those who play with keys exists in the four languages")
+	pilot.set("device", "remote")
+	_assert(str(i18n.call("t", "Toque na *Marina* sempre que precisar de uma ideia.")).contains("*OK*"), "Nobody is told to touch the screen of a television")
+	pilot.set("device", "keyboard")
+	pilot.set("by_keys", false)
+	_assert(str(i18n.call("t", "Toque na *Marina* sempre que precisar de uma ideia.")).begins_with("Toque"), "With a finger the words stay the same")
+
+	# the ship of chapter 2 counts the parts that were put in it: without this the dream never ended
+	gs.call("reset_chapter", 2)
+	for p in ["manivela", "mola", "cilindro", "estrela"]:
+		gs.call("set_flag", "inst_" + p, true)
+	_assert(int(gs.call("ch2_installed_count")) == 4, "The four parts of the ship are counted")
+	gs.call("reset_chapter", 1)
+
+
 func run(p_tree: SceneTree) -> void:
 	tree = p_tree
 	root = tree.root
@@ -288,6 +377,7 @@ func run(p_tree: SceneTree) -> void:
 
 	w_inst.queue_free()
 	await tree.process_frame
+	await _controls(gs, i18n_node)
 
 	print("=== Summary: %d passed, %d failed ===" % [passed, failed])
 	tree.quit(0 if failed == 0 else 1)
