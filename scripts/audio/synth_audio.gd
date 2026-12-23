@@ -466,6 +466,26 @@ func play_song(song_name: String) -> void:
 			_build_tunel_song()
 		"colina":
 			_build_colina_song()
+		"cratera":
+			_build_ch2_space_song(88.0, [45, 48, 52, 50], "A5:2 C6:1 E6:1 D6:2 | B5:1 C6:1 A5:2 r:2 | E6:2 D6:1 C6:1 B5:2 | G5:1 A5:1 E5:4", "bell", "vibe")
+		"feira":
+			_build_ch2_funk_song(112.0, [40, 40, 43, 45, 47, 45, 43, 42])
+		"jardim":
+			_build_ch2_space_song(84.0, [41, 45, 48, 46], "F5:2 A5:1 C6:1 Bb5:2 | A5:1 G5:1 F5:2 r:2 | C6:2 D6:1 C6:1 A5:2 | G5:1 F5:1 C5:4", "kal", "bell")
+		"deserto":
+			_build_ch2_space_song(94.0, [38, 41, 45, 43], "D5:1.5 F5:0.5 A5:1 G5:1 F5:2 | E5:1.5 G5:0.5 Bb5:1 A5:1 E5:2 | A5:1.5 C6:0.5 Bb5:1 A5:1 G5:2 | F5:1 E5:1 D5:4", "kal", "vibe")
+		"piramide":
+			_build_ch2_funk_song(120.0, [45, 48, 50, 52, 48, 45, 43, 45])
+		"sotao":
+			_build_ch3_paris_song(86.0, [38, 45, 41, 43], "D6:1 A5:1 F5:1 | E5:2 G5:1 | F5:1 A5:1 D6:1 | C#6:3 | D6:1 C6:1 Bb5:1 | A5:2 G5:1 | F5:1 E5:1 D5:1 | A5:3", "bell")
+		"dauphine", "cais":
+			_build_ch3_paris_song(108.0, [48, 45, 41, 43], "E5:1 G5:1 C6:1 | B5:2 A5:1 | G5:1 F5:1 E5:1 | D5:3 | F5:1 A5:1 D6:1 | C6:2 B5:1 | A5:1 G5:1 F5:1 | E5:3", "pno")
+		"notredame", "torres":
+			_build_ch3_paris_song(92.0, [43, 47, 48, 45], "G5:1.5 B5:0.5 D6:1 | C6:2 B5:1 | A5:1 G5:1 F#5:1 | G5:3 | D6:1.5 C6:0.5 B5:1 | A5:2 G5:1 | E5:1 F#5:1 A5:1 | G5:3", "vibe")
+		"marte", "bagatelle":
+			_build_ch3_paris_song(116.0, [41, 45, 46, 48], "F5:1 A5:1 C6:1 | D6:2 C6:1 | Bb5:1 A5:1 G5:1 | A5:3 | C6:1 D6:1 F6:1 | E6:2 D6:1 | C6:1 Bb5:1 A5:1 | F5:3", "pno")
+		"montmartre":
+			_build_ch3_paris_song(100.0, [45, 41, 43, 40], "A5:1 C6:1 E6:1 | D6:2 C6:1 | B5:1 A5:1 G#5:1 | A5:3 | C6:1 E6:1 G6:1 | F6:2 E6:1 | D6:1 C6:1 B5:1 | A5:3", "vibe")
 		_:
 			_seq_playing = false
 			return
@@ -653,6 +673,53 @@ func _build_colina_song() -> void:
 		_add_chord(b + 2.0, spb, [r + 19, r + 22], "pno", 0.07)
 		_add_chord(b + 3.5, spb, [r + 12, r + 19], "pno", 0.07)
 	_seq_loop_len = 36.0 * spb
+	_sort_seq()
+
+
+func _build_ch2_space_song(bpm: float, roots: Array, mel: String, lead: String, pad: String) -> void:
+	var spb: float = 60.0 / bpm
+	_add_mel(0.0, spb, mel, lead, 0.28)
+	_add_mel(0.0, spb, mel, pad, 0.14, 12)
+	for i in roots.size():
+		var b: float = float(i * 6)
+		var r: int = int(roots[i])
+		_seq_events.append({"t": b * spb, "inst": "bass", "m": r, "v": 0.22})
+		_add_chord(b + 1.0, spb, [r + 12, r + 15, r + 19], pad, 0.08)
+		_add_chord(b + 3.5, spb, [r + 14, r + 19, r + 24], "bell", 0.06)
+	_seq_loop_len = float(roots.size() * 6) * spb
+	_sort_seq()
+
+
+func _build_ch2_funk_song(bpm: float, roots: Array) -> void:
+	var spb: float = 60.0 / bpm
+	var mel: String = "E5:0.5 G5:0.5 A5:0.5 B5:0.5 D6:1 B5:0.5 A5:0.5 | G5:0.5 E5:0.5 G5:1 A5:1 r:1 | B5:0.5 D6:0.5 E6:0.5 D6:0.5 B5:1 A5:1 | G5:0.5 A5:0.5 B5:1 E5:2"
+	_add_mel(0.0, spb, mel, "pan", 0.26)
+	_add_mel(16.0, spb, mel, "vibe", 0.24, 12)
+	for i in roots.size():
+		var b: float = float(i * 4)
+		var r: int = int(roots[i])
+		_seq_events.append({"t": b * spb, "inst": "bass", "m": r, "v": 0.28})
+		_seq_events.append({"t": (b + 1.5) * spb, "inst": "bass", "m": r + 12, "v": 0.18})
+		_seq_events.append({"t": (b + 2.5) * spb, "inst": "bass", "m": r + 7, "v": 0.20})
+		_seq_events.append({"t": (b + 1.0) * spb, "inst": "wood", "m": 76, "v": 0.14})
+		_seq_events.append({"t": (b + 3.0) * spb, "inst": "wood", "m": 82, "v": 0.15})
+		_add_chord(b + 2.0, spb, [r + 15, r + 19, r + 22], "rub", 0.09)
+	_seq_loop_len = float(roots.size() * 4) * spb
+	_sort_seq()
+
+
+func _build_ch3_paris_song(bpm: float, roots: Array, mel: String, lead: String) -> void:
+	# 3/4 Parisian musette & impressionist waltz
+	var spb: float = 60.0 / bpm
+	_add_mel(0.0, spb, mel, lead, 0.28)
+	_add_mel(0.0, spb, mel, "bell", 0.10, 12)
+	for i in (roots.size() * 2):
+		var b: float = float(i * 3)
+		var r: int = int(roots[i % roots.size()])
+		_seq_events.append({"t": b * spb, "inst": "bass", "m": r, "v": 0.22})
+		_add_chord(b + 1.0, spb, [r + 12, r + 16, r + 19], "pno", 0.09)
+		_add_chord(b + 2.0, spb, [r + 12, r + 16, r + 19], "pno", 0.08)
+	_seq_loop_len = float(roots.size() * 6) * spb
 	_sort_seq()
 
 

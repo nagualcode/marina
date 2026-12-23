@@ -233,108 +233,76 @@ func _build_ui() -> void:
 	_build_options_modal(cl)
 
 
+var _ch_cards: Dictionary = {}
+var _pending_new_chapter: int = 1
+
+
 func _build_chapter_cards(parent: VBoxContainer) -> void:
-	# Chapter 1 (Playable!)
-	var ch1_card: PanelContainer = PanelContainer.new()
-	ch1_card.custom_minimum_size = Vector2(360, 0)
-	ch1_card.add_theme_stylebox_override("panel", UiTheme.box(Color(1.0, 0.99, 0.96, 0.95), 22, Color("#ffffff"), 3, 16, 12, 8))
-	parent.add_child(ch1_card)
-
-	var ch1_h: HBoxContainer = HBoxContainer.new()
-	ch1_h.add_theme_constant_override("separation", 10)
-	ch1_card.add_child(ch1_h)
-
-	var ch1_txt: VBoxContainer = VBoxContainer.new()
-	ch1_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ch1_txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ch1_txt.add_theme_constant_override("separation", 1)
-	ch1_h.add_child(ch1_txt)
-
-	_ch1_small = Label.new()
-	UiTheme.style_label(_ch1_small, UiTheme.COL_COCOA_SOFT, 13)
-	ch1_txt.add_child(_ch1_small)
-
-	_ch1_title = Label.new()
-	UiTheme.style_label(_ch1_title, UiTheme.COL_COCOA, 18)
-	ch1_txt.add_child(_ch1_title)
-
-	var ch1_btns: HBoxContainer = HBoxContainer.new()
-	ch1_btns.add_theme_constant_override("separation", 6)
-	ch1_btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ch1_h.add_child(ch1_btns)
-
-	var has_save: bool = GameState.has_save()
-
-	_btn_continue = Button.new()
-	_btn_continue.custom_minimum_size = Vector2(106, 44)
-	UiTheme.style_button(_btn_continue, UiTheme.COL_CORAL, Color("#ffffff"), 20, UiTheme.COL_CORAL_DARK, 2, 16, 14, 8)
-	_btn_continue.visible = has_save
-	_btn_continue.pressed.connect(func() -> void: _launch_chapter(false))
-	ch1_btns.add_child(_btn_continue)
-
-	_btn_new = Button.new()
-	_btn_new.custom_minimum_size = Vector2(96, 44)
-	UiTheme.style_button(_btn_new, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 20, Color("#e8d4bc"), 2, 15, 12, 8)
-	_btn_new.visible = has_save
-	_btn_new.pressed.connect(func() -> void:
-		SynthAudio.play_sfx("tap")
-		_confirm_backdrop.visible = true
-	)
-	ch1_btns.add_child(_btn_new)
-
-	_btn_start = Button.new()
-	_btn_start.custom_minimum_size = Vector2(124, 46)
-	UiTheme.style_button(_btn_start, UiTheme.COL_CORAL, Color("#ffffff"), 22, UiTheme.COL_CORAL_DARK, 2, 18, 18, 8)
-	_btn_start.visible = not has_save
-	_btn_start.pressed.connect(func() -> void: _launch_chapter(true))
-	ch1_btns.add_child(_btn_start)
-
-	# Chapter 2 (Coming soon)
-	var ch2_refs: Dictionary = _make_future_chapter_card(parent)
-	_ch2_small = ch2_refs["small"] as Label
-	_ch2_title = ch2_refs["title"] as Label
-	_ch2_badge = ch2_refs["badge"] as Label
-
-	# Chapter 3 (Coming soon)
-	var ch3_refs: Dictionary = _make_future_chapter_card(parent)
-	_ch3_small = ch3_refs["small"] as Label
-	_ch3_title = ch3_refs["title"] as Label
-	_ch3_badge = ch3_refs["badge"] as Label
+	_ch_cards.clear()
+	for ch in [1, 2, 3]:
+		_ch_cards[ch] = _make_chapter_card(parent, ch)
 
 
-func _make_future_chapter_card(parent: VBoxContainer) -> Dictionary:
+func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	var card: PanelContainer = PanelContainer.new()
 	card.custom_minimum_size = Vector2(360, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.box(Color(1.0, 0.985, 0.95, 0.78), 20, Color(1.0, 1.0, 1.0, 0.8), 2, 16, 9, 4))
+	card.add_theme_stylebox_override("panel", UiTheme.box(Color(1.0, 0.99, 0.96, 0.95), 22, Color("#ffffff"), 3, 14, 10, 6))
 	parent.add_child(card)
 
 	var h: HBoxContainer = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 10)
+	h.add_theme_constant_override("separation", 8)
 	card.add_child(h)
 
-	var v: VBoxContainer = VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_theme_constant_override("separation", 0)
-	h.add_child(v)
+	var txt: VBoxContainer = VBoxContainer.new()
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	txt.add_theme_constant_override("separation", 1)
+	h.add_child(txt)
 
 	var sm: Label = Label.new()
 	UiTheme.style_label(sm, UiTheme.COL_COCOA_SOFT, 12)
-	v.add_child(sm)
+	txt.add_child(sm)
 
 	var ti: Label = Label.new()
-	UiTheme.style_label(ti, UiTheme.COL_COCOA_SOFT, 16)
-	v.add_child(ti)
+	UiTheme.style_label(ti, UiTheme.COL_COCOA, 17)
+	txt.add_child(ti)
 
-	var badge_p: PanelContainer = PanelContainer.new()
-	badge_p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge_p.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM_SOFT, 14, Color("#e8d4bc"), 1, 10, 4, 0))
-	h.add_child(badge_p)
+	var btns: HBoxContainer = HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 6)
+	btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(btns)
 
-	var badge: Label = Label.new()
-	UiTheme.style_label(badge, UiTheme.COL_COCOA_SOFT, 13)
-	badge_p.add_child(badge)
+	var has_save: bool = GameState.has_save(ch)
+	var btn_col: Color = UiTheme.COL_CORAL if ch == 1 else (Color("#7c4ec8") if ch == 2 else Color("#2f6b5a"))
+	var btn_border: Color = UiTheme.COL_CORAL_DARK if ch == 1 else btn_col.darkened(0.24)
 
-	return {"small": sm, "title": ti, "badge": badge}
+	var btn_cont: Button = Button.new()
+	btn_cont.custom_minimum_size = Vector2(98, 42)
+	UiTheme.style_button(btn_cont, btn_col, Color("#ffffff"), 18, btn_border, 2, 15, 12, 6)
+	btn_cont.visible = has_save
+	btn_cont.pressed.connect(func() -> void: _launch_chapter(ch, false))
+	btns.add_child(btn_cont)
+
+	var btn_new: Button = Button.new()
+	btn_new.custom_minimum_size = Vector2(88, 42)
+	UiTheme.style_button(btn_new, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 18, Color("#e8d4bc"), 2, 14, 10, 6)
+	btn_new.visible = has_save
+	btn_new.pressed.connect(func() -> void:
+		SynthAudio.play_sfx("tap")
+		_pending_new_chapter = ch
+		_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": ch})
+		_confirm_backdrop.visible = true
+	)
+	btns.add_child(btn_new)
+
+	var btn_start: Button = Button.new()
+	btn_start.custom_minimum_size = Vector2(114, 42)
+	UiTheme.style_button(btn_start, btn_col, Color("#ffffff"), 20, btn_border, 2, 16, 14, 6)
+	btn_start.visible = not has_save
+	btn_start.pressed.connect(func() -> void: _launch_chapter(ch, true))
+	btns.add_child(btn_start)
+
+	return {"small": sm, "title": ti, "cont": btn_cont, "new": btn_new, "start": btn_start}
 
 
 func _build_language_bar(parent: VBoxContainer) -> void:
@@ -401,7 +369,7 @@ func _build_confirm_modal(cl: CanvasLayer) -> void:
 	UiTheme.style_button(_confirm_yes, UiTheme.COL_CORAL, Color("#ffffff"), 20, UiTheme.COL_CORAL_DARK, 2, 16)
 	_confirm_yes.pressed.connect(func() -> void:
 		_confirm_backdrop.visible = false
-		_launch_chapter(true)
+		_launch_chapter(_pending_new_chapter, true)
 	)
 	btns.add_child(_confirm_yes)
 
@@ -482,15 +450,15 @@ func _build_options_modal(cl: CanvasLayer) -> void:
 	v.add_child(_opts_close)
 
 
-func _launch_chapter(is_new_game: bool) -> void:
+func _launch_chapter(ch: int, is_new_game: bool) -> void:
 	if _launching:
 		return
 	_launching = true
 	SynthAudio.play_sfx("ok")
 	if is_new_game:
-		GameState.reset_chapter()
+		GameState.reset_chapter(ch)
 	else:
-		GameState.load_game()
+		GameState.load_game(ch)
 	get_tree().change_scene_to_file("res://scenes/world_scene.tscn")
 
 
@@ -522,22 +490,23 @@ func _refresh_labels() -> void:
 	_btn_sound.text = I18n.t("♪ Som ligado" if SynthAudio.enabled else "♪ Som desligado")
 	_btn_opts.text = "⚙ %s" % I18n.t("Gráficos")
 
-	_ch1_small.text = I18n.tf("Capítulo {n}", {"n": 1})
-	_ch1_title.text = I18n.t("O gatinho e o vento")
-	_btn_continue.text = I18n.t("Continuar")
-	_btn_new.text = I18n.t("Novo jogo")
-	_btn_start.text = I18n.t("Começar")
-
-	_ch2_small.text = I18n.tf("Capítulo {n}", {"n": 2})
-	_ch2_title.text = I18n.t("O sonho das estrelas")
-	_ch2_badge.text = I18n.t("Em breve")
-
-	_ch3_small.text = I18n.tf("Capítulo {n}", {"n": 3})
-	_ch3_title.text = I18n.t("O colar do tempo")
-	_ch3_badge.text = I18n.t("Em breve")
+	var ch_titles: Dictionary = {
+		1: "O gatinho e o vento",
+		2: "O sonho das estrelas",
+		3: "O colar do tempo",
+	}
+	for ch in [1, 2, 3]:
+		var refs: Dictionary = _ch_cards.get(ch, {}) as Dictionary
+		if refs.is_empty():
+			continue
+		(refs["small"] as Label).text = I18n.tf("Capítulo {n}", {"n": ch})
+		(refs["title"] as Label).text = I18n.t(str(ch_titles[ch]))
+		(refs["cont"] as Button).text = I18n.t("Continuar")
+		(refs["new"] as Button).text = I18n.t("Novo jogo")
+		(refs["start"] as Button).text = I18n.t("Começar")
 
 	_confirm_title.text = I18n.t("Começar de novo?")
-	_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": 1})
+	_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": _pending_new_chapter})
 	_confirm_yes.text = I18n.t("Sim, de novo")
 	_confirm_no.text = I18n.t("Não")
 

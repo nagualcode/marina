@@ -141,8 +141,46 @@ func _run() -> void:
 	w_inst.minigames._backdrop.visible = true
 	w_inst.minigames.call("_on_layout_changed", PaceManager.layout_info)
 	await _save_shot("10_minigame_3d_musicbox.png")
+	w_inst.minigames._backdrop.visible = false
 
-	GameState.reset_chapter()
+	# 12. Chapter 2 — Feira Funk (landscape 1280x720)
+	_set_window_size(Vector2i(1280, 720))
+	GameState.reset_chapter(2)
+	GameState.flags["groove"] = true
+	w_inst._build_place_contents("feira", "mapa")
+	w_inst.marina.position = Vector3(13.6, 0.0, 10.2)
+	w_inst.camera_rig.yaw_deg = 0.0
+	w_inst.camera_rig.focus_on(Vector3(14.2, 0.8, 7.6), 21.5)
+	w_inst.hud.show_toast("Capítulo 2 — Feira Funk", 8.0)
+	await _save_shot("12_ch2_feira_funk.png")
+
+	# 13. Chapter 2 — Pirâmide do Ritmo (landscape 1280x720)
+	GameState.flags["portao_ok"] = true
+	GameState.flags["festa"] = true
+	GameState.flags["tele_ok"] = true
+	w_inst._build_place_contents("piramide", "mapa")
+	w_inst.marina.position = Vector3(12.0, 0.0, 14.2)
+	w_inst.camera_rig.focus_on(Vector3(12.0, 1.0, 9.5), 21.0)
+	w_inst.hud.show_toast("Capítulo 2 — Pirâmide do Ritmo", 8.0)
+	await _save_shot("13_ch2_piramide.png")
+
+	# 14. Chapter 3 — Champ de Mars & Yellow Eiffel Tower 1906 (landscape 1280x720)
+	GameState.reset_chapter(3)
+	w_inst._build_place_contents("marte", "mapa")
+	w_inst.marina.position = Vector3(12.1, 0.0, 16.4)
+	w_inst.camera_rig.focus_on(Vector3(15.2, 1.6, 11.2), 24.5)
+	w_inst.hud.show_toast("Capítulo 3 — Champ de Mars (1906)", 8.0)
+	await _save_shot("14_ch3_marte_eiffel.png")
+
+	# 15. Chapter 3 — Bagatelle & Santos Dumont's 14-bis (landscape 1280x720)
+	GameState.flags["envernizado"] = true
+	w_inst._build_place_contents("bagatelle", "mapa")
+	w_inst.marina.position = Vector3(11.6, 0.0, 14.8)
+	w_inst.camera_rig.focus_on(Vector3(13.8, 1.1, 13.8), 21.5)
+	w_inst.hud.show_toast("Capítulo 3 — Bagatelle (14-bis)", 8.0)
+	await _save_shot("15_ch3_bagatelle_14bis.png")
+
+	GameState.reset_chapter(1)
 	w_inst.queue_free()
 	await _wait_frames(1)
 	get_tree().quit(0)

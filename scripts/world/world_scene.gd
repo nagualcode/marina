@@ -4,6 +4,8 @@ extends Node3D
 
 var terrain: DioramaTerrain
 var props: Ch1Props
+var props2: Ch2Props
+var props3: Ch3Props
 var camera_rig: DioramaCamera
 var sun_light: DirectionalLight3D
 var fill_light: DirectionalLight3D
@@ -15,6 +17,8 @@ var region_map: RegionMap
 var lens: MiniatureLens
 var fx: FxManager
 var story: Ch1Story
+var story2: Ch2Story
+var story3: Ch3Story
 
 var marina: VinylCharacter
 var npcs: Dictionary = {}
@@ -63,6 +67,14 @@ func _ready() -> void:
 	props = Ch1Props.new()
 	props.name = "Props"
 	add_child(props)
+
+	props2 = Ch2Props.new()
+	props2.name = "Props2"
+	add_child(props2)
+
+	props3 = Ch3Props.new()
+	props3.name = "Props3"
+	add_child(props3)
 
 	_entity_root = Node3D.new()
 	_entity_root.name = "Entities"
@@ -239,6 +251,96 @@ func _apply_biome_lighting(place_key: String) -> void:
 		fill_light.light_color = Color("#a2d0f2")
 		fill_light.light_energy = 0.14
 		lantern_light.visible = false
+	elif place_key in ["cratera", "feira", "jardim", "deserto", "piramide"]:
+		var space_bg: Dictionary = {
+			"cratera": [Color("#18103a"), Color("#3e2068"), Color("#a888e0"), Color("#ff9ae0")],
+			"feira": [Color("#1d1038"), Color("#4c1e66"), Color("#c090d8"), Color("#7ff6ff")],
+			"jardim": [Color("#12183a"), Color("#2a346e"), Color("#90b0f0"), Color("#ff9fd9")],
+			"deserto": [Color("#281238"), Color("#6e2a5c"), Color("#e8a4c4"), Color("#ffd27a")],
+			"piramide": [Color("#100826"), Color("#3a125c"), Color("#b888f0"), Color("#ff7ff0")],
+		}
+		var sc: Array = space_bg[place_key] as Array
+		env.background_mode = Environment.BG_SKY
+		sky_mat.sky_top_color = sc[0]
+		sky_mat.sky_horizon_color = sc[1]
+		sky_mat.ground_bottom_color = sc[0]
+		sky_mat.ground_horizon_color = sc[1]
+		env.ambient_light_color = sc[2]
+		env.ambient_light_energy = 0.42
+		env.tonemap_exposure = 0.92
+		env.fog_light_color = sc[1]
+		env.fog_density = 0.0042
+		sun_light.light_color = Color("#ffe8f8")
+		sun_light.light_energy = 0.56
+		sun_light.shadow_enabled = shadows_ok
+		fill_light.light_color = sc[3]
+		fill_light.light_energy = 0.24
+		lantern_light.visible = false
+	elif place_key == "sotao":
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color("#24171c")
+		env.ambient_light_color = Color("#c8986c")
+		env.ambient_light_energy = 0.45
+		env.tonemap_exposure = 0.90
+		env.fog_light_color = Color("#342228")
+		env.fog_density = 0.008
+		sun_light.light_color = Color("#ffd49c")
+		sun_light.light_energy = 0.48
+		sun_light.shadow_enabled = shadows_ok
+		fill_light.light_color = Color("#947888")
+		fill_light.light_energy = 0.16
+		lantern_light.visible = false
+	elif place_key == "montmartre":
+		env.background_mode = Environment.BG_SKY
+		sky_mat.sky_top_color = Color("#18244e")
+		sky_mat.sky_horizon_color = Color("#4a5c94")
+		sky_mat.ground_bottom_color = Color("#1e2644")
+		sky_mat.ground_horizon_color = Color("#3e4c78")
+		env.ambient_light_color = Color("#7e96d4")
+		env.ambient_light_energy = 0.36
+		env.tonemap_exposure = 0.88
+		env.fog_light_color = Color("#384878")
+		env.fog_density = 0.0055
+		sun_light.light_color = Color("#ffd488")
+		sun_light.light_energy = 0.44
+		sun_light.shadow_enabled = shadows_ok
+		fill_light.light_color = Color("#6a84cc")
+		fill_light.light_energy = 0.20
+		lantern_light.visible = false
+	elif place_key == "torres":
+		env.background_mode = Environment.BG_SKY
+		sky_mat.sky_top_color = Color("#c47c64")
+		sky_mat.sky_horizon_color = Color("#f6c89a")
+		sky_mat.ground_bottom_color = Color("#b89e82")
+		sky_mat.ground_horizon_color = Color("#e8c8a2")
+		env.ambient_light_color = Color("#e8c09c")
+		env.ambient_light_energy = 0.30
+		env.tonemap_exposure = 0.84
+		env.fog_light_color = Color("#ecc096")
+		env.fog_density = 0.0045
+		sun_light.light_color = Color("#ffcf8a")
+		sun_light.light_energy = 0.62
+		sun_light.shadow_enabled = shadows_ok
+		fill_light.light_color = Color("#c89888")
+		fill_light.light_energy = 0.16
+		lantern_light.visible = false
+	elif place_key in ["dauphine", "cais", "notredame", "marte", "bagatelle"]:
+		env.background_mode = Environment.BG_SKY
+		sky_mat.sky_top_color = Color("#6296c4")
+		sky_mat.sky_horizon_color = Color("#ebd8be")
+		sky_mat.ground_bottom_color = Color("#c8b69c")
+		sky_mat.ground_horizon_color = Color("#e2ceb4")
+		env.ambient_light_color = Color("#d8c8b4")
+		env.ambient_light_energy = 0.26
+		env.tonemap_exposure = 0.82
+		env.fog_light_color = Color("#e4d4be")
+		env.fog_density = 0.0045
+		sun_light.light_color = Color("#ffe2b4")
+		sun_light.light_energy = 0.60
+		sun_light.shadow_enabled = shadows_ok
+		fill_light.light_color = Color("#a8c0d8")
+		fill_light.light_energy = 0.14
+		lantern_light.visible = false
 	else: # vila day
 		env.background_mode = Environment.BG_SKY
 		sky_mat.sky_top_color = Color("#44a0de")
@@ -256,6 +358,16 @@ func _apply_biome_lighting(place_key: String) -> void:
 		fill_light.light_color = Color("#94c4ec")
 		fill_light.light_energy = 0.14
 		lantern_light.visible = false
+
+
+func _is_story_busy() -> bool:
+	if story != null and story.busy:
+		return true
+	if story2 != null and story2.busy:
+		return true
+	if story3 != null and story3.busy:
+		return true
+	return false
 
 
 func _setup_tap_ring() -> void:
@@ -292,17 +404,48 @@ func _setup_ui_and_story() -> void:
 	story.travel_cb = Callable(self, "load_place")
 	add_child(story)
 
-	hud.item_tapped.connect(story.on_item_tapped)
+	story2 = Ch2Story.new()
+	story2.name = "Ch2Story"
+	story2.hud = hud
+	story2.minigames = minigames
+	story2.marina = marina
+	story2.props = props2
+	story2.terrain = terrain
+	story2.camera = camera_rig
+	story2.travel_cb = Callable(self, "load_place")
+	add_child(story2)
+
+	story3 = Ch3Story.new()
+	story3.name = "Ch3Story"
+	story3.hud = hud
+	story3.minigames = minigames
+	story3.marina = marina
+	story3.props = props3
+	story3.terrain = terrain
+	story3.camera = camera_rig
+	story3.travel_cb = Callable(self, "load_place")
+	add_child(story3)
+
+	hud.item_tapped.connect(func(item_id: String) -> void:
+		if GameState.chapter == 1:
+			story.on_item_tapped(item_id)
+		else:
+			var info: Dictionary = GameState.get_item_info(item_id)
+			hud.show_toast(I18n.t(str(info.get("name", item_id))))
+	)
 	hud.map_requested.connect(func() -> void:
-		if not story.busy and not minigames.is_open() and not _transitioning:
+		if not _is_story_busy() and not minigames.is_open() and not _transitioning:
+			if current_place == "sotao":
+				hud.show_toast(I18n.t("Abra o baú para começar a viagem a Paris!"))
+				return
 			region_map.open(current_place)
 	)
 	region_map.travel_requested.connect(func(pk: String) -> void:
-		if not story.busy and not _transitioning:
+		if not _is_story_busy() and not _transitioning:
 			load_place(pk, "mapa")
 	)
 	hud.restart_requested.connect(func() -> void:
-		GameState.reset_chapter()
+		GameState.reset_chapter(GameState.chapter)
 		get_tree().reload_current_scene()
 	)
 	hud.title_requested.connect(func() -> void:
@@ -326,19 +469,31 @@ func _notification(what: int) -> void:
 func _begin_play() -> void:
 	GameState.is_playing = not preview_mode
 	PaceManager.rest(1.0)
-	var start_place: String = GameState.place if Ch1Places.MAP_KEYS.has(GameState.place) else "vila"
+	var default_place: String = "vila" if GameState.chapter == 1 else ("cratera" if GameState.chapter == 2 else "sotao")
+	var start_place: String = GameState.place if Ch1Places.has_place(GameState.place) else default_place
 	var start_entry: String = GameState.entry_key
-	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1")
+	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1") or GameState.has_flag("intro2") or GameState.has_flag("intro3")
 	var override_pos: Variant = GameState.player_pos if use_saved_pos else null
 	_build_place_contents(start_place, start_entry, override_pos)
 	if use_saved_pos and not terrain.is_walkable(marina.position):
 		marina.position = terrain.nearest_walkable(marina.position)
 		camera_rig.target_pos = marina.position
 	SynthAudio.play_song(GameState.get_music_for_place(start_place))
-	if not GameState.has_flag("intro_seen") and not GameState.has_flag("vovo1") and start_place == "vila":
-		story.run_opening_if_needed()
+	if GameState.chapter == 2:
+		if not GameState.has_flag("intro2") and start_place == "cratera":
+			story2.play_opening()
+		else:
+			story2.on_arrive(start_place)
+	elif GameState.chapter == 3:
+		if not GameState.has_flag("intro3") and start_place == "sotao":
+			story3.play_opening()
+		else:
+			story3.on_arrive(start_place)
 	else:
-		story.on_arrive(start_place, false)
+		if not GameState.has_flag("intro_seen") and not GameState.has_flag("vovo1") and start_place == "vila":
+			story.run_opening_if_needed()
+		else:
+			story.on_arrive(start_place, false)
 
 
 func load_place(place_key: String, entry_key: String = "mapa") -> void:
@@ -352,7 +507,7 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	_held_action = Callable()
 	_reset_pointer_state()
 	var first_visit: bool = not bool(GameState.seen_places.get(place_key, false))
-	var fade_col: Color = Color("#160f22") if place_key == "tunel" else (Color("#cfeaff") if (place_key == "colina" or (place_key == "vila" and GameState.has_flag("final"))) else Color("#fff4dc"))
+	var fade_col: Color = Color("#160f22") if place_key in ["tunel", "cratera", "feira", "jardim", "deserto", "piramide"] else (Color("#2a1c22") if place_key in ["sotao", "montmartre"] else Color("#fff4dc"))
 	if hud != null:
 		await hud.fade_to_color(fade_col, 0.25)
 	if not is_inside_tree():
@@ -369,8 +524,13 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 		return
 	_exit_cooldown = 1.0
 	_transitioning = false
-	if story != null and not preview_mode:
-		await story.on_arrive(place_key, first_visit)
+	if not preview_mode:
+		if GameState.chapter == 2 and story2 != null:
+			await story2.on_arrive(place_key)
+		elif GameState.chapter == 3 and story3 != null:
+			await story3.on_arrive(place_key)
+		elif story != null:
+			await story.on_arrive(place_key, first_visit)
 
 
 func _build_place_contents(place_key: String, entry_key: String, override_pos: Variant = null) -> void:
@@ -381,7 +541,6 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 	for ex_v in raw_exits:
 		_exits.append(ex_v as Dictionary)
 
-	# Compute spawn and sync world state with Marina's effective side (prevents fast-travel / reload soft-locks)
 	var entries: Dictionary = _place_data.get("entries", {}) as Dictionary
 	var spawn: Vector3 = entries.get(entry_key, entries.values()[0] if not entries.is_empty() else Vector3(12, 0, 10)) as Vector3
 	if override_pos is Vector3:
@@ -396,7 +555,18 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 
 	_apply_biome_lighting(place_key)
 	terrain.build_place(place_key, GameState.flags)
-	props.build_place(place_key, terrain, GameState.flags)
+
+	var is_ch2: bool = place_key in ["cratera", "feira", "jardim", "deserto", "piramide"]
+	var is_ch3: bool = place_key in ["sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"]
+	props.visible = not is_ch2 and not is_ch3
+	props2.visible = is_ch2
+	props3.visible = is_ch3
+	if is_ch2:
+		props2.build_place(place_key, terrain, GameState.flags)
+	elif is_ch3:
+		props3.build_place(place_key, terrain, GameState.flags)
+	else:
+		props.build_place(place_key, terrain, GameState.flags)
 	terrain.rebuild_nav()
 
 	for ch in _entity_root.get_children():
@@ -410,7 +580,6 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 	crabs.clear()
 	_hotspots.clear()
 
-	# Place Marina at safe entry coordinate with clean transform
 	marina.position = spawn
 	marina.scale = Vector3.ONE
 	marina.mode = "idle"
@@ -423,6 +592,10 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 
 	if story != null:
 		story.setup_scene_refs(place_key, npcs, hens, frogs, luminhos, bats, goats)
+	if story2 != null:
+		story2.setup_scene_refs(place_key, npcs)
+	if story3 != null:
+		story3.setup_scene_refs(place_key, npcs)
 
 	var map_w: float = float(_place_data.get("W", 26))
 	var map_h: float = float(_place_data.get("H", 20))
@@ -431,7 +604,7 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 	camera_rig.follow_target = marina
 	camera_rig.reset_pan()
 	camera_rig.target_pos = marina.position
-	camera_rig.set_zoom_distance(20.5 if place_key == "colina" else 19.0, true)
+	camera_rig.set_zoom_distance(14.5 if place_key == "sotao" else (21.0 if place_key in ["colina", "marte", "bagatelle"] else 19.0), true)
 
 
 func _spawn_char(id_key: String, look_id: String, pos: Vector3, mode_str: String = "idle", yaw: float = 0.0, indicator: bool = false, col_override: String = "") -> VinylCharacter:
@@ -512,6 +685,68 @@ func _spawn_entities_for_place(place_key: String) -> void:
 			if not GameState.has_flag("final_pico"):
 				npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(22.6, 3.32, 6.4), "scared", -1.2, false)
 				npcs["sopro"] = _spawn_char("sopro", "sopro", Vector3(21.6, 3.2, 7.4), "idle", 0.0, false)
+		# --- CHAPTER 2: O SONHO DAS ESTRELAS ---
+		"cratera":
+			npcs["bolinha"] = _spawn_char("bolinha", "bolinha", Vector3(13.8, 0.0, 9.6), "idle", -0.6, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(10.6, 0.0, 11.4), "idle", 0.5, false)
+		"feira":
+			npcs["parafuso"] = _spawn_char("parafuso", "parafuso", Vector3(5.6, 0.0, 5.4), "work", 0.5, true)
+			npcs["quitute"] = _spawn_char("quitute", "quitute", Vector3(10.8, 0.0, 5.4), "idle", 0.2, true)
+			npcs["tumtum"] = _spawn_char("tumtum", "tumtum", Vector3(16.6, 0.48, 3.6), "idle", 0.1, true)
+			npcs["grave"] = _spawn_char("grave", "grave", Vector3(18.6, 0.48, 3.6), "idle", -0.1, true)
+			npcs["vodisco"] = _spawn_char("vodisco", "vodisco", Vector3(13.8, 0.0, 12.2), "dance", 0.3, true)
+			npcs["tuti"] = _spawn_char("tuti", "tuti", Vector3(9.4, 0.0, 15.8), "idle", 0.8, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(12.2, 0.0, 10.6), "idle", 0.4, false)
+		"jardim":
+			npcs["calmo"] = _spawn_char("calmo", "calmo", Vector3(8.2, 0.0, 8.2), "sit", 0.5, true)
+			npcs["bebe"] = _spawn_char("bebe", "bebe", Vector3(12.8, 0.0, 12.6), "idle", -0.4, true)
+			npcs["pernalta"] = _spawn_char("pernalta", "pernalta", Vector3(23.2, 0.0, 17.8), "idle", -0.9, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(10.2, 0.0, 12.8), "idle", 0.4, false)
+		"deserto":
+			npcs["duna"] = _spawn_char("duna", "duna", Vector3(6.8, 0.0, 6.8), "idle", 0.6, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(5.6, 0.0, 10.2), "idle", 0.4, false)
+		"piramide":
+			npcs["lux"] = _spawn_char("lux", "lux", Vector3(10.8, 0.0, 8.6), "dance" if GameState.has_flag("festa") else "idle", 0.2, true)
+			npcs["volt"] = _spawn_char("volt", "volt", Vector3(13.2, 0.0, 8.6), "dance" if GameState.has_flag("festa") else "idle", -0.2, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(7.6, 0.0, 13.4), "idle", 0.4, false)
+		# --- CHAPTER 3: O COLAR DO TEMPO (PARIS 1906) ---
+		"sotao":
+			npcs["celeste"] = _spawn_char("celeste", "celeste", Vector3(8.6, 0.0, 6.2), "idle", -0.7, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(5.4, 0.0, 6.6), "idle", 0.4, false)
+		"dauphine":
+			npcs["gaspard"] = _spawn_char("gaspard", "gaspard", Vector3(14.8, 0.0, 6.4), "wave", -0.4, true)
+			npcs["margot"] = _spawn_char("margot", "margot", Vector3(8.4, 0.0, 4.4), "idle", 0.2, true)
+			npcs["anatole"] = _spawn_char("anatole", "anatole", Vector3(8.0, 0.0, 11.4), "idle", 0.6, true)
+			npcs["aristides"] = _spawn_char("aristides", "aristides", Vector3(9.6, 0.0, 11.8), "idle", -0.6, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(11.4, 0.0, 8.8), "idle", 0.3, false)
+		"cais":
+			npcs["maurice"] = _spawn_char("maurice", "maurice", Vector3(10.2, 0.0, 3.6), "work", 0.1, true)
+			npcs["odette"] = _spawn_char("odette", "odette", Vector3(10.6, 0.0, 6.6), "idle", -0.2, true)
+			npcs["loire"] = _spawn_char("loire", "loire", Vector3(5.2, 0.0, 6.8), "idle", 0.3, true)
+			npcs["jeanne"] = _spawn_char("jeanne", "jeanne", Vector3(16.2, 0.0, 6.8), "wave", -0.4, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(8.2, 0.0, 5.2), "idle", 0.4, false)
+		"notredame":
+			npcs["anselmo"] = _spawn_char("anselmo", "anselmo", Vector3(10.4, 0.0, 9.2), "idle", 0.1, true)
+			npcs["violeta"] = _spawn_char("violeta", "violeta", Vector3(6.8, 0.0, 15.2), "idle", 0.5, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(8.6, 0.0, 12.4), "idle", 0.4, false)
+		"torres":
+			npcs["filomena"] = _spawn_char("filomena", "filomena", Vector3(14.8, 0.0, 7.4), "idle", -0.8, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(6.2, 0.0, 6.8), "idle", 0.4, false)
+		"marte":
+			npcs["felix"] = _spawn_char("felix", "felix", Vector3(9.4, 0.0, 14.6), "idle", 0.5, true)
+			npcs["hipolito"] = _spawn_char("hipolito", "hipolito", Vector3(22.4, 0.0, 13.8), "wave", -0.6, true)
+			npcs["jeanne"] = _spawn_char("jeanne", "jeanne", Vector3(3.0, 0.0, 14.6), "idle", 0.8, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(11.4, 0.0, 16.0), "idle", 0.3, false)
+		"montmartre":
+			npcs["berta"] = _spawn_char("berta", "berta", Vector3(8.6, 0.0, 7.2), "work", -0.5, true)
+			npcs["claude"] = _spawn_char("claude", "claude", Vector3(5.8, 0.0, 16.0), "idle", 0.4, true)
+			npcs["mimi"] = _spawn_char("mimi", "mimi", Vector3(6.2, 0.0, 12.2), "dance", 0.6, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(12.2, 0.0, 15.6), "idle", 0.4, false)
+		"bagatelle":
+			npcs["santos"] = _spawn_char("santos", "santos", Vector3(12.8, 0.0, 14.2), "idle", 0.4, true)
+			npcs["chapin"] = _spawn_char("chapin", "chapin", Vector3(9.4, 0.0, 9.8), "work", 0.5, true)
+			npcs["cuigno"] = _spawn_char("cuigno", "cuigno", Vector3(18.6, 0.0, 11.4), "idle", -0.6, true)
+			npcs["mingau"] = _spawn_char("mingau", "mingau", Vector3(10.8, 0.0, 13.2), "idle", 0.3, false)
 
 
 func _build_hotspots_for_place(place_key: String) -> void:
@@ -567,6 +802,63 @@ func _build_hotspots_for_place(place_key: String) -> void:
 				{"id": "cabana", "pos": Vector3(7.7, 0.8, 4.9), "rad": 1.5},
 				{"id": "moinhoc", "pos": Vector3(15.4, 1.0, 13.8), "rad": 1.8},
 			]
+		# Chapter 2 hotspots
+		"cratera":
+			_hotspots = [
+				{"id": "nave", "pos": Vector3(8.6, 0.8, 8.7), "rad": 2.2},
+				{"id": "tele", "pos": Vector3(6.1, 0.4, 16.9), "rad": 1.5},
+				{"id": "garrafa", "pos": Vector3(16.9, 0.2, 5.1), "rad": 1.4},
+			]
+		"feira":
+			_hotspots = [
+				{"id": "ponto", "pos": Vector3(24.4, 0.6, 14.6), "rad": 1.8},
+			]
+		"jardim":
+			_hotspots = [
+				{"id": "arvorebolha", "pos": Vector3(19.8, 0.8, 6.6), "rad": 2.0},
+				{"id": "ponto2", "pos": Vector3(2.8, 0.6, 16.6), "rad": 1.6},
+			]
+		"deserto":
+			_hotspots = [
+				{"id": "rosto", "pos": Vector3(20.8, 1.0, 7.0), "rad": 2.2},
+			]
+		"piramide":
+			_hotspots = [
+				{"id": "portao", "pos": Vector3(4.4, 0.6, 13.0), "rad": 1.7},
+				{"id": "pista", "pos": Vector3(12.0, 0.2, 12.0), "rad": 2.2},
+				{"id": "tele", "pos": Vector3(19.8, 0.4, 18.2), "rad": 1.6},
+			]
+		# Chapter 3 hotspots
+		"sotao":
+			_hotspots = [
+				{"id": "bau", "pos": Vector3(6.6, 0.5, 4.4), "rad": 1.7},
+			]
+		"cais":
+			_hotspots = [
+				{"id": "estatua", "pos": Vector3(3.4, 0.8, 9.2), "rad": 1.8},
+				{"id": "barco", "pos": Vector3(16.4, 0.5, 9.2), "rad": 2.0},
+			]
+		"notredame":
+			_hotspots = [
+				{"id": "catedral", "pos": Vector3(10.4, 1.0, 7.4), "rad": 2.2},
+			]
+		"torres":
+			_hotspots = [
+				{"id": "sinos", "pos": Vector3(9.0, 1.0, 4.4), "rad": 2.4},
+			]
+		"marte":
+			_hotspots = [
+				{"id": "metro", "pos": Vector3(26.4, 0.8, 5.4), "rad": 1.9},
+				{"id": "barco", "pos": Vector3(2.4, 0.5, 15.8), "rad": 1.8},
+			]
+		"montmartre":
+			_hotspots = [
+				{"id": "metro", "pos": Vector3(21.0, 0.8, 17.0), "rad": 1.9},
+			]
+		"bagatelle":
+			_hotspots = [
+				{"id": "aero", "pos": Vector3(15.0, 1.0, 16.4), "rad": 2.6},
+			]
 
 
 func _on_quality_changed(tier: int, cfg: Dictionary) -> void:
@@ -602,7 +894,7 @@ func _reset_pointer_state() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if preview_mode or _transitioning or hud == null or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or story.busy:
+	if preview_mode or _transitioning or hud == null or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy():
 		_reset_pointer_state()
 		return
 
@@ -661,13 +953,37 @@ func _unhandled_input(event: InputEvent) -> void:
 			camera_rig.pan_screen_delta(mm.relative)
 
 
+func _dispatch_npc(nid: String) -> void:
+	if GameState.chapter == 2:
+		story2.interact("npc", nid)
+	elif GameState.chapter == 3:
+		story3.interact("npc", nid)
+	else:
+		story.interact_npc(nid)
+
+
+func _dispatch_hotspot(hid: String) -> void:
+	if GameState.chapter == 2:
+		story2.interact("prop", hid)
+	elif GameState.chapter == 3:
+		story3.interact("prop", hid)
+	else:
+		story.interact_hotspot(hid)
+
+
+func _dispatch_exit(ex: Dictionary) -> void:
+	if GameState.chapter == 1:
+		story.interact_exit(ex)
+	else:
+		load_place(str(ex["to"]), str(ex.get("entry", "mapa")))
+
+
 func _handle_tap(screen_pos: Vector2) -> void:
 	var hit: Variant = camera_rig.project_ray_to_ground(screen_pos, 0.0)
 	if not (hit is Vector3):
 		return
 	var wp: Vector3 = hit as Vector3
 
-	# Keep trolinho hotspot synced with cart's current position
 	if current_place == "tunel" and is_instance_valid(props.trolinho_node):
 		for hs in _hotspots:
 			if str(hs["id"]) == "trolinho":
@@ -675,10 +991,12 @@ func _handle_tap(screen_pos: Vector2) -> void:
 
 	if Vector2(wp.x - marina.global_position.x, wp.z - marina.global_position.z).length() < 0.72:
 		SynthAudio.play_sfx("pop")
-		story.interact_marina()
+		if GameState.chapter == 1:
+			story.interact_marina()
+		else:
+			hud.show_toast(GameState.get_hint())
 		return
 
-	# Check NPCs using ground hit + screen-space unprojection (supports elevated NPCs like Mingau & Sopro on Colina)
 	var cam: Camera3D = camera_rig.camera
 	for nid_v in npcs.keys():
 		var nid: String = str(nid_v)
@@ -694,7 +1012,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		if ground_hit or screen_hit:
 			_show_tap_ring(npc.global_position)
 			SynthAudio.play_sfx("tap")
-			_walk_to_and_do(npc.global_position, func() -> void: story.interact_npc(nid), 1.65)
+			_walk_to_and_do(npc.global_position, func() -> void: _dispatch_npc(nid), 1.65)
 			return
 
 	for ex in _exits:
@@ -703,7 +1021,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		if Vector2(wp.x - ep.x, wp.z - ep.z).length() < er:
 			_show_tap_ring(ep)
 			SynthAudio.play_sfx("tap")
-			_walk_to_and_do(ep, func() -> void: story.interact_exit(ex), 1.75)
+			_walk_to_and_do(ep, func() -> void: _dispatch_exit(ex), 1.75)
 			return
 
 	for hs in _hotspots:
@@ -717,7 +1035,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 				continue
 			_show_tap_ring(hp)
 			SynthAudio.play_sfx("tap")
-			_walk_to_and_do(hp, func() -> void: story.interact_hotspot(hid), 2.1)
+			_walk_to_and_do(hp, func() -> void: _dispatch_hotspot(hid), 2.1)
 			return
 
 	camera_rig.reset_pan()
@@ -826,7 +1144,7 @@ func _process(delta: float) -> void:
 	if preview_mode or hud == null or story == null or _transitioning or _held_by_gust:
 		return
 
-	if hud.is_modal_open() or minigames.is_open() or region_map.is_open() or story.busy:
+	if hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy():
 		marina.is_moving = false
 		return
 
@@ -882,13 +1200,13 @@ func _process(delta: float) -> void:
 
 
 func _check_auto_exits() -> void:
-	if _exit_cooldown > 0.0 or story.busy:
+	if _exit_cooldown > 0.0 or _is_story_busy():
 		return
 	for ex in _exits:
 		var ep: Vector3 = ex["pos"] as Vector3
 		var er: float = float(ex.get("rad", 1.5)) * 0.72
 		if Vector2(marina.global_position.x - ep.x, marina.global_position.z - ep.z).length() < er:
-			story.interact_exit(ex)
+			_dispatch_exit(ex)
 			return
 
 

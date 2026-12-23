@@ -705,14 +705,23 @@ func show_story_page(title_key: String, body_key: String, btn_key: String, art_k
 	await _story_btn_picked
 
 
-func show_end_card(minutes: int, eggs_found: int, eggs_total: int) -> int:
-	_story_title.text = I18n.t("Fim do Capítulo 1")
-	_story_body.text = I18n.t("O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.")
+func show_story_cards(cards: Array[Dictionary]) -> void:
+	var art_keys: Array[String] = ["intro0", "intro1", "intro2", "end"]
+	for i in cards.size():
+		var c: Dictionary = cards[i]
+		var art_idx: int = clampi(int(c.get("art", i)), 0, art_keys.size() - 1)
+		var btn_lbl: String = "Continuar" if i < cards.size() - 1 else "Começar"
+		await show_story_page(str(c.get("title", "")), str(c.get("text", "")), btn_lbl, art_keys[art_idx])
+
+
+func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: String = "Fim do Capítulo 1", body_key: String = "O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.", explore_key: String = "Passear pela vila") -> int:
+	_story_title.text = I18n.t(title_key)
+	_story_body.text = I18n.t(body_key)
 	_story_meta.text = "%d %s  •  ★ %d/%d (%s)" % [minutes, I18n.t("min de aventura"), eggs_found, eggs_total, I18n.t("de 10 segredos")]
 	_story_meta.visible = true
 	_mount_story_art("end")
 	_clear_children(_story_btns)
-	var labels: Array[String] = ["Passear pela vila", "Tela inicial"]
+	var labels: Array[String] = [explore_key, "Tela inicial"]
 	for i in labels.size():
 		var b: Button = Button.new()
 		b.text = I18n.t(labels[i])

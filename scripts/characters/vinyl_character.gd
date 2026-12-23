@@ -65,6 +65,160 @@ const LOOKS: Dictionary = {
 	"mingau": {"name": "Mingau"},
 	"sopro": {"name": "Sopro"},
 	"capitao": {"name": "Capitão"},
+	# ---- Chapter 2: O sonho das estrelas ----
+	"bolinha": {
+		"size": "kid", "skin": "#9ef2d8", "cheek": "#ff8fd8", "hair": "#ff7ff0",
+		"hair_style": "bob", "top": "#78d8ff", "low": "dress", "dress": "#a878ff", "dress2": "#8050d8", "shoes": "#ffe27a", "eye": "#221238", "name": "Bolinha",
+	},
+	"parafuso": {
+		"size": "old", "skin": "#c8d6e8", "cheek": "#ff9e78", "hair": "#e8f0f8",
+		"hair_style": "bald", "beard": "big", "glasses": true, "top": "#e09a44",
+		"vest": "#5c7ca8", "low": "pants", "pants": "#465878", "shoes": "#3a3f4a", "eye": "#1c2838", "name": "Seu Parafuso",
+	},
+	"grave": {
+		"size": "big", "skin": "#8264d8", "cheek": "#ff88c8", "hair": "#3a2278",
+		"hair_style": "short", "glasses": true, "top": "#ffd23f", "low": "pants", "pants": "#2e2458", "shoes": "#ff6b8b", "eye": "#180f30", "name": "Grave",
+	},
+	"tumtum": {
+		"size": "adult", "skin": "#ff9e6b", "cheek": "#ff6b6b", "hair": "#ffe27a",
+		"hair_style": "cap", "hat": "bandana", "hat_col": "#ff4f8b", "top": "#4fd8b8",
+		"low": "pants", "pants": "#3c4a8a", "shoes": "#ffd23f", "eye": "#2a1612", "name": "Tum-Tum",
+	},
+	"quitute": {
+		"size": "big", "skin": "#ffb8d8", "cheek": "#ff7aa8", "hair": "#fff0b0",
+		"hair_style": "bun", "hat": "chef", "top": "#fff6e6", "low": "skirt", "skirt": "#a878f0", "apron": "#ffe27a", "shoes": "#6b4a8a", "eye": "#2a1638", "name": "Dona Quitute",
+	},
+	"tuti": {
+		"size": "kid", "skin": "#8ef0c8", "cheek": "#ff9ec2", "hair": "#5caee8",
+		"hair_style": "short", "top": "#ff8fb1", "low": "shorts", "pants": "#5c7cd8", "legs": "#8ef0c8", "shoes": "#ffd23f", "eye": "#1c2238", "name": "Tuti",
+	},
+	"vodisco": {
+		"size": "old", "skin": "#d6b8ff", "cheek": "#ff92d0", "hair": "#ffffff",
+		"hair_style": "bun", "glasses": true, "top": "#ff7ff0", "low": "skirt", "skirt": "#5ec8ff", "shoes": "#ffd23f", "eye": "#281442", "name": "Vó Disco",
+	},
+	"calmo": {
+		"size": "big", "skin": "#8cc8f8", "cheek": "#a8e6ff", "hair": "#e8f6ff",
+		"hair_style": "bald", "beard": "big", "top": "#5b7ad8", "shawl": "#ffe27a", "low": "pants", "pants": "#4258a8", "shoes": "#3a4888", "eye": "#1a2444", "name": "Gigante Calmo",
+	},
+	"bebe": {
+		"size": "kid", "skin": "#a8e0ff", "cheek": "#ff9ec8", "hair": "#fff0a8",
+		"hair_style": "short", "top": "#ffe27a", "low": "shorts", "pants": "#78b8f0", "legs": "#a8e0ff", "shoes": "#ff8fb1", "eye": "#1a2444", "name": "Bebê Gigante",
+	},
+	"pernalta": {
+		"size": "adult", "skin": "#ffe078", "cheek": "#ff8c5a", "hair": "#ff6b6b",
+		"hair_style": "cap", "hat": "flatcap", "hat_col": "#5ec8ff", "top": "#ff7a5c",
+		"low": "shorts", "pants": "#4f8fd8", "legs": "#ffaa44", "shoes": "#ee4f3f", "eye": "#2a1612", "name": "Pernalta",
+	},
+	"duna": {
+		"size": "old", "skin": "#f5c2a8", "cheek": "#ff8f86", "hair": "#f8e8d8",
+		"hair_style": "bun", "shawl": "#d9689a", "top": "#ffe8c8", "low": "skirt", "skirt": "#b85888", "shoes": "#7a4258", "eye": "#3a1e28", "name": "Vó Duna",
+	},
+	"lux": {
+		"size": "adult", "skin": "#c8d4e6", "cheek": "#7ff6ff", "hair": "#5ec8ff",
+		"hair_style": "cap", "hat": "flatcap", "hat_col": "#ff7ff0", "glasses": true, "top": "#3a2e6e",
+		"low": "pants", "pants": "#2a2054", "shoes": "#7ff6ff", "eye": "#7ff6ff", "name": "DJ Lux",
+	},
+	"volt": {
+		"size": "adult", "skin": "#e6d4a8", "cheek": "#ffd23f", "hair": "#ff9a3a",
+		"hair_style": "cap", "hat": "flatcap", "hat_col": "#ffd23f", "glasses": true, "top": "#4a3878",
+		"low": "pants", "pants": "#2e2458", "shoes": "#ffd23f", "eye": "#ffd23f", "name": "DJ Volt",
+	},
+	# ---- Chapter 3: O colar do tempo (Paris 1906) ----
+	"celeste": {
+		"size": "old", "skin": "#f6d2bc", "cheek": "#f29a9a", "hair": "#f0ece4",
+		"hair_style": "bun", "glasses": true, "top": "#88b88a", "shawl": "#f4d8a8",
+		"low": "skirt", "skirt": "#5c7a62", "apron": "#fff6e6", "shoes": "#6b4a3a", "eye": "#3b2218", "name": "Vovó Celeste",
+	},
+	"gaspard": {
+		"size": "kid", "skin": "#ffd4b8", "cheek": "#ff9a86", "hair": "#7a4a2a",
+		"hair_style": "cap", "hat": "flatcap", "hat_col": "#5c4a3a", "top": "#e8d8be",
+		"vest": "#7a5c44", "low": "shorts", "pants": "#5c4838", "legs": "#ffd4b8", "shoes": "#4a3222", "eye": "#2a1712", "name": "Gaspard",
+	},
+	"margot": {
+		"size": "adult", "skin": "#ffd6c0", "cheek": "#ff8f9c", "hair": "#5a3224",
+		"hair_style": "bun", "top": "#fff6ea", "low": "skirt", "skirt": "#b5483c", "apron": "#ffffff", "shoes": "#4a2a22", "eye": "#2a1712", "name": "Margot",
+	},
+	"anatole": {
+		"size": "old", "skin": "#f2c6a6", "cheek": "#e89282", "hair": "#dcd6cc",
+		"hair_style": "cap", "hat": "flatcap", "hat_col": "#3f4f6b", "mustache": "#dcd6cc",
+		"top": "#ebe4d8", "vest": "#5c6a7a", "low": "pants", "pants": "#4a525e", "shoes": "#3a322e", "eye": "#2b1a12", "name": "Anatole",
+	},
+	"aristides": {
+		"size": "old", "skin": "#eec2a0", "cheek": "#e89282", "hair": "#cfc8be",
+		"hair_style": "bald", "beard": "short", "top": "#f2e8d4", "vest": "#7a5842",
+		"low": "pants", "pants": "#5a4638", "shoes": "#3a2a20", "eye": "#2b1a12", "name": "Aristides",
+	},
+	"odette": {
+		"size": "old", "skin": "#f5ceb4", "cheek": "#f09a96", "hair": "#e2dcd4",
+		"hair_style": "bun", "glasses": true, "top": "#5c7a9e", "shawl": "#d9a86c",
+		"low": "skirt", "skirt": "#3f526e", "shoes": "#4a362c", "eye": "#2b1a12", "name": "Odette",
+	},
+	"maurice": {
+		"size": "old", "skin": "#f0c6a4", "cheek": "#e89080", "hair": "#d8d2c8",
+		"hair_style": "short", "mustache": "#d8d2c8", "glasses": true, "top": "#e6edf2",
+		"apron": "#2f4f8f", "low": "pants", "pants": "#384252", "shoes": "#2e2a28", "eye": "#2b1a12", "name": "Seu Maurice",
+	},
+	"loire": {
+		"size": "big", "skin": "#e8b48c", "cheek": "#e08a72", "hair": "#7a6658",
+		"hair_style": "cap", "hat": "sailor", "hat_col": "#3a5a7a", "beard": "short",
+		"top": "#ffffff", "stripes": "#4a78a8", "low": "pants", "pants": "#5a6a78", "shoes": "#3e3228", "eye": "#2b1a12", "name": "Seu Loire",
+	},
+	"jeanne": {
+		"size": "adult", "skin": "#f4cbb0", "cheek": "#f0948a", "hair": "#8a5232",
+		"hair_style": "bob", "hat": "sailor", "hat_col": "#2f4f7f", "top": "#fff6e6",
+		"scarf": "#e85444", "low": "skirt", "skirt": "#3a5a8a", "shoes": "#4a3228", "eye": "#2b1a12", "name": "Jeanne",
+	},
+	"violeta": {
+		"size": "adult", "skin": "#ffd6be", "cheek": "#ff96aa", "hair": "#4a2c22",
+		"hair_style": "bun", "top": "#f2e4f8", "shawl": "#9a6ec4", "low": "skirt", "skirt": "#6e4c9a", "shoes": "#4a3248", "eye": "#2b1a12", "name": "Violeta",
+	},
+	"anselmo": {
+		"size": "old", "skin": "#e8be9e", "cheek": "#de8a78", "hair": "#c8c2b8",
+		"hair_style": "bald", "beard": "short", "top": "#d8d0c4", "vest": "#5a524c",
+		"low": "pants", "pants": "#46403c", "shoes": "#342e2a", "eye": "#2b1a12", "name": "Seu Anselmo",
+	},
+	"filomena": {
+		"size": "big", "skin": "#b4afa6", "cheek": "#9e988e", "hair": "#989288",
+		"hair_style": "short", "top": "#a8a298", "low": "skirt", "skirt": "#8e887e", "shoes": "#78726a", "eye": "#3a3632", "name": "Filomena",
+	},
+	"felix": {
+		"size": "adult", "skin": "#f0c4a2", "cheek": "#e68e7c", "hair": "#4a382c",
+		"hair_style": "short", "mustache": "#4a382c", "glasses": true, "top": "#e6dfd2",
+		"vest": "#6e4e3a", "low": "pants", "pants": "#4a3e36", "shoes": "#322822", "eye": "#2b1a12", "name": "Félix",
+	},
+	"hipolito": {
+		"size": "big", "skin": "#f4c8a8", "cheek": "#ef8e82", "hair": "#5a3c28",
+		"hair_style": "cap", "hat": "flatcap", "hat_col": "#c93a2c", "mustache": "#5a3c28",
+		"top": "#fff2d8", "vest": "#d94e3f", "low": "pants", "pants": "#3e4a66", "shoes": "#2e2420", "eye": "#2b1a12", "name": "Seu Hipólito",
+	},
+	"berta": {
+		"size": "adult", "skin": "#f6d0b6", "cheek": "#f2948c", "hair": "#7a3c28",
+		"hair_style": "bun", "hat": "bandana", "hat_col": "#3f6fbf", "top": "#e8eef5",
+		"apron": "#547aa8", "low": "skirt", "skirt": "#465878", "shoes": "#4a3428", "eye": "#2b1a12", "name": "Dona Berta",
+	},
+	"claude": {
+		"size": "adult", "skin": "#f2c8ae", "cheek": "#e6948a", "hair": "#3a2e28",
+		"hair_style": "short", "beard": "short", "top": "#2f3448", "scarf": "#8ab8d8",
+		"low": "pants", "pants": "#262a3a", "shoes": "#1e202a", "eye": "#2b1a12", "name": "Claude",
+	},
+	"mimi": {
+		"size": "adult", "skin": "#ffd8c2", "cheek": "#ff88a2", "hair": "#a84432",
+		"hair_style": "bob", "ribbon": "#ff6b8b", "top": "#ff9ec2", "low": "dress",
+		"dress": "#e8547a", "dress2": "#b83658", "shoes": "#3a222c", "eye": "#2b1a12", "name": "Mimi",
+	},
+	"santos": {
+		"size": "adult", "skin": "#f2c6a4", "cheek": "#ea9484", "hair": "#4a3222",
+		"hair_style": "cap", "hat": "sun", "hat_col": "#f0e2c2", "mustache": "#4a3222",
+		"top": "#fff6e6", "vest": "#5c544c", "low": "pants", "pants": "#7a7064", "shoes": "#4a3424", "eye": "#2b1a12", "name": "Santos Dumont",
+	},
+	"chapin": {
+		"size": "adult", "skin": "#e8bc98", "cheek": "#e08c78", "hair": "#5a4636",
+		"hair_style": "cap", "hat": "flatcap", "hat_col": "#4a5a6a", "top": "#d8e2e8",
+		"apron": "#6e5a44", "low": "pants", "pants": "#46505a", "shoes": "#3a2e24", "eye": "#2b1a12", "name": "Chapin",
+	},
+	"cuigno": {"name": "Kuigno"},
+	"pega": {"name": "Dona Pega"},
+	"pavao": {"name": "Pavão"},
 }
 
 const SPEAKER_COLORS: Dictionary = {
@@ -86,6 +240,43 @@ const SPEAKER_COLORS: Dictionary = {
 	"mingau": Color("#6495ed"),
 	"sopro": Color("#6bbbe8"),
 	"narr": Color("#7c6470"),
+	# Chapter 2
+	"bolinha": Color("#8e68e8"),
+	"parafuso": Color("#d9923b"),
+	"grave": Color("#7a58d8"),
+	"tumtum": Color("#e86a4a"),
+	"quitute": Color("#e682b4"),
+	"tuti": Color("#58b8d8"),
+	"vodisco": Color("#c868e8"),
+	"calmo": Color("#5a8ae0"),
+	"bebe": Color("#78c2f0"),
+	"pernalta": Color("#f07848"),
+	"duna": Color("#d9689a"),
+	"lux": Color("#52c8e8"),
+	"volt": Color("#d9a232"),
+	# Chapter 3
+	"celeste": Color("#6ea872"),
+	"gaspard": Color("#8a6244"),
+	"margot": Color("#c85444"),
+	"anatole": Color("#5a6c88"),
+	"aristides": Color("#8a664c"),
+	"odette": Color("#5c7a9e"),
+	"maurice": Color("#3f5f9e"),
+	"loire": Color("#4a78a8"),
+	"jeanne": Color("#3a629a"),
+	"violeta": Color("#8a5ec0"),
+	"anselmo": Color("#6e645c"),
+	"filomena": Color("#8e887e"),
+	"felix": Color("#7a5842"),
+	"hipolito": Color("#d94e3f"),
+	"berta": Color("#4f78b8"),
+	"claude": Color("#4a5882"),
+	"mimi": Color("#e8547a"),
+	"santos": Color("#b88a4a"),
+	"chapin": Color("#5c6e7e"),
+	"cuigno": Color("#8e7a6a"),
+	"pega": Color("#4a5878"),
+	"pavao": Color("#3a9a98"),
 }
 
 const SIZES: Dictionary = {
@@ -141,6 +332,21 @@ func setup(look_id: String, custom_seed: float = 0.0, col_override: String = "")
 		"hen", "mingau", "mochibu", "dog", "fox", "tortoise", "frog", "luminho", "crab", "bat", "goat", "sopro":
 			_creature_kind = look_id
 			_build_creature(look_id)
+			return
+		"cuigno":
+			_creature_kind = "goat"
+			creature_color = "#9e8672"
+			_build_creature("goat")
+			return
+		"pega":
+			_creature_kind = "hen"
+			creature_color = "#323c58"
+			_build_creature("hen")
+			return
+		"pavao":
+			_creature_kind = "hen"
+			creature_color = "#2e9a98"
+			_build_creature("hen")
 			return
 		_:
 			var look: Dictionary = LOOKS.get(look_id, LOOKS["marina"]) as Dictionary

@@ -1,5 +1,5 @@
 extends Node
-## Persistent Chapter 1 progress, inventory, quest flags, 10 secrets, and contextual Marina hints.
+## Persistent multi-chapter progress (Chapters 1, 2 & 3), inventory, quest flags, 10 secrets/chapter, and contextual hints.
 
 signal inventory_changed()
 signal flag_changed(key: String, value: Variant)
@@ -10,11 +10,18 @@ const SAVE_PATH: String = "user://marina_cap1_v2.save"
 const TOTAL_EGGS: int = 10
 
 const ITEM_ORDER: Array[String] = [
+	# Chapter 1
 	"laranja", "machadinha", "toras", "broinha", "bolinho",
 	"pena", "lanterna", "lanternaacesa", "concha", "penaazul", "carta",
+	# Chapter 2
+	"manivela", "mola", "cilindro", "estrela", "frutabolha", "disco", "paoestrela",
+	# Chapter 3
+	"colar", "relogio", "pedra", "croissant", "sardinha", "chapeu",
+	"encomenda", "foto", "lampada", "bilhete", "verniz", "corda", "seda",
 ]
 
 const ITEMS: Dictionary = {
+	# ---- Chapter 1 ----
 	"laranja": {"name": "Laranja", "desc": "Uma laranja doce do pomar da Dona Flor. O Seu Prego troca por ferramenta!", "color": "#ff9a2a"},
 	"machadinha": {"name": "Machadinha", "desc": "Levinha e afiada, do tamanho certo pra cortar o tronco seco no Bosque.", "color": "#8a99a8"},
 	"toras": {"name": "Toras de madeira", "desc": "Madeira firme e seca para o Mestre Cepilho consertar a ponte!", "color": "#b07644"},
@@ -26,6 +33,28 @@ const ITEMS: Dictionary = {
 	"concha": {"name": "Concha cantante", "desc": "Se eu encosto no ouvido, ouço o mar... e alguém cantarolando bem longe.", "color": "#ff9ec2"},
 	"penaazul": {"name": "Pena do Vento", "desc": "O presente do Sopro. Leve como um assobio. Quando eu seguro, sinto um ventinho na mão.", "color": "#7fd8ff"},
 	"carta": {"name": "Carta da mamãe", "desc": "\"Quando as pipas do outono voarem, procure o Porto das Nuvens. Estarei esperando.\" Eu já sei de cor.", "color": "#ff8f9c"},
+	# ---- Chapter 2: O sonho das estrelas ----
+	"frutabolha": {"name": "Frutas-bolha", "desc": "Uma fruta que flutua. Se eu soltar, ela sobe! O Seu Parafuso quer três, a Pernalta quer uma.", "color": "#8ef0ff"},
+	"disco": {"name": "Disquinho do Groove", "desc": "O groove da banda do Tum-Tum, gravado num disquinho. Onde toca, abre porta e acende luz.", "color": "#ff7ff0"},
+	"paoestrela": {"name": "Pão-estrela", "desc": "Quentinho e brilhante. Tem gosto de domingo.", "color": "#ffd25a"},
+	"manivela": {"name": "Manivela", "desc": "A manivela da caixinha. Gira pra frente, nunca na direção do bigode.", "color": "#f4c24f"},
+	"mola": {"name": "Mola de ouro", "desc": "A mola que guarda a corda da caixinha. Ficou bem calminha depois da meditação.", "color": "#ffe066"},
+	"cilindro": {"name": "Cilindro de música", "desc": "O cilindro com os pininhos que tocam a canção da mamãe.", "color": "#e8b44c"},
+	"estrela": {"name": "Estrela da tampa", "desc": "A estrelinha que fica em cima da caixinha. Ela brilha no escuro.", "color": "#fff29a"},
+	# ---- Chapter 3: O colar do tempo (Paris 1906) ----
+	"colar": {"name": "Colar da vovó", "desc": "Um colar antigo com um relojinho gravado atrás. Ainda falta a pedrinha azul.", "color": "#e8b44a"},
+	"croissant": {"name": "Croissant", "desc": "Quentinho e folhado, direto do Café Margot.", "color": "#e6a44e"},
+	"sardinha": {"name": "Sardinha", "desc": "Fresquinha do Sena. O Mingau já está olhando com cara de quem negocia.", "color": "#7fb0d6"},
+	"chapeu": {"name": "Chapéu amassado", "desc": "Um chapéu panamá amassado com charme. É do inventor que voa!", "color": "#f2e2be"},
+	"encomenda": {"name": "Encomenda", "desc": "Um pacotinho amarrado com barbante do relojoeiro Maurice.", "color": "#d4a674"},
+	"foto": {"name": "Foto antiga", "desc": "Uma foto da Exposição de 1900: uma menina de fita verde com o colar brilhando.", "color": "#e8d8be"},
+	"lampada": {"name": "Lâmpada elétrica", "desc": "A novidade do século! Brilha firme mesmo no vento.", "color": "#ffe88a"},
+	"bilhete": {"name": "Bilhete de metrô", "desc": "Um bilhete para o trem subterrâneo até Montmartre.", "color": "#7fc4a2"},
+	"verniz": {"name": "Verniz da Berta", "desc": "Deixa tudo mais firme, mais liso e com cheiro de quadro novo.", "color": "#58a6e8"},
+	"corda": {"name": "Corda de piano", "desc": "Fina e fortíssima. Foi um fá sustenido.", "color": "#d6dce6"},
+	"seda": {"name": "Seda da Mimi", "desc": "Leve como um segredo. Sobrou de uma saia de dançar.", "color": "#ff9ec2"},
+	"pedra": {"name": "Pedra da hora azul", "desc": "Tem a cor do céu quando o dia já foi e a noite ainda não chegou.", "color": "#5894f0"},
+	"relogio": {"name": "Relógio mágico", "desc": "Um relógio de pulso que sabe a hora de voltar para casa.", "color": "#ffd23f"},
 }
 
 var chapter: int = 1
@@ -42,6 +71,36 @@ var is_playing: bool = false
 var persistence_enabled: bool = true
 var _save_dirty: bool = false
 var _save_timer: float = 0.0
+
+
+static func save_path_for(ch: int) -> String:
+	match ch:
+		2:
+			return "user://marina_cap2_v1.save"
+		3:
+			return "user://marina_cap3_v1.save"
+		_:
+			return SAVE_PATH
+
+
+static func start_place_for(ch: int) -> String:
+	match ch:
+		2:
+			return "cratera"
+		3:
+			return "sotao"
+		_:
+			return "vila"
+
+
+static func start_pos_for(ch: int) -> Vector3:
+	match ch:
+		2:
+			return Vector3(11.0, 0.0, 10.6)
+		3:
+			return Vector3(6.6, 0.0, 6.6)
+		_:
+			return Vector3(7.6, 0.0, 5.3)
 
 
 func _process(delta: float) -> void:
@@ -141,6 +200,10 @@ func get_music_for_place(place_key: String) -> String:
 		return "festa" if has_flag("final") else "vila"
 	if place_key == "colina":
 		return "title" if has_flag("final_pico") else "colina"
+	if place_key == "feira":
+		return "feira" if has_flag("groove") else "cratera"
+	if place_key == "piramide":
+		return "piramide" if has_flag("festa") else "deserto"
 	return place_key
 
 
@@ -161,7 +224,31 @@ func talked(key: String) -> int:
 	return int(talk_counts.get(key, 0))
 
 
+func ch2_installed_count() -> int:
+	var c: int = 0
+	for k in ["manivela", "mola", "cilindro", "estrela"]:
+		if has_flag("p_" + k):
+			c += 1
+	return c
+
+
+func ch3_parts_count() -> int:
+	var c: int = 0
+	for k in ["verniz", "corda", "seda"]:
+		if has_item(k) or has_flag("p_" + k):
+			c += 1
+	return c
+
+
 func get_hint() -> String:
+	if chapter == 2:
+		return _get_hint_ch2()
+	if chapter == 3:
+		return _get_hint_ch3()
+	return _get_hint_ch1()
+
+
+func _get_hint_ch1() -> String:
 	var n_orange: int = item_count("laranja")
 	if has_flag("final"):
 		return "O Porto das Nuvens... Será que a mamãe sabe que o Mingau voltou?"
@@ -218,8 +305,80 @@ func get_hint() -> String:
 	return "Os luminhos estão na ilha. Vou pedir um pouquinho de luz pra lanterna!"
 
 
-func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH) or FileAccess.file_exists("user://marina_cap1_v1.save")
+func _get_hint_ch2() -> String:
+	if has_flag("cap2"):
+		return "A caixinha voltou a tocar! Que tal passear pelo planeta dos sonhos?"
+	if ch2_installed_count() >= 4:
+		return "Todas as peças estão na caixinha-nave! Hora de dar corda na Cratera do Pouso!"
+	if has_item("manivela") or has_item("mola") or has_item("cilindro") or has_item("estrela"):
+		return "Temos uma peça da caixinha! Vamos encaixar na nave lá na Cratera do Pouso."
+	if not has_flag("nave_vista"):
+		return "Vamos olhar a caixinha-nave ali na cratera para ver o que se soltou."
+	if not has_flag("groove"):
+		return "A banda da Feira Funk perdeu o compasso! Fale com o Tum-Tum perto do palco."
+	if not has_flag("mola_dada"):
+		return "O bolhônibus leva ao Jardim dos Gigantes! Lá existe um gigante calmo que guarda uma peça."
+	if not has_flag("manivela_dada"):
+		if item_count("frutabolha") >= 3:
+			return "Já temos 3 frutas-bolha! O Seu Parafuso na Feira Funk troca pela manivela."
+		return "A árvore-bolha no Jardim dos Gigantes dá frutas-bolha! Precisamos de 3 para o Seu Parafuso e 1 para a Pernalta."
+	if not has_flag("pernalta_ok"):
+		return "Dê uma fruta-bolha para a Pernalta no Jardim dos Gigantes para cruzar até o Deserto Rosa."
+	if not has_flag("cilindro_saiu"):
+		return "No Deserto Rosa, as dunas cantam! Fale com a Vó Duna para acordar o Rosto de Pedra."
+	if not has_flag("portao"):
+		return "A Porta do Ritmo na Pirâmide quer o disquinho de groove do Tum-Tum!"
+	return "Acenda a pista de dança na Pirâmide do Ritmo para recuperar a estrela da tampa!"
+
+
+func _get_hint_ch3() -> String:
+	if place == "sotao":
+		if not has_flag("bau"):
+			return "Esse baú está me chamando. Abre, abre, abre!"
+		if has_flag("colar"):
+			return "Põe o colar, Marina. O que pode dar errado?"
+		return "Falta olhar alguma coisa dentro do baú."
+	if has_flag("cap3"):
+		return "Paris inteira, e nenhuma pressa. Isto sim é férias."
+	if has_flag("relogio"):
+		return "O relógio está pronto. É só dar corda e pensar em casa."
+	if has_flag("pedra"):
+		return "A pedra está com a gente! O Santos já deve estar com a chave de fenda na mão."
+	if has_flag("envernizado"):
+		return "O avião está pronto. O Santos Dumont espera a gente em Bagatelle."
+	if has_flag("conserto"):
+		if ch3_parts_count() >= 3:
+			return "Verniz, corda e seda: temos tudo! De volta a Bagatelle."
+		if not (has_item("verniz") or has_flag("p_verniz")):
+			return "O verniz é com a Dona Berta, a pintora de Montmartre."
+		if not (has_item("corda") or has_flag("p_corda")):
+			return "Corda de piano... Tem um pianista triste em Montmartre."
+		return "Seda bem leve? Em Montmartre tem uma moça que dança."
+	if has_flag("ninho"):
+		return "O ninho fica na ponta da flecha. \"Só voando\", ela disse. Conheço alguém em Bagatelle..."
+	if has_flag("subiu"):
+		return "A estátua dorme. A música do colar deve acordar até pedra: tenta nos sinos."
+	if has_flag("pega_info"):
+		return "A pega voou para Notre-Dame. O sineiro deve saber subir lá em cima."
+	if has_flag("tela_vista"):
+		return "A pintora precisa de um azul. Eu ajudo olhando."
+	if has_item("bilhete") or has_flag("metro"):
+		return "Uma pintora de Montmartre ficou com a pedra. O metrô sai lá do lado do carrossel."
+	if has_flag("foto_ok"):
+		return "O homem do carrossel conheceu a menina da fita verde. Ele adora quem pega argola."
+	if has_flag("santos1"):
+		return "O fotógrafo perto da Torre amarela fotografou a Exposição de 1900!"
+	if has_flag("chapeu_ok"):
+		return "Com o chapéu do inventor, o barco da Jeanne leva até o Champ de Mars e Bagatelle!"
+	return "Procure pistas sobre o inventor que voa pela Place Dauphine e pelo Cais do Relógio!"
+
+
+func has_save(ch: int = -1) -> bool:
+	var target: int = chapter if ch < 0 else ch
+	var p: String = save_path_for(target)
+	if target == 1:
+		return FileAccess.file_exists(p) or FileAccess.file_exists("user://marina_cap1_v1.save")
+	return FileAccess.file_exists(p)
 
 
 func save_game() -> void:
@@ -227,8 +386,9 @@ func save_game() -> void:
 		return
 	_save_dirty = false
 	_save_timer = 0.0
+	var path: String = save_path_for(chapter)
 	var data: Dictionary = {
-		"v": 2,
+		"v": 3,
 		"ch": chapter,
 		"place": place,
 		"entry": entry_key,
@@ -240,7 +400,7 @@ func save_game() -> void:
 		"eggs": eggs,
 		"time": play_time,
 	}
-	var tmp_path: String = SAVE_PATH + ".tmp"
+	var tmp_path: String = path + ".tmp"
 	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
 		push_warning("GameState: failed to open temp save file")
@@ -249,18 +409,20 @@ func save_game() -> void:
 	f.close()
 	var err: int = DirAccess.rename_absolute(
 		ProjectSettings.globalize_path(tmp_path),
-		ProjectSettings.globalize_path(SAVE_PATH)
+		ProjectSettings.globalize_path(path)
 	)
 	if err != OK:
-		# Fallback direct write if rename fails on a platform filesystem
-		var f2: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		var f2: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 		if f2 != null:
 			f2.store_string(JSON.stringify(data))
 			f2.close()
 
 
-func load_game() -> bool:
-	var path: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else "user://marina_cap1_v1.save"
+func load_game(ch: int = -1) -> bool:
+	var target: int = chapter if ch < 0 else clampi(ch, 1, 3)
+	var path: String = save_path_for(target)
+	if target == 1 and not FileAccess.file_exists(path) and FileAccess.file_exists("user://marina_cap1_v1.save"):
+		path = "user://marina_cap1_v1.save"
 	if not FileAccess.file_exists(path):
 		return false
 	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
@@ -272,10 +434,11 @@ func load_game() -> bool:
 	if not (parsed is Dictionary):
 		return false
 	var d: Dictionary = parsed as Dictionary
-	chapter = int(d.get("ch", 1))
-	place = str(d.get("place", "vila"))
+	chapter = clampi(int(d.get("ch", target)), 1, 3)
+	var def_place: String = start_place_for(chapter)
+	place = str(d.get("place", def_place))
 	entry_key = str(d.get("entry", "start"))
-	player_pos = Vector3(7.6, 0.0, 5.3)
+	player_pos = start_pos_for(chapter)
 	var pos_arr: Variant = d.get("pos", null)
 	if pos_arr is Array and (pos_arr as Array).size() >= 3:
 		var pa: Array = pos_arr as Array
@@ -294,8 +457,8 @@ func load_game() -> bool:
 	if tk is Dictionary:
 		for k in (tk as Dictionary).keys():
 			talk_counts[str(k)] = int((tk as Dictionary)[k])
-	var sn: Variant = d.get("seen", {"vila": true})
-	seen_places = (sn as Dictionary).duplicate() if sn is Dictionary else {"vila": true}
+	var sn: Variant = d.get("seen", {def_place: true})
+	seen_places = (sn as Dictionary).duplicate() if sn is Dictionary else {def_place: true}
 	var eg: Variant = d.get("eggs", {})
 	eggs = (eg as Dictionary).duplicate() if eg is Dictionary else {}
 	play_time = float(d.get("time", 0.0))
@@ -305,23 +468,27 @@ func load_game() -> bool:
 	return true
 
 
-func reset_chapter() -> void:
-	chapter = 1
-	place = "vila"
+func reset_chapter(ch: int = -1) -> void:
+	chapter = clampi(chapter if ch < 0 else ch, 1, 3)
+	place = start_place_for(chapter)
 	entry_key = "start"
-	player_pos = Vector3(7.6, 0.0, 5.3)
+	player_pos = start_pos_for(chapter)
 	flags.clear()
 	inv.clear()
 	talk_counts.clear()
-	seen_places = {"vila": true}
+	seen_places = {place: true}
 	eggs.clear()
 	play_time = 0.0
 	_save_dirty = false
 	_save_timer = 0.0
 	if persistence_enabled:
-		for p in [SAVE_PATH, SAVE_PATH + ".tmp", "user://marina_cap1_v1.save"]:
-			if FileAccess.file_exists(p):
-				var err: int = DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+		var p: String = save_path_for(chapter)
+		var to_rm: Array[String] = [p, p + ".tmp"]
+		if chapter == 1:
+			to_rm.append("user://marina_cap1_v1.save")
+		for fp in to_rm:
+			if FileAccess.file_exists(fp):
+				var err: int = DirAccess.remove_absolute(ProjectSettings.globalize_path(fp))
 				if err != OK:
-					push_warning("GameState: failed to remove %s (%d)" % [p, err])
+					push_warning("GameState: failed to remove %s (%d)" % [fp, err])
 	inventory_changed.emit()

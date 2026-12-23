@@ -136,6 +136,15 @@ func _paint_grid(w: int, h: int, ops: Array, seed_v: int) -> PackedStringArray:
 							var prev_ch: String = cells[(j - 1) * w + i] if j > 0 else "."
 							if prev_ch == "w" or j >= h - 2 or _hash01(float(i), float(j), seed_v + 9) > 0.58:
 								cells[j * w + i] = ch
+		elif kind == "rect":
+			var x0: int = clampi(int(floorf(float(oa[1]))), 0, w)
+			var z0: int = clampi(int(floorf(float(oa[2]))), 0, h)
+			var x1: int = clampi(int(ceilf(float(oa[3]))), 0, w)
+			var z1: int = clampi(int(ceilf(float(oa[4]))), 0, h)
+			var ch: String = str(oa[5])
+			for j in range(z0, z1):
+				for i in range(x0, x1):
+					cells[j * w + i] = ch
 		elif kind == "spray":
 			var ch: String = str(oa[1])
 			var on_ch: String = str(oa[2])
@@ -651,6 +660,10 @@ func _init_nav() -> void:
 
 func register_obstacle_rect(rect: Rect2) -> void:
 	_blocked_static.append(rect)
+
+
+func block_rect(x0: float, z0: float, x1: float, z1: float) -> void:
+	register_obstacle_rect(Rect2(x0, z0, maxf(0.1, x1 - x0), maxf(0.1, z1 - z0)))
 
 
 func register_obstacle_circle(center: Vector2, radius: float) -> void:

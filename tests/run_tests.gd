@@ -242,6 +242,44 @@ func _run_all() -> void:
 		_assert(float(pace_n.call("get_scatter_ratio")) == 1.0, "PACE HIGH tier restores scatter ratio to 1.0")
 		_assert(bool(pace_n.call("is_postfx_enabled")), "PACE HIGH tier enables post-FX")
 
+	# 12. v0.5.0 Chapter 2 & Chapter 3 completeness tests (all 18 places, cast, songs, props, stories)
+	var ch23_places: Array[String] = ["cratera", "feira", "jardim", "deserto", "piramide", "sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"]
+	for pk in ch23_places:
+		w_inst.call("_build_place_contents", pk, "mapa")
+		await process_frame
+		_assert(str(w_inst.get("current_place")) == pk, "WorldScene switched cleanly to Ch2/3 place '%s'" % pk)
+		var terr_n: DioramaTerrain = w_inst.get("terrain") as DioramaTerrain
+		var m_pos: Vector3 = (w_inst.get("marina") as Node3D).position
+		_assert(terr_n.is_walkable(m_pos), "Place '%s' spawn %s is walkable" % [pk, str(m_pos)])
+
+	_assert(w_inst.get("story2") != null, "WorldScene mounted Ch2Story")
+	_assert(w_inst.get("story3") != null, "WorldScene mounted Ch3Story")
+	_assert(w_inst.get("props2") != null, "WorldScene mounted Ch2Props")
+	_assert(w_inst.get("props3") != null, "WorldScene mounted Ch3Props")
+
+	var ch23_cast: Array[String] = ["bolinha", "parafuso", "tumtum", "calmo", "duna", "lux", "celeste", "gaspard", "maurice", "anselmo", "filomena", "berta", "santos", "cuigno"]
+	for cid in ch23_cast:
+		var vc2: VinylCharacter = VinylCharacter.new()
+		vc2.setup(cid, 1.0)
+		_assert(vc2.get_child_count() > 0, "Ch2/3 VinylCharacter '%s' builds geometry cleanly" % cid)
+		vc2.free()
+
+	if audio_node != null:
+		for sname in ["cratera", "feira", "jardim", "deserto", "piramide", "sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"]:
+			audio_node.call("play_song", sname)
+			var ec: int = int(audio_node.call("get_song_event_count"))
+			_assert(ec > 8, "SynthAudio Ch2/3 song '%s' scheduled events=%d" % [sname, ec])
+		audio_node.call("stop_song")
+
+	if gs != null:
+		gs.call("reset_chapter", 2)
+		_assert(int(gs.get("chapter")) == 2 and str(gs.get("place")) == "cratera", "GameState reset_chapter(2) starts at cratera")
+		_assert(str(gs.call("get_hint")).length() > 8, "GameState Ch2 hint present")
+		gs.call("reset_chapter", 3)
+		_assert(int(gs.get("chapter")) == 3 and str(gs.get("place")) == "sotao", "GameState reset_chapter(3) starts at sotao")
+		_assert(str(gs.call("get_hint")).length() > 8, "GameState Ch3 hint present")
+		gs.call("reset_chapter", 1)
+
 	w_inst.queue_free()
 	await process_frame
 

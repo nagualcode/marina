@@ -115,6 +115,63 @@ static func build_item_3d(item_id: String) -> Node3D:
 		"carta":
 			_m(root, ProcMesh.rounded_box(Vector3(0.48, 0.32, 0.06), 0.02, 2), "#fff8ea", 0.38, Vector3(0, 0.02, 0))
 			_m(root, ProcMesh.sphere(0.075, 0.075, 0.035, 10), "#ee4f3f", 0.75, Vector3(0, 0.02, 0.04))
+		# ---- Chapter 2 items ----
+		"frutabolha":
+			_m(root, ProcMesh.sphere(0.27, 0.27, 0.27, 12), "#8ef0ff", 0.90, Vector3(0, 0.02, 0), Vector3.ZERO, Vector3.ONE, 0, 0.35)
+			_m(root, ProcMesh.sphere(0.09, 0.09, 0.09, 8), "#ffffff", 0.95, Vector3(-0.09, 0.12, 0.18), Vector3.ZERO, Vector3.ONE, 0, 0.5)
+		"disco":
+			_m(root, ProcMesh.cylinder(0.30, 0.30, 0.04, 0.01, 16), "#2c2048", 0.85, Vector3(0, -0.02, 0), Vector3(0.55, 0, 0))
+			_m(root, ProcMesh.cylinder(0.11, 0.11, 0.05, 0.01, 12), "#ff7ff0", 0.88, Vector3(0, -0.02, 0), Vector3(0.55, 0, 0), Vector3.ONE, 0, 0.45)
+		"paoestrela":
+			_m(root, ProcMesh.mould("star5", 0), "#f2b84b", 0.55, Vector3(0, 0.02, 0), Vector3(0.4, 0, 0), Vector3(0.28, 0.28, 0.20), 0, 0.25)
+		"manivela":
+			_m(root, ProcMesh.cylinder(0.045, 0.045, 0.36, 0.01, 8), "#f4c24f", 0.88, Vector3(-0.12, -0.14, 0))
+			_m(root, ProcMesh.rounded_box(Vector3(0.28, 0.07, 0.07), 0.02, 1), "#f4c24f", 0.88, Vector3(0.02, 0.18, 0))
+			_m(root, ProcMesh.cylinder(0.06, 0.06, 0.16, 0.015, 8), "#ee4f3f", 0.72, Vector3(0.16, 0.18, 0))
+		"mola":
+			for k in 4:
+				_m(root, ProcMesh.torus(0.18, 0.032, 14, 6), "#ffe066", 0.90, Vector3(0, -0.18 + float(k) * 0.12, 0))
+		"cilindro":
+			_m(root, ProcMesh.cylinder(0.17, 0.17, 0.46, 0.025, 14), "#e8b44c", 0.88, Vector3(-0.22, 0.0, 0), Vector3(0, 0, -PI * 0.5))
+		"estrela":
+			_m(root, ProcMesh.mould("star5", 0), "#fff280", 0.92, Vector3(0, 0.02, 0), Vector3(0.2, 0, 0), Vector3(0.30, 0.30, 0.22), 0, 0.75)
+		# ---- Chapter 3 items ----
+		"colar", "relogio":
+			_m(root, ProcMesh.torus(0.20, 0.035, 16, 6), "#f0c24b", 0.90, Vector3(0, 0.04, 0), Vector3(0.45, 0, 0))
+			_m(root, ProcMesh.cylinder(0.16, 0.16, 0.07, 0.015, 14), "#fff8ea", 0.85, Vector3(0, -0.06, 0.05), Vector3(0.45, 0, 0), Vector3.ONE, 0, 0.4 if item_id == "relogio" else 0.0)
+			if item_id == "relogio":
+				_m(root, ProcMesh.sphere(0.07, 0.07, 0.05, 8), "#5894f0", 0.95, Vector3(0, -0.04, 0.11), Vector3.ZERO, Vector3.ONE, 0, 0.75)
+		"croissant":
+			_m(root, ProcMesh.torus(0.18, 0.095, 14, 8), "#e6a44e", 0.48, Vector3(0, 0.02, 0), Vector3(0.35, 0, 0))
+		"sardinha":
+			_m(root, ProcMesh.sphere(0.28, 0.10, 0.08, 10), "#7fb0d6", 0.85, Vector3(-0.04, 0.02, 0))
+			_m(root, ProcMesh.mould("cone", 0), "#6898be", 0.80, Vector3(0.24, 0.02, 0), Vector3(0, 0, PI * 0.5), Vector3(0.10, 0.14, 0.06))
+		"chapeu":
+			_m(root, ProcMesh.cylinder(0.34, 0.32, 0.05, 0.015, 16), "#f2e2be", 0.38, Vector3(0, -0.08, 0))
+			_m(root, ProcMesh.cylinder(0.20, 0.17, 0.22, 0.03, 14), "#f2e2be", 0.38, Vector3(0, -0.04, 0))
+			_m(root, ProcMesh.cylinder(0.21, 0.21, 0.05, 0.008, 14), "#3a322e", 0.35, Vector3(0, -0.02, 0))
+		"encomenda":
+			_m(root, ProcMesh.rounded_box(Vector3(0.42, 0.30, 0.30), 0.03, 2), "#d4a674", 0.36, Vector3(0, 0.0, 0))
+			_m(root, ProcMesh.rounded_box(Vector3(0.44, 0.06, 0.32), 0.01, 1), "#ee4f3f", 0.55, Vector3(0, 0.0, 0))
+		"foto":
+			_m(root, ProcMesh.rounded_box(Vector3(0.44, 0.34, 0.05), 0.02, 1), "#fff6e6", 0.35, Vector3(0, 0.02, 0))
+			_m(root, ProcMesh.rounded_box(Vector3(0.34, 0.24, 0.06), 0.01, 1), "#b8a48c", 0.35, Vector3(0, 0.02, 0.01))
+		"lampada":
+			_m(root, ProcMesh.cylinder(0.10, 0.11, 0.14, 0.015, 10), "#c9a24a", 0.88, Vector3(0, -0.22, 0))
+			_m(root, ProcMesh.sphere(0.19, 0.22, 0.19, 12), "#ffe9a8", 0.92, Vector3(0, 0.06, 0), Vector3.ZERO, Vector3.ONE, 0, 0.85)
+		"bilhete":
+			_m(root, ProcMesh.rounded_box(Vector3(0.46, 0.24, 0.04), 0.02, 1), "#7fc4a2", 0.42, Vector3(0, 0.02, 0))
+			_m(root, ProcMesh.rounded_box(Vector3(0.32, 0.08, 0.05), 0.01, 1), "#fff8ea", 0.35, Vector3(0, 0.02, 0.01))
+		"verniz":
+			_m(root, ProcMesh.cylinder(0.17, 0.17, 0.36, 0.025, 12), "#58a6e8", 0.82, Vector3(0, -0.18, 0))
+			_m(root, ProcMesh.cylinder(0.10, 0.10, 0.10, 0.015, 10), "#8a5a3a", 0.45, Vector3(0, 0.18, 0))
+		"corda":
+			_m(root, ProcMesh.torus(0.22, 0.028, 16, 6), "#dce4f0", 0.92, Vector3(0, 0.02, 0), Vector3(0.3, 0, 0))
+			_m(root, ProcMesh.torus(0.16, 0.022, 14, 6), "#c4d0e0", 0.92, Vector3(0, 0.04, 0), Vector3(0.5, 0.4, 0))
+		"seda":
+			_m(root, ProcMesh.rounded_box(Vector3(0.44, 0.30, 0.08), 0.03, 2), "#ff9ec2", 0.65, Vector3(0, 0.02, 0), Vector3(0.25, 0.2, 0.15))
+		"pedra":
+			_m(root, ProcMesh.sphere(0.21, 0.24, 0.18, 10), "#4f8ef0", 0.95, Vector3(0, 0.02, 0), Vector3.ZERO, Vector3.ONE, 0, 0.80)
 		_:
 			_m(root, ProcMesh.sphere(0.22, 0.22, 0.22, 10), "#ffd23f", 0.70)
 	return root

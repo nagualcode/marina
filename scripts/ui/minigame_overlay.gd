@@ -187,6 +187,61 @@ func play_chimes() -> bool:
 	return await _start_memory("chimes")
 
 
+# Chapter 2 minigames
+func play_rhythm() -> bool:
+	return await _start_memory("rhythm")
+
+
+func play_dance() -> bool:
+	return await _start_memory("dance")
+
+
+func play_breathe() -> bool:
+	return await _start_memory("breathe")
+
+
+func play_dunes() -> bool:
+	return await _start_memory("dunes")
+
+
+func play_floor() -> bool:
+	return await _start_memory("floor")
+
+
+func play_crank() -> bool:
+	return await _start_memory("crank")
+
+
+# Chapter 3 minigames
+func play_trunk() -> bool:
+	return await _start_memory("trunk")
+
+
+func play_bochas() -> bool:
+	return await _start_memory("bochas")
+
+
+func play_bell_chimes() -> bool:
+	return await _start_memory("bell_chimes")
+
+
+func play_rings() -> bool:
+	return await _start_memory("rings")
+
+
+func play_paints() -> bool:
+	return await _start_memory("paints")
+
+
+func play_varnish() -> bool:
+	return await _start_memory("varnish")
+
+
+func play_watch() -> bool:
+	return await _start_memory("watch")
+
+
+
 func _clear_children(container: Node) -> void:
 	for ch in container.get_children():
 		container.remove_child(ch)
@@ -298,6 +353,84 @@ func _setup_memory(kind: String) -> void:
 			_cols = FROG_COLS
 			_syms = FROG_SYMS
 			_rounds = [[0, 1, 2], [2, 1, 0, 3], [0, 2, 1, 3, 2]]
+		"rhythm":
+			_title_lbl.text = I18n.t("O ritmo da Feira Funk")
+			_notes = [55, 60, 62, 67]
+			_cols = ["#ff6ef0", "#6ef3ff", "#ffe066", "#8aff8a"]
+			_syms = ["TUM", "TÁ", "BUM", "FUNK"]
+			_rounds = [[0, 1, 2], [0, 2, 1, 3], [0, 1, 3, 2, 1]]
+		"dance":
+			_title_lbl.text = I18n.t("Passinho com a Vó Disco")
+			_notes = [60, 64, 67, 72]
+			_cols = ["#ff7fe8", "#ffd23f", "#6ef3ff", "#b88cff"]
+			_syms = ["←", "↑", "→", "★"]
+			_rounds = [[0, 2, 1, 3], [3, 1, 2, 0, 3]]
+		"breathe":
+			_title_lbl.text = I18n.t("Respirar com o Gigante")
+			_notes = [55, 60, 64]
+			_cols = ["#7fe8ff", "#9ef6c8", "#c8a8ff"]
+			_syms = ["Inspira", "Segura", "Solta"]
+			_rounds = [[0, 1, 2], [0, 1, 2, 0, 1, 2]]
+		"dunes":
+			_title_lbl.text = I18n.t("Dunas que cantam")
+			_notes = [60, 62, 64, 67, 69]
+			_cols = ["#ff7eb6", "#ffd25a", "#7ef2ff", "#b88cff", "#7ef2a6"]
+			_syms = ["♪", "♫", "✦", "♡", "★"]
+			_rounds = [[0, 2, 4], [1, 3, 2, 0], [0, 2, 4, 3, 1]]
+		"floor":
+			_title_lbl.text = I18n.t("Pista da Pirâmide")
+			_notes = [57, 60, 64, 69]
+			_cols = ["#ff6ef0", "#6ef3ff", "#ffe066", "#8aff8a"]
+			_syms = ["◆", "●", "★", "▲"]
+			_rounds = [[0, 1, 2, 3], [3, 2, 0, 1, 3]]
+		"crank":
+			_title_lbl.text = I18n.t("Dar corda na Nave")
+			_notes = [60, 64, 67, 72]
+			_cols = ["#ffd23f", "#ff8c66", "#7fe8ff", "#ff8cf2"]
+			_syms = ["↻", "♪", "★", "✦"]
+			_rounds = [[0, 1, 2, 3], [0, 1, 2, 3, 2, 3]]
+		"trunk":
+			_title_lbl.text = I18n.t("O baú da Vovó Celeste")
+			_notes = [60, 62, 64, 67]
+			_cols = ["#d8a86a", "#8ea8c8", "#e88a7a", "#9ac88a"]
+			_syms = ["Xale", "Cartas", "Fita", "Estojo"]
+			_rounds = [[0, 1, 2, 3]]
+		"bochas":
+			_title_lbl.text = I18n.t("Bochas na Place Dauphine")
+			_notes = [58, 62, 65]
+			_cols = ["#e8b85a", "#8ab8d8", "#d87a6a"]
+			_syms = ["Perto", "Meio", "Alvo"]
+			_rounds = [[0, 2, 1], [2, 1, 2, 0]]
+		"bell_chimes":
+			_title_lbl.text = I18n.t("Os sinos de Notre-Dame")
+			_notes = [55, 59, 62, 67, 71]
+			_cols = ["#e8c45a", "#d89c4a", "#c87e42", "#e8b468", "#f4d878"]
+			_syms = ["I", "II", "III", "IV", "V"]
+			_rounds = [[0, 2, 4], [4, 3, 1, 2, 0]]
+		"rings":
+			_title_lbl.text = I18n.t("Argolas do Carrossel")
+			_notes = [60, 64, 67, 72]
+			_cols = ["#ff6b6b", "#ffd23f", "#64c4a8", "#6898e8"]
+			_syms = ["○", "◎", "★", "◇"]
+			_rounds = [[0, 1, 2], [2, 0, 3, 1]]
+		"paints":
+			_title_lbl.text = I18n.t("O azul da hora azul")
+			_notes = [60, 63, 67, 70]
+			_cols = ["#2c4a9c", "#5a7ee0", "#9ac4ff", "#e8c878"]
+			_syms = ["Anil", "Cobalto", "Céu", "Luz"]
+			_rounds = [[0, 1, 2], [0, 2, 1, 3]]
+		"varnish":
+			_title_lbl.text = I18n.t("Envernizar o 14-bis")
+			_notes = [60, 62, 64, 67]
+			_cols = ["#f4d88a", "#e8b85a", "#fff2c4", "#d89c4a"]
+			_syms = ["Asa E", "Centro", "Asa D", "Leme"]
+			_rounds = [[0, 1, 2, 3], [3, 2, 1, 0]]
+		"watch":
+			_title_lbl.text = I18n.t("Acertar o relógio de pulso")
+			_notes = [60, 64, 67, 72]
+			_cols = ["#ffd24d", "#72b4e8", "#f0a068", "#82d498"]
+			_syms = ["12h", "3h", "6h", "9h"]
+			_rounds = [[0, 1, 2, 3], [0, 2, 1, 3, 0]]
 		_:
 			_title_lbl.text = I18n.t("Receita da Dona Broa")
 			_notes = COOK_NOTES
@@ -312,7 +445,7 @@ func _setup_memory(kind: String) -> void:
 		b.custom_minimum_size = Vector2(96, 108)
 		b.text = I18n.t(_syms[i])
 		var col: Color = Color.html(_cols[i])
-		var fsz: int = 16 if kind == "cook" else (22 if kind == "frogs" else 28)
+		var fsz: int = 16 if _syms[i].length() > 3 else (22 if _syms[i].length() > 1 else 28)
 		UiTheme.style_button(b, col.lightened(0.18), UiTheme.COL_COCOA, 24, col.darkened(0.22), 3, fsz, 10, 10)
 		b.pressed.connect(func() -> void: _on_pad_pressed(i))
 		_pads_row.add_child(b)
