@@ -221,6 +221,27 @@ func _run_all() -> void:
 	_assert(art_refs.get("sails", null) != null, "PortraitStudio builds ART3 'hill' scene with windmill sails")
 	art_stage.free()
 
+	# 11. v0.3.1 i18n template, complete translations & weak-device PACE scaling tests
+	var i18n_n: Node = root.get_node_or_null("I18n")
+	if i18n_n != null:
+		i18n_n.call("set_lang", "en")
+		_assert(str(i18n_n.call("tf", "Capítulo {n}", {"n": 2})) == "Chapter 2", "I18n.tf EN substitutes 'Capítulo {n}' -> 'Chapter 2'")
+		_assert(str(i18n_n.call("t", "Desvio")) == "Switch", "I18n EN translates signpost 'Desvio' -> 'Switch'")
+		_assert(str(i18n_n.call("t", "Em breve")) == "Coming soon", "I18n EN translates 'Em breve' -> 'Coming soon'")
+		i18n_n.call("set_lang", "ja")
+		_assert(str(i18n_n.call("tf", "Capítulo {n}", {"n": 1})) == "第1章", "I18n.tf JA substitutes 'Capítulo {n}' -> '第1章'")
+		_assert(str(i18n_n.call("t", "Dó")) == "ド", "I18n JA translates music note 'Dó' -> 'ド'")
+		i18n_n.call("set_lang", "pt")
+	var pace_n: Node = root.get_node_or_null("PaceManager")
+	if pace_n != null:
+		pace_n.call("set_tier", 5, false)
+		_assert(float(pace_n.call("get_scatter_ratio")) == 0.0, "PACE BATTERY tier sets scatter ratio to 0.0")
+		_assert(not bool(pace_n.call("is_postfx_enabled")), "PACE BATTERY tier disables post-FX")
+		_assert(float(pace_n.call("get_subviewport_interval")) > 0.05, "PACE BATTERY tier throttles SubViewports")
+		pace_n.call("set_tier", 1, false)
+		_assert(float(pace_n.call("get_scatter_ratio")) == 1.0, "PACE HIGH tier restores scatter ratio to 1.0")
+		_assert(bool(pace_n.call("is_postfx_enabled")), "PACE HIGH tier enables post-FX")
+
 	w_inst.queue_free()
 	await process_frame
 

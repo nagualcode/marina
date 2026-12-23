@@ -435,6 +435,7 @@ func _build_sign(pos: Vector3, yaw: float, text_key: String = "") -> void:
 			lbl.pixel_size = 0.0046
 			lbl.modulate = Color("#4a2d1c")
 			lbl.outline_size = 0
+			lbl.set_meta("i18n_key", text_key)
 			lbl.position = Vector3(0.12, 0.85, side * 0.048)
 			if side < 0.0:
 				lbl.rotation.y = PI

@@ -126,6 +126,13 @@ func t(key: String) -> String:
 	return key
 
 
+func tf(key: String, vars: Dictionary) -> String:
+	var out: String = t(key)
+	for k in vars.keys():
+		out = out.replace("{%s}" % str(k), str(vars[k]))
+	return out
+
+
 func t_bbcode(key: String) -> String:
 	var raw: String = t(key)
 	raw = raw.replace("[", "[lb]")

@@ -98,6 +98,7 @@ func _ready() -> void:
 	camera_rig.follow_target = marina
 
 	_setup_tap_ring()
+	I18n.language_changed.connect(_on_language_changed)
 	if not preview_mode:
 		_setup_ui_and_story()
 		PaceManager.quality_changed.connect(_on_quality_changed)
@@ -149,6 +150,8 @@ func _apply_biome_lighting(place_key: String) -> void:
 	var shadows_ok: bool = bool(PaceManager.get_tier_settings().get("shadows", true))
 	if lens != null:
 		lens.set_biome_mood(place_key, dusk)
+	if terrain != null:
+		terrain.apply_quality_tier(PaceManager.get_scatter_ratio(), PaceManager.is_low_power())
 
 	if place_key == "tunel":
 		env.background_mode = Environment.BG_COLOR
@@ -311,6 +314,8 @@ func _exit_tree() -> void:
 	GameState.is_playing = false
 	if PaceManager.quality_changed.is_connected(_on_quality_changed):
 		PaceManager.quality_changed.disconnect(_on_quality_changed)
+	if I18n.language_changed.is_connected(_on_language_changed):
+		I18n.language_changed.disconnect(_on_language_changed)
 
 
 func _notification(what: int) -> void:
@@ -564,9 +569,28 @@ func _build_hotspots_for_place(place_key: String) -> void:
 			]
 
 
-func _on_quality_changed(_tier: int, cfg: Dictionary) -> void:
+func _on_quality_changed(tier: int, cfg: Dictionary) -> void:
 	if sun_light != null and current_place != "tunel":
 		sun_light.shadow_enabled = bool(cfg.get("shadows", true))
+		sun_light.shadow_blur = 1.6 if tier <= 2 else (0.8 if tier == 3 else 0.0)
+	if fill_light != null:
+		fill_light.visible = tier < 5
+	if world_env != null and world_env.environment != null:
+		world_env.environment.fog_enabled = tier < 5
+	if terrain != null:
+		terrain.apply_quality_tier(PaceManager.get_scatter_ratio(), PaceManager.is_low_power())
+
+
+func _on_language_changed(_lang: String) -> void:
+	if props != null:
+		_refresh_sign_labels_recursive(props)
+
+
+func _refresh_sign_labels_recursive(node: Node) -> void:
+	if node is Label3D and node.has_meta("i18n_key"):
+		(node as Label3D).text = I18n.t(str(node.get_meta("i18n_key")))
+	for ch in node.get_children():
+		_refresh_sign_labels_recursive(ch)
 
 
 func _reset_pointer_state() -> void:

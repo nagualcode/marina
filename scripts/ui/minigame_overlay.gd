@@ -15,7 +15,7 @@ const COOK_NAMES: Array[String] = ["Ovo", "Açúcar", "Leite", "Farinha", "Canel
 
 const FROG_NOTES: Array[int] = [55, 60, 64, 67]
 const FROG_COLS: Array[String] = ["#4fae74", "#7cc84a", "#b6d23e", "#f0b43a"]
-const FROG_SYMS: Array[String] = ["Do", "Sol", "Mi", "Ré"]
+const FROG_SYMS: Array[String] = ["Dó", "Sol", "Mi", "Ré"]
 
 var _backdrop: ColorRect
 var _card: PanelContainer
@@ -52,11 +52,20 @@ func _ready() -> void:
 	_rng.randomize()
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
+	PaceManager.quality_changed.connect(_on_quality_changed)
+	_on_quality_changed(PaceManager.tier, PaceManager.get_tier_settings())
 
 
 func _exit_tree() -> void:
 	if PaceManager.layout_changed.is_connected(_on_layout_changed):
 		PaceManager.layout_changed.disconnect(_on_layout_changed)
+	if PaceManager.quality_changed.is_connected(_on_quality_changed):
+		PaceManager.quality_changed.disconnect(_on_quality_changed)
+
+
+func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
+	if _stage_vp != null:
+		_stage_vp.msaa_3d = PaceManager.get_subviewport_msaa()
 
 
 func _build_ui() -> void:
@@ -301,7 +310,7 @@ func _setup_memory(kind: String) -> void:
 	for i in _cols.size():
 		var b: Button = Button.new()
 		b.custom_minimum_size = Vector2(96, 108)
-		b.text = I18n.t(_syms[i]) if kind == "cook" else _syms[i]
+		b.text = I18n.t(_syms[i])
 		var col: Color = Color.html(_cols[i])
 		var fsz: int = 16 if kind == "cook" else (22 if kind == "frogs" else 28)
 		UiTheme.style_button(b, col.lightened(0.18), UiTheme.COL_COCOA, 24, col.darkened(0.22), 3, fsz, 10, 10)

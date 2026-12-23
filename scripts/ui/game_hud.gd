@@ -73,17 +73,20 @@ var _dlg_signal_fired: bool = false
 var _toast_timer: float = 0.0
 var _got_timer: float = 0.0
 var _telemetry_accum: float = 0.0
+var _sv_accum: float = 0.0
 
 
 func _ready() -> void:
 	layer = 10
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
+	PaceManager.quality_changed.connect(_on_quality_changed)
 	PaceManager.telemetry_toggled.connect(_on_telemetry_toggled)
 	I18n.language_changed.connect(_on_language_changed)
 	GameState.inventory_changed.connect(refresh_inventory)
 	SynthAudio.sound_toggled.connect(_on_sound_toggled)
 	_on_layout_changed(PaceManager.layout_info)
+	_on_quality_changed(PaceManager.tier, PaceManager.get_tier_settings())
 	refresh_inventory()
 	_refresh_labels()
 
@@ -91,6 +94,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if PaceManager.layout_changed.is_connected(_on_layout_changed):
 		PaceManager.layout_changed.disconnect(_on_layout_changed)
+	if PaceManager.quality_changed.is_connected(_on_quality_changed):
+		PaceManager.quality_changed.disconnect(_on_quality_changed)
 	if PaceManager.telemetry_toggled.is_connected(_on_telemetry_toggled):
 		PaceManager.telemetry_toggled.disconnect(_on_telemetry_toggled)
 	if I18n.language_changed.is_connected(_on_language_changed):
@@ -99,6 +104,14 @@ func _exit_tree() -> void:
 		GameState.inventory_changed.disconnect(refresh_inventory)
 	if SynthAudio.sound_toggled.is_connected(_on_sound_toggled):
 		SynthAudio.sound_toggled.disconnect(_on_sound_toggled)
+
+
+func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
+	var msaa: Viewport.MSAA = PaceManager.get_subviewport_msaa()
+	if _dlg_portrait_vp != null:
+		_dlg_portrait_vp.msaa_3d = msaa
+	if _story_art_vp != null:
+		_story_art_vp.msaa_3d = msaa
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -556,9 +569,9 @@ func _refresh_labels() -> void:
 	for i in I18n.LANGS.size():
 		var active: bool = I18n.lang == I18n.LANGS[i]
 		UiTheme.style_button(_menu_lang_btns[i], UiTheme.COL_GOLD if active else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 16, UiTheme.COL_GOLD_DARK if active else Color("#e8d4bc"), 2, 15, 6, 6)
-	var q_keys: Array[String] = ["Auto (PACE)", "Alto", "Médio", "Leve"]
+	var q_keys: Array[String] = ["Auto", "Alto", "Médio", "Leve"]
 	for i in q_keys.size():
-		_menu_qual_btns[i].text = I18n.t(q_keys[i]) if i > 0 else "Auto"
+		_menu_qual_btns[i].text = I18n.t(q_keys[i])
 		var active: bool = PaceManager.mode == i
 		UiTheme.style_button(_menu_qual_btns[i], UiTheme.COL_MINT if active else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if active else UiTheme.COL_COCOA, 15, Color("#499450") if active else Color("#e8d4bc"), 2, 14, 6, 6)
 	_telemetry_panel.visible = PaceManager.show_telemetry
@@ -668,7 +681,7 @@ func _mount_story_art(art_key: String) -> void:
 		_story_art_vp.world_3d.environment.ambient_light_color = Color("#d4d8ff") if art_key == "end" else Color("#fff4e4")
 	_story_art_refs = PortraitStudio.build_story_art_scene(_story_art_stage, art_key)
 	_story_art_panel.visible = true
-	_story_art_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_story_art_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
 
 
 func show_story_page(title_key: String, body_key: String, btn_key: String, art_key: String = "") -> void:
@@ -798,7 +811,7 @@ func _set_dialogue_portrait(speaker_id: String) -> void:
 	_dlg_portrait_char.is_talking = true
 	_dlg_portrait_char.mood = "happy" if speaker_id == "marina" else "normal"
 	_dlg_portrait_panel.visible = true
-	_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
 
 
 func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]) -> int:
@@ -910,6 +923,15 @@ func _process(delta: float) -> void:
 		_got_timer -= delta
 		if _got_timer <= 0.0:
 			_got_panel.visible = false
+	var sv_iv: float = PaceManager.get_subviewport_interval()
+	if sv_iv > 0.0:
+		_sv_accum += delta
+		if _sv_accum >= sv_iv:
+			_sv_accum = 0.0
+			if _dlg_active and _dlg_portrait_panel.visible:
+				_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			if _story_backdrop.visible and _story_art_panel.visible:
+				_story_art_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _telemetry_panel.visible:
 		_telemetry_accum += delta
 		if _telemetry_accum >= 0.25:

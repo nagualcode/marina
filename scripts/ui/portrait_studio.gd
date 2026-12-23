@@ -34,7 +34,7 @@ static func add_studio_lights(parent: Node3D, key_col: Color = Color("#fff2dc"),
 	parent.add_child(fill)
 
 
-static func create_item_icon_widget(item_id: String, sz_px: int = 38) -> SubViewportContainer:
+static func create_item_icon_widget(item_id: String, sz_px: int = 38, msaa: Viewport.MSAA = Viewport.MSAA_2X) -> SubViewportContainer:
 	var svc: SubViewportContainer = SubViewportContainer.new()
 	svc.custom_minimum_size = Vector2(sz_px, sz_px)
 	svc.stretch = true
@@ -45,7 +45,7 @@ static func create_item_icon_widget(item_id: String, sz_px: int = 38) -> SubView
 	sv.own_world_3d = true
 	sv.world_3d = create_studio_world(Color(0, 0, 0, 0), true)
 	sv.transparent_bg = true
-	sv.msaa_3d = Viewport.MSAA_2X
+	sv.msaa_3d = msaa
 	# Render 1 frame only -> zero ongoing GPU cost!
 	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	svc.add_child(sv)

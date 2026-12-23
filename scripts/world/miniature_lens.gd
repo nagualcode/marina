@@ -51,10 +51,10 @@ func set_biome_mood(place_key: String, is_dusk: bool = false) -> void:
 func _on_quality_changed(tier: int, _cfg: Dictionary) -> void:
 	if _mat == null or _rect == null:
 		return
-	# Gracefully disable heavy blur on low/battery tiers while preserving crisp visual on high/balanced
-	if tier >= 5:
+	# Disable full-screen screen-texture copy completely on LIGHT/BATTERY tiers for weak GPUs
+	if not PaceManager.is_postfx_enabled():
 		_rect.visible = false
 	else:
 		_rect.visible = true
-		var dof: float = 0.68 if tier <= 2 else (0.38 if tier == 3 else 0.0)
+		var dof: float = 0.68 if tier <= 2 else 0.28
 		_mat.set_shader_parameter("dof_strength", dof)

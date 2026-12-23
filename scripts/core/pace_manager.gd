@@ -8,16 +8,16 @@ signal telemetry_toggled(enabled: bool)
 enum Mode { AUTO = 0, HIGH = 1, MEDIUM = 2, LOW = 3 }
 
 const TIERS: Array[Dictionary] = [
-	{"name": "ULTRA", "scale": 1.08, "msaa": Viewport.MSAA_4X, "shadow_size": 2048, "shadows": true, "lod": 2, "particles": 1.0, "fps": 60},
-	{"name": "HIGH", "scale": 1.00, "msaa": Viewport.MSAA_2X, "shadow_size": 2048, "shadows": true, "lod": 2, "particles": 1.0, "fps": 60},
-	{"name": "BALANCED", "scale": 0.90, "msaa": Viewport.MSAA_2X, "shadow_size": 1024, "shadows": true, "lod": 1, "particles": 0.78, "fps": 60},
-	{"name": "SMOOTH", "scale": 0.80, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 1024, "shadows": true, "lod": 1, "particles": 0.55, "fps": 60},
-	{"name": "LIGHT", "scale": 0.70, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 512, "shadows": true, "lod": 0, "particles": 0.35, "fps": 60},
-	{"name": "BATTERY", "scale": 0.58, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 0, "shadows": false, "lod": 0, "particles": 0.22, "fps": 30},
+	{"name": "ULTRA", "scale": 1.08, "msaa": Viewport.MSAA_4X, "shadow_size": 2048, "shadows": true, "lod": 2, "particles": 1.0, "scatter": 1.0, "postfx": true, "sv_msaa": Viewport.MSAA_2X, "sv_fps": 60, "fps": 60},
+	{"name": "HIGH", "scale": 1.00, "msaa": Viewport.MSAA_2X, "shadow_size": 2048, "shadows": true, "lod": 2, "particles": 1.0, "scatter": 1.0, "postfx": true, "sv_msaa": Viewport.MSAA_2X, "sv_fps": 60, "fps": 60},
+	{"name": "BALANCED", "scale": 0.90, "msaa": Viewport.MSAA_2X, "shadow_size": 1024, "shadows": true, "lod": 1, "particles": 0.78, "scatter": 0.75, "postfx": true, "sv_msaa": Viewport.MSAA_2X, "sv_fps": 30, "fps": 60},
+	{"name": "SMOOTH", "scale": 0.80, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 1024, "shadows": true, "lod": 1, "particles": 0.55, "scatter": 0.50, "postfx": true, "sv_msaa": Viewport.MSAA_DISABLED, "sv_fps": 20, "fps": 60},
+	{"name": "LIGHT", "scale": 0.68, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 512, "shadows": true, "lod": 0, "particles": 0.35, "scatter": 0.25, "postfx": false, "sv_msaa": Viewport.MSAA_DISABLED, "sv_fps": 15, "fps": 60},
+	{"name": "BATTERY", "scale": 0.56, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 0, "shadows": false, "lod": 0, "particles": 0.20, "scatter": 0.0, "postfx": false, "sv_msaa": Viewport.MSAA_DISABLED, "sv_fps": 12, "fps": 30},
 ]
 
 const PREFS_PATH: String = "user://gfx_pace.cfg"
-const WINDOW_FRAMES: int = 48
+const WINDOW_FRAMES: int = 30
 
 var mode: int = Mode.AUTO
 var tier: int = 1
@@ -28,12 +28,13 @@ var persistence_enabled: bool = true
 var _frame_times: PackedFloat32Array = PackedFloat32Array()
 var _frame_idx: int = 0
 var _frame_count: int = 0
-var _quiet_timer: float = 1.2
+var _quiet_timer: float = 1.0
 var _good_streak: float = 0.0
 var _fail_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])
 var _current_fps: float = 60.0
 var _avg_frame_ms: float = 16.7
 var _hang_count: int = 0
+var _low_fps_streak: int = 0
 var _probing_up: bool = false
 var _probe_windows: int = 0
 var _is_software_or_headless: bool = false
@@ -78,11 +79,19 @@ func _seed_initial_tier() -> void:
 		adapter.contains("mali-400")
 		or adapter.contains("mali-450")
 		or adapter.contains("mali-t")
+		or adapter.contains("mali-g31")
+		or adapter.contains("mali-g51")
+		or adapter.contains("mali-g52")
 		or adapter.contains("adreno (tm) 3")
 		or adapter.contains("adreno (tm) 4")
 		or adapter.contains("adreno (tm) 50")
+		or adapter.contains("adreno (tm) 51")
+		or adapter.contains("adreno (tm) 610")
 		or adapter.contains("powervr sgx")
 		or adapter.contains("powervr ge")
+		or adapter.contains("powervr rogue")
+		or adapter.contains("virgl")
+		or adapter.contains("goldfish")
 	)
 	var win_sz: Vector2i = DisplayServer.window_get_size()
 	var pixels: int = maxi(1, win_sz.x * win_sz.y)
@@ -148,6 +157,7 @@ func rest(seconds: float = 0.8) -> void:
 	_frame_count = 0
 	_frame_idx = 0
 	_hang_count = 0
+	_low_fps_streak = 0
 
 
 func get_tier_settings() -> Dictionary:
@@ -160,6 +170,27 @@ func get_lod_level() -> int:
 
 func get_particle_scale() -> float:
 	return float(get_tier_settings().get("particles", 1.0))
+
+
+func get_scatter_ratio() -> float:
+	return float(get_tier_settings().get("scatter", 1.0))
+
+
+func is_postfx_enabled() -> bool:
+	return bool(get_tier_settings().get("postfx", true))
+
+
+func get_subviewport_msaa() -> Viewport.MSAA:
+	return int(get_tier_settings().get("sv_msaa", Viewport.MSAA_DISABLED)) as Viewport.MSAA
+
+
+func get_subviewport_interval() -> float:
+	var fps: int = int(get_tier_settings().get("sv_fps", 60))
+	return 0.0 if fps >= 60 else (1.0 / float(maxi(10, fps)))
+
+
+func is_low_power() -> bool:
+	return tier >= 4
 
 
 func get_telemetry_text() -> String:
@@ -219,6 +250,17 @@ func _process(delta: float) -> void:
 			set_tier(mini(tier + 2, TIERS.size() - 1))
 		return
 	_hang_count = 0
+
+	# Fast low-FPS reaction for weak devices (< 24 FPS sustained for 12 frames)
+	if ms > 42.0 and tier < TIERS.size() - 1:
+		_low_fps_streak += 1
+		if _low_fps_streak >= 12:
+			_low_fps_streak = 0
+			_fail_counts[tier] += 1
+			set_tier(mini(tier + (2 if ms > 60.0 else 1), TIERS.size() - 1))
+			return
+	else:
+		_low_fps_streak = maxi(0, _low_fps_streak - 1)
 
 	_frame_times[_frame_idx] = ms
 	_frame_idx = (_frame_idx + 1) % WINDOW_FRAMES

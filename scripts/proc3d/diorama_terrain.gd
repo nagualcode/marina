@@ -30,6 +30,10 @@ var _bridge_open: bool = false
 var _height_field: PackedFloat32Array = PackedFloat32Array()
 var _hf_w: int = 0
 var _hf_h: int = 0
+var _ground_mat: ShaderMaterial = null
+var _base_cloud_k: float = 0.0
+var _grass_mmi: MultiMeshInstance3D = null
+var _flower_mmi: MultiMeshInstance3D = null
 
 
 func build_vila(bridge_repaired: bool = false) -> void:
@@ -41,6 +45,9 @@ func build_place(key: String, flags: Dictionary = {}) -> void:
 		ch.queue_free()
 	_blocked_static.clear()
 	_walkable_overrides.clear()
+	_ground_mat = null
+	_grass_mmi = null
+	_flower_mmi = null
 
 	place_key = key
 	var data: Dictionary = Ch1Places.get_place(key)
@@ -301,9 +308,11 @@ func _build_height_and_mesh() -> void:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = GROUND_SHADER
 	mat.set_shader_parameter("gloss", 0.14 if not is_cave else 0.08)
-	mat.set_shader_parameter("cloud_shadow_strength", 0.0 if is_cave else (0.14 if is_sky else 0.20))
+	_base_cloud_k = 0.0 if is_cave else (0.14 if is_sky else 0.20)
+	mat.set_shader_parameter("cloud_shadow_strength", _base_cloud_k)
 	mat.set_shader_parameter("detail_tex", ProcTextures.get_detail_texture())
 	mat.set_shader_parameter("cell_tex", ProcTextures.get_cell_texture())
+	_ground_mat = mat
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = "GroundMesh"
@@ -551,6 +560,7 @@ func _build_ground_scatter() -> void:
 		mmi.material_override = ToyMaterial.get_mat(grass_col.darkened(0.08), 0.25, 0, 0.22)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
+		_grass_mmi = mmi
 
 	if not flower_xforms.is_empty():
 		var mmf: MultiMesh = MultiMesh.new()
@@ -570,6 +580,24 @@ func _build_ground_scatter() -> void:
 		mmif.material_override = fmat
 		mmif.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmif)
+		_flower_mmi = mmif
+
+	apply_quality_tier()
+
+
+func apply_quality_tier(scatter_ratio: float = 1.0, low_power: bool = false) -> void:
+	if is_instance_valid(_grass_mmi) and _grass_mmi.multimesh != null:
+		var total_g: int = _grass_mmi.multimesh.instance_count
+		var vis_g: int = int(round(float(total_g) * clampf(scatter_ratio, 0.0, 1.0)))
+		_grass_mmi.multimesh.visible_instance_count = vis_g
+		_grass_mmi.visible = vis_g > 0
+	if is_instance_valid(_flower_mmi) and _flower_mmi.multimesh != null:
+		var total_f: int = _flower_mmi.multimesh.instance_count
+		var vis_f: int = int(round(float(total_f) * clampf(scatter_ratio, 0.0, 1.0)))
+		_flower_mmi.multimesh.visible_instance_count = vis_f
+		_flower_mmi.visible = vis_f > 0
+	if _ground_mat != null:
+		_ground_mat.set_shader_parameter("cloud_shadow_strength", 0.0 if low_power else _base_cloud_k)
 
 
 func _estimate_shore_alpha(x: float, z: float) -> float:

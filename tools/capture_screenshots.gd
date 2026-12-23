@@ -44,6 +44,11 @@ func _run() -> void:
 	root.add_child(t_inst)
 	await _wait_frames(10)
 	await _save_shot("01_title_portrait.png")
+	_set_window_size(Vector2i(1280, 720))
+	I18n.set_lang("ja")
+	await _wait_frames(8)
+	await _save_shot("11_title_landscape_ja.png")
+	I18n.set_lang("pt")
 	t_inst.queue_free()
 	await _wait_frames(2)
 
