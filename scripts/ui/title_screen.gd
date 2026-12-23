@@ -2,7 +2,7 @@ class_name TitleScreen
 extends Node3D
 ## Live 3D rotating Vila Ventania diorama preview with cozy mobile-first title overlay.
 
-var _world: VilaScene
+var _world: WorldScene
 var _orbit_t: float = 0.0
 
 var _safe_margin: MarginContainer
@@ -16,7 +16,7 @@ var _lang_btns: Array[Button] = []
 
 func _ready() -> void:
 	# Mount live 3D Vila diorama in preview mode
-	_world = VilaScene.new()
+	_world = WorldScene.new()
 	_world.preview_mode = true
 	add_child(_world)
 
@@ -117,7 +117,7 @@ func _build_ui() -> void:
 	_btn_continue.pressed.connect(func() -> void:
 		SynthAudio.play_sfx("ok")
 		GameState.load_game()
-		get_tree().change_scene_to_file("res://scenes/vila_scene.tscn")
+		get_tree().change_scene_to_file("res://scenes/world_scene.tscn")
 	)
 	cta_v.add_child(_btn_continue)
 
@@ -127,12 +127,12 @@ func _build_ui() -> void:
 	_btn_play.pressed.connect(func() -> void:
 		SynthAudio.play_sfx("ok")
 		GameState.reset_chapter()
-		get_tree().change_scene_to_file("res://scenes/vila_scene.tscn")
+		get_tree().change_scene_to_file("res://scenes/world_scene.tscn")
 	)
 	cta_v.add_child(_btn_play)
 
 	var ver_lbl: Label = Label.new()
-	ver_lbl.text = "v0.1.0 • Godot 4.8 • Mobile-First"
+	ver_lbl.text = "v0.2.0 • Godot 4.8 • Mobile-First"
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.style_label(ver_lbl, Color("#fffdf8"), 13)
 	ver_lbl.add_theme_color_override("font_shadow_color", Color(0.18, 0.22, 0.28, 0.65))

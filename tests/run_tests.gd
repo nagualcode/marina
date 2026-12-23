@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless unit & smoke test suite for Marina Está de Férias (Godot 4.8 port).
+## Headless unit & smoke test suite for Marina Está de Férias (Chapter 1 v0.2.0, Godot 4.8).
 
 var passed: int = 0
 var failed: int = 0
@@ -19,14 +19,14 @@ func _assert(cond: bool, msg: String) -> void:
 
 
 func _run_all() -> void:
-	print("=== Marina Godot 4.8 Automated Test Suite ===")
+	print("=== Marina Godot 4.8 Chapter 1 Test Suite (v0.2.0) ===")
 
 	# 1. I18n tests
 	var i18n_node: Node = root.get_node_or_null("I18n")
 	_assert(i18n_node != null, "I18n autoload present")
 	if i18n_node != null:
 		var cnt: int = int(i18n_node.call("entry_count"))
-		_assert(cnt >= 1400, "I18n loaded >= 1400 entries (got %d)" % cnt)
+		_assert(cnt >= 1450, "I18n loaded >= 1450 entries (got %d)" % cnt)
 		i18n_node.call("set_lang", "en")
 		_assert(str(i18n_node.call("t", "Pausa")) == "Paused", "I18n EN translates 'Pausa' -> 'Paused'")
 		i18n_node.call("set_lang", "fr")
@@ -45,32 +45,85 @@ func _run_all() -> void:
 		var norms: PackedVector3Array = arrs[Mesh.ARRAY_NORMAL] as PackedVector3Array
 		_assert(verts.size() > 10 and norms.size() == verts.size(), "ProcMesh '%s' verts=%d valid normals" % [mname, verts.size()])
 
-	var rbox: ArrayMesh = ProcMesh.rounded_box(Vector3(1, 2, 1), 0.1, 2)
-	_assert(rbox.get_surface_count() > 0, "ProcMesh.rounded_box builds cleanly")
-
-	# 3. DioramaTerrain & A* navigation tests
+	# 3. All 5 Chapter 1 terrains & A* pathfinding tests
 	var terrain: DioramaTerrain = DioramaTerrain.new()
 	root.add_child(terrain)
-	terrain.build_vila(false)
-	_assert(terrain.is_walkable(Vector3(7.6, 0.0, 5.3)), "Spawn (7.6, 5.3) is walkable")
-	_assert(not terrain.is_walkable(Vector3(14.25, 0.0, 17.5)), "River center blocked when bridge is broken")
-	var path_plaza: PackedVector3Array = terrain.find_path(Vector3(7.6, 0.0, 5.3), Vector3(14.6, 0.0, 13.0))
-	_assert(path_plaza.size() > 2, "A* finds valid path from spawn to plaza (steps=%d)" % path_plaza.size())
-	terrain.set_bridge_open(true)
-	_assert(terrain.is_walkable(Vector3(14.25, 0.0, 17.5)), "River bridge crossing unlocked when ponte_ok=true")
-	var path_south: PackedVector3Array = terrain.find_path(Vector3(14.25, 0.0, 14.5), Vector3(14.25, 0.0, 20.5))
-	_assert(path_south.size() > 2, "A* crosses repaired bridge to south bank (steps=%d)" % path_south.size())
+	for pk in Ch1Places.MAP_KEYS:
+		var pdata: Dictionary = Ch1Places.get_place(pk)
+		terrain.build_place(pk, {"ponte_ok": false})
+		var entries: Dictionary = pdata.get("entries", {}) as Dictionary
+		var first_entry_key: String = str(entries.keys()[0])
+		var spawn: Vector3 = entries[first_entry_key] as Vector3
+		_assert(terrain.is_walkable(spawn), "Place '%s' entry '%s' (%s) is walkable" % [pk, first_entry_key, str(spawn)])
+		if pk == "vila":
+			_assert(not terrain.is_walkable(Vector3(14.25, 0.0, 17.5)), "Vila river center blocked when ponte_ok=false")
+			terrain.set_bridge_open(true)
+			_assert(terrain.is_walkable(Vector3(14.25, 0.0, 17.5)), "Vila river bridge unlocked when ponte_ok=true")
+			var p_south: PackedVector3Array = terrain.find_path(Vector3(14.25, 0.0, 14.5), Vector3(14.25, 0.0, 20.5))
+			_assert(p_south.size() > 2, "Vila A* crosses repaired bridge (steps=%d)" % p_south.size())
+		elif pk == "praia":
+			_assert(terrain.is_walkable(Vector3(17.5, 0.0, 17.6)), "Praia pier tip is walkable for Seu Anzol")
+			var p_pier: PackedVector3Array = terrain.find_path(Vector3(13.0, 0.0, 3.2), Vector3(17.5, 0.0, 17.6))
+			_assert(p_pier.size() > 5, "Praia A* reaches pier end (steps=%d)" % p_pier.size())
+		elif pk == "colina":
+			_assert(terrain.is_walkable(Vector3(18.0, 0.0, 7.3)), "Colina rope bridge midpoint is walkable")
+			var p_peak: PackedVector3Array = terrain.find_path(Vector3(13.0, 0.0, 8.0), Vector3(20.6, 0.0, 7.3))
+			_assert(p_peak.size() > 4, "Colina A* crosses rope bridge toward Peak (steps=%d)" % p_peak.size())
+		elif pk == "bosque":
+			_assert(terrain.is_walkable(Vector3(18.3, 0.0, 12.2)), "Bosque island is walkable")
+			_assert(not terrain.is_walkable(Vector3(14.0, 0.0, 12.6)), "Bosque lake water blocks walking")
+		elif pk == "tunel":
+			var p_lever: PackedVector3Array = terrain.find_path(Vector3(2.8, 0.0, 7.6), Vector3(8.4, 0.0, 6.2))
+			_assert(p_lever.size() > 2, "Tunel A* reaches fork lever (steps=%d)" % p_lever.size())
 	terrain.queue_free()
 
-	# 4. SynthAudio PCM synthesis tests
+	# 4. All new VinylCharacter NPCs & creatures instantiation tests
+	var cast_ids: Array[String] = [
+		"marina", "vovo", "tito", "lia", "broa", "prego", "cepilho", "flor",
+		"anzol", "mare", "zeca",
+		"hen", "mingau", "mochibu", "dog", "fox", "tortoise", "frog", "luminho", "crab", "bat", "goat", "sopro",
+	]
+	for cid in cast_ids:
+		var vc: VinylCharacter = VinylCharacter.new()
+		vc.setup(cid, 1.0, "#4fae74" if cid == "frog" else "")
+		_assert(vc.get_child_count() > 0, "VinylCharacter '%s' builds geometry cleanly" % cid)
+		if cid == "tortoise" or cid == "sopro":
+			_assert(vc.get_rider_mount() != null, "VinylCharacter '%s' provides rider mount" % cid)
+		vc.free()
+
+	# 5. SynthAudio PCM & all 7 Chapter 1 songs tests
 	var audio_node: Node = root.get_node_or_null("SynthAudio")
 	_assert(audio_node != null, "SynthAudio autoload present")
 	if audio_node != null:
-		for inst in ["bell", "pno", "vibe", "bass", "kal"]:
+		for inst in ["bell", "pno", "vibe", "bass", "kal", "pan"]:
 			var wav: AudioStreamWAV = audio_node.call("synthesize_note", inst, 64) as AudioStreamWAV
 			_assert(wav != null and wav.data.size() > 2000, "SynthAudio '%s' WAV bytes=%d" % [inst, wav.data.size() if wav != null else 0])
+		for song_name in ["title", "vila", "festa", "bosque", "praia", "tunel", "colina"]:
+			audio_node.call("play_song", song_name)
+			var ev_cnt: int = int(audio_node.call("get_song_event_count"))
+			_assert(ev_cnt > 10, "SynthAudio song '%s' scheduled events=%d" % [song_name, ev_cnt])
+		audio_node.call("stop_song")
 
-	# 5. PaceManager tests
+	# 6. GameState 10 secrets, progression hints & save metadata tests
+	var gs: Node = root.get_node_or_null("GameState")
+	_assert(gs != null, "GameState autoload present")
+	if gs != null:
+		gs.call("reset_chapter")
+		var hint0: String = str(gs.call("get_hint"))
+		_assert(hint0.length() > 10, "GameState initial hint present")
+		var all_eggs: Array[String] = ["poco", "moinho", "mochibu", "biscoito", "sapos", "raposa", "bota", "castelo", "cristais", "cabras"]
+		for eid in all_eggs:
+			var added: bool = bool(gs.call("add_egg", eid))
+			_assert(added, "GameState.add_egg('%s') registers unique secret" % eid)
+		_assert(not bool(gs.call("add_egg", "poco")), "GameState.add_egg rejects duplicate")
+		_assert(int(gs.call("egg_count")) == 10, "GameState tracked all 10/10 secrets")
+		gs.set("place", "tunel")
+		_assert(str(gs.call("get_hint")).length() > 10, "GameState tunnel hint present")
+		gs.call("set_flag", "final", true)
+		_assert(str(gs.call("get_music_for_place", "vila")) == "festa", "GameState picks 'festa' music for twilight Vila")
+		gs.call("reset_chapter")
+
+	# 7. PaceManager sanity tests
 	var pace_node: Node = root.get_node_or_null("PaceManager")
 	_assert(pace_node != null, "PaceManager autoload present")
 	if pace_node != null:
@@ -80,20 +133,45 @@ func _run_all() -> void:
 			_assert(float(cfg.get("scale", 0.0)) > 0.5, "PACE tier %d valid scale=%.2f" % [t_idx, float(cfg.get("scale", 0.0))])
 		pace_node.call("set_tier", 1, false)
 
-	# 6. Scene instantiation smoke tests
+	# 8. Scene instantiation smoke tests (TitleScreen, WorldScene, RegionMap)
 	var t_scene: PackedScene = load("res://scenes/title_screen.tscn") as PackedScene
 	var t_inst: Node = t_scene.instantiate()
 	_assert(t_inst != null, "TitleScreen instantiates cleanly")
 	t_inst.free()
 
-	var v_scene: PackedScene = load("res://scenes/vila_scene.tscn") as PackedScene
-	var v_inst: Node = v_scene.instantiate()
-	root.add_child(v_inst)
+	var w_scene: PackedScene = load("res://scenes/world_scene.tscn") as PackedScene
+	var w_inst: Node = w_scene.instantiate()
+	root.add_child(w_inst)
 	await process_frame
-	_assert(v_inst.get("marina") != null, "VilaScene spawned Marina")
-	var npcs_d: Dictionary = v_inst.get("npcs") as Dictionary
-	_assert(npcs_d.size() == 7, "VilaScene spawned all 7 villagers (got %d)" % npcs_d.size())
-	v_inst.queue_free()
+	_assert(w_inst.get("marina") != null, "WorldScene spawned Marina")
+	_assert(w_inst.get("region_map") != null, "WorldScene mounted RegionMap")
+	_assert(w_inst.get("story") != null, "WorldScene mounted Ch1Story")
+	w_inst.call("_build_place_contents", "vila", "start")
+	await process_frame
+	var npcs_d: Dictionary = w_inst.get("npcs") as Dictionary
+	_assert(npcs_d.size() >= 10, "WorldScene Vila spawned villagers + Mochibu + Biscoito + hens (got %d)" % npcs_d.size())
+	for pk in ["bosque", "praia", "tunel", "colina"]:
+		w_inst.call("_build_place_contents", pk, "mapa")
+		await process_frame
+		_assert(str(w_inst.get("current_place")) == pk, "WorldScene switched cleanly to '%s'" % pk)
+
+	# 9. Climax chimes sequence & fast-travel soft-lock guard tests
+	var mg_node: Node = w_inst.get("minigames") as Node
+	_assert(mg_node != null, "WorldScene mounted MinigameOverlay")
+	if mg_node != null:
+		var box_seq: Array = mg_node.get("BOX_SEQ") as Array
+		var box_cols: Array = mg_node.get("BOX_COLS") as Array
+		_assert(box_seq == [2, 3, 4, 3, 2, 1], "BOX_SEQ matches Amarelo-Verde-Azul-Verde-Amarelo-Laranja")
+		_assert(str(box_cols[int(box_seq[0])]) == "#ffd23f", "BOX_SEQ[0] maps to yellow (#ffd23f)")
+		_assert(str(box_cols[int(box_seq[5])]) == "#ff9a3a", "BOX_SEQ[5] maps to orange (#ff9a3a)")
+	if gs != null:
+		gs.call("set_flag", "tart_ilha", true)
+		w_inst.call("_build_place_contents", "bosque", "mapa")
+		await process_frame
+		_assert(not bool(gs.call("has_flag", "tart_ilha")), "Fast-travel to bosque resets tart_ilha to false")
+		gs.call("reset_chapter")
+
+	w_inst.queue_free()
 
 	print("=== Summary: %d passed, %d failed ===" % [passed, failed])
 	quit(0 if failed == 0 else 1)

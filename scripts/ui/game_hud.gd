@@ -1,16 +1,19 @@
 class_name GameHUD
 extends CanvasLayer
-## Responsive mobile-first HUD honoring safe-area insets across phones, tablets, portrait & landscape.
+## Responsive mobile-first HUD honoring safe-area insets, Region Map button, fade wipes, story pages & End Card.
 
-signal pause_requested()
+signal map_requested()
 signal restart_requested()
 signal title_requested()
 signal item_tapped(item_id: String)
+signal _dlg_finished()
+signal _choice_picked(idx: int)
+signal _story_btn_picked(idx: int)
 
 var _root: Control
 var _safe_margin: MarginContainer
-var _top_row: HBoxContainer
 var _btn_pause: Button
+var _btn_map: Button
 var _btn_sound: Button
 var _toast_panel: PanelContainer
 var _toast_label: Label
@@ -18,10 +21,10 @@ var _telemetry_panel: PanelContainer
 var _telemetry_label: Label
 
 var _inv_dock: PanelContainer
+var _inv_scroll: ScrollContainer
 var _inv_hbox: HBoxContainer
 
 var _dlg_catcher: Control
-var _dlg_panel: PanelContainer
 var _dlg_speaker_panel: PanelContainer
 var _dlg_speaker_label: Label
 var _dlg_text: RichTextLabel
@@ -33,9 +36,9 @@ var _got_small: Label
 var _got_name: Label
 
 var _menu_backdrop: ColorRect
-var _menu_card: PanelContainer
 var _menu_title: Label
 var _menu_resume: Button
+var _menu_map: Button
 var _menu_sound: Button
 var _menu_lang_btns: Array[Button] = []
 var _menu_qual_btns: Array[Button] = []
@@ -43,27 +46,33 @@ var _menu_fps_btn: Button
 var _menu_restart: Button
 var _menu_home: Button
 
+var _story_backdrop: ColorRect
+var _story_title: Label
+var _story_body: Label
+var _story_meta: Label
+var _story_btns: HBoxContainer
+
+var _wipe_rect: ColorRect
+
 var _dlg_active: bool = false
-var _dlg_full_text: String = ""
 var _dlg_visible_chars: float = 0.0
 var _dlg_done_typing: bool = false
 var _dlg_waiting_choice: bool = false
-var _dlg_choice_result: int = -1
 var _dlg_signal_fired: bool = false
 var _toast_timer: float = 0.0
 var _got_timer: float = 0.0
-
-signal _dlg_finished()
-signal _choice_picked(idx: int)
 
 
 func _ready() -> void:
 	layer = 10
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
-	I18n.language_changed.connect(_on_lang_changed)
+	I18n.language_changed.connect(func(_l: String) -> void:
+		_refresh_labels()
+		refresh_inventory()
+	)
 	GameState.inventory_changed.connect(refresh_inventory)
-	SynthAudio.sound_toggled.connect(_on_sound_toggled)
+	SynthAudio.sound_toggled.connect(func(_s: bool) -> void: _refresh_labels())
 	_on_layout_changed(PaceManager.layout_info)
 	refresh_inventory()
 	_refresh_labels()
@@ -86,30 +95,39 @@ func _build_ui() -> void:
 	_safe_margin.add_child(main_v)
 
 	# ---- Top bar ----
-	_top_row = HBoxContainer.new()
-	_top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_top_row.add_theme_constant_override("separation", 10)
-	main_v.add_child(_top_row)
+	var top_row: HBoxContainer = HBoxContainer.new()
+	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_row.add_theme_constant_override("separation", 8)
+	main_v.add_child(top_row)
 
 	_btn_pause = Button.new()
 	_btn_pause.text = "☰"
-	_btn_pause.custom_minimum_size = Vector2(54, 54)
-	UiTheme.style_button(_btn_pause, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 27, UiTheme.COL_GOLD, 2, 22, 10, 8)
+	_btn_pause.custom_minimum_size = Vector2(52, 52)
+	UiTheme.style_button(_btn_pause, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 26, UiTheme.COL_GOLD, 2, 22, 10, 6)
 	_btn_pause.pressed.connect(open_menu)
-	_top_row.add_child(_btn_pause)
+	top_row.add_child(_btn_pause)
 
-	# Center spacer & place toast
+	_btn_map = Button.new()
+	_btn_map.custom_minimum_size = Vector2(76, 52)
+	UiTheme.style_button(_btn_map, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 24, Color("#b8d4e8"), 2, 16, 12, 6)
+	_btn_map.pressed.connect(func() -> void:
+		if not is_modal_open():
+			SynthAudio.play_sfx("tap")
+			map_requested.emit()
+	)
+	top_row.add_child(_btn_map)
+
 	var top_center: Control = Control.new()
 	top_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_top_row.add_child(top_center)
+	top_row.add_child(top_center)
 
 	_toast_panel = PanelContainer.new()
-	_toast_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 22, UiTheme.COL_GOLD, 2, 18, 8, 6))
+	_toast_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 22, UiTheme.COL_GOLD, 2, 16, 8, 6))
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.visible = false
 	_toast_label = Label.new()
-	UiTheme.style_label(_toast_label, UiTheme.COL_COCOA, 18)
+	UiTheme.style_label(_toast_label, UiTheme.COL_COCOA, 17)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_panel.add_child(_toast_label)
 	var center_holder: CenterContainer = CenterContainer.new()
@@ -119,15 +137,14 @@ func _build_ui() -> void:
 	top_center.add_child(center_holder)
 
 	_btn_sound = Button.new()
-	_btn_sound.custom_minimum_size = Vector2(54, 54)
-	UiTheme.style_button(_btn_sound, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 27, Color("#e8d4bc"), 2, 20, 10, 8)
+	_btn_sound.custom_minimum_size = Vector2(52, 52)
+	UiTheme.style_button(_btn_sound, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 26, Color("#e8d4bc"), 2, 20, 10, 6)
 	_btn_sound.pressed.connect(func() -> void:
 		SynthAudio.toggle()
 		SynthAudio.play_sfx("tap")
 	)
-	_top_row.add_child(_btn_sound)
+	top_row.add_child(_btn_sound)
 
-	# Optional PACE telemetry badge
 	var tele_row: HBoxContainer = HBoxContainer.new()
 	tele_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main_v.add_child(tele_row)
@@ -139,7 +156,6 @@ func _build_ui() -> void:
 	_telemetry_panel.add_child(_telemetry_label)
 	tele_row.add_child(_telemetry_panel)
 
-	# Spacer pushing inventory & dialogue to bottom
 	var spacer: Control = Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -166,18 +182,23 @@ func _build_ui() -> void:
 	_got_panel.add_child(got_v)
 	got_center.add_child(_got_panel)
 
-	# ---- Bottom Inventory Dock ----
+	# ---- Bottom Inventory Dock (scrollable horizontally for many items) ----
 	var inv_center: CenterContainer = CenterContainer.new()
 	inv_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main_v.add_child(inv_center)
 	_inv_dock = PanelContainer.new()
-	_inv_dock.add_theme_stylebox_override("panel", UiTheme.box(Color(1.0, 0.99, 0.96, 0.94), 24, Color("#edd8bc"), 2, 12, 8, 6))
+	_inv_dock.add_theme_stylebox_override("panel", UiTheme.box(Color(1.0, 0.99, 0.96, 0.94), 24, Color("#edd8bc"), 2, 10, 7, 6))
+	_inv_scroll = ScrollContainer.new()
+	_inv_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_inv_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_inv_scroll.custom_minimum_size = Vector2(120, 48)
 	_inv_hbox = HBoxContainer.new()
 	_inv_hbox.add_theme_constant_override("separation", 8)
-	_inv_dock.add_child(_inv_hbox)
+	_inv_scroll.add_child(_inv_hbox)
+	_inv_dock.add_child(_inv_scroll)
 	inv_center.add_child(_inv_dock)
 
-	# ---- Dialogue full-screen tap catcher & storybook box ----
+	# ---- Dialogue box ----
 	_dlg_catcher = Control.new()
 	_dlg_catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dlg_catcher.visible = false
@@ -187,7 +208,7 @@ func _build_ui() -> void:
 
 	var dlg_margin: MarginContainer = MarginContainer.new()
 	dlg_margin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	dlg_margin.offset_top = -280
+	dlg_margin.offset_top = -300
 	dlg_margin.add_theme_constant_override("margin_left", 18)
 	dlg_margin.add_theme_constant_override("margin_right", 18)
 	dlg_margin.add_theme_constant_override("margin_bottom", 22)
@@ -210,15 +231,15 @@ func _build_ui() -> void:
 	_dlg_speaker_panel.add_child(_dlg_speaker_label)
 	sp_row.add_child(_dlg_speaker_panel)
 
-	_dlg_panel = PanelContainer.new()
-	_dlg_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 24, UiTheme.COL_GOLD, 3, 22, 20, 10))
-	_dlg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dlg_wrap.add_child(_dlg_panel)
+	var dlg_panel: PanelContainer = PanelContainer.new()
+	dlg_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 24, UiTheme.COL_GOLD, 3, 22, 18, 10))
+	dlg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dlg_wrap.add_child(dlg_panel)
 
 	var dlg_v: VBoxContainer = VBoxContainer.new()
-	dlg_v.add_theme_constant_override("separation", 12)
+	dlg_v.add_theme_constant_override("separation", 10)
 	dlg_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dlg_panel.add_child(dlg_v)
+	dlg_panel.add_child(dlg_v)
 
 	_dlg_text = RichTextLabel.new()
 	_dlg_text.bbcode_enabled = true
@@ -227,8 +248,8 @@ func _build_ui() -> void:
 	_dlg_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dlg_text.add_theme_font_override("normal_font", UiTheme.get_font())
 	_dlg_text.add_theme_font_override("bold_font", UiTheme.get_font())
-	_dlg_text.add_theme_font_size_override("normal_font_size", 21)
-	_dlg_text.add_theme_font_size_override("bold_font_size", 21)
+	_dlg_text.add_theme_font_size_override("normal_font_size", 20)
+	_dlg_text.add_theme_font_size_override("bold_font_size", 20)
 	_dlg_text.add_theme_color_override("default_color", UiTheme.COL_COCOA)
 	dlg_v.add_child(_dlg_text)
 
@@ -243,8 +264,60 @@ func _build_ui() -> void:
 	UiTheme.style_label(_dlg_next_hint, UiTheme.COL_CORAL, 16)
 	dlg_v.add_child(_dlg_next_hint)
 
-	# ---- Pause / Settings Modal ----
+	_build_story_modal()
 	_build_menu_modal()
+
+	# Screen fade wipe overlay
+	_wipe_rect = ColorRect.new()
+	_wipe_rect.color = Color(1.0, 0.95, 0.86, 0.0)
+	_wipe_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_wipe_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wipe_rect.visible = false
+	_root.add_child(_wipe_rect)
+
+
+func _build_story_modal() -> void:
+	_story_backdrop = ColorRect.new()
+	_story_backdrop.color = Color(0.14, 0.12, 0.22, 0.72)
+	_story_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_story_backdrop.visible = false
+	_story_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_story_backdrop)
+
+	var cc: CenterContainer = CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_story_backdrop.add_child(cc)
+
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(360, 0)
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 28, UiTheme.COL_GOLD, 4, 28, 24, 16))
+	cc.add_child(card)
+
+	var v: VBoxContainer = VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	card.add_child(v)
+
+	_story_title = Label.new()
+	_story_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.style_label(_story_title, UiTheme.COL_CORAL, 26)
+	v.add_child(_story_title)
+
+	_story_body = Label.new()
+	_story_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_story_body.custom_minimum_size = Vector2(320, 0)
+	_story_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.style_label(_story_body, UiTheme.COL_COCOA, 19)
+	v.add_child(_story_body)
+
+	_story_meta = Label.new()
+	_story_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.style_label(_story_meta, UiTheme.COL_MINT, 17)
+	v.add_child(_story_meta)
+
+	_story_btns = HBoxContainer.new()
+	_story_btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	_story_btns.add_theme_constant_override("separation", 12)
+	v.add_child(_story_btns)
 
 
 func _build_menu_modal() -> void:
@@ -259,14 +332,14 @@ func _build_menu_modal() -> void:
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_menu_backdrop.add_child(cc)
 
-	_menu_card = PanelContainer.new()
-	_menu_card.custom_minimum_size = Vector2(360, 0)
-	_menu_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 28, UiTheme.COL_GOLD, 3, 24, 22, 14))
-	cc.add_child(_menu_card)
+	var card: PanelContainer = PanelContainer.new()
+	card.custom_minimum_size = Vector2(360, 0)
+	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 28, UiTheme.COL_GOLD, 3, 24, 22, 14))
+	cc.add_child(card)
 
 	var mv: VBoxContainer = VBoxContainer.new()
-	mv.add_theme_constant_override("separation", 10)
-	_menu_card.add_child(mv)
+	mv.add_theme_constant_override("separation", 9)
+	card.add_child(mv)
 
 	_menu_title = Label.new()
 	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -274,13 +347,22 @@ func _build_menu_modal() -> void:
 	mv.add_child(_menu_title)
 
 	_menu_resume = Button.new()
-	_menu_resume.custom_minimum_size = Vector2(0, 52)
+	_menu_resume.custom_minimum_size = Vector2(0, 50)
 	UiTheme.style_button(_menu_resume, UiTheme.COL_CORAL, Color("#ffffff"), 22, UiTheme.COL_CORAL_DARK, 2, 20)
 	_menu_resume.pressed.connect(close_menu)
 	mv.add_child(_menu_resume)
 
+	_menu_map = Button.new()
+	_menu_map.custom_minimum_size = Vector2(0, 46)
+	UiTheme.style_button(_menu_map, Color("#d8eef8"), UiTheme.COL_COCOA, 20, Color("#98c4dc"), 2, 18)
+	_menu_map.pressed.connect(func() -> void:
+		close_menu()
+		map_requested.emit()
+	)
+	mv.add_child(_menu_map)
+
 	_menu_sound = Button.new()
-	_menu_sound.custom_minimum_size = Vector2(0, 48)
+	_menu_sound.custom_minimum_size = Vector2(0, 46)
 	UiTheme.style_button(_menu_sound, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 20, Color("#e8d4bc"), 2, 18)
 	_menu_sound.pressed.connect(func() -> void:
 		SynthAudio.toggle()
@@ -289,7 +371,6 @@ func _build_menu_modal() -> void:
 	)
 	mv.add_child(_menu_sound)
 
-	# Language row
 	var lang_row: HBoxContainer = HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 6)
 	mv.add_child(lang_row)
@@ -298,7 +379,7 @@ func _build_menu_modal() -> void:
 		var b: Button = Button.new()
 		b.text = str(I18n.LANG_SHORT[code])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 44)
+		b.custom_minimum_size = Vector2(0, 42)
 		b.pressed.connect(func() -> void:
 			I18n.set_lang(code)
 			SynthAudio.play_sfx("tap")
@@ -306,16 +387,14 @@ func _build_menu_modal() -> void:
 		lang_row.add_child(b)
 		_menu_lang_btns.append(b)
 
-	# Quality row (PACE override)
 	var qual_row: HBoxContainer = HBoxContainer.new()
 	qual_row.add_theme_constant_override("separation", 6)
 	mv.add_child(qual_row)
 	_menu_qual_btns.clear()
-	var modes: Array[int] = [PaceManager.Mode.AUTO, PaceManager.Mode.HIGH, PaceManager.Mode.MEDIUM, PaceManager.Mode.LOW]
-	for qm in modes:
+	for qm in [PaceManager.Mode.AUTO, PaceManager.Mode.HIGH, PaceManager.Mode.MEDIUM, PaceManager.Mode.LOW]:
 		var qb: Button = Button.new()
 		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		qb.custom_minimum_size = Vector2(0, 42)
+		qb.custom_minimum_size = Vector2(0, 40)
 		qb.pressed.connect(func() -> void:
 			PaceManager.set_mode(qm)
 			SynthAudio.play_sfx("tap")
@@ -325,7 +404,7 @@ func _build_menu_modal() -> void:
 		_menu_qual_btns.append(qb)
 
 	_menu_fps_btn = Button.new()
-	_menu_fps_btn.custom_minimum_size = Vector2(0, 42)
+	_menu_fps_btn.custom_minimum_size = Vector2(0, 40)
 	_menu_fps_btn.pressed.connect(func() -> void:
 		PaceManager.set_show_telemetry(not PaceManager.show_telemetry)
 		SynthAudio.play_sfx("tap")
@@ -334,8 +413,8 @@ func _build_menu_modal() -> void:
 	mv.add_child(_menu_fps_btn)
 
 	_menu_restart = Button.new()
-	_menu_restart.custom_minimum_size = Vector2(0, 46)
-	UiTheme.style_button(_menu_restart, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 20, Color("#e8d4bc"), 2, 17)
+	_menu_restart.custom_minimum_size = Vector2(0, 44)
+	UiTheme.style_button(_menu_restart, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 20, Color("#e8d4bc"), 2, 16)
 	_menu_restart.pressed.connect(func() -> void:
 		close_menu()
 		restart_requested.emit()
@@ -343,8 +422,8 @@ func _build_menu_modal() -> void:
 	mv.add_child(_menu_restart)
 
 	_menu_home = Button.new()
-	_menu_home.custom_minimum_size = Vector2(0, 46)
-	UiTheme.style_button(_menu_home, Color("#efe5d8"), UiTheme.COL_COCOA, 20, Color("#decbb4"), 2, 17)
+	_menu_home.custom_minimum_size = Vector2(0, 44)
+	UiTheme.style_button(_menu_home, Color("#efe5d8"), UiTheme.COL_COCOA, 20, Color("#decbb4"), 2, 16)
 	_menu_home.pressed.connect(func() -> void:
 		close_menu()
 		title_requested.emit()
@@ -354,49 +433,34 @@ func _build_menu_modal() -> void:
 
 func _on_layout_changed(info: Dictionary) -> void:
 	var ins: Dictionary = info.get("safe_insets", {}) as Dictionary
-	var l: int = int(maxf(14.0, float(ins.get("left", 0.0)) + 14.0))
-	var r: int = int(maxf(14.0, float(ins.get("right", 0.0)) + 14.0))
-	var t: int = int(maxf(14.0, float(ins.get("top", 0.0)) + 14.0))
-	var b: int = int(maxf(16.0, float(ins.get("bottom", 0.0)) + 16.0))
-	_safe_margin.add_theme_constant_override("margin_left", l)
-	_safe_margin.add_theme_constant_override("margin_right", r)
-	_safe_margin.add_theme_constant_override("margin_top", t)
-	_safe_margin.add_theme_constant_override("margin_bottom", b)
+	_safe_margin.add_theme_constant_override("margin_left", int(maxf(14.0, float(ins.get("left", 0.0)) + 14.0)))
+	_safe_margin.add_theme_constant_override("margin_right", int(maxf(14.0, float(ins.get("right", 0.0)) + 14.0)))
+	_safe_margin.add_theme_constant_override("margin_top", int(maxf(14.0, float(ins.get("top", 0.0)) + 14.0)))
+	_safe_margin.add_theme_constant_override("margin_bottom", int(maxf(16.0, float(ins.get("bottom", 0.0)) + 16.0)))
 	_telemetry_panel.visible = PaceManager.show_telemetry
-
-
-func _on_lang_changed(_lang: String) -> void:
-	_refresh_labels()
-	refresh_inventory()
-
-
-func _on_sound_toggled(_on: bool) -> void:
-	_refresh_labels()
+	call_deferred("_update_inv_dock_size")
 
 
 func _refresh_labels() -> void:
 	_btn_sound.text = "♪" if SynthAudio.enabled else "✕"
+	_btn_map.text = I18n.t("Mapa")
 	_menu_title.text = I18n.t("Pausa")
 	_menu_resume.text = I18n.t("Continuar")
+	_menu_map.text = I18n.t("Mapa da região")
 	_menu_sound.text = I18n.t("Som: ligado" if SynthAudio.enabled else "Som: desligado")
 	_menu_restart.text = I18n.t("Reiniciar Capítulo")
 	_menu_home.text = I18n.t("Tela inicial")
 	var fps_state: String = I18n.t("Ligado" if PaceManager.show_telemetry else "Desligado")
 	_menu_fps_btn.text = "%s: %s" % [I18n.t("Mostrar FPS"), fps_state]
 	UiTheme.style_button(_menu_fps_btn, Color("#e8f4fa") if PaceManager.show_telemetry else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 18, Color("#c8dce8"), 2, 16)
-
 	for i in I18n.LANGS.size():
-		var code: String = I18n.LANGS[i]
-		var active: bool = I18n.lang == code
+		var active: bool = I18n.lang == I18n.LANGS[i]
 		UiTheme.style_button(_menu_lang_btns[i], UiTheme.COL_GOLD if active else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 16, UiTheme.COL_GOLD_DARK if active else Color("#e8d4bc"), 2, 15, 6, 6)
-
 	var q_keys: Array[String] = ["Auto (PACE)", "Alto", "Médio", "Leve"]
 	for i in q_keys.size():
-		var lbl_text: String = "Auto" if i == 0 else I18n.t(q_keys[i])
-		_menu_qual_btns[i].text = lbl_text
+		_menu_qual_btns[i].text = "Auto" if i == 0 else I18n.t(q_keys[i])
 		var active: bool = PaceManager.mode == i
 		UiTheme.style_button(_menu_qual_btns[i], UiTheme.COL_MINT if active else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if active else UiTheme.COL_COCOA, 15, Color("#499450") if active else Color("#e8d4bc"), 2, 14, 6, 6)
-
 	_telemetry_panel.visible = PaceManager.show_telemetry
 
 
@@ -411,17 +475,27 @@ func refresh_inventory() -> void:
 		any = true
 		var info: Dictionary = GameState.get_item_info(item_id)
 		var btn: Button = Button.new()
-		var item_name: String = I18n.t(str(info.get("name", item_id)))
-		btn.text = "%s%s" % [item_name, (" x%d" % cnt) if cnt > 1 else ""]
-		btn.custom_minimum_size = Vector2(0, 44)
+		btn.text = "%s%s" % [I18n.t(str(info.get("name", item_id))), (" x%d" % cnt) if cnt > 1 else ""]
+		btn.custom_minimum_size = Vector2(0, 42)
 		var c: Color = Color.html(str(info.get("color", "#ffd23f")))
-		UiTheme.style_button(btn, c.lightened(0.62), UiTheme.COL_COCOA, 18, c, 2, 15, 14, 6)
+		UiTheme.style_button(btn, c.lightened(0.62), UiTheme.COL_COCOA, 18, c, 2, 14, 14, 6)
 		btn.pressed.connect(func() -> void:
 			SynthAudio.play_sfx("tap")
 			item_tapped.emit(item_id)
 		)
 		_inv_hbox.add_child(btn)
 	_inv_dock.visible = any
+	if any:
+		call_deferred("_update_inv_dock_size")
+
+
+func _update_inv_dock_size() -> void:
+	if _inv_scroll == null or _inv_hbox == null:
+		return
+	var vp_w: float = (PaceManager.layout_info.get("size", Vector2(720, 1280)) as Vector2).x
+	var max_w: float = maxf(200.0, vp_w - 56.0)
+	var need_w: float = _inv_hbox.get_combined_minimum_size().x + 4.0
+	_inv_scroll.custom_minimum_size = Vector2(minf(maxf(need_w, 80.0), max_w), 50.0)
 
 
 func show_toast(text_key: String, dur: float = 3.2) -> void:
@@ -433,10 +507,76 @@ func show_toast(text_key: String, dur: float = 3.2) -> void:
 func show_got(item_id: String, amount: int = 1) -> void:
 	var info: Dictionary = GameState.get_item_info(item_id)
 	_got_small.text = I18n.t("Você ganhou!")
-	var n: String = I18n.t(str(info.get("name", item_id)))
-	_got_name.text = "%s%s" % [n, (" x%d" % amount) if amount > 1 else ""]
+	_got_name.text = "%s%s" % [I18n.t(str(info.get("name", item_id))), (" x%d" % amount) if amount > 1 else ""]
 	_got_panel.visible = true
 	_got_timer = 2.4
+
+
+func show_egg(egg_count: int) -> void:
+	_got_small.text = I18n.t("Segredo descoberto!")
+	_got_name.text = "★ %d / %d" % [egg_count, GameState.TOTAL_EGGS]
+	_got_panel.visible = true
+	_got_timer = 2.8
+	SynthAudio.play_sfx("item")
+
+
+func fade_to_color(col: Color, dur: float = 0.28) -> void:
+	_wipe_rect.color = Color(col.r, col.g, col.b, 0.0)
+	_wipe_rect.visible = true
+	var tw: Tween = create_tween()
+	tw.tween_property(_wipe_rect, "color:a", 1.0, dur)
+	await tw.finished
+
+
+func fade_from_color(dur: float = 0.34) -> void:
+	var tw: Tween = create_tween()
+	tw.tween_property(_wipe_rect, "color:a", 0.0, dur)
+	await tw.finished
+	_wipe_rect.visible = false
+
+
+func show_story_page(title_key: String, body_key: String, btn_key: String) -> void:
+	_story_title.text = I18n.t(title_key)
+	_story_body.text = I18n.t(body_key)
+	_story_meta.visible = false
+	for ch in _story_btns.get_children():
+		ch.queue_free()
+	var b: Button = Button.new()
+	b.text = I18n.t(btn_key)
+	b.custom_minimum_size = Vector2(200, 50)
+	UiTheme.style_button(b, UiTheme.COL_CORAL, Color("#ffffff"), 24, UiTheme.COL_CORAL_DARK, 2, 19)
+	b.pressed.connect(func() -> void:
+		SynthAudio.play_sfx("tap")
+		_story_backdrop.visible = false
+		_story_btn_picked.emit(0)
+	)
+	_story_btns.add_child(b)
+	_story_backdrop.visible = true
+	await _story_btn_picked
+
+
+func show_end_card(minutes: int, eggs_found: int, eggs_total: int) -> int:
+	_story_title.text = I18n.t("Fim do Capítulo 1")
+	_story_body.text = I18n.t("O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.")
+	_story_meta.text = "%d %s  •  ★ %d %s" % [minutes, I18n.t("min de aventura"), eggs_found, I18n.t("de 10 segredos")]
+	_story_meta.visible = true
+	for ch in _story_btns.get_children():
+		ch.queue_free()
+	var labels: Array[String] = ["Passear pela vila", "Tela inicial"]
+	for i in labels.size():
+		var b: Button = Button.new()
+		b.text = I18n.t(labels[i])
+		b.custom_minimum_size = Vector2(150, 48)
+		UiTheme.style_button(b, UiTheme.COL_CORAL if i == 0 else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if i == 0 else UiTheme.COL_COCOA, 22, UiTheme.COL_CORAL_DARK if i == 0 else Color("#e8d4bc"), 2, 17)
+		b.pressed.connect(func() -> void:
+			SynthAudio.play_sfx("tap")
+			_story_backdrop.visible = false
+			_story_btn_picked.emit(i)
+		)
+		_story_btns.add_child(b)
+	_story_backdrop.visible = true
+	var idx: int = await _story_btn_picked
+	return idx
 
 
 func open_menu() -> void:
@@ -451,7 +591,7 @@ func close_menu() -> void:
 
 
 func is_modal_open() -> bool:
-	return _menu_backdrop.visible or _dlg_active
+	return _menu_backdrop.visible or _dlg_active or _story_backdrop.visible
 
 
 func say(speaker_id: String, text_key: String) -> void:
@@ -465,43 +605,35 @@ func ask(speaker_id: String, text_key: String, options: Array[String]) -> int:
 func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]) -> int:
 	_dlg_active = true
 	_dlg_waiting_choice = options.size() > 0
-	_dlg_choice_result = -1
 	_dlg_signal_fired = false
 
-	# Speaker badge
 	if speaker_id == "narr" or speaker_id.is_empty():
 		_dlg_speaker_panel.visible = false
 	else:
 		_dlg_speaker_panel.visible = true
 		var look: Dictionary = VinylCharacter.LOOKS.get(speaker_id, {}) as Dictionary
-		var sp_name: String = str(look.get("name", speaker_id.capitalize()))
-		_dlg_speaker_label.text = I18n.t(sp_name)
+		_dlg_speaker_label.text = I18n.t(str(look.get("name", speaker_id.capitalize())))
 		var sp_col: Color = VinylCharacter.SPEAKER_COLORS.get(speaker_id, UiTheme.COL_CORAL) as Color
 		_dlg_speaker_panel.add_theme_stylebox_override("panel", UiTheme.box(sp_col, 16, UiTheme.COL_CREAM, 2, 16, 6, 4))
 
-	_dlg_full_text = I18n.t_bbcode(text_key)
-	_dlg_text.text = _dlg_full_text
+	_dlg_text.text = I18n.t_bbcode(text_key)
 	_dlg_text.visible_characters = 0
 	_dlg_visible_chars = 0.0
 	_dlg_done_typing = false
 	_dlg_next_hint.visible = false
 
-	# Clear and prepare choice buttons
 	for ch in _dlg_choices.get_children():
 		ch.queue_free()
 	_dlg_choices.visible = false
 	for i in options.size():
 		var opt_btn: Button = Button.new()
 		opt_btn.text = I18n.t(options[i])
-		opt_btn.custom_minimum_size = Vector2(0, 48)
-		var bg: Color = UiTheme.COL_CORAL if i == 0 else UiTheme.COL_CREAM_SOFT
-		var fg: Color = Color("#ffffff") if i == 0 else UiTheme.COL_COCOA
-		UiTheme.style_button(opt_btn, bg, fg, 20, UiTheme.COL_CORAL_DARK if i == 0 else Color("#e8d4bc"), 2, 18)
+		opt_btn.custom_minimum_size = Vector2(0, 46)
+		UiTheme.style_button(opt_btn, UiTheme.COL_CORAL if i == 0 else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if i == 0 else UiTheme.COL_COCOA, 20, UiTheme.COL_CORAL_DARK if i == 0 else Color("#e8d4bc"), 2, 18)
 		opt_btn.pressed.connect(func() -> void:
 			if _dlg_signal_fired:
 				return
 			_dlg_signal_fired = true
-			_dlg_choice_result = i
 			SynthAudio.play_sfx("tap")
 			_close_dialogue()
 			_choice_picked.emit(i)
@@ -512,9 +644,8 @@ func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]
 	if _dlg_waiting_choice:
 		var chosen: int = await _choice_picked
 		return chosen
-	else:
-		await _dlg_finished
-		return 0
+	await _dlg_finished
+	return 0
 
 
 func _close_dialogue() -> void:
@@ -558,28 +689,10 @@ func _finish_typing() -> void:
 		_dlg_next_hint.visible = true
 
 
-func show_dialogue_preview(speaker_id: String, text_key: String) -> void:
-	# Helper for deterministic visual verification screenshots
-	_dlg_active = true
-	_dlg_waiting_choice = false
-	var look: Dictionary = VinylCharacter.LOOKS.get(speaker_id, {}) as Dictionary
-	_dlg_speaker_label.text = I18n.t(str(look.get("name", speaker_id.capitalize())))
-	var sp_col: Color = VinylCharacter.SPEAKER_COLORS.get(speaker_id, UiTheme.COL_CORAL) as Color
-	_dlg_speaker_panel.add_theme_stylebox_override("panel", UiTheme.box(sp_col, 16, UiTheme.COL_CREAM, 2, 16, 6, 4))
-	_dlg_speaker_panel.visible = true
-	_dlg_text.text = I18n.t_bbcode(text_key)
-	_dlg_text.visible_characters = -1
-	_dlg_done_typing = true
-	_dlg_choices.visible = false
-	_dlg_next_hint.visible = true
-	_dlg_catcher.visible = true
-
-
 func _process(delta: float) -> void:
 	if _dlg_active and not _dlg_done_typing:
-		_dlg_visible_chars += delta * 46.0
-		var total: int = _dlg_text.get_total_character_count()
-		if int(_dlg_visible_chars) >= total:
+		_dlg_visible_chars += delta * 48.0
+		if int(_dlg_visible_chars) >= _dlg_text.get_total_character_count():
 			_finish_typing()
 		else:
 			_dlg_text.visible_characters = int(_dlg_visible_chars)
