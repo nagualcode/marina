@@ -70,6 +70,7 @@ func _ready() -> void:
 	_on_layout_changed(PaceManager.layout_info)
 	_refresh_labels()
 	SynthAudio.play_song("title")
+	RenderingServer.frame_post_draw.connect(func() -> void: print("Marina: abertura na tela em %d ms" % Time.get_ticks_msec()), CONNECT_ONE_SHOT)
 
 
 func _exit_tree() -> void:

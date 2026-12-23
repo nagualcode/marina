@@ -37,7 +37,8 @@ var _hang_count: int = 0
 var _low_fps_streak: int = 0
 var _probing_up: bool = false
 var _probe_windows: int = 0
-var _is_software_or_headless: bool = false
+var _is_software_or_headless: bool = false      ## a computer without graphics card: previews and tests, never slowed down
+var _is_soft_phone: bool = false                ## an Android emulator that draws with the processor
 
 var safe_insets: Dictionary = {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
 var layout_info: Dictionary = {
@@ -53,15 +54,13 @@ var layout_info: Dictionary = {
 func _ready() -> void:
 	_frame_times.resize(WINDOW_FRAMES)
 	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
-	_is_software_or_headless = (
-		DisplayServer.get_name() == "headless"
-		or adapter.contains("llvmpipe")
-		or adapter.contains("swiftshader")
-		or adapter.contains("software")
-	)
+	var soft: bool = adapter.contains("llvmpipe") or adapter.contains("swiftshader") or adapter.contains("software")
+	_is_soft_phone = soft and OS.has_feature("android")
+	_is_software_or_headless = DisplayServer.get_name() == "headless" or soft and not _is_soft_phone
 	_load_prefs()
 	_seed_initial_tier()
 	_apply_tier(tier, false)
+	print("Marina: %s, qualidade %s" % [RenderingServer.get_video_adapter_name(), get_tier_settings()["name"]])
 	var vp: Viewport = get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
 		vp.size_changed.connect(_on_viewport_resized)
@@ -99,6 +98,8 @@ func _seed_initial_tier() -> void:
 	if _is_software_or_headless:
 		# Keep sharp crisp rendering during desktop/VM software preview without auto-dropping prematurely
 		tier = 1
+	elif _is_soft_phone:
+		tier = 5
 	elif is_legacy_gpu or cores <= 2:
 		tier = 4
 	elif is_mobile:

@@ -8,20 +8,23 @@ mkdir -p "$pasta"
 adb install -r "$apk" || exit 1
 # sem o aviso de tela cheia do Android por cima do jogo
 adb shell settings put secure immersive_mode_confirmations confirmed
+# o emulador do GitHub desenha com o processador: tela menor
+adb shell wm size 540x1200
+adb shell wm density 210
 adb logcat -c
 adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 > /dev/null
 foto() { adb exec-out screencap -p > "$pasta/$1.png"; }
-sleep 45
+sleep 100
 foto 1-abertura
 # toca no meio da tela, como quem quer jogar
 read -r larg alt < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
 adb shell input tap $((larg / 2)) $((alt * 3 / 4))
-sleep 30
+sleep 60
 foto 2-depois-do-toque
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
 echo "::group::O que o Godot disse"
-cut -c1-400 "$pasta/godot.log" | sed 's/^[0-9-]* [0-9:.]* *[0-9]* *[0-9]* //' | awk '!visto[$0]++' | head -${LINHAS:-160}
+cut -c7-400 "$pasta/godot.log" | awk '{q=$0; sub(/^[0-9:.]+ +[0-9]+ +[0-9]+ /,"",q); if (visto[q]++ < 3) print} END {for (q in visto) if (visto[q] > 3) print visto[q] "x " q}' | head -${LINHAS:-160}
 echo "::endgroup::"
 if [ -n "$FOTO_NO_LOG" ]; then
   python3 -m pip install -q --break-system-packages pillow
