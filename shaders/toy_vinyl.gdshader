@@ -47,14 +47,24 @@ void vertex() {
 	vec4 wp = MODEL_MATRIX * vec4(VERTEX, 1.0);
 	if (sway_amount > 0.0001) {
 		float phase = dot(wp.xz, wind_dir) * 0.65 - TIME * 1.65;
-		float gust = pow(max(0.0, sin(phase)), 3.0) * (0.65 + 0.35 * sin(TIME * 0.43 + wp.x * 0.5));
+		float sg = max(0.0, sin(phase));
+		float gust = (sg * sg * sg) * (0.65 + 0.35 * sin(TIME * 0.43 + wp.x * 0.5));
 		float sway = (0.35 * sin(TIME * 1.2 + wp.x * 0.9 + wp.z * 0.7) + gust * 0.85) * wind_strength * sway_amount;
 		float h_fac = clamp(VERTEX.y + 0.35, 0.0, 1.5);
-		wp.xz += normalize(wind_dir + vec2(0.001, 0.0)) * sway * h_fac;
-		VERTEX = (inverse(MODEL_MATRIX) * wp).xyz;
+		vec2 wdir = normalize(wind_dir + vec2(0.001, 0.0));
+		vec3 world_off = vec3(wdir.x * sway * h_fac, 0.0, wdir.y * sway * h_fac);
+		wp.xyz += world_off;
+		// Fast local offset without 4x4 matrix inversion (scale-safe via column lengths)
+		mat3 m3 = mat3(MODEL_MATRIX);
+		vec3 inv_s2 = vec3(
+			1.0 / max(dot(m3[0], m3[0]), 1e-6),
+			1.0 / max(dot(m3[1], m3[1]), 1e-6),
+			1.0 / max(dot(m3[2], m3[2]), 1e-6)
+		);
+		VERTEX += (transpose(m3) * world_off) * inv_s2;
 	}
 	v_world_pos = wp.xyz;
-	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
@@ -122,10 +132,13 @@ void light() {
 	DIFFUSE_LIGHT += ALBEDO * lc * back * 0.10;
 	// Crisp vinyl specular highlight + soft sky rim
 	vec3 h_vec = normalize(LIGHT + VIEW);
-	float nh = max(dot(NORMAL, h_vec), 0.0);
+	float nh = max(dot(NORMAL, h_vec), 1e-4);
 	float nv = max(dot(NORMAL, VIEW), 0.0);
-	float pw = mix(16.0, 160.0, gloss * gloss);
-	float sp = pow(nh, pw) * (0.06 + 0.44 * gloss) * att * smoothstep(0.0, 0.25, nl);
-	float fres = pow(1.0 - nv, 4.0) * (0.03 + 0.10 * gloss);
+	float g_eff = clamp((0.84 - ROUGHNESS) / 0.66, 0.0, 1.0);
+	float pw = mix(16.0, 160.0, g_eff * g_eff);
+	float sp = pow(nh, pw) * (0.06 + 0.44 * g_eff) * att * smoothstep(0.0, 0.25, nl);
+	float inv_nv = 1.0 - nv;
+	float inv_nv2 = inv_nv * inv_nv;
+	float fres = (inv_nv2 * inv_nv2) * (0.03 + 0.10 * g_eff) * att;
 	SPECULAR_LIGHT += lc * sp * 0.45 + vec3(0.75, 0.88, 1.0) * fres * 0.09;
 }

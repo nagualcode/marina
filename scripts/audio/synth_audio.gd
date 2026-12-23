@@ -11,6 +11,7 @@ const MAX_CACHE: int = 160
 var enabled: bool = true
 var ducked: bool = false
 var current_song: String = ""
+var persistence_enabled: bool = true
 
 var _music_bus_idx: int = -1
 var _sfx_bus_idx: int = -1
@@ -50,11 +51,15 @@ func _load_prefs() -> void:
 
 
 func set_enabled(on: bool) -> void:
+	if enabled == on:
+		return
 	enabled = on
-	var cfg: ConfigFile = ConfigFile.new()
-	cfg.load(SETTINGS_PATH)
-	cfg.set_value("audio", "enabled", enabled)
-	cfg.save(SETTINGS_PATH)
+	if persistence_enabled:
+		var cfg: ConfigFile = ConfigFile.new()
+		var load_err: int = cfg.load(SETTINGS_PATH)
+		if load_err == OK or load_err == ERR_FILE_NOT_FOUND:
+			cfg.set_value("audio", "enabled", enabled)
+			cfg.save(SETTINGS_PATH)
 	if _music_bus_idx >= 0:
 		AudioServer.set_bus_mute(_music_bus_idx, not enabled)
 	if _sfx_bus_idx >= 0:
@@ -138,12 +143,17 @@ func note_to_midi(sym: String) -> int:
 	return (oct + 1) * 12 + base
 
 
-func get_instrument_stream(kind: String, midi: int) -> AudioStreamWAV:
+func _octave_base_midi(midi: int) -> int:
 	var m: int = clampi(midi, 28, 102)
-	var key: String = "%s_%d" % [kind, m]
+	return clampi(int(round(float(m) / 12.0)) * 12, 36, 96)
+
+
+func get_instrument_stream(kind: String, midi: int) -> AudioStreamWAV:
+	var base_m: int = _octave_base_midi(midi)
+	var key: String = "%s_%d" % [kind, base_m]
 	if _wav_cache.has(key):
 		return _wav_cache[key] as AudioStreamWAV
-	var stream: AudioStreamWAV = synthesize_note(kind, m)
+	var stream: AudioStreamWAV = synthesize_note(kind, base_m)
 	_wav_cache[key] = stream
 	_cache_order.append(key)
 	while _cache_order.size() > MAX_CACHE:
@@ -260,6 +270,8 @@ func _render_partials(parts: Array, dur: float, att: float, knock: float, kcut: 
 		var env: float = amp
 		var phase: float = 0.0
 		for i in n:
+			if env < 0.00015:
+				break
 			buf[i] += sin(phase) * env
 			phase += omega
 			env *= dec_k
@@ -268,17 +280,18 @@ func _render_partials(parts: Array, dur: float, att: float, knock: float, kcut: 
 		var lp: float = 0.0
 		var seed_v: int = 17
 		var ka: float = 1.0 - exp(-TAU * kcut * tau_inv)
-		var k_len: int = mini(n, 550)
+		var k_len: int = mini(n, int(float(SR) * 0.025))
+		var k_dec: float = float(SR) * 0.00635
 		var k_amp: float = knock * 0.5
 		for i in k_len:
 			seed_v = (seed_v * 16807) % 2147483647
 			var noise: float = (float(seed_v) / 1073741823.5) - 1.0
 			lp += (noise - lp) * ka
-			buf[i] += lp * k_amp * exp(-float(i) / 140.0)
+			buf[i] += lp * k_amp * exp(-float(i) / k_dec)
 
 	var sm: float = 1.0 - exp(-TAU * lpc * tau_inv)
 	var z: float = 0.0
-	var att_n: int = maxi(1, int(float(SR) * maxf(0.005, att)))
+	var att_n: int = maxi(1, int(float(SR) * maxf(0.001, att)))
 	var fade_n: int = maxi(1, int(float(SR) * 0.045))
 	var peak: float = 0.0001
 	for i in n:
@@ -310,20 +323,29 @@ func _render_partials(parts: Array, dur: float, att: float, knock: float, kcut: 
 	return wav
 
 
+func _acquire_player(pool: Array[AudioStreamPlayer], is_music: bool) -> AudioStreamPlayer:
+	for p in pool:
+		if not p.playing:
+			return p
+	if is_music:
+		var p: AudioStreamPlayer = pool[_music_cursor]
+		_music_cursor = (_music_cursor + 1) % pool.size()
+		return p
+	var sp: AudioStreamPlayer = pool[_sfx_cursor]
+	_sfx_cursor = (_sfx_cursor + 1) % pool.size()
+	return sp
+
+
 func play_note(kind: String, midi: int, vol: float = 0.6, is_music: bool = false) -> void:
 	if _headless or not enabled:
 		return
-	var stream: AudioStreamWAV = get_instrument_stream(kind, midi)
-	var player: AudioStreamPlayer
-	if is_music:
-		player = _music_players[_music_cursor]
-		_music_cursor = (_music_cursor + 1) % _music_players.size()
-	else:
-		player = _sfx_players[_sfx_cursor]
-		_sfx_cursor = (_sfx_cursor + 1) % _sfx_players.size()
+	var m: int = clampi(midi, 28, 102)
+	var base_m: int = _octave_base_midi(m)
+	var stream: AudioStreamWAV = get_instrument_stream(kind, m)
+	var player: AudioStreamPlayer = _acquire_player(_music_players if is_music else _sfx_players, is_music)
 	player.stream = stream
 	player.volume_db = linear_to_db(clampf(vol, 0.01, 1.5))
-	player.pitch_scale = 1.0
+	player.pitch_scale = pow(2.0, float(m - base_m) / 12.0)
 	player.play()
 
 
@@ -415,9 +437,16 @@ func get_song_event_count() -> int:
 	return _seq_events.size()
 
 
+func _stop_music_players() -> void:
+	for p in _music_players:
+		if p.playing:
+			p.stop()
+
+
 func play_song(song_name: String) -> void:
 	if current_song == song_name and _seq_playing:
 		return
+	_stop_music_players()
 	current_song = song_name
 	_seq_events.clear()
 	_seq_time = 0.0
@@ -446,6 +475,7 @@ func play_song(song_name: String) -> void:
 func stop_song() -> void:
 	_seq_playing = false
 	current_song = ""
+	_stop_music_players()
 
 
 func _add_mel(start_beat: float, spb: float, pattern: String, inst: String, vol: float, transpose: int = 0) -> void:
@@ -630,6 +660,13 @@ func _process(delta: float) -> void:
 	if not _seq_playing or _seq_events.is_empty() or _headless or not enabled:
 		return
 	_seq_time += minf(delta, 0.1)
+	if _seq_loop_len > 0.0 and _seq_time >= _seq_loop_len:
+		while _seq_idx < _seq_events.size():
+			var ev_end: Dictionary = _seq_events[_seq_idx]
+			play_note(str(ev_end.get("inst", "bell")), int(ev_end.get("m", 60)), float(ev_end.get("v", 0.3)), true)
+			_seq_idx += 1
+		_seq_time = fmod(_seq_time, _seq_loop_len)
+		_seq_idx = 0
 	while _seq_idx < _seq_events.size():
 		var ev: Dictionary = _seq_events[_seq_idx]
 		var ev_t: float = float(ev.get("t", 0.0))
@@ -638,6 +675,3 @@ func _process(delta: float) -> void:
 			_seq_idx += 1
 		else:
 			break
-	if _seq_time >= _seq_loop_len:
-		_seq_time -= _seq_loop_len
-		_seq_idx = 0

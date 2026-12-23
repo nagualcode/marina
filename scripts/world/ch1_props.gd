@@ -38,6 +38,15 @@ func build_place(key: String, terrain: DioramaTerrain, flags: Dictionary) -> voi
 	for ch in get_children():
 		ch.queue_free()
 	vila_props = null
+	trunk_whole = null
+	trunk_stump = null
+	shell_node = null
+	lighthouse_beacon = null
+	lever_arm = null
+	trolinho_node = null
+	trolinho_pump = null
+	trolinho_rider = null
+	bridge_sway_amp = 0.0
 	castle_levels.clear()
 	boats.clear()
 	gulls.clear()
@@ -562,7 +571,7 @@ func _build_colina(terrain: DioramaTerrain, _flags: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if lighthouse_beacon != null:
+	if is_instance_valid(lighthouse_beacon):
 		lighthouse_beacon.rotation.y += delta * 1.4
 	for i in boats.size():
 		boats[i].position.y = -0.24 + sin(_time * 1.8 + float(i) * 1.9) * 0.06

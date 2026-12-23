@@ -111,7 +111,7 @@ func _process(delta: float) -> void:
 	var desired: Vector3 = target_pos
 	if focus_active:
 		desired = focus_pos
-	elif follow_enabled and follow_target != null:
+	elif follow_enabled and is_instance_valid(follow_target):
 		desired = follow_target.global_position + pan_offset
 	desired.x = clampf(desired.x, bounds_min.x, bounds_max.x)
 	desired.z = clampf(desired.z, bounds_min.y, bounds_max.y)

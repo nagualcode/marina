@@ -7418,5 +7418,95 @@
     "Board the mine cart",
     "Monter dans le wagonnet",
     "トロッコにのる"
+  ],
+  "Ovo": [
+    "Egg",
+    "Œuf",
+    "たまご"
+  ],
+  "Açúcar": [
+    "Sugar",
+    "Sucre",
+    "さとう"
+  ],
+  "Leite": [
+    "Milk",
+    "Lait",
+    "ぎゅうにゅう"
+  ],
+  "Farinha": [
+    "Flour",
+    "Farine",
+    "こむぎこ"
+  ],
+  "Canela": [
+    "Cinnamon",
+    "Cannelle",
+    "シナモン"
+  ],
+  "Vovô": [
+    "Grandpa",
+    "Papi",
+    "おじいちゃん"
+  ],
+  "Raposo": [
+    "Fox",
+    "Renard",
+    "キツネ"
+  ],
+  "Uma laranja doce do pomar da Dona Flor. O Seu Prego troca por ferramenta!": [
+    "A sweet orange from Dona Flor's orchard. Mr. Prego trades them for tools!",
+    "Une orange douce du verger de Mme Flor. M. Prego les échange contre un outil !",
+    "フローラおばさんの果樹園のあまいオレンジ。プレーゴおじさんが道具と交換してくれるよ！"
+  ],
+  "Levinha e afiada, do tamanho certo pra cortar o tronco seco no Bosque.": [
+    "Light and sharp, just the right size to chop the dry log in the Woods.",
+    "Légère et affûtée, juste ce qu'il faut pour couper le tronc sec dans le Bois.",
+    "軽くてよく切れる手おの。森のかれた丸太を切るのにぴったり！"
+  ],
+  "Madeira firme e seca para o Mestre Cepilho consertar a ponte!": [
+    "Sturdy dry timber for Master Cepilho to repair the bridge!",
+    "Du bois solide et sec pour que Maître Cepilho répare le pont !",
+    "セピーリョ親方が橋を直すための丈夫でかわいた丸太！"
+  ],
+  "Ainda quentinha! As galinhas da vila adoram migalhas.": [
+    "Still warm! The village hens love crumbs.",
+    "Encore tiède ! Les poules du village adorent les miettes.",
+    "まだあたたかい！村のにわとりたちはパンくずが大好き。"
+  ],
+  "O trolinho anda nos trilhos... mas pra que lado fica a saída do morro?": [
+    "The minecart rolls on the tracks... but which way leads out to the hill?",
+    "Le wagonnet roule sur les rails... mais de quel côté est la sortie vers la colline ?",
+    "トロッコはレールを走るけど…丘への出口はどっちだろう？"
+  ],
+  "As galinhas fogem de mim... talvez com migalhas de bolinho da Dona Broa!": [
+    "The hens keep running away... maybe with some of Dona Broa's raindrop cake crumbs!",
+    "Les poules s'enfuient... peut-être avec des miettes de beignets de Mme Broa !",
+    "にわとりが逃げちゃう…ブローアおばさんのドーナツのくずがあれば！"
+  ],
+  "A Dona Tartaruga dorme tão fundo... Cócegas no nariz! Uma pena seria perfeita.": [
+    "Mrs. Tortoise sleeps so deeply... A nose tickle! A feather would be perfect.",
+    "Mme Tortue dort si profondément... Des chatouilles au nez ! Une plume serait parfaite.",
+    "カメおばさんはぐっすり眠ってる…鼻をくすぐれば！羽があればぴったりなのに。"
+  ],
+  "Cap. 1 — O gatinho e o vento": [
+    "Ch. 1 — The Kitten and the Wind",
+    "Ch. 1 — Le chaton et le vent",
+    "第1章 — 子ねこと風"
+  ],
+  "Dinheiro? Não, não, não. Eu só aceito *laranjas*. Três laranjas e a machadinha é sua.": [
+    "Money? No, no, no. I only take *oranges*. Three oranges and the hatchet is yours.",
+    "De l'argent ? Non, non, non. Je n'accepte que des *oranges*. Trois oranges et la hachette est à toi.",
+    "お金？いやいや、わしは*オレンジ*しか受けとらん。3つ持ってきたら手おのをやろう。"
+  ],
+  "Castelo de areia é feito pra isso mesmo.": [
+    "That's what sandcastles are made for anyway.",
+    "Les châteaux de sable sont faits pour ça de toute façon.",
+    "砂のお城って、そういうものだからね。"
+  ],
+  "Uma nuvem que carrega gente! Preciso inventar uma dessas.": [
+    "A cloud that carries people! I have to invent one of those.",
+    "Un nuage qui transporte des gens ! Il faut que j'invente ça.",
+    "人を乗せて飛ぶ雲だって！わしも発明しなくちゃ。"
   ]
 }

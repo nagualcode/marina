@@ -3,6 +3,7 @@ extends Node
 
 signal quality_changed(tier: int, settings: Dictionary)
 signal layout_changed(info: Dictionary)
+signal telemetry_toggled(enabled: bool)
 
 enum Mode { AUTO = 0, HIGH = 1, MEDIUM = 2, LOW = 3 }
 
@@ -22,6 +23,7 @@ var mode: int = Mode.AUTO
 var tier: int = 1
 var show_telemetry: bool = false
 var enabled_adaptive: bool = true
+var persistence_enabled: bool = true
 
 var _frame_times: PackedFloat32Array = PackedFloat32Array()
 var _frame_idx: int = 0
@@ -33,7 +35,8 @@ var _current_fps: float = 60.0
 var _avg_frame_ms: float = 16.7
 var _hang_count: int = 0
 var _probing_up: bool = false
-var _probe_frames: int = 0
+var _probe_windows: int = 0
+var _is_software_or_headless: bool = false
 
 var safe_insets: Dictionary = {"left": 0.0, "right": 0.0, "top": 0.0, "bottom": 0.0}
 var layout_info: Dictionary = {
@@ -48,6 +51,13 @@ var layout_info: Dictionary = {
 
 func _ready() -> void:
 	_frame_times.resize(WINDOW_FRAMES)
+	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
+	_is_software_or_headless = (
+		DisplayServer.get_name() == "headless"
+		or adapter.contains("llvmpipe")
+		or adapter.contains("swiftshader")
+		or adapter.contains("software")
+	)
 	_load_prefs()
 	_seed_initial_tier()
 	_apply_tier(tier, false)
@@ -64,7 +74,6 @@ func _seed_initial_tier() -> void:
 	var cores: int = OS.get_processor_count()
 	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
 	var is_mobile: bool = OS.has_feature("android") or OS.has_feature("ios")
-	var is_software: bool = adapter.contains("llvmpipe") or adapter.contains("swiftshader") or adapter.contains("software")
 	var is_legacy_gpu: bool = (
 		adapter.contains("mali-400")
 		or adapter.contains("mali-450")
@@ -78,7 +87,7 @@ func _seed_initial_tier() -> void:
 	var win_sz: Vector2i = DisplayServer.window_get_size()
 	var pixels: int = maxi(1, win_sz.x * win_sz.y)
 
-	if is_software:
+	if _is_software_or_headless:
 		# Keep sharp crisp rendering during desktop/VM software preview without auto-dropping prematurely
 		tier = 1
 	elif is_legacy_gpu or cores <= 2:
@@ -95,7 +104,7 @@ func _seed_initial_tier() -> void:
 func _mode_to_tier(m: int) -> int:
 	match m:
 		Mode.HIGH:
-			return 0
+			return 1
 		Mode.MEDIUM:
 			return 2
 		Mode.LOW:
@@ -107,6 +116,10 @@ func _mode_to_tier(m: int) -> int:
 func set_mode(new_mode: int) -> void:
 	mode = clampi(new_mode, Mode.AUTO, Mode.LOW)
 	if mode == Mode.AUTO:
+		_fail_counts.fill(0)
+		_probing_up = false
+		_probe_windows = 0
+		_good_streak = 0.0
 		_seed_initial_tier()
 		rest(0.8)
 	else:
@@ -118,7 +131,7 @@ func set_mode(new_mode: int) -> void:
 func set_show_telemetry(on: bool) -> void:
 	show_telemetry = on
 	_save_prefs()
-	layout_changed.emit(layout_info)
+	telemetry_toggled.emit(show_telemetry)
 
 
 func set_tier(new_tier: int, save_pref: bool = false) -> void:
@@ -191,10 +204,7 @@ func _process(delta: float) -> void:
 	_current_fps = clampf(1000.0 / maxf(1.0, _avg_frame_ms), 1.0, 240.0)
 
 	# Don't auto-adjust when manual mode is selected or during headless/software preview
-	if mode != Mode.AUTO or not enabled_adaptive:
-		return
-	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
-	if DisplayServer.get_name() == "headless" or adapter.contains("llvmpipe") or adapter.contains("swiftshader"):
+	if mode != Mode.AUTO or not enabled_adaptive or _is_software_or_headless:
 		return
 
 	if _quiet_timer > 0.0:
@@ -229,22 +239,23 @@ func _process(delta: float) -> void:
 	_frame_count = 0
 	_frame_idx = 0
 
-	if late_ratio > (0.28 if _probing_up else 0.12) and mean_ms > target_ms * 1.08:
+	if late_ratio > (0.08 if _probing_up else 0.12) and mean_ms > target_ms * 1.08:
 		_good_streak = 0.0
-		_fail_counts[tier] += 1
-		if _probing_up:
-			_probing_up = false
-			set_tier(tier + 1)
-			return
-		var jump: int = 2 if mean_ms > target_ms * 1.65 else 1
-		set_tier(tier + jump)
+		if tier < TIERS.size() - 1:
+			_fail_counts[tier] += 1
+			if _probing_up:
+				_probing_up = false
+				set_tier(tier + 1)
+				return
+			var jump: int = 2 if mean_ms > target_ms * 1.65 else 1
+			set_tier(tier + jump)
 		return
 
 	if _probing_up:
-		_probe_frames += 1
-		if _probe_frames >= 3:
+		_probe_windows += 1
+		if _probe_windows >= 3:
 			_probing_up = false
-			_probe_frames = 0
+			_probe_windows = 0
 
 	if late_ratio < 0.05 and mean_ms < target_ms * 0.88:
 		_good_streak += target_ms * float(WINDOW_FRAMES) / 1000.0
@@ -253,7 +264,7 @@ func _process(delta: float) -> void:
 			if _good_streak >= backoff:
 				_good_streak = 0.0
 				_probing_up = true
-				_probe_frames = 0
+				_probe_windows = 0
 				set_tier(tier - 1)
 	else:
 		_good_streak = 0.0
@@ -308,16 +319,18 @@ func _update_layout() -> void:
 
 
 func _save_prefs() -> void:
+	if not persistence_enabled:
+		return
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("pace", "mode", mode)
-	cfg.set_value("pace", "tier", tier)
 	cfg.set_value("pace", "show_telemetry", show_telemetry)
-	cfg.save(PREFS_PATH)
+	var err: int = cfg.save(PREFS_PATH)
+	if err != OK:
+		push_warning("PaceManager: failed to save prefs (%d)" % err)
 
 
 func _load_prefs() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	if cfg.load(PREFS_PATH) == OK:
-		mode = int(cfg.get_value("pace", "mode", Mode.AUTO))
-		tier = clampi(int(cfg.get_value("pace", "tier", 1)), 0, TIERS.size() - 1)
+		mode = clampi(int(cfg.get_value("pace", "mode", Mode.AUTO)), Mode.AUTO, Mode.LOW)
 		show_telemetry = bool(cfg.get_value("pace", "show_telemetry", false))

@@ -6,9 +6,20 @@ const VINYL_SHADER: Shader = preload("res://shaders/toy_vinyl.gdshader")
 static var _cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_cache.clear()
+
+
+static func _parse_color(hex_or_color: Variant) -> Color:
+	if hex_or_color is Color:
+		return hex_or_color as Color
+	var s: String = str(hex_or_color)
+	return Color.html(s) if Color.html_is_valid(s) else Color.WHITE
+
+
 static func get_mat(hex_or_color: Variant, gloss: float = 0.45, pattern_id: int = 0, sway: float = 0.0, emission: float = 0.0, ao_base_y: float = 0.0, ao_range: float = 0.45) -> ShaderMaterial:
-	var c: Color = hex_or_color if hex_or_color is Color else Color.html(str(hex_or_color))
-	var key: String = "%s|%.2f|%d|%.2f|%.2f|%.1f|%.1f" % [c.to_html(false), gloss, pattern_id, sway, emission, ao_base_y, ao_range]
+	var c: Color = _parse_color(hex_or_color)
+	var key: String = "%s|%.2f|%d|%.2f|%.2f|%.2f|%.2f" % [c.to_html(false), gloss, pattern_id, sway, emission, ao_base_y, ao_range]
 	if _cache.has(key):
 		return _cache[key] as ShaderMaterial
 	var mat: ShaderMaterial = ShaderMaterial.new()
@@ -25,7 +36,7 @@ static func get_mat(hex_or_color: Variant, gloss: float = 0.45, pattern_id: int 
 
 
 static func shade(hex_str: String, factor: float) -> Color:
-	var c: Color = Color.html(hex_str)
+	var c: Color = _parse_color(hex_str)
 	return Color(clampf(c.r * factor, 0.0, 1.0), clampf(c.g * factor, 0.0, 1.0), clampf(c.b * factor, 0.0, 1.0), 1.0)
 
 

@@ -18,6 +18,11 @@ const COL_SKY: Color = Color("#5caee8")
 const COL_SHADOW: Color = Color(0.24, 0.14, 0.18, 0.22)
 
 static var _font_var: FontVariation = null
+static var _box_cache: Dictionary = {}
+
+
+static func clear_cache() -> void:
+	_box_cache.clear()
 
 
 static func get_font() -> Font:
@@ -30,6 +35,9 @@ static func get_font() -> Font:
 
 
 static func box(bg: Color, radius: int = 20, border_col: Color = Color.TRANSPARENT, border_w: int = 0, pad_x: int = 16, pad_y: int = 12, shadow_size: int = 6) -> StyleBoxFlat:
+	var key: String = "%s|%d|%s|%d|%d|%d|%d" % [bg.to_html(true), radius, border_col.to_html(true), border_w, pad_x, pad_y, shadow_size]
+	if _box_cache.has(key):
+		return _box_cache[key] as StyleBoxFlat
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.set_corner_radius_all(radius)
@@ -44,6 +52,7 @@ static func box(bg: Color, radius: int = 20, border_col: Color = Color.TRANSPARE
 		sb.shadow_color = COL_SHADOW
 		sb.shadow_size = shadow_size
 		sb.shadow_offset = Vector2(0, 3)
+	_box_cache[key] = sb
 	return sb
 
 
@@ -54,10 +63,12 @@ static func style_button(btn: Button, bg: Color, fg: Color, radius: int = 22, bo
 	btn.add_theme_color_override("font_hover_color", fg)
 	btn.add_theme_color_override("font_pressed_color", fg)
 	btn.add_theme_color_override("font_focus_color", fg)
-	btn.add_theme_stylebox_override("normal", box(bg, radius, border_col, border_w, pad_x, pad_y, 5))
+	btn.add_theme_color_override("font_disabled_color", fg)
+	var normal_sb: StyleBoxFlat = box(bg, radius, border_col, border_w, pad_x, pad_y, 5)
+	btn.add_theme_stylebox_override("normal", normal_sb)
 	btn.add_theme_stylebox_override("hover", box(bg.lightened(0.06), radius, border_col, border_w, pad_x, pad_y, 6))
 	btn.add_theme_stylebox_override("pressed", box(bg.darkened(0.08), radius, border_col, border_w, pad_x, pad_y, 2))
-	btn.add_theme_stylebox_override("focus", box(bg, radius, COL_GOLD, maxi(2, border_w), pad_x, pad_y, 5))
+	btn.add_theme_stylebox_override("disabled", box(bg, radius, border_col, border_w, pad_x, pad_y, 2))
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 

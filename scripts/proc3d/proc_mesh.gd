@@ -5,6 +5,15 @@ extends RefCounted
 static var _cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_cache.clear()
+
+
+static func _commit_indexed(st: SurfaceTool) -> ArrayMesh:
+	st.index()
+	return st.commit()
+
+
 static func _add_tri(st: SurfaceTool, p0: Vector3, n0: Vector3, p1: Vector3, n1: Vector3, p2: Vector3, n2: Vector3) -> void:
 	# Godot 4 front faces are clockwise from viewer => outward normal is (p2 - p0).cross(p1 - p0)
 	var avg_n: Vector3 = n0 + n1 + n2
@@ -64,7 +73,7 @@ static func sphere(rx: float = 0.5, ry: float = 0.5, rz: float = 0.5, segs: int 
 			var n11: Vector3 = (d11 * inv_r).normalized()
 			var n01: Vector3 = (d01 * inv_r).normalized()
 			_add_quad(st, p00, n00, p10, n10, p11, n11, p01, n01)
-	var mesh: ArrayMesh = st.commit()
+	var mesh: ArrayMesh = _commit_indexed(st)
 	_cache[key] = mesh
 	return mesh
 
@@ -133,7 +142,7 @@ static func rounded_box(size: Vector3, radius: float = 0.04, segs: int = 3) -> A
 				var c: int = a + row + 1
 				var dd: int = a + row
 				_add_quad(st, grid_p[a], grid_n[a], grid_p[b], grid_n[b], grid_p[c], grid_n[c], grid_p[dd], grid_n[dd])
-	var mesh: ArrayMesh = st.commit()
+	var mesh: ArrayMesh = _commit_indexed(st)
 	_cache[key] = mesh
 	return mesh
 
@@ -206,7 +215,7 @@ static func lathe(profile: PackedVector2Array, segs: int = 20, close_caps: bool 
 				var p0: Vector3 = Vector3(prof[n - 1].x * cos(a0), prof[n - 1].y, prof[n - 1].x * sin(a0))
 				var p1: Vector3 = Vector3(prof[n - 1].x * cos(a1), prof[n - 1].y, prof[n - 1].x * sin(a1))
 				_add_tri(st, c_top, nt, p1, nt, p0, nt)
-	return st.commit()
+	return _commit_indexed(st)
 
 
 static func cylinder(r_bot: float, r_top: float, height: float, bevel: float = 0.02, segs: int = 18) -> ArrayMesh:
@@ -276,7 +285,7 @@ static func torus(major_r: float, minor_r: float, maj_segs: int = 24, min_segs: 
 			var p11: Vector3 = Vector3(ca1 * (major_r + minor_r * cb1), minor_r * sb1, sa1 * (major_r + minor_r * cb1))
 			var p01: Vector3 = Vector3(ca0 * (major_r + minor_r * cb1), minor_r * sb1, sa0 * (major_r + minor_r * cb1))
 			_add_quad(st, p00, n00, p10, n10, p11, n11, p01, n01)
-	var mesh: ArrayMesh = st.commit()
+	var mesh: ArrayMesh = _commit_indexed(st)
 	_cache[key] = mesh
 	return mesh
 
@@ -369,7 +378,7 @@ static func puff(outline: PackedVector2Array, height: float = 0.25, bevel: float
 		var ni: int = (i + 1) % n
 		_add_tri(st, bot_c, nb, bot_r[ni], nb, bot_r[i], nb)
 		_add_tri(st, top_c, nt, top_r[i], nt, top_r[ni], nt)
-	return st.commit()
+	return _commit_indexed(st)
 
 
 static func _smin(a: float, b: float, k: float) -> float:
@@ -398,16 +407,19 @@ static func blob(balls: Array, lat_segs: int = 16, lon_segs: int = 24, smooth: f
 		return _cache[key] as ArrayMesh
 	# Project spherical directions onto smooth-min ellipsoid SDF via fast bisection
 	var center: Vector3 = Vector3.ZERO
+	for b in balls:
+		var ba: Array = b as Array
+		center += Vector3(float(ba[0]), float(ba[1]), float(ba[2]))
+	center /= float(maxi(1, balls.size()))
 	var max_r: float = 0.2
 	for b in balls:
 		var ba: Array = b as Array
 		var c: Vector3 = Vector3(float(ba[0]), float(ba[1]), float(ba[2]))
-		center += c
-		var ext: float = c.length() + maxf(float(ba[3]), maxf(float(ba[4]), float(ba[5])))
+		var ext: float = c.distance_to(center) + maxf(float(ba[3]), maxf(float(ba[4]), float(ba[5])))
 		if ext > max_r:
 			max_r = ext
-	center /= float(maxi(1, balls.size()))
 	var hi_bound: float = max_r * 1.45 + smooth + 0.5
+	var center_d: float = _blob_sdf(center, balls, smooth)
 
 	var pts: Array[Vector3] = []
 	var nms: Array[Vector3] = []
@@ -424,7 +436,7 @@ static func blob(balls: Array, lat_segs: int = 16, lon_segs: int = 24, smooth: f
 			# Find outer crossing
 			var steps: int = 10
 			var t_hit: float = hi * 0.5
-			var prev_d: float = _blob_sdf(center, balls, smooth)
+			var prev_d: float = center_d
 			for s in range(1, steps + 1):
 				var t: float = hi * float(s) / float(steps)
 				var cur_d: float = _blob_sdf(center + dir * t, balls, smooth)
@@ -460,7 +472,7 @@ static func blob(balls: Array, lat_segs: int = 16, lon_segs: int = 24, smooth: f
 			var c: int = a + row + 1
 			var dd: int = a + row
 			_add_quad(st, pts[a], nms[a], pts[b], nms[b], pts[c], nms[c], pts[dd], nms[dd])
-	var mesh: ArrayMesh = st.commit()
+	var mesh: ArrayMesh = _commit_indexed(st)
 	if not key.is_empty():
 		_cache[key] = mesh
 	return mesh
@@ -487,7 +499,7 @@ static func gable_roof(width: float, depth: float, height: float) -> ArrayMesh:
 	_add_tri(st, bl, Vector3(-1, 0, 0), fl, Vector3(-1, 0, 0), rl, Vector3(-1, 0, 0))
 	_add_tri(st, fr, Vector3(1, 0, 0), br, Vector3(1, 0, 0), rr, Vector3(1, 0, 0))
 	_add_quad(st, bl, Vector3(0, -1, 0), br, Vector3(0, -1, 0), fr, Vector3(0, -1, 0), fl, Vector3(0, -1, 0))
-	var mesh: ArrayMesh = st.commit()
+	var mesh: ArrayMesh = _commit_indexed(st)
 	_cache[key] = mesh
 	return mesh
 

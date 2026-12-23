@@ -32,6 +32,10 @@ func _set_window_size(sz: Vector2i) -> void:
 
 func _run() -> void:
 	var root: Window = get_tree().root
+	GameState.persistence_enabled = false
+	I18n.persistence_enabled = false
+	PaceManager.persistence_enabled = false
+	SynthAudio.persistence_enabled = false
 	GameState.reset_chapter()
 
 	# 1. Title screen portrait 720x1280

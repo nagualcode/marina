@@ -20,17 +20,25 @@ const DICT_PATH: String = "res://data/i18n/translations.json"
 const SETTINGS_PATH: String = "user://settings.cfg"
 
 var lang: String = "pt"
+var persistence_enabled: bool = true
 var _dict: Dictionary = {}
+var _dict_loaded: bool = false
 var _highlight_regex: RegEx = RegEx.new()
 
 
 func _ready() -> void:
-	_highlight_regex.compile("\\*([^*]+)\\*")
-	_load_dict()
+	var err: int = _highlight_regex.compile("\\*([^*]+)\\*")
+	if err != OK:
+		push_warning("I18n highlight regex compile failed: %d" % err)
 	_load_lang()
+	if lang != "pt":
+		_ensure_dict_loaded()
 
 
-func _load_dict() -> void:
+func _ensure_dict_loaded() -> void:
+	if _dict_loaded:
+		return
+	_dict_loaded = true
 	if not FileAccess.file_exists(DICT_PATH):
 		push_warning("I18n dictionary missing: %s" % DICT_PATH)
 		return
@@ -42,6 +50,8 @@ func _load_dict() -> void:
 	var parsed: Variant = JSON.parse_string(txt)
 	if parsed is Dictionary:
 		_dict = parsed as Dictionary
+	else:
+		push_error("I18n dictionary invalid JSON: %s" % DICT_PATH)
 
 
 func _load_lang() -> void:
@@ -70,10 +80,16 @@ func set_lang(new_lang: String) -> void:
 	if lang == new_lang:
 		return
 	lang = new_lang
-	var cfg: ConfigFile = ConfigFile.new()
-	cfg.load(SETTINGS_PATH)
-	cfg.set_value("i18n", "lang", lang)
-	cfg.save(SETTINGS_PATH)
+	if lang != "pt":
+		_ensure_dict_loaded()
+	if persistence_enabled:
+		var cfg: ConfigFile = ConfigFile.new()
+		var load_err: int = cfg.load(SETTINGS_PATH)
+		if load_err == OK or load_err == ERR_FILE_NOT_FOUND:
+			cfg.set_value("i18n", "lang", lang)
+			var save_err: int = cfg.save(SETTINGS_PATH)
+			if save_err != OK:
+				push_warning("I18n failed to save settings: %d" % save_err)
 	language_changed.emit(lang)
 
 
@@ -83,12 +99,14 @@ func cycle_lang() -> void:
 
 
 func entry_count() -> int:
+	_ensure_dict_loaded()
 	return _dict.size()
 
 
 func t(key: String) -> String:
 	if lang == "pt" or key.is_empty():
 		return key
+	_ensure_dict_loaded()
 	if _dict.has(key):
 		var arr: Variant = _dict.get(key)
 		if arr is Array:

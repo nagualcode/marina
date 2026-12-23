@@ -24,12 +24,13 @@ float vnoise2(vec2 p) {
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	v_world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
-	// Convert vertex color from sRGB floats to linear light space
-	vec3 alb = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
+	// Fast, NaN-free sRGB-to-linear approximation for GLES3 mobile
+	vec3 c = clamp(COLOR.rgb, vec3(0.0), vec3(1.0));
+	vec3 alb = c * (c * (c * 0.305306 + 0.682171) + 0.012523);
 	// Subtle procedural meadow/soil blotches & cake-layer cliff grain
 	float up = smoothstep(0.45, 0.85, v_world_normal.y);
 	float n1 = vnoise2(v_world_pos.xz * 0.85);

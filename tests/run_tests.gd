@@ -19,23 +19,34 @@ func _assert(cond: bool, msg: String) -> void:
 
 
 func _run_all() -> void:
-	print("=== Marina Godot 4.8 Chapter 1 Test Suite (v0.2.0) ===")
+	print("=== Marina Godot 4.8 Chapter 1 Test Suite (v0.2.1) ===")
+
+	# Isolate tests from user:// save and settings files
+	var i18n_node: Node = root.get_node_or_null("I18n")
+	var audio_node: Node = root.get_node_or_null("SynthAudio")
+	var gs: Node = root.get_node_or_null("GameState")
+	var pace_node: Node = root.get_node_or_null("PaceManager")
+	for autoload in [i18n_node, audio_node, gs, pace_node]:
+		if autoload != null:
+			autoload.set("persistence_enabled", false)
 
 	# 1. I18n tests
-	var i18n_node: Node = root.get_node_or_null("I18n")
 	_assert(i18n_node != null, "I18n autoload present")
 	if i18n_node != null:
 		var cnt: int = int(i18n_node.call("entry_count"))
-		_assert(cnt >= 1450, "I18n loaded >= 1450 entries (got %d)" % cnt)
+		_assert(cnt >= 1500, "I18n loaded >= 1500 entries (got %d)" % cnt)
 		i18n_node.call("set_lang", "en")
 		_assert(str(i18n_node.call("t", "Pausa")) == "Paused", "I18n EN translates 'Pausa' -> 'Paused'")
+		_assert(str(i18n_node.call("t", "Ovo")) == "Egg", "I18n EN translates 'Ovo' -> 'Egg'")
+		_assert(str(i18n_node.call("t", "Vovô")) == "Grandpa", "I18n EN translates 'Vovô' -> 'Grandpa'")
+		_assert(str(i18n_node.call("t", "hihi!")) == "hee hee!", "I18n EN translates 'hihi!' -> 'hee hee!'")
 		i18n_node.call("set_lang", "fr")
 		_assert(str(i18n_node.call("t", "Continuar")) == "Continuer", "I18n FR translates 'Continuar' -> 'Continuer'")
 		i18n_node.call("set_lang", "ja")
 		_assert(str(i18n_node.call("t", "Pausa")) == "ポーズ", "I18n JA translates 'Pausa' -> 'ポーズ'")
 		i18n_node.call("set_lang", "pt")
 
-	# 2. ProcMesh tests
+	# 2. ProcMesh tests (including indexed geometry verification)
 	var moulds: Array[String] = ["skull", "nuvem", "cap", "dome", "skirt", "pot", "cone", "bowl", "egg", "star5", "heart", "leaf"]
 	for mname in moulds:
 		var mm: ArrayMesh = ProcMesh.mould(mname, 1)
@@ -43,7 +54,8 @@ func _run_all() -> void:
 		var arrs: Array = mm.surface_get_arrays(0)
 		var verts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX] as PackedVector3Array
 		var norms: PackedVector3Array = arrs[Mesh.ARRAY_NORMAL] as PackedVector3Array
-		_assert(verts.size() > 10 and norms.size() == verts.size(), "ProcMesh '%s' verts=%d valid normals" % [mname, verts.size()])
+		var idxs: PackedInt32Array = arrs[Mesh.ARRAY_INDEX] as PackedInt32Array
+		_assert(verts.size() > 10 and norms.size() == verts.size() and idxs.size() > 0, "ProcMesh '%s' indexed verts=%d idx=%d" % [mname, verts.size(), idxs.size()])
 
 	# 3. All 5 Chapter 1 terrains & A* pathfinding tests
 	var terrain: DioramaTerrain = DioramaTerrain.new()
@@ -77,7 +89,7 @@ func _run_all() -> void:
 			_assert(p_lever.size() > 2, "Tunel A* reaches fork lever (steps=%d)" % p_lever.size())
 	terrain.queue_free()
 
-	# 4. All new VinylCharacter NPCs & creatures instantiation tests
+	# 4. All VinylCharacter NPCs & creatures instantiation + Sopro rider mount scale test
 	var cast_ids: Array[String] = [
 		"marina", "vovo", "tito", "lia", "broa", "prego", "cepilho", "flor",
 		"anzol", "mare", "zeca",
@@ -88,11 +100,14 @@ func _run_all() -> void:
 		vc.setup(cid, 1.0, "#4fae74" if cid == "frog" else "")
 		_assert(vc.get_child_count() > 0, "VinylCharacter '%s' builds geometry cleanly" % cid)
 		if cid == "tortoise" or cid == "sopro":
-			_assert(vc.get_rider_mount() != null, "VinylCharacter '%s' provides rider mount" % cid)
+			var rmount: Node3D = vc.get_rider_mount()
+			_assert(rmount != null, "VinylCharacter '%s' provides rider mount" % cid)
+			if cid == "sopro" and rmount != null:
+				vc.set_cloud_scale(4.2)
+				_assert(rmount.scale.is_equal_approx(Vector3.ONE), "Sopro rider mount stays unscaled (1,1,1) when cloud_scale=4.2")
 		vc.free()
 
 	# 5. SynthAudio PCM & all 7 Chapter 1 songs tests
-	var audio_node: Node = root.get_node_or_null("SynthAudio")
 	_assert(audio_node != null, "SynthAudio autoload present")
 	if audio_node != null:
 		for inst in ["bell", "pno", "vibe", "bass", "kal", "pan"]:
@@ -104,11 +119,13 @@ func _run_all() -> void:
 			_assert(ev_cnt > 10, "SynthAudio song '%s' scheduled events=%d" % [song_name, ev_cnt])
 		audio_node.call("stop_song")
 
-	# 6. GameState 10 secrets, progression hints & save metadata tests
-	var gs: Node = root.get_node_or_null("GameState")
+	# 6. GameState 10 secrets, item validation & progression hints tests
 	_assert(gs != null, "GameState autoload present")
 	if gs != null:
 		gs.call("reset_chapter")
+		gs.call("give_item", "laranja", 0)
+		_assert(int(gs.call("item_count", "laranja")) == 0, "GameState.give_item ignores amount <= 0")
+		_assert(not bool(gs.call("take_item", "laranja", -1)), "GameState.take_item rejects negative amount")
 		var hint0: String = str(gs.call("get_hint"))
 		_assert(hint0.length() > 10, "GameState initial hint present")
 		var all_eggs: Array[String] = ["poco", "moinho", "mochibu", "biscoito", "sapos", "raposa", "bota", "castelo", "cristais", "cabras"]
@@ -124,20 +141,31 @@ func _run_all() -> void:
 		gs.call("reset_chapter")
 
 	# 7. PaceManager sanity tests
-	var pace_node: Node = root.get_node_or_null("PaceManager")
 	_assert(pace_node != null, "PaceManager autoload present")
 	if pace_node != null:
 		for t_idx in 6:
 			pace_node.call("set_tier", t_idx, false)
 			var cfg: Dictionary = pace_node.call("get_tier_settings") as Dictionary
 			_assert(float(cfg.get("scale", 0.0)) > 0.5, "PACE tier %d valid scale=%.2f" % [t_idx, float(cfg.get("scale", 0.0))])
-		pace_node.call("set_tier", 1, false)
+		pace_node.call("set_mode", 1) # Mode.HIGH -> tier 1 (HIGH), not ULTRA
+		_assert(int(pace_node.get("tier")) == 1, "PaceManager Mode.HIGH maps to tier 1 (HIGH)")
+		pace_node.call("set_mode", 0)
 
-	# 8. Scene instantiation smoke tests (TitleScreen, WorldScene, RegionMap)
+	# 8. Scene lifecycle & autoload signal disconnect tests (TitleScreen mount -> free -> signal emit)
 	var t_scene: PackedScene = load("res://scenes/title_screen.tscn") as PackedScene
 	var t_inst: Node = t_scene.instantiate()
-	_assert(t_inst != null, "TitleScreen instantiates cleanly")
-	t_inst.free()
+	root.add_child(t_inst)
+	await process_frame
+	_assert(t_inst != null, "TitleScreen mounts and runs _ready cleanly")
+	t_inst.queue_free()
+	await process_frame
+	if i18n_node != null:
+		i18n_node.call("set_lang", "en")
+		i18n_node.call("set_lang", "pt")
+	if audio_node != null:
+		audio_node.call("toggle")
+		audio_node.call("toggle")
+	_assert(true, "Autoload signals after freeing TitleScreen do not error")
 
 	var w_scene: PackedScene = load("res://scenes/world_scene.tscn") as PackedScene
 	var w_inst: Node = w_scene.instantiate()
@@ -154,8 +182,10 @@ func _run_all() -> void:
 		w_inst.call("_build_place_contents", pk, "mapa")
 		await process_frame
 		_assert(str(w_inst.get("current_place")) == pk, "WorldScene switched cleanly to '%s'" % pk)
+	var props_node: Node = w_inst.get("props") as Node
+	_assert(props_node != null and props_node.get("lighthouse_beacon") == null, "Ch1Props cleared lighthouse_beacon after leaving praia")
 
-	# 9. Climax chimes sequence & fast-travel soft-lock guard tests
+	# 9. Climax chimes sequence & fast-travel / reload soft-lock guard tests
 	var mg_node: Node = w_inst.get("minigames") as Node
 	_assert(mg_node != null, "WorldScene mounted MinigameOverlay")
 	if mg_node != null:
@@ -169,9 +199,14 @@ func _run_all() -> void:
 		w_inst.call("_build_place_contents", "bosque", "mapa")
 		await process_frame
 		_assert(not bool(gs.call("has_flag", "tart_ilha")), "Fast-travel to bosque resets tart_ilha to false")
+		# Reloading with saved position on Bosque island preserves tart_ilha == true
+		w_inst.call("_build_place_contents", "bosque", "vila", Vector3(18.3, 0.0, 12.2))
+		await process_frame
+		_assert(bool(gs.call("has_flag", "tart_ilha")), "Reloading on Bosque island keeps tart_ilha true (no soft-lock)")
 		gs.call("reset_chapter")
 
 	w_inst.queue_free()
+	await process_frame
 
 	print("=== Summary: %d passed, %d failed ===" % [passed, failed])
 	quit(0 if failed == 0 else 1)

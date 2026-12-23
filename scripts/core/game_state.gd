@@ -38,10 +38,39 @@ var talk_counts: Dictionary = {}
 var seen_places: Dictionary = {"vila": true}
 var eggs: Dictionary = {}
 var play_time: float = 0.0
+var is_playing: bool = false
+var persistence_enabled: bool = true
+var _save_dirty: bool = false
+var _save_timer: float = 0.0
 
 
 func _process(delta: float) -> void:
-	play_time += delta
+	if is_playing:
+		play_time += delta
+	if _save_dirty:
+		_save_timer += delta
+		if _save_timer >= 0.35:
+			flush_save()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if _save_dirty:
+			flush_save()
+
+
+func request_save() -> void:
+	if not persistence_enabled:
+		return
+	_save_dirty = true
+	_save_timer = 0.0
+
+
+func flush_save() -> void:
+	_save_dirty = false
+	_save_timer = 0.0
+	if persistence_enabled:
+		save_game()
 
 
 func has_flag(key: String) -> bool:
@@ -51,7 +80,7 @@ func has_flag(key: String) -> bool:
 func set_flag(key: String, value: Variant = true) -> void:
 	flags[key] = value
 	flag_changed.emit(key, value)
-	save_game()
+	request_save()
 
 
 func has_item(item_id: String) -> bool:
@@ -63,14 +92,18 @@ func item_count(item_id: String) -> int:
 
 
 func give_item(item_id: String, amount: int = 1) -> void:
+	if amount <= 0:
+		return
 	var prev: int = int(inv.get(item_id, 0))
 	inv[item_id] = prev + amount
 	inventory_changed.emit()
 	item_received.emit(item_id, amount)
-	save_game()
+	request_save()
 
 
 func take_item(item_id: String, amount: int = 1) -> bool:
+	if amount <= 0:
+		return false
 	var prev: int = int(inv.get(item_id, 0))
 	if prev < amount:
 		return false
@@ -80,7 +113,7 @@ func take_item(item_id: String, amount: int = 1) -> bool:
 	else:
 		inv[item_id] = nxt
 	inventory_changed.emit()
-	save_game()
+	request_save()
 	return true
 
 
@@ -89,7 +122,7 @@ func add_egg(egg_id: String) -> bool:
 		return false
 	eggs[egg_id] = true
 	egg_found.emit(egg_id, eggs.size())
-	save_game()
+	request_save()
 	return true
 
 
@@ -100,7 +133,7 @@ func egg_count() -> int:
 func mark_place_seen(place_key: String) -> void:
 	seen_places[place_key] = true
 	place = place_key
-	save_game()
+	request_save()
 
 
 func get_music_for_place(place_key: String) -> String:
@@ -120,6 +153,7 @@ func get_item_info(item_id: String) -> Dictionary:
 func inc_talk(key: String) -> int:
 	var n: int = int(talk_counts.get(key, 0)) + 1
 	talk_counts[key] = n
+	request_save()
 	return n
 
 
@@ -189,6 +223,10 @@ func has_save() -> bool:
 
 
 func save_game() -> void:
+	if not persistence_enabled:
+		return
+	_save_dirty = false
+	_save_timer = 0.0
 	var data: Dictionary = {
 		"v": 2,
 		"ch": chapter,
@@ -202,11 +240,23 @@ func save_game() -> void:
 		"eggs": eggs,
 		"time": play_time,
 	}
-	var f: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var tmp_path: String = SAVE_PATH + ".tmp"
+	var f: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
 	if f == null:
+		push_warning("GameState: failed to open temp save file")
 		return
 	f.store_string(JSON.stringify(data))
 	f.close()
+	var err: int = DirAccess.rename_absolute(
+		ProjectSettings.globalize_path(tmp_path),
+		ProjectSettings.globalize_path(SAVE_PATH)
+	)
+	if err != OK:
+		# Fallback direct write if rename fails on a platform filesystem
+		var f2: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+		if f2 != null:
+			f2.store_string(JSON.stringify(data))
+			f2.close()
 
 
 func load_game() -> bool:
@@ -225,6 +275,7 @@ func load_game() -> bool:
 	chapter = int(d.get("ch", 1))
 	place = str(d.get("place", "vila"))
 	entry_key = str(d.get("entry", "start"))
+	player_pos = Vector3(7.6, 0.0, 5.3)
 	var pos_arr: Variant = d.get("pos", null)
 	if pos_arr is Array and (pos_arr as Array).size() >= 3:
 		var pa: Array = pos_arr as Array
@@ -232,14 +283,24 @@ func load_game() -> bool:
 	var fl: Variant = d.get("flags", {})
 	flags = (fl as Dictionary).duplicate() if fl is Dictionary else {}
 	var iv: Variant = d.get("inv", {})
-	inv = (iv as Dictionary).duplicate() if iv is Dictionary else {}
+	inv = {}
+	if iv is Dictionary:
+		for k in (iv as Dictionary).keys():
+			var cnt: int = int((iv as Dictionary)[k])
+			if cnt > 0:
+				inv[str(k)] = cnt
 	var tk: Variant = d.get("talk", {})
-	talk_counts = (tk as Dictionary).duplicate() if tk is Dictionary else {}
+	talk_counts = {}
+	if tk is Dictionary:
+		for k in (tk as Dictionary).keys():
+			talk_counts[str(k)] = int((tk as Dictionary)[k])
 	var sn: Variant = d.get("seen", {"vila": true})
 	seen_places = (sn as Dictionary).duplicate() if sn is Dictionary else {"vila": true}
 	var eg: Variant = d.get("eggs", {})
 	eggs = (eg as Dictionary).duplicate() if eg is Dictionary else {}
 	play_time = float(d.get("time", 0.0))
+	_save_dirty = false
+	_save_timer = 0.0
 	inventory_changed.emit()
 	return true
 
@@ -255,7 +316,12 @@ func reset_chapter() -> void:
 	seen_places = {"vila": true}
 	eggs.clear()
 	play_time = 0.0
-	for p in [SAVE_PATH, "user://marina_cap1_v1.save"]:
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	_save_dirty = false
+	_save_timer = 0.0
+	if persistence_enabled:
+		for p in [SAVE_PATH, SAVE_PATH + ".tmp", "user://marina_cap1_v1.save"]:
+			if FileAccess.file_exists(p):
+				var err: int = DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+				if err != OK:
+					push_warning("GameState: failed to remove %s (%d)" % [p, err])
 	inventory_changed.emit()

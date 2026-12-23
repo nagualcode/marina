@@ -17,13 +17,16 @@ var camera: DioramaCamera
 var lantern_light: OmniLight3D
 var place_key: String = "vila"
 var travel_cb: Callable = Callable()
-var refresh_lighting_cb: Callable = Callable()
 var busy: bool = false
 
 var _goat_seen: Dictionary = {}
 var _bat_scatter_t: float = 0.0
 var _bat_bases: Array[Vector3] = []
 var _riding_active: bool = false
+
+
+func is_bats_scattering() -> bool:
+	return _bat_scatter_t > 0.0
 
 
 func setup_scene_refs(p_key: String, p_npcs: Dictionary, p_hens: Array[VinylCharacter], p_frogs: Array[VinylCharacter], p_lums: Array[VinylCharacter], p_bats: Array[VinylCharacter], p_goats: Array[VinylCharacter]) -> void:
@@ -45,6 +48,8 @@ func _process(delta: float) -> void:
 		_bat_scatter_t += delta
 		for i in bats.size():
 			var b: VinylCharacter = bats[i]
+			if not is_instance_valid(b):
+				continue
 			var base: Vector3 = _bat_bases[i] if i < _bat_bases.size() else b.position
 			var ang: float = float(i) * 1.1 + _bat_scatter_t * 2.4
 			b.position = base + Vector3(-_bat_scatter_t * 2.2 + cos(ang) * 0.8, sin(_bat_scatter_t * 5.0 + float(i)) * 0.45 + _bat_scatter_t * 0.55, sin(ang) * 1.1)
@@ -57,26 +62,31 @@ func _give(item_id: String, amount: int = 1) -> void:
 	GameState.give_item(item_id, amount)
 	var info: Dictionary = GameState.get_item_info(item_id)
 	hud.show_got(item_id, amount)
-	if marina != null:
+	if is_instance_valid(marina):
 		marina.mode = "lift"
 		marina.show_lift_item(str(info.get("color", "#ffd23f")))
 	SynthAudio.play_sfx("item")
+	if not is_inside_tree():
+		return
 	await get_tree().create_timer(1.65).timeout
-	if marina != null:
+	if not is_inside_tree():
+		return
+	if is_instance_valid(marina):
 		marina.hide_lift_item()
 		marina.mode = "idle"
-	if lantern_light != null and (item_id == "lanternaacesa"):
+	if is_instance_valid(lantern_light) and item_id == "lanternaacesa" and place_key == "tunel":
 		lantern_light.visible = true
 
 
 func _egg(egg_id: String) -> void:
 	if GameState.add_egg(egg_id):
 		hud.show_egg(GameState.egg_count())
-		await get_tree().create_timer(0.8).timeout
+		if is_inside_tree():
+			await get_tree().create_timer(0.8).timeout
 
 
 func _walk_char(ch: VinylCharacter, dest: Vector3, spd: float = 2.6) -> void:
-	if ch == null:
+	if not is_instance_valid(ch) or not is_inside_tree():
 		return
 	var start: Vector3 = ch.position
 	var d: float = Vector2(dest.x - start.x, dest.z - start.z).length()
@@ -87,7 +97,11 @@ func _walk_char(ch: VinylCharacter, dest: Vector3, spd: float = 2.6) -> void:
 	ch.is_moving = true
 	var t: float = 0.0
 	while t < dur:
+		if not is_inside_tree() or not is_instance_valid(ch):
+			return
 		await get_tree().process_frame
+		if not is_inside_tree() or not is_instance_valid(ch):
+			return
 		t += get_process_delta_time()
 		var u: float = clampf(t / dur, 0.0, 1.0)
 		ch.position = start.lerp(dest, u)
@@ -95,6 +109,8 @@ func _walk_char(ch: VinylCharacter, dest: Vector3, spd: float = 2.6) -> void:
 
 
 func _follow_polyline(node: Node3D, pts: Array, spd: float, face_dir: bool = true) -> void:
+	if not is_instance_valid(node) or not is_inside_tree():
+		return
 	for i in range(1, pts.size()):
 		var a: Vector3 = pts[i - 1] as Vector3
 		var b: Vector3 = pts[i] as Vector3
@@ -102,12 +118,16 @@ func _follow_polyline(node: Node3D, pts: Array, spd: float, face_dir: bool = tru
 		if d < 0.02:
 			continue
 		var dur: float = d / maxf(0.3, spd)
-		if face_dir:
+		if face_dir and is_instance_valid(node):
 			var yaw: float = atan2(b.x - a.x, b.z - a.z)
 			node.rotation.y = yaw
 		var t: float = 0.0
 		while t < dur:
+			if not is_inside_tree() or not is_instance_valid(node):
+				return
 			await get_tree().process_frame
+			if not is_inside_tree() or not is_instance_valid(node):
+				return
 			t += get_process_delta_time()
 			var u: float = clampf(t / dur, 0.0, 1.0)
 			node.position = a.lerp(b, u)
@@ -1115,31 +1135,38 @@ func _finale() -> void:
 	await _give("penaazul", 1)
 	await hud.say("sopro", "FUUUUU!")
 	SynthAudio.play_sfx("wind")
-	if s != null:
-		for k in 24:
-			var u: float = float(k + 1) / 24.0
-			s.set_cloud_scale(lerpf(1.0, 4.2, u))
-			await get_tree().process_frame
+	if is_instance_valid(s):
+		var tw_grow: Tween = create_tween()
+		tw_grow.tween_method(func(val: float) -> void:
+			if is_instance_valid(s):
+				s.set_cloud_scale(val)
+		, 1.0, 4.2, 0.45).set_trans(Tween.TRANS_SINE)
+		await tw_grow.finished
 	await hud.say("marina", "Você ficou enorme! Você vai... levar a gente pra casa?!")
-	if s != null:
+	if is_instance_valid(s) and is_instance_valid(marina):
 		var old_mp: Node = marina.get_parent()
 		var mount: Node3D = s.get_rider_mount()
 		SynthAudio.play_sfx("hop")
 		marina.reparent(mount, false)
-		marina.position = Vector3(-0.08, 0.0, 0.0)
+		marina.position = Vector3(-0.22, 0.0, 0.0)
+		marina.scale = Vector3.ONE
 		marina.mode = "sit"
-		if m != null:
+		if is_instance_valid(m):
 			m.reparent(mount, false)
-			m.position = Vector3(0.14, 0.0, 0.04)
+			m.position = Vector3(0.32, 0.0, 0.06)
+			m.scale = Vector3.ONE
 		camera.follow_target = s
 		await hud.say("marina", "Segura firme, Mingau!")
 		SynthAudio.play_sfx("wind")
 		var tw_fly: Tween = create_tween()
 		tw_fly.tween_property(s, "position", s.position + Vector3(0.8, 9.5, 0.0), 1.6).set_trans(Tween.TRANS_SINE)
 		await tw_fly.finished
-		marina.reparent(old_mp, true)
-		if m != null:
+		if is_instance_valid(marina) and is_instance_valid(old_mp):
+			marina.reparent(old_mp, true)
+			marina.scale = Vector3.ONE
+		if is_instance_valid(m) and is_instance_valid(old_mp):
 			m.reparent(old_mp, true)
+			m.scale = Vector3.ONE
 	GameState.set_flag("final", true)
 	if travel_cb.is_valid():
 		await travel_cb.call("vila", "nuvem")

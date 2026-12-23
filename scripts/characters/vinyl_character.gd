@@ -329,7 +329,11 @@ func _build_humanoid(look: Dictionary) -> void:
 		_add_indicator(head_y + hr * 2.15)
 
 
+var _indicator_base_y: float = 1.05
+
+
 func _add_indicator(y_pos: float) -> void:
+	_indicator_base_y = y_pos
 	_indicator_node = Node3D.new()
 	_indicator_node.position = Vector3(0.0, y_pos, 0.0)
 	_indicator_node.visible = false
@@ -543,7 +547,7 @@ func _build_creature(kind: String) -> void:
 				_part(_body_pivot, ProcMesh.sphere(0.055, 0.035, 0.025, 6), "#ff9ec2", 0.3, Vector3(s * 0.22, -0.02, 0.30), Vector3.ZERO, Vector3.ONE, false)
 			_rider_mount = Node3D.new()
 			_rider_mount.position = Vector3(0, 0.22, 0)
-			_body_pivot.add_child(_rider_mount)
+			add_child(_rider_mount)
 			_add_indicator(0.75)
 
 
@@ -551,6 +555,8 @@ func set_cloud_scale(sc: float) -> void:
 	cloud_scale = sc
 	if _body_pivot != null and _creature_kind == "sopro":
 		_body_pivot.scale = Vector3(sc, sc, sc)
+		if _rider_mount != null:
+			_rider_mount.position = Vector3(0.0, 0.22 * sc, 0.0)
 
 
 func get_rider_mount() -> Node3D:
@@ -587,13 +593,12 @@ func face_toward(world_pos: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
+	if _body_pivot == null:
+		return
 	_time += delta
 	if _indicator_node != null and _indicator_node.visible:
 		_indicator_node.rotation.y = _time * 1.8
-		var base_y: float = 1.05 if not _creature_kind.is_empty() else (float(_sz.get("head", 0.84)) + float(_sz.get("hr", 0.27)) * 2.15)
-		if _creature_kind == "tortoise":
-			base_y = 2.05
-		_indicator_node.position.y = base_y + sin(_time * 4.0) * 0.08
+		_indicator_node.position.y = _indicator_base_y + sin(_time * 4.0) * 0.08
 	if _lift_item_node != null and _lift_item_node.visible:
 		_lift_item_node.rotation.y = _time * 2.6
 
@@ -612,7 +617,7 @@ func _process(delta: float) -> void:
 		_eye_l.scale.y = sy
 		_eye_r.scale.y = sy
 
-	var hip_y: float = float(_sz["hip"])
+	var hip_y: float = float(_sz.get("hip", 0.34))
 	var b: float = sin(_time * 2.4 + seed_v)
 
 	if is_moving:
@@ -624,6 +629,7 @@ func _process(delta: float) -> void:
 		_arm_r.rotation.x = swing * 0.55
 		_arm_l.rotation.z = 0.18
 		_arm_r.rotation.z = -0.18
+		_body_pivot.position.x = 0.0
 		_body_pivot.position.y = hip_y + absf(sin(_phase)) * 0.048
 		_body_pivot.rotation.x = 0.10
 		_body_pivot.rotation.z = swing * 0.055
@@ -633,6 +639,7 @@ func _process(delta: float) -> void:
 	else:
 		_leg_l.rotation.x = lerpf(_leg_l.rotation.x, 1.2 if mode == "sit" else 0.0, minf(1.0, delta * 10.0))
 		_leg_r.rotation.x = lerpf(_leg_r.rotation.x, 1.2 if mode == "sit" else 0.0, minf(1.0, delta * 10.0))
+		_body_pivot.position.x = sin(_time * 32.0) * 0.02 if mode == "scared" else 0.0
 		_body_pivot.position.y = hip_y - (0.08 if mode == "sit" else 0.0) + b * 0.008
 		_body_pivot.rotation.x = 0.0
 		_body_pivot.rotation.z = 0.0
@@ -646,6 +653,11 @@ func _process(delta: float) -> void:
 				_arm_l.rotation.z = 0.25
 				_arm_r.rotation.z = -0.25
 				_head_pivot.rotation.x = -0.24
+			"scared":
+				_arm_l.rotation.x = -1.75 + sin(_time * 24.0) * 0.14
+				_arm_r.rotation.x = -1.75 - sin(_time * 24.0) * 0.14
+				_arm_l.rotation.z = 0.35
+				_arm_r.rotation.z = -0.35
 			"hug":
 				_arm_l.rotation.x = -1.2
 				_arm_r.rotation.x = -1.2
@@ -707,6 +719,8 @@ func _animate_creature(_delta: float) -> void:
 		"fox":
 			if mode == "dance":
 				_body_pivot.rotation.y = _time * 6.0
+			else:
+				_body_pivot.rotation.y = 0.0
 			_body_pivot.position.y = absf(sin(_time * 2.6 + seed_v)) * 0.02
 			if _tail_pivot != null:
 				_tail_pivot.rotation.y = sin(_time * 3.5) * 0.32

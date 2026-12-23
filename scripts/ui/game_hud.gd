@@ -61,20 +61,47 @@ var _dlg_waiting_choice: bool = false
 var _dlg_signal_fired: bool = false
 var _toast_timer: float = 0.0
 var _got_timer: float = 0.0
+var _telemetry_accum: float = 0.0
 
 
 func _ready() -> void:
 	layer = 10
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
-	I18n.language_changed.connect(func(_l: String) -> void:
-		_refresh_labels()
-		refresh_inventory()
-	)
+	PaceManager.telemetry_toggled.connect(_on_telemetry_toggled)
+	I18n.language_changed.connect(_on_language_changed)
 	GameState.inventory_changed.connect(refresh_inventory)
-	SynthAudio.sound_toggled.connect(func(_s: bool) -> void: _refresh_labels())
+	SynthAudio.sound_toggled.connect(_on_sound_toggled)
 	_on_layout_changed(PaceManager.layout_info)
 	refresh_inventory()
+	_refresh_labels()
+
+
+func _exit_tree() -> void:
+	if PaceManager.layout_changed.is_connected(_on_layout_changed):
+		PaceManager.layout_changed.disconnect(_on_layout_changed)
+	if PaceManager.telemetry_toggled.is_connected(_on_telemetry_toggled):
+		PaceManager.telemetry_toggled.disconnect(_on_telemetry_toggled)
+	if I18n.language_changed.is_connected(_on_language_changed):
+		I18n.language_changed.disconnect(_on_language_changed)
+	if GameState.inventory_changed.is_connected(refresh_inventory):
+		GameState.inventory_changed.disconnect(refresh_inventory)
+	if SynthAudio.sound_toggled.is_connected(_on_sound_toggled):
+		SynthAudio.sound_toggled.disconnect(_on_sound_toggled)
+
+
+func _on_language_changed(_lang: String) -> void:
+	_refresh_labels()
+	refresh_inventory()
+
+
+func _on_sound_toggled(_enabled: bool) -> void:
+	_refresh_labels()
+
+
+func _on_telemetry_toggled(enabled: bool) -> void:
+	if _telemetry_panel != null:
+		_telemetry_panel.visible = enabled
 	_refresh_labels()
 
 
@@ -458,15 +485,20 @@ func _refresh_labels() -> void:
 		UiTheme.style_button(_menu_lang_btns[i], UiTheme.COL_GOLD if active else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 16, UiTheme.COL_GOLD_DARK if active else Color("#e8d4bc"), 2, 15, 6, 6)
 	var q_keys: Array[String] = ["Auto (PACE)", "Alto", "Médio", "Leve"]
 	for i in q_keys.size():
-		_menu_qual_btns[i].text = "Auto" if i == 0 else I18n.t(q_keys[i])
+		_menu_qual_btns[i].text = I18n.t(q_keys[i]) if i > 0 else "Auto"
 		var active: bool = PaceManager.mode == i
 		UiTheme.style_button(_menu_qual_btns[i], UiTheme.COL_MINT if active else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if active else UiTheme.COL_COCOA, 15, Color("#499450") if active else Color("#e8d4bc"), 2, 14, 6, 6)
 	_telemetry_panel.visible = PaceManager.show_telemetry
 
 
-func refresh_inventory() -> void:
-	for ch in _inv_hbox.get_children():
+func _clear_children(container: Node) -> void:
+	for ch in container.get_children():
+		container.remove_child(ch)
 		ch.queue_free()
+
+
+func refresh_inventory() -> void:
+	_clear_children(_inv_hbox)
 	var any: bool = false
 	for item_id in GameState.ITEM_ORDER:
 		var cnt: int = GameState.item_count(item_id)
@@ -476,7 +508,7 @@ func refresh_inventory() -> void:
 		var info: Dictionary = GameState.get_item_info(item_id)
 		var btn: Button = Button.new()
 		btn.text = "%s%s" % [I18n.t(str(info.get("name", item_id))), (" x%d" % cnt) if cnt > 1 else ""]
-		btn.custom_minimum_size = Vector2(0, 42)
+		btn.custom_minimum_size = Vector2(0, 44)
 		var c: Color = Color.html(str(info.get("color", "#ffd23f")))
 		UiTheme.style_button(btn, c.lightened(0.62), UiTheme.COL_COCOA, 18, c, 2, 14, 14, 6)
 		btn.pressed.connect(func() -> void:
@@ -493,7 +525,9 @@ func _update_inv_dock_size() -> void:
 	if _inv_scroll == null or _inv_hbox == null:
 		return
 	var vp_w: float = (PaceManager.layout_info.get("size", Vector2(720, 1280)) as Vector2).x
-	var max_w: float = maxf(200.0, vp_w - 56.0)
+	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+	var safe_x: float = float(ins.get("left", 0.0)) + float(ins.get("right", 0.0))
+	var max_w: float = maxf(200.0, vp_w - safe_x - 56.0)
 	var need_w: float = _inv_hbox.get_combined_minimum_size().x + 4.0
 	_inv_scroll.custom_minimum_size = Vector2(minf(maxf(need_w, 80.0), max_w), 50.0)
 
@@ -506,7 +540,7 @@ func show_toast(text_key: String, dur: float = 3.2) -> void:
 
 func show_got(item_id: String, amount: int = 1) -> void:
 	var info: Dictionary = GameState.get_item_info(item_id)
-	_got_small.text = I18n.t("Você ganhou!")
+	_got_small.text = I18n.t("Você ganhou")
 	_got_name.text = "%s%s" % [I18n.t(str(info.get("name", item_id))), (" x%d" % amount) if amount > 1 else ""]
 	_got_panel.visible = true
 	_got_timer = 2.4
@@ -539,8 +573,7 @@ func show_story_page(title_key: String, body_key: String, btn_key: String) -> vo
 	_story_title.text = I18n.t(title_key)
 	_story_body.text = I18n.t(body_key)
 	_story_meta.visible = false
-	for ch in _story_btns.get_children():
-		ch.queue_free()
+	_clear_children(_story_btns)
 	var b: Button = Button.new()
 	b.text = I18n.t(btn_key)
 	b.custom_minimum_size = Vector2(200, 50)
@@ -558,10 +591,9 @@ func show_story_page(title_key: String, body_key: String, btn_key: String) -> vo
 func show_end_card(minutes: int, eggs_found: int, eggs_total: int) -> int:
 	_story_title.text = I18n.t("Fim do Capítulo 1")
 	_story_body.text = I18n.t("O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.")
-	_story_meta.text = "%d %s  •  ★ %d %s" % [minutes, I18n.t("min de aventura"), eggs_found, I18n.t("de 10 segredos")]
+	_story_meta.text = "%d %s  •  ★ %d/%d (%s)" % [minutes, I18n.t("min de aventura"), eggs_found, eggs_total, I18n.t("de 10 segredos")]
 	_story_meta.visible = true
-	for ch in _story_btns.get_children():
-		ch.queue_free()
+	_clear_children(_story_btns)
 	var labels: Array[String] = ["Passear pela vila", "Tela inicial"]
 	for i in labels.size():
 		var b: Button = Button.new()
@@ -622,13 +654,12 @@ func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]
 	_dlg_done_typing = false
 	_dlg_next_hint.visible = false
 
-	for ch in _dlg_choices.get_children():
-		ch.queue_free()
+	_clear_children(_dlg_choices)
 	_dlg_choices.visible = false
 	for i in options.size():
 		var opt_btn: Button = Button.new()
 		opt_btn.text = I18n.t(options[i])
-		opt_btn.custom_minimum_size = Vector2(0, 46)
+		opt_btn.custom_minimum_size = Vector2(0, 48)
 		UiTheme.style_button(opt_btn, UiTheme.COL_CORAL if i == 0 else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if i == 0 else UiTheme.COL_COCOA, 20, UiTheme.COL_CORAL_DARK if i == 0 else Color("#e8d4bc"), 2, 18)
 		opt_btn.pressed.connect(func() -> void:
 			if _dlg_signal_fired:
@@ -656,17 +687,15 @@ func _close_dialogue() -> void:
 
 
 func _on_dlg_catcher_input(event: InputEvent) -> void:
-	var pressed: bool = false
-	if event is InputEventMouseButton:
-		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			pressed = true
-	elif event is InputEventScreenTouch:
-		var st: InputEventScreenTouch = event as InputEventScreenTouch
-		if st.pressed:
-			pressed = true
-	if not pressed or not _dlg_active:
+	# Control.gui_input receives emulated MouseButton from touch on mobile; ignore ScreenTouch here to prevent double-fire!
+	if not (event is InputEventMouseButton):
 		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or mb.is_echo():
+		return
+	if not _dlg_active:
+		return
+	_dlg_catcher.accept_event()
 	if not _dlg_done_typing:
 		_finish_typing()
 		return
@@ -705,4 +734,7 @@ func _process(delta: float) -> void:
 		if _got_timer <= 0.0:
 			_got_panel.visible = false
 	if _telemetry_panel.visible:
-		_telemetry_label.text = PaceManager.get_telemetry_text()
+		_telemetry_accum += delta
+		if _telemetry_accum >= 0.25:
+			_telemetry_accum = 0.0
+			_telemetry_label.text = PaceManager.get_telemetry_text()

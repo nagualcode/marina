@@ -30,7 +30,6 @@ var _bridge_open: bool = false
 var _height_field: PackedFloat32Array = PackedFloat32Array()
 var _hf_w: int = 0
 var _hf_h: int = 0
-var _water_mats: Array[ShaderMaterial] = []
 
 
 func build_vila(bridge_repaired: bool = false) -> void:
@@ -42,7 +41,6 @@ func build_place(key: String, flags: Dictionary = {}) -> void:
 		ch.queue_free()
 	_blocked_static.clear()
 	_walkable_overrides.clear()
-	_water_mats.clear()
 
 	place_key = key
 	var data: Dictionary = Ch1Places.get_place(key)
@@ -165,8 +163,10 @@ func _tile_at(i: int, j: int) -> String:
 
 
 func is_land_tile(i: int, j: int) -> bool:
-	var c: String = _tile_at(i, j)
-	return c != "." and c != "w"
+	if i < 0 or j < 0 or i >= map_w or j >= map_h:
+		return false
+	var code: int = tile_map[j].unicode_at(i)
+	return code != 46 and code != 119 # '.' and 'w'
 
 
 func _sample_land_mask(x: float, z: float) -> float:
@@ -449,7 +449,7 @@ func _build_water_mesh() -> void:
 	mat.shader = WATER_SHADER
 	mat.set_shader_parameter("shallow_color", _palette["sea_shallow"] as Color)
 	mat.set_shader_parameter("deep_color", _palette["sea_deep"] as Color)
-	_water_mats.append(mat)
+	mat.set_shader_parameter("foam_strength", 1.0)
 
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = "WaterMesh"
@@ -464,7 +464,7 @@ func _build_water_mesh() -> void:
 	skirt_mat.shader = WATER_SHADER
 	skirt_mat.set_shader_parameter("shallow_color", _palette["sea_deep"] as Color)
 	skirt_mat.set_shader_parameter("deep_color", (_palette["sea_deep"] as Color).darkened(0.12))
-	_water_mats.append(skirt_mat)
+	skirt_mat.set_shader_parameter("foam_strength", 0.0)
 	var skirt: MeshInstance3D = MeshInstance3D.new()
 	skirt.name = "SeaHorizon"
 	skirt.mesh = skirt_plane
@@ -520,6 +520,8 @@ func set_bridge_open(open: bool) -> void:
 
 
 func rebuild_nav() -> void:
+	if _nav_w <= 0 or _nav_h <= 0:
+		return
 	for j in _nav_h:
 		var z: float = (float(j) + 0.5) / float(NAV_RES)
 		for i in _nav_w:
@@ -540,6 +542,8 @@ func rebuild_nav() -> void:
 
 
 func _world_to_cell(pos: Vector3) -> Vector2i:
+	if _nav_w <= 0 or _nav_h <= 0:
+		return Vector2i.ZERO
 	var cx: int = clampi(int(floorf(pos.x * float(NAV_RES))), 0, _nav_w - 1)
 	var cz: int = clampi(int(floorf(pos.z * float(NAV_RES))), 0, _nav_h - 1)
 	return Vector2i(cx, cz)
@@ -552,11 +556,15 @@ func _cell_to_world(cell: Vector2i) -> Vector3:
 
 
 func is_walkable(pos: Vector3) -> bool:
+	if _nav_w <= 0 or _nav_h <= 0:
+		return false
 	var c: Vector2i = _world_to_cell(pos)
 	return not _astar.is_point_solid(c)
 
 
 func nearest_walkable(pos: Vector3) -> Vector3:
+	if _nav_w <= 0 or _nav_h <= 0:
+		return pos
 	var c: Vector2i = _world_to_cell(pos)
 	if not _astar.is_point_solid(c):
 		return Vector3(pos.x, get_ground_y(pos.x, pos.z), pos.z)

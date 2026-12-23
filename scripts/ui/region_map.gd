@@ -18,10 +18,19 @@ func _ready() -> void:
 	layer = 18
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
-	I18n.language_changed.connect(func(_l: String) -> void:
-		if _backdrop.visible:
-			_refresh()
-	)
+	I18n.language_changed.connect(_on_language_changed)
+
+
+func _exit_tree() -> void:
+	if PaceManager.layout_changed.is_connected(_on_layout_changed):
+		PaceManager.layout_changed.disconnect(_on_layout_changed)
+	if I18n.language_changed.is_connected(_on_language_changed):
+		I18n.language_changed.disconnect(_on_language_changed)
+
+
+func _on_language_changed(_lang: String) -> void:
+	if _backdrop != null and _backdrop.visible:
+		_refresh()
 
 
 func _build_ui() -> void:
@@ -62,7 +71,7 @@ func _build_ui() -> void:
 
 	for pk in Ch1Places.MAP_KEYS:
 		var b: Button = Button.new()
-		b.custom_minimum_size = Vector2(138, 60)
+		b.custom_minimum_size = Vector2(118, 52)
 		b.pressed.connect(func() -> void:
 			if pk == _current_place:
 				close()
@@ -80,7 +89,7 @@ func _build_ui() -> void:
 	var bc: CenterContainer = CenterContainer.new()
 	v.add_child(bc)
 	_btn_close = Button.new()
-	_btn_close.custom_minimum_size = Vector2(140, 46)
+	_btn_close.custom_minimum_size = Vector2(140, 48)
 	UiTheme.style_button(_btn_close, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 22, Color("#b8cfe0"), 2, 18)
 	_btn_close.pressed.connect(func() -> void:
 		SynthAudio.play_sfx("tap")
@@ -91,19 +100,27 @@ func _build_ui() -> void:
 
 func _on_layout_changed(info: Dictionary) -> void:
 	var sz: Vector2 = info.get("size", Vector2(720, 1280)) as Vector2
-	var w: float = clampf(sz.x - 40.0, 320.0, 620.0)
-	var h: float = clampf(sz.y * 0.56, 310.0, 440.0)
+	var ins: Dictionary = info.get("safe_insets", {}) as Dictionary
+	var avail_w: float = sz.x - float(ins.get("left", 0.0)) - float(ins.get("right", 0.0))
+	var avail_h: float = sz.y - float(ins.get("top", 0.0)) - float(ins.get("bottom", 0.0))
+	var w: float = clampf(avail_w - 36.0, 300.0, 620.0)
+	var h: float = clampf(avail_h * 0.52, 220.0, 440.0)
 	_map_canvas.custom_minimum_size = Vector2(w - 44.0, h)
 	_layout_nodes()
 
 
 func _layout_nodes() -> void:
 	var sz: Vector2 = _map_canvas.custom_minimum_size
+	var btn_w: float = clampf(sz.x * 0.34, 112.0, 150.0)
+	var btn_h: float = 52.0 if sz.y < 300.0 else 56.0
 	for pk in Ch1Places.MAP_KEYS:
 		var b: Button = _place_btns[pk] as Button
 		var uv: Vector2 = Ch1Places.MAP_SPOTS[pk] as Vector2
-		b.size = Vector2(132.0 if sz.x < 400.0 else 150.0, 56.0)
-		b.position = Vector2(uv.x * sz.x - b.size.x * 0.5, uv.y * sz.y - b.size.y * 0.5)
+		b.custom_minimum_size = Vector2(btn_w, btn_h)
+		b.size = Vector2(btn_w, btn_h)
+		var px: float = clampf(uv.x * sz.x - btn_w * 0.5, 4.0, maxf(4.0, sz.x - btn_w - 4.0))
+		var py: float = clampf(uv.y * sz.y - btn_h * 0.5, 4.0, maxf(4.0, sz.y - btn_h - 4.0))
+		b.position = Vector2(px, py)
 	_map_canvas.queue_redraw()
 
 

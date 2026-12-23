@@ -40,7 +40,6 @@ var _touches: Dictionary = {}
 var _drag_active: bool = false
 var _drag_dist: float = 0.0
 var _last_pinch_dist: float = 0.0
-var _pointer_down_pos: Vector2 = Vector2.ZERO
 var _mouse_down: bool = false
 var _step_snd_timer: float = 0.0
 var _time: float = 0.0
@@ -293,16 +292,28 @@ func _setup_ui_and_story() -> void:
 	)
 
 
+func _exit_tree() -> void:
+	GameState.is_playing = false
+	if PaceManager.quality_changed.is_connected(_on_quality_changed):
+		PaceManager.quality_changed.disconnect(_on_quality_changed)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_reset_pointer_state()
+
+
 func _begin_play() -> void:
+	GameState.is_playing = not preview_mode
 	PaceManager.rest(1.0)
 	var start_place: String = GameState.place if Ch1Places.MAP_KEYS.has(GameState.place) else "vila"
 	var start_entry: String = GameState.entry_key
 	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1")
-	_build_place_contents(start_place, start_entry)
-	if use_saved_pos and terrain.is_walkable(GameState.player_pos):
-		marina.position = GameState.player_pos
+	var override_pos: Variant = GameState.player_pos if use_saved_pos else null
+	_build_place_contents(start_place, start_entry, override_pos)
+	if use_saved_pos and not terrain.is_walkable(marina.position):
+		marina.position = terrain.nearest_walkable(marina.position)
 		camera_rig.target_pos = marina.position
-		camera_rig.set_zoom_distance(19.5, true)
 	SynthAudio.play_song(GameState.get_music_for_place(start_place))
 	if not GameState.has_flag("intro_seen") and not GameState.has_flag("vovo1") and start_place == "vila":
 		story.run_opening_if_needed()
@@ -317,24 +328,32 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	_walk_path = PackedVector3Array()
 	_pending_action = Callable()
 	_held_by_gust = false
+	_held_path = PackedVector3Array()
+	_held_action = Callable()
+	_reset_pointer_state()
 	var first_visit: bool = not bool(GameState.seen_places.get(place_key, false))
 	var fade_col: Color = Color("#160f22") if place_key == "tunel" else (Color("#cfeaff") if (place_key == "colina" or (place_key == "vila" and GameState.has_flag("final"))) else Color("#fff4dc"))
 	if hud != null:
 		await hud.fade_to_color(fade_col, 0.25)
+	if not is_inside_tree():
+		return
 	_build_place_contents(place_key, entry_key)
 	GameState.entry_key = entry_key
 	GameState.player_pos = marina.position
 	GameState.mark_place_seen(place_key)
+	GameState.flush_save()
 	SynthAudio.play_song(GameState.get_music_for_place(place_key))
 	if hud != null:
 		await hud.fade_from_color(0.32)
+	if not is_inside_tree():
+		return
 	_exit_cooldown = 1.0
 	_transitioning = false
 	if story != null and not preview_mode:
 		await story.on_arrive(place_key, first_visit)
 
 
-func _build_place_contents(place_key: String, entry_key: String) -> void:
+func _build_place_contents(place_key: String, entry_key: String, override_pos: Variant = null) -> void:
 	current_place = place_key
 	_place_data = Ch1Places.get_place(place_key)
 	var raw_exits: Array = _place_data.get("exits", []) as Array
@@ -342,9 +361,11 @@ func _build_place_contents(place_key: String, entry_key: String) -> void:
 	for ex_v in raw_exits:
 		_exits.append(ex_v as Dictionary)
 
-	# Compute spawn and sync world state with Marina's side (prevents fast-travel / reload soft-locks)
+	# Compute spawn and sync world state with Marina's effective side (prevents fast-travel / reload soft-locks)
 	var entries: Dictionary = _place_data.get("entries", {}) as Dictionary
 	var spawn: Vector3 = entries.get(entry_key, entries.values()[0] if not entries.is_empty() else Vector3(12, 0, 10)) as Vector3
+	if override_pos is Vector3:
+		spawn = override_pos as Vector3
 	if GameState.has_flag("final_pico") and not GameState.has_flag("final"):
 		GameState.flags.erase("final_pico")
 		GameState.take_item("penaazul", 1)
@@ -369,8 +390,9 @@ func _build_place_contents(place_key: String, entry_key: String) -> void:
 	crabs.clear()
 	_hotspots.clear()
 
-	# Place Marina at safe entry coordinate
+	# Place Marina at safe entry coordinate with clean transform
 	marina.position = spawn
+	marina.scale = Vector3.ONE
 	marina.mode = "idle"
 	marina.is_moving = false
 	marina.rotation = Vector3.ZERO
@@ -382,6 +404,10 @@ func _build_place_contents(place_key: String, entry_key: String) -> void:
 	if story != null:
 		story.setup_scene_refs(place_key, npcs, hens, frogs, luminhos, bats, goats)
 
+	var map_w: float = float(_place_data.get("W", 26))
+	var map_h: float = float(_place_data.get("H", 20))
+	camera_rig.bounds_min = Vector2(2.0, 2.0)
+	camera_rig.bounds_max = Vector2(maxf(4.0, map_w - 2.0), maxf(4.0, map_h - 2.0))
 	camera_rig.follow_target = marina
 	camera_rig.reset_pan()
 	camera_rig.target_pos = marina.position
@@ -528,8 +554,17 @@ func _on_quality_changed(_tier: int, cfg: Dictionary) -> void:
 		sun_light.shadow_enabled = bool(cfg.get("shadows", true))
 
 
+func _reset_pointer_state() -> void:
+	_touches.clear()
+	_mouse_down = false
+	_drag_active = false
+	_drag_dist = 0.0
+	_last_pinch_dist = 0.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if preview_mode or _transitioning or hud == null or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or story.busy:
+		_reset_pointer_state()
 		return
 
 	if event is InputEventScreenTouch:
@@ -537,7 +572,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if st.pressed:
 			_touches[st.index] = st.position
 			if _touches.size() == 1:
-				_pointer_down_pos = st.position
 				_drag_active = false
 				_drag_dist = 0.0
 			elif _touches.size() == 2:
@@ -573,7 +607,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_mouse_down = true
-				_pointer_down_pos = mb.position
 				_drag_active = false
 				_drag_dist = 0.0
 			else:
@@ -596,7 +629,7 @@ func _handle_tap(screen_pos: Vector2) -> void:
 	var wp: Vector3 = hit as Vector3
 
 	# Keep trolinho hotspot synced with cart's current position
-	if current_place == "tunel" and props.trolinho_node != null:
+	if current_place == "tunel" and is_instance_valid(props.trolinho_node):
 		for hs in _hotspots:
 			if str(hs["id"]) == "trolinho":
 				hs["pos"] = props.trolinho_node.position
@@ -606,12 +639,20 @@ func _handle_tap(screen_pos: Vector2) -> void:
 		story.interact_marina()
 		return
 
+	# Check NPCs using ground hit + screen-space unprojection (supports elevated NPCs like Mingau & Sopro on Colina)
+	var cam: Camera3D = camera_rig.camera
 	for nid_v in npcs.keys():
 		var nid: String = str(nid_v)
 		var npc: VinylCharacter = npcs[nid] as VinylCharacter
-		if npc == null:
+		if not is_instance_valid(npc):
 			continue
-		if Vector2(wp.x - npc.global_position.x, wp.z - npc.global_position.z).length() < 0.98:
+		var ground_hit: bool = Vector2(wp.x - npc.global_position.x, wp.z - npc.global_position.z).length() < 0.98
+		var screen_hit: bool = false
+		if not ground_hit and cam != null and npc.global_position.y > 0.5:
+			var np_center: Vector3 = npc.global_position + Vector3(0.0, 0.45, 0.0)
+			if not cam.is_position_behind(np_center):
+				screen_hit = cam.unproject_position(np_center).distance_to(screen_pos) < 52.0
+		if ground_hit or screen_hit:
 			_show_tap_ring(npc.global_position)
 			SynthAudio.play_sfx("tap")
 			_walk_to_and_do(npc.global_position, func() -> void: story.interact_npc(nid), 1.65)
@@ -697,7 +738,7 @@ func _process(delta: float) -> void:
 		var cr: VinylCharacter = crabs[i]
 		cr.position.x += sin(_time * 1.1 + float(i) * 2.0) * delta * 0.35
 	for i in bats.size():
-		if story != null and story._bat_scatter_t <= 0.0:
+		if story != null and not story.is_bats_scattering():
 			bats[i].position.y = 1.9 + sin(_time * 3.0 + float(i)) * 0.16
 
 	# Colina rope bridge wind gusts!
@@ -727,6 +768,9 @@ func _process(delta: float) -> void:
 				_held_path = PackedVector3Array()
 				_held_action = Callable()
 			if marina.position.x > 19.9 and not GameState.has_flag("pico"):
+				_walk_path = PackedVector3Array()
+				_pending_action = Callable()
+				marina.is_moving = false
 				story.trigger_arrive_pico()
 
 	if preview_mode or hud == null or story == null or _transitioning or _held_by_gust:
@@ -781,6 +825,8 @@ func _process(delta: float) -> void:
 			marina.is_moving = true
 			GameState.player_pos = marina.global_position
 			_step_snd(delta)
+			if not _pending_action.is_valid():
+				_check_auto_exits()
 	else:
 		marina.is_moving = false
 

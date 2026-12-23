@@ -12,6 +12,7 @@ var _btn_play: Button
 var _btn_continue: Button
 var _btn_sound: Button
 var _lang_btns: Array[Button] = []
+var _launching: bool = false
 
 
 func _ready() -> void:
@@ -22,11 +23,28 @@ func _ready() -> void:
 
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
-	I18n.language_changed.connect(func(_l: String) -> void: _refresh_labels())
-	SynthAudio.sound_toggled.connect(func(_s: bool) -> void: _refresh_labels())
+	I18n.language_changed.connect(_on_language_changed)
+	SynthAudio.sound_toggled.connect(_on_sound_toggled)
 	_on_layout_changed(PaceManager.layout_info)
 	_refresh_labels()
 	SynthAudio.play_song("title")
+
+
+func _exit_tree() -> void:
+	if PaceManager.layout_changed.is_connected(_on_layout_changed):
+		PaceManager.layout_changed.disconnect(_on_layout_changed)
+	if I18n.language_changed.is_connected(_on_language_changed):
+		I18n.language_changed.disconnect(_on_language_changed)
+	if SynthAudio.sound_toggled.is_connected(_on_sound_toggled):
+		SynthAudio.sound_toggled.disconnect(_on_sound_toggled)
+
+
+func _on_language_changed(_lang: String) -> void:
+	_refresh_labels()
+
+
+func _on_sound_toggled(_enabled: bool) -> void:
+	_refresh_labels()
 
 
 func _build_ui() -> void:
@@ -53,7 +71,7 @@ func _build_ui() -> void:
 	for code in I18n.LANGS:
 		var lb: Button = Button.new()
 		lb.text = str(I18n.LANG_SHORT[code])
-		lb.custom_minimum_size = Vector2(52, 44)
+		lb.custom_minimum_size = Vector2(52, 48)
 		lb.pressed.connect(func() -> void:
 			I18n.set_lang(code)
 			SynthAudio.play_sfx("tap")
@@ -115,6 +133,9 @@ func _build_ui() -> void:
 	UiTheme.style_button(_btn_continue, UiTheme.COL_GOLD, UiTheme.COL_COCOA, 28, UiTheme.COL_GOLD_DARK, 3, 22)
 	_btn_continue.visible = GameState.has_save()
 	_btn_continue.pressed.connect(func() -> void:
+		if _launching:
+			return
+		_launching = true
 		SynthAudio.play_sfx("ok")
 		GameState.load_game()
 		get_tree().change_scene_to_file("res://scenes/world_scene.tscn")
@@ -125,6 +146,9 @@ func _build_ui() -> void:
 	_btn_play.custom_minimum_size = Vector2(260, 62)
 	UiTheme.style_button(_btn_play, UiTheme.COL_CORAL, Color("#ffffff"), 31, UiTheme.COL_CORAL_DARK, 3, 24)
 	_btn_play.pressed.connect(func() -> void:
+		if _launching:
+			return
+		_launching = true
 		SynthAudio.play_sfx("ok")
 		GameState.reset_chapter()
 		get_tree().change_scene_to_file("res://scenes/world_scene.tscn")
@@ -132,7 +156,8 @@ func _build_ui() -> void:
 	cta_v.add_child(_btn_play)
 
 	var ver_lbl: Label = Label.new()
-	ver_lbl.text = "v0.2.0 • Godot 4.8 • Mobile-First"
+	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "0.2.1"))
+	ver_lbl.text = "v%s • Godot 4.8 • Mobile-First" % app_ver
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.style_label(ver_lbl, Color("#fffdf8"), 13)
 	ver_lbl.add_theme_color_override("font_shadow_color", Color(0.18, 0.22, 0.28, 0.65))

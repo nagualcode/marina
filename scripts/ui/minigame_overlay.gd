@@ -43,9 +43,14 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
 	layer = 20
-	_rng.seed = 4242
+	_rng.randomize()
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
+
+
+func _exit_tree() -> void:
+	if PaceManager.layout_changed.is_connected(_on_layout_changed):
+		PaceManager.layout_changed.disconnect(_on_layout_changed)
 
 
 func _build_ui() -> void:
@@ -146,6 +151,12 @@ func play_chimes() -> bool:
 	return await _start_memory("chimes")
 
 
+func _clear_children(container: Node) -> void:
+	for ch in container.get_children():
+		container.remove_child(ch)
+		ch.queue_free()
+
+
 func play_luminhos() -> bool:
 	_active = true
 	_kind = "luminhos"
@@ -159,8 +170,7 @@ func play_luminhos() -> bool:
 	_btn_replay.visible = false
 	_btn_close.text = I18n.t("Sair")
 
-	for ch in _pads_row.get_children():
-		ch.queue_free()
+	_clear_children(_pads_row)
 	_pad_btns.clear()
 	_pads_row.columns = 3
 	for i in 6:
@@ -172,6 +182,7 @@ func play_luminhos() -> bool:
 		_pads_row.add_child(b)
 		_pad_btns.append(b)
 	_update_lum_dots()
+	_on_layout_changed(PaceManager.layout_info)
 	_backdrop.visible = true
 	SynthAudio.hush(true)
 	var won: bool = await _completed
@@ -187,7 +198,7 @@ func _on_luminho_tap(idx: int) -> void:
 	# Playful dodge ~25% of the time on early taps
 	if _lum_caught < 4 and _rng.randf() < 0.25:
 		SynthAudio.play_sfx("pop")
-		b.text = "hihi!"
+		b.text = I18n.t("hihi!")
 		var tok: int = _run_token
 		get_tree().create_timer(0.45).timeout.connect(func() -> void:
 			if tok == _run_token and idx < _pad_btns.size() and not _pad_btns[idx].disabled:
@@ -210,22 +221,13 @@ func _on_luminho_tap(idx: int) -> void:
 
 
 func _update_lum_dots() -> void:
-	for ch in _dots_row.get_children():
-		ch.queue_free()
+	_clear_children(_dots_row)
 	for k in 5:
 		var dot: Panel = Panel.new()
 		dot.custom_minimum_size = Vector2(22, 22)
 		var lit: bool = k < _lum_caught
 		dot.add_theme_stylebox_override("panel", UiTheme.box(Color("#e8ff96") if lit else Color("#38445c"), 11, Color("#fffde0") if lit else Color("#60708a"), 2, 0, 0, 0))
 		_dots_row.add_child(dot)
-
-
-func show_preview(kind: String) -> void:
-	_setup_memory(kind)
-	_status_lbl.text = I18n.t("Sua vez!")
-	_update_dots(2)
-	_backdrop.visible = true
-	_on_layout_changed(PaceManager.layout_info)
 
 
 func _setup_memory(kind: String) -> void:
@@ -265,8 +267,7 @@ func _setup_memory(kind: String) -> void:
 			_syms = COOK_NAMES
 			_rounds = [[0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 3, 4]]
 
-	for ch in _pads_row.get_children():
-		ch.queue_free()
+	_clear_children(_pads_row)
 	_pad_btns.clear()
 	for i in _cols.size():
 		var b: Button = Button.new()
@@ -298,8 +299,7 @@ func _start_memory(kind: String) -> bool:
 
 
 func _update_dots(filled: int) -> void:
-	for ch in _dots_row.get_children():
-		ch.queue_free()
+	_clear_children(_dots_row)
 	if _rounds.is_empty():
 		return
 	var seq: Array = _rounds[_round_idx] as Array
@@ -336,6 +336,7 @@ func _flash_pad(idx: int) -> void:
 
 
 func _play_sequence() -> void:
+	_run_token += 1
 	var tok: int = _run_token
 	_input_enabled = false
 	_step = 0

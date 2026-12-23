@@ -118,9 +118,6 @@ func set_bridge_repaired(repaired: bool) -> void:
 
 func shake_orange_tree() -> void:
 	_shake_timer = 0.72
-	for f in big_orange_fruits:
-		if f != null:
-			f.visible = true
 
 
 func hide_collected_oranges() -> void:
