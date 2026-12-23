@@ -26,9 +26,11 @@ func take(veil: Color, hide_these: Array[CanvasLayer] = []) -> void:
 	for l in hide_these:
 		was.append(l.visible)
 		l.visible = false
-	await RenderingServer.frame_post_draw
 	var im: Image = null
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame          # nothing is ever drawn there
+	else:
+		await RenderingServer.frame_post_draw
 		im = get_viewport().get_texture().get_image()
 	for k in hide_these.size():
 		hide_these[k].visible = was[k]

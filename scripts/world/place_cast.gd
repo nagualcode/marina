@@ -549,14 +549,19 @@ func greet(id: String) -> void:
 		"coruja":
 			SynthAudio.play_sfx("pop")
 			b.mode = "peek"
-			get_tree().create_timer(1.8).timeout.connect(func() -> void:
-				if is_instance_valid(b):
-					b.mode = "idle")
+			_later(b, 1.8, "peek")
 			return
 		_:
 			SynthAudio.play_sfx("pop")
 	if b.mode == "idle":
 		b.mode = "wave"
-		get_tree().create_timer(2.2).timeout.connect(func() -> void:
-			if is_instance_valid(b) and b.mode == "wave":
-				b.mode = "idle")
+		_later(b, 2.2, "wave")
+
+
+## goes back to rest after a while, unless something else came up; the wait ends with the character
+func _later(b: VinylCharacter, seconds: float, mode: String) -> void:
+	var tw: Tween = b.create_tween()
+	tw.tween_interval(seconds)
+	tw.tween_callback(func() -> void:
+		if b.mode == mode:
+			b.mode = "idle")

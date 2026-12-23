@@ -237,6 +237,7 @@ func show_person(c: VinylCharacter, who: String, dots: Vector2) -> void:
 	var f: Array = Portraits.of(who)
 	c.target_yaw = float(f[4])
 	c.rotation.y = c.target_yaw
+	c.position = -Vector3(sin(c.target_yaw), 0.0, cos(c.target_yaw)) * (1.25 if who == "tartaruga" else 0.0)     # her head is far ahead of her
 	var up: float = (float(f[2]) - 0.5) / float(f[0])
 	_aim_lamp(Vector3(0.0, up, 0.0), maxf(0.8, 0.95 / float(f[0])))
 	person_size(who, dots)

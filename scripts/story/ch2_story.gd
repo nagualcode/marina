@@ -254,6 +254,7 @@ func _talk_npc(id: String) -> void:
 func _touch_prop(id: String) -> void:
 	match id:
 		"nave":
+			GameState.set_flag("nave_vista", true)
 			if GameState.has_flag("cap2"):
 				await _say("marina", "A nave-caixinha tá brilhando inteirinha! Só falta passear mais um pouco pelo sonho.")
 				return
@@ -336,7 +337,7 @@ func _play_ch2_ending() -> void:
 		{"art": 2, "title": "Decolagem de madeira", "text": "A caixinha de música girou, tocou sua melodia inteira e subiu em espiral por entre as estrelas."},
 		{"art": 3, "title": "De volta à janela", "text": "Marina acordou com o sol da manhã no rosto, Mingau ronronando no colo... e um grãozinho de areia rosa sobre a caixinha."},
 	])
-	var mins: int = maxi(1, int(GameState.play_seconds / 60.0))
+	var mins: int = maxi(1, int(GameState.play_time / 60.0))
 	var choice: int = await hud.show_end_card(
 		mins,
 		GameState.egg_count(),

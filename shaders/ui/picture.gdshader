@@ -14,8 +14,9 @@ void fragment() {
 		bool l = q.x < s.x * 0.5, t = q.y < s.y * 0.5;
 		float r = t ? (l ? corners.x : corners.y) : (l ? corners.w : corners.z);
 		vec2 d = vec2(l ? q.x : s.x - q.x, t ? q.y : s.y - q.y);
+		if (head > 0.0 && t) d.y = 1000.0;          // who stands out above the frame is not cut by its upper edge
 		float e = length(max(vec2(r) - d, 0.0)) - r;
-		if (r < 0.5) e = -min(d.x, d.y);
+		if (r < 0.5 || d.x > r && d.y > r) e = -min(d.x, d.y);
 		float w = max(fwidth(p.x), 0.0001);
 		a = clamp(0.5 - e / w, 0.0, 1.0);
 	}

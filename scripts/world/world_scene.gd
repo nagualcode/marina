@@ -882,7 +882,10 @@ func _faces() -> void:
 		if v != null:
 			v.is_talking = true
 			v.mood = hud.line_mood
-		camera_rig.talk_with = v if v != marina else camera_rig.talk_with
+		if v != marina:
+			camera_rig.talk_with = v
+		elif not is_instance_valid(camera_rig.talk_with):
+			camera_rig.talk_with = null          # who she talked to has left the place
 	elif not talk:
 		camera_rig.talk_with = null
 		marina.mood = "normal"

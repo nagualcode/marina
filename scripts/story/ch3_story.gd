@@ -313,7 +313,7 @@ func _talk_santos() -> void:
 		await _cards([
 			{"art": 0, "title": "De volta ao sótão", "text": "A chuva ainda batia na janela redonda. Vovó Celeste sorriu ao ver a foto da menina de fita verde: 'Era eu, querida.'"},
 		])
-		var mins: int = maxi(1, int(GameState.play_seconds / 60.0))
+		var mins: int = maxi(1, int(GameState.play_time / 60.0))
 		var choice: int = await hud.show_end_card(
 			mins,
 			GameState.egg_count(),

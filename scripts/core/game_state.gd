@@ -227,7 +227,7 @@ func talked(key: String) -> int:
 func ch2_installed_count() -> int:
 	var c: int = 0
 	for k in ["manivela", "mola", "cilindro", "estrela"]:
-		if has_flag("p_" + k):
+		if has_flag("inst_" + k):
 			c += 1
 	return c
 
@@ -316,37 +316,37 @@ func _get_hint_ch2() -> String:
 		return "Vamos olhar a caixinha-nave ali na cratera para ver o que se soltou."
 	if not has_flag("groove"):
 		return "A banda da Feira Funk perdeu o compasso! Fale com o Tum-Tum perto do palco."
-	if not has_flag("mola_dada"):
+	if not has_flag("mola_ok"):
 		return "O bolhônibus leva ao Jardim dos Gigantes! Lá existe um gigante calmo que guarda uma peça."
-	if not has_flag("manivela_dada"):
+	if not has_flag("manivela_ok"):
 		if item_count("frutabolha") >= 3:
 			return "Já temos 3 frutas-bolha! O Seu Parafuso na Feira Funk troca pela manivela."
 		return "A árvore-bolha no Jardim dos Gigantes dá frutas-bolha! Precisamos de 3 para o Seu Parafuso e 1 para a Pernalta."
-	if not has_flag("pernalta_ok"):
+	if not has_flag("deserto_ride"):
 		return "Dê uma fruta-bolha para a Pernalta no Jardim dos Gigantes para cruzar até o Deserto Rosa."
-	if not has_flag("cilindro_saiu"):
+	if not has_flag("rosto_ok"):
 		return "No Deserto Rosa, as dunas cantam! Fale com a Vó Duna para acordar o Rosto de Pedra."
-	if not has_flag("portao"):
+	if not has_flag("portao_ok"):
 		return "A Porta do Ritmo na Pirâmide quer o disquinho de groove do Tum-Tum!"
 	return "Acenda a pista de dança na Pirâmide do Ritmo para recuperar a estrela da tampa!"
 
 
 func _get_hint_ch3() -> String:
 	if place == "sotao":
-		if not has_flag("bau"):
+		if not has_flag("bau_aberto"):
 			return "Esse baú está me chamando. Abre, abre, abre!"
-		if has_flag("colar"):
+		if has_item("colar"):
 			return "Põe o colar, Marina. O que pode dar errado?"
 		return "Falta olhar alguma coisa dentro do baú."
 	if has_flag("cap3"):
 		return "Paris inteira, e nenhuma pressa. Isto sim é férias."
-	if has_flag("relogio"):
+	if has_item("relogio"):
 		return "O relógio está pronto. É só dar corda e pensar em casa."
-	if has_flag("pedra"):
+	if has_item("pedra"):
 		return "A pedra está com a gente! O Santos já deve estar com a chave de fenda na mão."
 	if has_flag("envernizado"):
 		return "O avião está pronto. O Santos Dumont espera a gente em Bagatelle."
-	if has_flag("conserto"):
+	if has_flag("santos1") and has_item("bilhete"):
 		if ch3_parts_count() >= 3:
 			return "Verniz, corda e seda: temos tudo! De volta a Bagatelle."
 		if not (has_item("verniz") or has_flag("p_verniz")):
@@ -356,15 +356,15 @@ func _get_hint_ch3() -> String:
 		return "Seda bem leve? Em Montmartre tem uma moça que dança."
 	if has_flag("ninho"):
 		return "O ninho fica na ponta da flecha. \"Só voando\", ela disse. Conheço alguém em Bagatelle..."
-	if has_flag("subiu"):
+	if bool(seen_places.get("torres", false)):
 		return "A estátua dorme. A música do colar deve acordar até pedra: tenta nos sinos."
 	if has_flag("pega_info"):
 		return "A pega voou para Notre-Dame. O sineiro deve saber subir lá em cima."
-	if has_flag("tela_vista"):
+	if bool(seen_places.get("montmartre", false)):
 		return "A pintora precisa de um azul. Eu ajudo olhando."
-	if has_item("bilhete") or has_flag("metro"):
+	if has_item("bilhete"):
 		return "Uma pintora de Montmartre ficou com a pedra. O metrô sai lá do lado do carrossel."
-	if has_flag("foto_ok"):
+	if has_item("foto"):
 		return "O homem do carrossel conheceu a menina da fita verde. Ele adora quem pega argola."
 	if has_flag("santos1"):
 		return "O fotógrafo perto da Torre amarela fotografou a Exposição de 1900!"
