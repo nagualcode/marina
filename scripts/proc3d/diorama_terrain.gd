@@ -247,6 +247,8 @@ func _build_height_and_mesh() -> void:
 	_height_field.resize(_hf_w * _hf_h)
 	var colors: PackedColorArray = PackedColorArray()
 	colors.resize(_hf_w * _hf_h)
+	var uvs: PackedVector2Array = PackedVector2Array()
+	uvs.resize(_hf_w * _hf_h)
 	var verts: PackedVector3Array = PackedVector3Array()
 	verts.resize(_hf_w * _hf_h)
 
@@ -267,6 +269,7 @@ func _build_height_and_mesh() -> void:
 			_height_field[idx] = h_val
 			verts[idx] = Vector3(x, h_val, z)
 			colors[idx] = _compute_ground_color(x, z, m, h_val)
+			uvs[idx] = _compute_zone_uv(x, z, h_val)
 
 	var normals: PackedVector3Array = PackedVector3Array()
 	normals.resize(_hf_w * _hf_h)
@@ -300,6 +303,7 @@ func _build_height_and_mesh() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
@@ -365,6 +369,19 @@ func _compute_ground_color(x: float, z: float, land_m: float, h_val: float) -> C
 		base = c_soil_top.lerp(base, smoothstep(0.45, 0.72, land_m))
 
 	return base
+
+
+func _compute_zone_uv(x: float, z: float, h_val: float) -> Vector2:
+	if h_val < -0.14:
+		return Vector2.ZERO
+	var ch: String = _tile_at(int(floorf(x)), int(floorf(z)))
+	var cobble: float = 1.0 if (ch == "p" or is_cave) else 0.0
+	if place_key == "vila":
+		var dp: float = Vector2(x - 14.6, z - 10.2).length()
+		if dp < 3.4:
+			cobble = maxf(cobble, 1.0 - smoothstep(2.55, 3.35, dp))
+	var sand: float = 1.0 if ch == "s" else 0.0
+	return Vector2(cobble, sand)
 
 
 func _build_cave_floor() -> void:
@@ -528,36 +545,36 @@ func _build_ground_scatter() -> void:
 							break
 					if near_path:
 						break
-				if near_path:
+				if near_path or (place_key == "vila" and Vector2(px - 14.6, pz - 10.2).length() < 3.65):
 					continue
 				var yaw: float = rng.randf_range(0.0, TAU)
-				var sc: float = rng.randf_range(0.75, 1.32)
+				var sc: float = rng.randf_range(0.78, 1.24)
 				if ch == "s":
 					# Beach pebbles / tiny shells on sand
-					if rng.randf() < 0.38:
-						var b_s: Basis = Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(Vector3(sc * 0.9, sc * 0.45, sc * 0.75))
+					if rng.randf() < 0.34:
+						var b_s: Basis = Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(Vector3(sc * 0.75, sc * 0.40, sc * 0.65))
 						flower_xforms.append(Transform3D(b_s, Vector3(px, 0.02, pz)))
 						flower_cols.append(accent_palette[rng.randi() % accent_palette.size()])
 				else:
-					var b_t: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.14, 0.14), yaw, rng.randf_range(-0.14, 0.14))).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.25), sc))
+					var b_t: Basis = Basis.from_euler(Vector3(rng.randf_range(-0.10, 0.10), yaw, rng.randf_range(-0.10, 0.10))).scaled(Vector3(sc, sc * rng.randf_range(0.82, 1.18), sc))
 					tuft_xforms.append(Transform3D(b_t, Vector3(px, 0.0, pz)))
-					if rng.randf() < (0.28 if place_key == "vila" or place_key == "colina" else 0.16):
-						var fsc: float = rng.randf_range(0.72, 1.18)
+					if rng.randf() < (0.26 if place_key == "vila" or place_key == "colina" else 0.15):
+						var fsc: float = rng.randf_range(0.85, 1.28)
 						var b_f: Basis = Basis.from_euler(Vector3(0.0, yaw, 0.0)).scaled(Vector3(fsc, fsc, fsc))
-						flower_xforms.append(Transform3D(b_f, Vector3(px + rng.randf_range(-0.12, 0.12), 0.14, pz + rng.randf_range(-0.12, 0.12))))
+						flower_xforms.append(Transform3D(b_f, Vector3(px + rng.randf_range(-0.10, 0.10), 0.08, pz + rng.randf_range(-0.10, 0.10))))
 						flower_cols.append(accent_palette[rng.randi() % accent_palette.size()])
 
 	if not tuft_xforms.is_empty():
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = ProcMesh.cylinder(0.055, 0.008, 0.22, 0.005, 5)
+		mm.mesh = ProcMesh.grass_tuft()
 		mm.instance_count = tuft_xforms.size()
 		for idx in tuft_xforms.size():
 			mm.set_instance_transform(idx, tuft_xforms[idx])
 		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		mmi.name = "GrassTufts"
 		mmi.multimesh = mm
-		mmi.material_override = ToyMaterial.get_mat(grass_col.darkened(0.08), 0.25, 0, 0.22)
+		mmi.material_override = ToyMaterial.get_mat(grass_col.lightened(0.10), 0.28, 0, 0.20)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		_grass_mmi = mmi
@@ -566,7 +583,7 @@ func _build_ground_scatter() -> void:
 		var mmf: MultiMesh = MultiMesh.new()
 		mmf.transform_format = MultiMesh.TRANSFORM_3D
 		mmf.use_colors = true
-		mmf.mesh = ProcMesh.sphere(0.068, 0.042, 0.068, 6)
+		mmf.mesh = ProcMesh.sphere(0.062, 0.036, 0.062, 6) if place_key == "praia" else ProcMesh.mini_flower()
 		mmf.instance_count = flower_xforms.size()
 		for idx in flower_xforms.size():
 			mmf.set_instance_transform(idx, flower_xforms[idx])
@@ -576,7 +593,7 @@ func _build_ground_scatter() -> void:
 		mmif.multimesh = mmf
 		var fmat: StandardMaterial3D = StandardMaterial3D.new()
 		fmat.vertex_color_use_as_albedo = true
-		fmat.roughness = 0.45
+		fmat.roughness = 0.42
 		mmif.material_override = fmat
 		mmif.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmif)

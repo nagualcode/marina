@@ -593,3 +593,118 @@ static func mould(name: String, lod: int = 1) -> ArrayMesh:
 			mesh = sphere(0.5, 0.5, 0.5, seg)
 	_cache[key] = mesh
 	return mesh
+
+
+static func contact_quad() -> ArrayMesh:
+	const KEY: String = "contact_quad"
+	if _cache.has(KEY):
+		return _cache[KEY] as ArrayMesh
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var up: Vector3 = Vector3.UP
+	var pts: Array[Vector3] = [
+		Vector3(-1.0, 0.0, -1.0), Vector3(1.0, 0.0, -1.0),
+		Vector3(1.0, 0.0, 1.0), Vector3(-1.0, 0.0, 1.0),
+	]
+	var uvs: Array[Vector2] = [
+		Vector2(0.0, 0.0), Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0), Vector2(0.0, 1.0),
+	]
+	for idx in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(up)
+		st.set_uv(uvs[idx])
+		st.add_vertex(pts[idx])
+	var mesh: ArrayMesh = st.commit()
+	_cache[KEY] = mesh
+	return mesh
+
+
+static func grass_tuft() -> ArrayMesh:
+	const KEY: String = "grass_tuft_4blade"
+	if _cache.has(KEY):
+		return _cache[KEY] as ArrayMesh
+	# 4 gracefully splayed curved grass blades matching HTML R3.weld('tuft')
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var specs: Array = [
+		[Vector3(0.0, 0.0, 0.0), 0.0, 0.24, 0.046, 0.05],
+		[Vector3(0.042, 0.0, 0.015), 1.45, 0.19, 0.042, 0.09],
+		[Vector3(-0.040, 0.0, 0.024), 3.35, 0.21, 0.044, 0.09],
+		[Vector3(0.010, 0.0, -0.042), 5.05, 0.17, 0.040, 0.08],
+	]
+	for sp in specs:
+		var orig: Vector3 = sp[0] as Vector3
+		var yaw: float = float(sp[1])
+		var h: float = float(sp[2])
+		var bw: float = float(sp[3])
+		var bend: float = float(sp[4])
+		var fwd: Vector3 = Vector3(cos(yaw), 0.0, sin(yaw))
+		var side: Vector3 = Vector3(-sin(yaw), 0.0, cos(yaw))
+		var p0l: Vector3 = orig - side * bw
+		var p0r: Vector3 = orig + side * bw
+		var p1l: Vector3 = orig + fwd * (bend * 0.45) + Vector3(0.0, h * 0.56, 0.0) - side * (bw * 0.62)
+		var p1r: Vector3 = orig + fwd * (bend * 0.45) + Vector3(0.0, h * 0.56, 0.0) + side * (bw * 0.62)
+		var tip: Vector3 = orig + fwd * bend + Vector3(0.0, h, 0.0)
+		var n_up: Vector3 = (Vector3.UP * 0.85 + fwd * 0.35).normalized()
+		# Double-sided soft curved blade
+		_add_tri(st, p0l, n_up, p0r, n_up, p1r, n_up)
+		_add_tri(st, p0l, n_up, p1r, n_up, p1l, n_up)
+		_add_tri(st, p1l, n_up, p1r, n_up, tip, n_up)
+		_add_tri(st, p0r, n_up, p0l, n_up, p1l, n_up)
+		_add_tri(st, p0r, n_up, p1l, n_up, p1r, n_up)
+		_add_tri(st, p1r, n_up, p1l, n_up, tip, n_up)
+	var mesh: ArrayMesh = _commit_indexed(st)
+	_cache[KEY] = mesh
+	return mesh
+
+
+static func mini_flower() -> ArrayMesh:
+	const KEY: String = "mini_flower_5p"
+	if _cache.has(KEY):
+		return _cache[KEY] as ArrayMesh
+	# Cute 5-petal sculpted toy flower with raised golden center
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var center: Vector3 = Vector3(0.0, 0.032, 0.0)
+	var up: Vector3 = Vector3.UP
+	for k in 5:
+		var a: float = TAU * float(k) / 5.0
+		var a_l: float = a - 0.42
+		var a_r: float = a + 0.42
+		var p_l: Vector3 = Vector3(cos(a_l) * 0.068, 0.015, sin(a_l) * 0.068)
+		var p_t: Vector3 = Vector3(cos(a) * 0.105, 0.022, sin(a) * 0.105)
+		var p_r: Vector3 = Vector3(cos(a_r) * 0.068, 0.015, sin(a_r) * 0.068)
+		var p_b: Vector3 = Vector3(cos(a) * 0.025, 0.0, sin(a) * 0.025)
+		var n_p: Vector3 = Vector3(cos(a) * 0.25, 0.96, sin(a) * 0.25).normalized()
+		_add_tri(st, center, up, p_l, n_p, p_t, n_p)
+		_add_tri(st, center, up, p_t, n_p, p_r, n_p)
+		_add_tri(st, p_b, -up, p_t, -up, p_l, -up)
+		_add_tri(st, p_b, -up, p_r, -up, p_t, -up)
+	var mesh: ArrayMesh = _commit_indexed(st)
+	_cache[KEY] = mesh
+	return mesh
+
+
+static func bunting_flag() -> ArrayMesh:
+	const KEY: String = "bunting_flag"
+	if _cache.has(KEY):
+		return _cache[KEY] as ArrayMesh
+	# Cute slightly puffed double-sided triangular festival pennant hanging down from Y=0
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tl: Vector3 = Vector3(-0.14, 0.0, 0.0)
+	var tr: Vector3 = Vector3(0.14, 0.0, 0.0)
+	var tip: Vector3 = Vector3(0.0, -0.27, 0.02)
+	var mid_f: Vector3 = Vector3(0.0, -0.09, 0.025)
+	var mid_b: Vector3 = Vector3(0.0, -0.09, -0.025)
+	var nf: Vector3 = Vector3(0.0, 0.15, 1.0).normalized()
+	var nb: Vector3 = Vector3(0.0, 0.15, -1.0).normalized()
+	_add_tri(st, tl, nf, tr, nf, mid_f, nf)
+	_add_tri(st, tl, nf, mid_f, nf, tip, nf)
+	_add_tri(st, mid_f, nf, tr, nf, tip, nf)
+	_add_tri(st, tr, nb, tl, nb, mid_b, nb)
+	_add_tri(st, mid_b, nb, tl, nb, tip, nb)
+	_add_tri(st, tr, nb, mid_b, nb, tip, nb)
+	var mesh: ArrayMesh = _commit_indexed(st)
+	_cache[KEY] = mesh
+	return mesh

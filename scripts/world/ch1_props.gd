@@ -135,26 +135,64 @@ func _box(parent: Node3D, size: Vector3, radius: float, hex_col: Variant, gloss:
 	return _add_mesh(parent, ProcMesh.rounded_box(size, radius, 2), hex_col, gloss, pat, pos, rot, Vector3.ONE, 0.0, em)
 
 
+func _add_ao(parent: Node3D, rx: float, rz: float, alpha: float = 0.32, pos: Vector3 = Vector3.ZERO) -> void:
+	var sm: MeshInstance3D = MeshInstance3D.new()
+	sm.mesh = ProcMesh.contact_quad()
+	sm.scale = Vector3(rx, 1.0, rz)
+	sm.position = Vector3(pos.x, 0.011, pos.z)
+	sm.material_override = ToyMaterial.get_contact_ao_mat(alpha)
+	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(sm)
+
+
 func _tree(pos: Vector3, variant: int, lod: int, terrain: DioramaTerrain, block: bool = true) -> void:
 	if block:
 		terrain.register_obstacle_circle(Vector2(pos.x, pos.z), 0.36)
 	var root: Node3D = Node3D.new()
 	root.position = pos
-	var sc: float = 0.85 + _rng.randf() * 0.30
+	var sc: float = 0.86 + _rng.randf() * 0.26
 	root.scale = Vector3(sc, sc, sc)
+	root.rotation.y = _rng.randf() * TAU
 	add_child(root)
-	var segs: int = 10 if lod == 0 else 13
+	_add_ao(root, 0.96, 0.96, 0.32)
+	var segs: int = 9 if lod == 0 else 11
 	if variant == 3:
-		_add_mesh(root, ProcMesh.cylinder(0.18, 0.12, 0.9, 0.02, 10), "#764d32", 0.32, 2, Vector3.ZERO)
-		_add_mesh(root, ProcMesh.mould("cone", lod), "#37854f", 0.36, 1, Vector3(0, 0.72, 0), Vector3.ZERO, Vector3(0.92, 1.35, 0.92), 0.08)
-		_add_mesh(root, ProcMesh.mould("cone", lod), "#449a5a", 0.38, 1, Vector3(0, 1.42, 0), Vector3.ZERO, Vector3(0.72, 1.15, 0.72), 0.11)
-		_add_mesh(root, ProcMesh.mould("cone", lod), "#55b064", 0.40, 1, Vector3(0, 2.02, 0), Vector3.ZERO, Vector3(0.48, 0.85, 0.48), 0.14)
+		_add_mesh(root, ProcMesh.cylinder(0.16, 0.11, 0.72, 0.03, 10), "#8a5a38", 0.32, 2, Vector3.ZERO)
+		for k in 4:
+			var a: float = float(k) * 1.57 + 0.3
+			_add_mesh(root, ProcMesh.tapered_capsule(0.065, 0.03, 0.24, 6), "#8a5a38", 0.32, 2, Vector3(cos(a) * 0.08, 0.11, sin(a) * 0.08), Vector3(0.0, -a, 0.95))
+		var tiers: Array = [
+			[0.54, 0.82, 0.28, 0.74, "#3f945c"],
+			[1.06, 0.68, 0.22, 0.68, "#54ae70"],
+			[1.56, 0.53, 0.14, 0.62, "#3f945c"],
+			[2.02, 0.36, 0.04, 0.58, "#66c07e"],
+		]
+		for ti in tiers:
+			_add_mesh(root, ProcMesh.cylinder(float(ti[1]), float(ti[2]), float(ti[3]), 0.10, segs), str(ti[4]), 0.40, 1, Vector3(0.0, float(ti[0]), 0.0), Vector3.ZERO, Vector3.ONE, 0.06 * float(ti[0]))
 	else:
-		var cols: Array[String] = ["#5cb54e", "#e8a845", "#c87246"]
-		var col: String = cols[variant % cols.size()]
-		_add_mesh(root, ProcMesh.cylinder(0.19, 0.13, 1.18, 0.03, 10), "#7f5436", 0.34, 2, Vector3.ZERO)
-		_add_mesh(root, ProcMesh.sphere(0.84, 0.74, 0.80, segs), col, 0.38, 1, Vector3(0, 1.54, 0), Vector3.ZERO, Vector3.ONE, 0.09)
-		_add_mesh(root, ProcMesh.sphere(0.54, 0.48, 0.52, segs), Color.html(col).lightened(0.14), 0.40, 1, Vector3(-0.26, 1.86, 0.16), Vector3.ZERO, Vector3.ONE, 0.12)
+		var pals: Array = [
+			["#4da852", "#6ec662"],
+			["#5cb656", "#80d668"],
+			["#e6a648", "#f6c66a"],
+		]
+		var pal: Array = pals[variant % pals.size()] as Array
+		_add_mesh(root, ProcMesh.cylinder(0.16, 0.11, 0.92, 0.03, 10), "#8e5c3a", 0.34, 2, Vector3.ZERO)
+		for k in 4:
+			var a: float = float(k) * 1.57 + 0.4
+			_add_mesh(root, ProcMesh.tapered_capsule(0.065, 0.03, 0.24, 6), "#8e5c3a", 0.34, 2, Vector3(cos(a) * 0.08, 0.11, sin(a) * 0.08), Vector3(0.0, -a, 0.95))
+		var cushions: Array = [
+			[Vector3(0.0, 1.52, 0.0), 0.64, pal[0]],
+			[Vector3(0.45, 1.28, 0.14), 0.42, pal[1]],
+			[Vector3(-0.44, 1.26, 0.18), 0.42, pal[0]],
+			[Vector3(0.06, 1.30, -0.45), 0.41, pal[1]],
+			[Vector3(0.10, 1.24, 0.45), 0.39, pal[0]],
+			[Vector3(-0.18, 1.92, -0.14), 0.43, pal[1]],
+			[Vector3(0.22, 1.88, 0.12), 0.37, pal[1]],
+		]
+		for c in cushions:
+			var cp: Vector3 = c[0] as Vector3
+			var cr: float = float(c[1])
+			_add_mesh(root, ProcMesh.sphere(cr, cr * 0.92, cr, segs), str(c[2]), 0.40, 1, cp, Vector3.ZERO, Vector3.ONE, 0.07)
 
 
 func _house(top_left: Vector3, w: float, d: float, wall_col: String, roof_col: String, accent_col: String, terrain: DioramaTerrain) -> void:
@@ -162,12 +200,17 @@ func _house(top_left: Vector3, w: float, d: float, wall_col: String, roof_col: S
 	var root: Node3D = Node3D.new()
 	root.position = Vector3(top_left.x + w * 0.5, 0.0, top_left.z + d * 0.5)
 	add_child(root)
+	_add_ao(root, w * 0.72, d * 0.72, 0.32)
 	var h: float = 1.62
-	_box(root, Vector3(w + 0.2, 0.22, d + 0.2), 0.05, "#d8cfbe", 0.28, 3, Vector3(0, 0.11, 0))
-	_box(root, Vector3(w, h, d), 0.09, wall_col, 0.30, 0, Vector3(0, 0.18 + h * 0.5, 0))
-	_add_mesh(root, ProcMesh.gable_roof(w + 0.50, d + 0.54, 1.05), roof_col, 0.42, 5, Vector3(0, 0.18 + h - 0.04, 0))
-	_box(root, Vector3(0.56, 0.85, 0.12), 0.04, accent_col, 0.55, 2, Vector3(-w * 0.15, 0.58, d * 0.5 + 0.02))
-	_box(root, Vector3(0.56, 0.50, 0.10), 0.03, "#ffeeb0", 0.85, 0, Vector3(w * 0.22, 1.04, d * 0.5 + 0.02), Vector3.ZERO, 0.30)
+	_box(root, Vector3(w + 0.22, 0.22, d + 0.22), 0.05, "#d8cfbe", 0.28, 3, Vector3(0, 0.11, 0))
+	_box(root, Vector3(w, h, d), 0.09, wall_col, 0.28, 0, Vector3(0, 0.18 + h * 0.5, 0))
+	_add_mesh(root, ProcMesh.gable_roof(w + 0.52, d + 0.56, 1.05), roof_col, 0.44, 5, Vector3(0, 0.18 + h - 0.04, 0))
+	_add_mesh(root, ProcMesh.cylinder(0.09, 0.09, w + 0.62, 0.04, 12), ToyMaterial.shade(roof_col, 0.80), 0.45, 0, Vector3(-(w + 0.62) * 0.5, 0.18 + h + 0.99, 0), Vector3(0, 0, -PI * 0.5))
+	_box(root, Vector3(0.64, 0.90, 0.08), 0.04, "#fff6e6", 0.32, 0, Vector3(-w * 0.15, 0.60, d * 0.5))
+	_box(root, Vector3(0.54, 0.84, 0.12), 0.04, accent_col, 0.55, 2, Vector3(-w * 0.15, 0.58, d * 0.5 + 0.03))
+	_box(root, Vector3(0.56, 0.50, 0.10), 0.03, "#ffeeb0", 0.85, 0, Vector3(w * 0.22, 1.04, d * 0.5 + 0.025), Vector3.ZERO, 0.36)
+	for s in [-1.0, 1.0]:
+		_box(root, Vector3(0.13, 0.50, 0.07), 0.02, accent_col, 0.42, 2, Vector3(w * 0.22 + s * 0.35, 1.04, d * 0.5 + 0.03))
 
 
 func _sign(pos: Vector3, yaw: float, text_key: String = "") -> void:
@@ -195,14 +238,24 @@ func _sign(pos: Vector3, yaw: float, text_key: String = "") -> void:
 
 
 func _rock(pos: Vector3, mossy: bool = false, sc: float = 1.0) -> void:
-	_add_mesh(self, ProcMesh.sphere(0.45 * sc, 0.28 * sc, 0.36 * sc, 10), "#b8b2a6", 0.28, 3, pos + Vector3(0, 0.14 * sc, 0))
+	var root: Node3D = Node3D.new()
+	root.position = pos
+	root.scale = Vector3(sc, sc, sc)
+	add_child(root)
+	_add_ao(root, 0.68, 0.58, 0.28)
+	_add_mesh(root, ProcMesh.sphere(0.42, 0.27, 0.34, 10), "#bdb6aa", 0.28, 3, Vector3(0.0, 0.14, 0.0))
+	_add_mesh(root, ProcMesh.sphere(0.24, 0.18, 0.22, 8), "#b0a99d", 0.28, 3, Vector3(0.26, 0.09, 0.11))
+	_add_mesh(root, ProcMesh.sphere(0.19, 0.13, 0.17, 8), "#c8c2b6", 0.28, 3, Vector3(-0.24, 0.07, 0.13))
 	if mossy:
-		_add_mesh(self, ProcMesh.sphere(0.32 * sc, 0.12 * sc, 0.25 * sc, 8), "#5ba64c", 0.32, 1, pos + Vector3(0, 0.34 * sc, 0))
+		_add_mesh(root, ProcMesh.sphere(0.30, 0.12, 0.24, 8), "#68b856", 0.34, 1, Vector3(-0.04, 0.33, -0.02))
 
 
 func _mush(pos: Vector3, col: String = "#e8544a") -> void:
 	_add_mesh(self, ProcMesh.cylinder(0.07, 0.055, 0.20, 0.01, 8), "#f5e8d0", 0.35, 0, pos)
-	_add_mesh(self, ProcMesh.mould("cap", 0), col, 0.58, 0, pos + Vector3(0, 0.18, 0), Vector3.ZERO, Vector3(0.18, 0.16, 0.18))
+	_add_mesh(self, ProcMesh.mould("cap", 0), col, 0.60, 0, pos + Vector3(0, 0.18, 0), Vector3.ZERO, Vector3(0.18, 0.16, 0.18))
+	for k in 5:
+		var a: float = float(k) * 1.3
+		_add_mesh(self, ProcMesh.sphere(0.026, 0.016, 0.026, 6), "#fffdf8", 0.55, 0, pos + Vector3(cos(a) * 0.10, 0.27 - float(k % 2) * 0.016, sin(a) * 0.10), Vector3.ZERO, Vector3.ONE, 0.0, 0.0, false)
 
 
 func _fern(pos: Vector3) -> void:
@@ -224,10 +277,23 @@ func _build_bosque(terrain: DioramaTerrain, flags: Dictionary) -> void:
 	var oak: Node3D = Node3D.new()
 	oak.position = Vector3(4.6, 0.0, 6.2)
 	add_child(oak)
+	_add_ao(oak, 1.95, 1.95, 0.36)
 	_add_mesh(oak, ProcMesh.cylinder(0.86, 0.58, 2.5, 0.08, 16), "#6f4a2e", 0.32, 2, Vector3.ZERO)
+	for k in 6:
+		var a: float = float(k) * 1.047 + 0.2
+		_add_mesh(oak, ProcMesh.tapered_capsule(0.28, 0.12, 0.95, 7), "#6f4a2e", 0.32, 2, Vector3(cos(a) * 0.42, 0.36, sin(a) * 0.42), Vector3(0.0, -a, 0.98))
 	_add_mesh(oak, ProcMesh.sphere(0.32, 0.42, 0.12, 10), "#2c1e16", 0.2, 0, Vector3(0, 0.72, 0.68))
-	_add_mesh(oak, ProcMesh.sphere(1.9, 1.3, 1.75, 14), "#469448", 0.36, 1, Vector3(0, 3.0, 0), Vector3.ZERO, Vector3.ONE, 0.08)
-	_add_mesh(oak, ProcMesh.sphere(1.2, 0.95, 1.15, 12), "#5eb054", 0.38, 1, Vector3(0.8, 3.55, 0.45), Vector3.ZERO, Vector3.ONE, 0.10)
+	for oc in [
+		[Vector3(0.0, 2.95, 0.0), 1.48, "#469448"],
+		[Vector3(1.12, 2.55, 0.35), 0.96, "#5cb254"],
+		[Vector3(-1.05, 2.60, 0.40), 0.98, "#469448"],
+		[Vector3(0.15, 2.58, -1.08), 0.95, "#5cb254"],
+		[Vector3(0.25, 2.52, 1.06), 0.92, "#469448"],
+		[Vector3(-0.48, 3.68, -0.30), 0.98, "#6ac05e"],
+		[Vector3(0.62, 3.55, 0.35), 0.88, "#5cb254"],
+	]:
+		var r: float = float(oc[1])
+		_add_mesh(oak, ProcMesh.sphere(r, r * 0.88, r, 12), str(oc[2]), 0.38, 1, oc[0] as Vector3, Vector3.ZERO, Vector3.ONE, 0.07)
 
 	# Choppable fallen dry trunk (tronco)
 	terrain.register_obstacle_rect(Rect2(5.1, 15.1, 2.8, 1.0))
@@ -357,10 +423,21 @@ func _build_praia(terrain: DioramaTerrain, flags: Dictionary) -> void:
 		_box(b, Vector3(0.84, 0.08, 0.24), 0.02, "#a86e3e", 0.38, 2, Vector3(0, 0.28, -0.15))
 		boats.append(b)
 
-	# Drying fishing nets, striped umbrella, crates, barrels
-	for sx in [-0.7, 0.7]:
-		_add_mesh(self, ProcMesh.cylinder(0.05, 0.045, 1.4, 0.01, 8), "#8c5c34", 0.35, 2, Vector3(14.4 + sx, 0, 10.6))
-	_box(self, Vector3(1.4, 0.65, 0.06), 0.015, "#e6dac4", 0.25, 0, Vector3(14.4, 1.0, 10.6))
+	# Detailed drying fishing net frame with wooden crossbar, woven turquoise net & cork floats
+	for sx in [-0.72, 0.72]:
+		_add_mesh(self, ProcMesh.cylinder(0.055, 0.048, 1.48, 0.012, 8), "#8c5c34", 0.36, 2, Vector3(14.4 + sx, 0.0, 10.6))
+	_add_mesh(self, ProcMesh.cylinder(0.045, 0.045, 1.56, 0.01, 8), "#9e6b3f", 0.38, 2, Vector3(13.62, 1.38, 10.6), Vector3(0.0, 0.0, -PI * 0.5))
+	for kx in 6:
+		var nx: float = lerpf(13.82, 14.98, float(kx) / 5.0)
+		_box(self, Vector3(0.06, 0.76, 0.04), 0.01, "#5ca8a0" if kx % 2 == 0 else "#4a928c", 0.32, 0, Vector3(nx, 0.96, 10.6))
+	for ky in 3:
+		var ny: float = lerpf(0.68, 1.22, float(ky) / 2.0)
+		_box(self, Vector3(1.24, 0.055, 0.05), 0.01, "#62b2aa", 0.32, 0, Vector3(14.4, ny, 10.6))
+	for kf in 5:
+		var fx: float = lerpf(13.86, 14.94, float(kf) / 4.0)
+		_add_mesh(self, ProcMesh.sphere(0.068, 0.068, 0.068, 8), "#ee5844" if kf % 2 == 0 else "#ffd23f", 0.65, 0, Vector3(fx, 1.38, 10.66))
+	_add_ao(self, 0.95, 0.45, 0.25, Vector3(14.4, 0.0, 10.6))
+	_add_ao(self, 1.15, 1.15, 0.28, Vector3(8.4, 0.0, 11.8))
 	_add_mesh(self, ProcMesh.cylinder(0.05, 0.045, 1.85, 0.01, 8), "#d9c3a0", 0.4, 2, Vector3(8.4, 0, 11.8))
 	_add_mesh(self, ProcMesh.mould("dome", 1), "#ee5844", 0.48, 4, Vector3(8.4, 1.42, 11.8), Vector3(0.18, 0, 0.14), Vector3(1.38, 0.55, 1.38))
 

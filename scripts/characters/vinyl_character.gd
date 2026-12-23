@@ -163,10 +163,10 @@ func _part(parent: Node3D, mesh: Mesh, hex_col: Variant, gloss: float = 0.45, po
 
 func _add_contact_shadow(rx: float, rz: float) -> void:
 	var sm: MeshInstance3D = MeshInstance3D.new()
-	sm.mesh = ProcMesh.cylinder(1.0, 1.0, 0.015, 0.0, 14)
-	sm.scale = Vector3(rx, 1.0, rz)
-	sm.position = Vector3(0.0, 0.008, 0.0)
-	sm.material_override = ToyMaterial.get_unshaded(Color(0.16, 0.24, 0.14), 0.19)
+	sm.mesh = ProcMesh.contact_quad()
+	sm.scale = Vector3(rx * 1.35, 1.0, rz * 1.35)
+	sm.position = Vector3(0.0, 0.012, 0.0)
+	sm.material_override = ToyMaterial.get_contact_ao_mat(0.38)
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sm)
 	_shadow_disc = sm

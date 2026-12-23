@@ -3,6 +3,7 @@ extends RefCounted
 ## Cached factory for soft-plastic vinyl ShaderMaterials so identical looks batch efficiently.
 
 const VINYL_SHADER: Shader = preload("res://shaders/toy_vinyl.gdshader")
+const CONTACT_AO_SHADER: Shader = preload("res://shaders/contact_ao.gdshader")
 static var _cache: Dictionary = {}
 
 
@@ -40,6 +41,17 @@ static func get_mat(hex_or_color: Variant, gloss: float = 0.45, pattern_id: int 
 static func shade(hex_str: String, factor: float) -> Color:
 	var c: Color = _parse_color(hex_str)
 	return Color(clampf(c.r * factor, 0.0, 1.0), clampf(c.g * factor, 0.0, 1.0), clampf(c.b * factor, 0.0, 1.0), 1.0)
+
+
+static func get_contact_ao_mat(alpha: float = 0.34, tint: Color = Color(0.14, 0.11, 0.18)) -> ShaderMaterial:
+	var key: String = "cao|%s|%.2f" % [tint.to_html(false), alpha]
+	if _cache.has(key):
+		return _cache[key] as ShaderMaterial
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = CONTACT_AO_SHADER
+	m.set_shader_parameter("shadow_color", Color(tint.r, tint.g, tint.b, alpha))
+	_cache[key] = m
+	return m
 
 
 static func get_unshaded(col: Color, alpha: float = 1.0) -> StandardMaterial3D:

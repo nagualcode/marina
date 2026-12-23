@@ -142,6 +142,16 @@ func _box(parent: Node3D, size: Vector3, radius: float, hex_col: Variant, gloss:
 	return _add_mesh(parent, ProcMesh.rounded_box(size, radius, 2), hex_col, gloss, pat, pos, rot, Vector3.ONE, 0.0, em)
 
 
+func _add_ao(parent: Node3D, rx: float, rz: float, alpha: float = 0.34, pos: Vector3 = Vector3.ZERO) -> void:
+	var sm: MeshInstance3D = MeshInstance3D.new()
+	sm.mesh = ProcMesh.contact_quad()
+	sm.scale = Vector3(rx, 1.0, rz)
+	sm.position = Vector3(pos.x, 0.011, pos.z)
+	sm.material_override = ToyMaterial.get_contact_ao_mat(alpha)
+	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(sm)
+
+
 func _build_house(top_left: Vector3, w: float, d: float, wall_col: String, roof_col: String, accent_col: String, chimney: bool, awning: bool, terrain: DioramaTerrain, hname: String) -> void:
 	var cx: float = top_left.x + w * 0.5
 	var cz: float = top_left.z + d * 0.5
@@ -151,31 +161,41 @@ func _build_house(top_left: Vector3, w: float, d: float, wall_col: String, roof_
 	root.name = hname
 	root.position = Vector3(cx, 0.0, cz)
 	add_child(root)
+	_add_ao(root, w * 0.72, d * 0.72, 0.32)
 
 	var h: float = 1.65
 	# Stone foundation plinth
-	_box(root, Vector3(w + 0.22, 0.22, d + 0.22), 0.05, "#dfd5c3", 0.28, 3, Vector3(0, 0.11, 0))
-	# Rounded plaster body
-	_box(root, Vector3(w, h, d), 0.09, wall_col, 0.30, 0, Vector3(0, 0.18 + h * 0.5, 0))
-	# Pitched scalloped terracotta roof
-	_add_mesh(root, ProcMesh.gable_roof(w + 0.52, d + 0.56, 1.08), roof_col, 0.42, 5, Vector3(0, 0.18 + h - 0.04, 0))
-	# Roof ridge beam
-	_add_mesh(root, ProcMesh.cylinder(0.09, 0.09, w + 0.62, 0.04, 12), ToyMaterial.shade(roof_col, 0.82), 0.45, 0, Vector3(-(w + 0.62) * 0.5, 0.18 + h + 1.02, 0), Vector3(0, 0, -PI * 0.5))
+	_box(root, Vector3(w + 0.24, 0.24, d + 0.24), 0.05, "#dfd5c3", 0.28, 3, Vector3(0, 0.12, 0))
+	# Rounded plaster body + subtle timber corner beams
+	_box(root, Vector3(w, h, d), 0.09, wall_col, 0.28, 0, Vector3(0, 0.18 + h * 0.5, 0))
+	for sx in [-0.5, 0.5]:
+		for sz in [-0.5, 0.5]:
+			_box(root, Vector3(0.11, h - 0.06, 0.11), 0.02, "#b58962", 0.35, 2, Vector3(sx * (w - 0.04), 0.18 + h * 0.5, sz * (d - 0.04)))
+	# Pitched scalloped terracotta/slate roof + contrasting ridge beam
+	_add_mesh(root, ProcMesh.gable_roof(w + 0.54, d + 0.58, 1.08), roof_col, 0.44, 5, Vector3(0, 0.18 + h - 0.04, 0))
+	_add_mesh(root, ProcMesh.cylinder(0.095, 0.095, w + 0.64, 0.04, 12), ToyMaterial.shade(roof_col, 0.80), 0.45, 0, Vector3(-(w + 0.64) * 0.5, 0.18 + h + 1.02, 0), Vector3(0, 0, -PI * 0.5))
 
-	# Arched cozy wooden door facing +Z
-	_box(root, Vector3(0.58, 0.88, 0.12), 0.04, accent_col, 0.55, 2, Vector3(-w * 0.16, 0.60, d * 0.5 + 0.02))
-	_add_mesh(root, ProcMesh.sphere(0.045, 0.045, 0.045, 8), "#ffd23f", 0.92, 0, Vector3(-w * 0.16 + 0.18, 0.58, d * 0.5 + 0.10))
+	# Arched cozy wooden door facing +Z with cream trim frame & brass doorknob
+	_box(root, Vector3(0.68, 0.94, 0.08), 0.04, "#fff6e6", 0.32, 0, Vector3(-w * 0.16, 0.62, d * 0.5))
+	_box(root, Vector3(0.56, 0.86, 0.12), 0.04, accent_col, 0.55, 2, Vector3(-w * 0.16, 0.60, d * 0.5 + 0.03))
+	_add_mesh(root, ProcMesh.sphere(0.045, 0.045, 0.045, 8), "#ffd23f", 0.92, 0, Vector3(-w * 0.16 + 0.17, 0.58, d * 0.5 + 0.11))
+	# Warm mini porch lantern beside the door
+	_add_mesh(root, ProcMesh.sphere(0.075, 0.09, 0.075, 8), "#ffe89e", 0.92, 0, Vector3(-w * 0.16 - 0.42, 1.08, d * 0.5 + 0.08), Vector3.ZERO, Vector3.ONE, 0.0, 0.65, false)
 	# Stepping stone
-	_box(root, Vector3(0.84, 0.08, 0.42), 0.03, "#cfc5b2", 0.25, 3, Vector3(-w * 0.16, 0.04, d * 0.5 + 0.28))
+	_box(root, Vector3(0.86, 0.08, 0.44), 0.03, "#cfc5b2", 0.25, 3, Vector3(-w * 0.16, 0.04, d * 0.5 + 0.28))
 
-	# Glowing cozy window + shutters
-	_box(root, Vector3(0.60, 0.54, 0.10), 0.03, "#fff0b0", 0.88, 0, Vector3(w * 0.22, 1.06, d * 0.5 + 0.02), Vector3.ZERO, 0.35)
-	_box(root, Vector3(0.68, 0.09, 0.18), 0.025, "#fff8ec", 0.35, 0, Vector3(w * 0.22, 0.77, d * 0.5 + 0.06))
+	# Glowing cozy window + cream mullions + shutters + planter box
+	_box(root, Vector3(0.62, 0.56, 0.08), 0.03, "#fff6e6", 0.34, 0, Vector3(w * 0.22, 1.06, d * 0.5))
+	_box(root, Vector3(0.54, 0.48, 0.10), 0.03, "#fff0b0", 0.88, 0, Vector3(w * 0.22, 1.06, d * 0.5 + 0.025), Vector3.ZERO, 0.42)
+	_box(root, Vector3(0.54, 0.045, 0.12), 0.01, "#fff6e6", 0.32, 0, Vector3(w * 0.22, 1.06, d * 0.5 + 0.03))
+	_box(root, Vector3(0.045, 0.48, 0.12), 0.01, "#fff6e6", 0.32, 0, Vector3(w * 0.22, 1.06, d * 0.5 + 0.03))
+	_box(root, Vector3(0.70, 0.11, 0.19), 0.025, "#a67044", 0.35, 2, Vector3(w * 0.22, 0.76, d * 0.5 + 0.07))
 	for s in [-1.0, 1.0]:
-		_box(root, Vector3(0.14, 0.52, 0.08), 0.02, accent_col, 0.42, 0, Vector3(w * 0.22 + s * 0.37, 1.06, d * 0.5 + 0.03))
-	# Tiny flower box flowers
-	for fx in [-0.14, 0.0, 0.14]:
-		_add_mesh(root, ProcMesh.sphere(0.07, 0.07, 0.07, 8), ["#ff7eb3", "#ffd23f", "#ffffff"][int(absf(fx * 10.0)) % 3], 0.4, 0, Vector3(w * 0.22 + fx, 0.85, d * 0.5 + 0.11))
+		_box(root, Vector3(0.15, 0.54, 0.08), 0.02, accent_col, 0.42, 2, Vector3(w * 0.22 + s * 0.38, 1.06, d * 0.5 + 0.03))
+	# Tiny flower box greenery + blooms
+	_add_mesh(root, ProcMesh.sphere(0.24, 0.08, 0.10, 8), "#5bb84e", 0.35, 1, Vector3(w * 0.22, 0.83, d * 0.5 + 0.10), Vector3.ZERO, Vector3.ONE, 0.0, 0.0, false)
+	for fx in [-0.15, 0.0, 0.15]:
+		_add_mesh(root, ProcMesh.sphere(0.068, 0.068, 0.068, 8), ["#ff7eb3", "#ffd23f", "#ffffff"][int(absf(fx * 10.0)) % 3], 0.42, 0, Vector3(w * 0.22 + fx, 0.88, d * 0.5 + 0.12), Vector3.ZERO, Vector3.ONE, 0.0, 0.0, false)
 
 	if chimney:
 		_box(root, Vector3(0.46, 0.88, 0.46), 0.05, "#d88a72", 0.28, 3, Vector3(w * 0.28, 0.18 + h + 0.72, -d * 0.18))
@@ -227,6 +247,7 @@ func _build_fountain(pos: Vector3, terrain: DioramaTerrain) -> void:
 	root.name = "Fonte"
 	root.position = pos
 	add_child(root)
+	_add_ao(root, 1.72, 1.72, 0.34)
 	# Outer stone basin
 	_add_mesh(root, ProcMesh.cylinder(1.32, 1.38, 0.48, 0.06, 22), "#c9bfb0", 0.32, 3, Vector3(0, 0.0, 0))
 	_add_mesh(root, ProcMesh.torus(1.30, 0.11, 24, 10), "#d6cdc0", 0.38, 3, Vector3(0, 0.46, 0))
@@ -244,20 +265,33 @@ func _build_fountain(pos: Vector3, terrain: DioramaTerrain) -> void:
 
 
 func _build_festoon(center: Vector3) -> void:
-	var colors: Array[String] = ["#ff6b6b", "#ffd23f", "#64c8ff", "#ff9ec2", "#8be068"]
+	# Cozy draped catenary rope garlands with triangular bunting pennants & warm glowing bulbs
+	var colors: Array[String] = ["#ee584c", "#ffd23f", "#5ec2f0", "#ff8fb1", "#76cc56"]
 	var posts: Array[Vector3] = [
 		center + Vector3(-2.4, 0, -2.0), center + Vector3(2.4, 0, -2.0),
 		center + Vector3(2.4, 0, 2.2), center + Vector3(-2.4, 0, 2.2),
 	]
 	for i in 4:
 		var p: Vector3 = posts[i]
-		_add_mesh(self, ProcMesh.cylinder(0.06, 0.05, 2.35, 0.015, 8), "#8f623e", 0.4, 2, p)
+		_add_mesh(self, ProcMesh.cylinder(0.06, 0.05, 2.38, 0.015, 8), "#8a5a3a", 0.40, 2, p)
+		_add_mesh(self, ProcMesh.sphere(0.09, 0.09, 0.09, 8), "#ffd23f", 0.78, 0, p + Vector3(0, 2.40, 0), Vector3.ZERO, Vector3.ONE, 0.0, 0.25, false)
 		var q: Vector3 = posts[(i + 1) % 4]
-		for k in range(1, 6):
-			var u: float = float(k) / 6.0
-			var sag: float = sin(u * PI) * 0.34
-			var fp: Vector3 = p.lerp(q, u) + Vector3(0, 2.28 - sag, 0)
-			_add_mesh(self, ProcMesh.mould("star5", 0), colors[(i + k) % colors.size()], 0.72, 0, fp, Vector3(PI * 0.5, 0, 0), Vector3(0.11, 0.11, 0.09), 0.12, 0.0, false)
+		var yaw: float = atan2(q.x - p.x, q.z - p.z) + PI * 0.5
+		var segs: int = 8
+		for k in segs:
+			var u0: float = float(k) / float(segs)
+			var u1: float = float(k + 1) / float(segs)
+			var pt0: Vector3 = p.lerp(q, u0) + Vector3(0, 2.32 - sin(u0 * PI) * 0.38, 0)
+			var pt1: Vector3 = p.lerp(q, u1) + Vector3(0, 2.32 - sin(u1 * PI) * 0.38, 0)
+			var mid: Vector3 = pt0.lerp(pt1, 0.5)
+			var seg_len: float = pt0.distance_to(pt1)
+			var rope_mi: MeshInstance3D = _add_mesh(self, ProcMesh.rounded_box(Vector3(0.024, 0.024, seg_len + 0.025), 0.005, 1), "#6b4730", 0.30, 0, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, 0.0, 0.0, false)
+			rope_mi.look_at_from_position(mid, pt1, Vector3.UP)
+			if k > 0:
+				var col: String = colors[(i * 3 + k) % colors.size()]
+				_add_mesh(self, ProcMesh.bunting_flag(), col, 0.45, 0, pt0, Vector3(0.0, yaw, 0.0), Vector3(0.95, 0.95, 0.95), 0.14, 0.0, false)
+				if k % 2 == 1:
+					_add_mesh(self, ProcMesh.sphere(0.048, 0.048, 0.048, 6), "#fff0a8", 0.90, 0, pt0 + Vector3(0, -0.04, 0), Vector3.ZERO, Vector3.ONE, 0.0, 0.75, false)
 
 
 func _build_bridge(center: Vector3, repaired: bool) -> void:
@@ -291,22 +325,47 @@ func _build_bridge(center: Vector3, repaired: bool) -> void:
 	set_bridge_repaired(repaired)
 
 
+func _add_trunk_with_roots(root: Node3D, h: float, r0: float, r1: float, col: String = "#9a6640") -> void:
+	_add_mesh(root, ProcMesh.cylinder(r0, r1, h, 0.03, 10), col, 0.34, 2, Vector3(0, 0, 0))
+	for k in 5:
+		var a: float = float(k) * 1.257 + 0.4
+		_add_mesh(root, ProcMesh.tapered_capsule(r0 * 0.42, r0 * 0.20, r0 * 1.4, 6), col, 0.34, 2, Vector3(cos(a) * r0 * 0.45, r0 * 0.7, sin(a) * r0 * 0.45), Vector3(0.0, -a, 0.92))
+
+
 func _build_orange_tree(pos: Vector3, is_big: bool, terrain: DioramaTerrain) -> Node3D:
 	terrain.register_obstacle_circle(pos_to_v2(pos), 0.52 if is_big else 0.42)
-	var sc: float = 1.28 if is_big else 0.96
+	var sc: float = 1.22 if is_big else 0.90
 	var root: Node3D = Node3D.new()
 	root.position = pos
 	root.scale = Vector3(sc, sc, sc)
 	add_child(root)
-	_add_mesh(root, ProcMesh.cylinder(0.22, 0.14, 1.15, 0.03, 12), "#8a5a3a", 0.35, 2, Vector3(0, 0, 0))
-	_add_mesh(root, ProcMesh.sphere(0.88, 0.74, 0.84, 14), "#5cb54e", 0.38, 1, Vector3(0, 1.48, 0), Vector3.ZERO, Vector3.ONE, 0.08)
-	_add_mesh(root, ProcMesh.sphere(0.58, 0.52, 0.56, 12), "#6ec95a", 0.40, 1, Vector3(0.26, 1.82, 0.14), Vector3.ZERO, Vector3.ONE, 0.10)
+	_add_ao(root, 1.08, 1.08, 0.34)
+	_add_trunk_with_roots(root, 0.88, 0.17, 0.12, "#94623d")
+	# Multi-cushion plush orange tree canopy (matching HTML PROP.orange)
+	var cushions: Array = [
+		[Vector3(0.0, 1.45, 0.0), 0.64, "#3f9f48"],
+		[Vector3(0.46, 1.24, 0.12), 0.43, "#5cb856"],
+		[Vector3(-0.44, 1.22, 0.18), 0.43, "#3f9f48"],
+		[Vector3(0.08, 1.26, -0.46), 0.42, "#5cb856"],
+		[Vector3(0.05, 1.20, 0.48), 0.42, "#3f9f48"],
+		[Vector3(-0.15, 1.88, -0.10), 0.44, "#5cb856"],
+		[Vector3(0.24, 1.82, 0.08), 0.40, "#6ecb62"],
+	]
+	for c in cushions:
+		var cp: Vector3 = c[0] as Vector3
+		var cr: float = float(c[1])
+		_add_mesh(root, ProcMesh.sphere(cr, cr * 0.92, cr, 11), str(c[2]), 0.40, 1, cp, Vector3.ZERO, Vector3.ONE, 0.07)
+	# Tiny white orange blossoms
+	for k in 6:
+		var a: float = float(k) * 1.08
+		_add_mesh(root, ProcMesh.sphere(0.042, 0.042, 0.042, 6), "#fffdf6", 0.55, 0, Vector3(cos(a) * 0.74, 1.46 + (0.24 if k % 2 == 0 else -0.08), sin(a) * 0.74), Vector3.ZERO, Vector3.ONE, 0.07, 0.0, false)
+	# Bright glossy oranges nestled cleanly on the outer crown
 	var spots: Array[Vector3] = [
-		Vector3(0.56, 1.42, 0.55), Vector3(-0.52, 1.56, 0.52), Vector3(0.18, 1.98, 0.48),
-		Vector3(-0.24, 1.24, 0.72), Vector3(0.66, 1.62, -0.22), Vector3(-0.62, 1.38, -0.35),
+		Vector3(0.56, 1.38, 0.52), Vector3(-0.54, 1.48, 0.48), Vector3(0.20, 1.96, 0.46),
+		Vector3(-0.26, 1.24, 0.76), Vector3(0.68, 1.56, -0.20), Vector3(-0.64, 1.36, -0.32),
 	]
 	for sp in spots:
-		var orb: MeshInstance3D = _add_mesh(root, ProcMesh.sphere(0.115, 0.115, 0.115, 10), "#ff9a2a", 0.72, 0, sp, Vector3.ZERO, Vector3.ONE, 0.08)
+		var orb: MeshInstance3D = _add_mesh(root, ProcMesh.sphere(0.11, 0.105, 0.11, 9), "#ff9422", 0.74, 0, sp, Vector3.ZERO, Vector3.ONE, 0.07)
 		if is_big:
 			big_orange_fruits.append(orb)
 	return root
@@ -316,24 +375,50 @@ func _build_tree(pos: Vector3, variant: int, lod: int, terrain: DioramaTerrain) 
 	terrain.register_obstacle_circle(pos_to_v2(pos), 0.38)
 	var root: Node3D = Node3D.new()
 	root.position = pos
-	var sc: float = 0.88 + _rng.randf() * 0.28
+	var sc: float = 0.88 + _rng.randf() * 0.24
 	root.scale = Vector3(sc, sc, sc)
+	root.rotation.y = _rng.randf() * TAU
 	add_child(root)
-	var segs: int = 10 if lod == 0 else 14
+	_add_ao(root, 0.96, 0.96, 0.32)
+	var segs: int = 9 if lod == 0 else 11
 	if variant == 3:
-		# Cozy rounded toy pine
-		_add_mesh(root, ProcMesh.cylinder(0.18, 0.12, 0.9, 0.02, 10), "#7e5034", 0.32, 2, Vector3(0, 0, 0))
-		_add_mesh(root, ProcMesh.mould("cone", lod), "#409458", 0.36, 1, Vector3(0, 0.72, 0), Vector3.ZERO, Vector3(0.92, 1.35, 0.92), 0.08)
-		_add_mesh(root, ProcMesh.mould("cone", lod), "#4ea862", 0.38, 1, Vector3(0, 1.42, 0), Vector3.ZERO, Vector3(0.72, 1.15, 0.72), 0.11)
-		_add_mesh(root, ProcMesh.mould("cone", lod), "#60bd6e", 0.40, 1, Vector3(0, 2.02, 0), Vector3.ZERO, Vector3(0.48, 0.85, 0.48), 0.14)
+		# Cozy 4-tier plush toy spruce pine (matching HTML PROP.tree pine)
+		_add_trunk_with_roots(root, 0.72, 0.16, 0.11, "#8e5c38")
+		var tiers: Array = [
+			[0.54, 0.82, 0.28, 0.74, "#429662"],
+			[1.06, 0.68, 0.22, 0.68, "#58b074"],
+			[1.56, 0.53, 0.14, 0.62, "#429662"],
+			[2.02, 0.36, 0.04, 0.58, "#68c282"],
+		]
+		for ti in tiers:
+			_add_mesh(root, ProcMesh.cylinder(float(ti[1]), float(ti[2]), float(ti[3]), 0.10, segs), str(ti[4]), 0.40, 1, Vector3(0.0, float(ti[0]), 0.0), Vector3.ZERO, Vector3.ONE, 0.06 * float(ti[0]))
 	else:
-		# Soft fluffy lollipop/puff broadleaf tree
-		var col: String = "#74cf5e" if variant == 0 else "#f2b84f"
-		var col2: String = "#8be068" if variant == 0 else "#ffd16b"
-		_add_mesh(root, ProcMesh.cylinder(0.20, 0.13, 1.18, 0.03, 10), "#8a5a3a", 0.34, 2, Vector3(0, 0, 0))
-		_add_mesh(root, ProcMesh.sphere(0.84, 0.76, 0.80, segs), col, 0.38, 1, Vector3(0, 1.56, 0), Vector3.ZERO, Vector3.ONE, 0.09)
-		_add_mesh(root, ProcMesh.sphere(0.56, 0.52, 0.54, segs), col2, 0.40, 1, Vector3(-0.28, 1.88, 0.18), Vector3.ZERO, Vector3.ONE, 0.12)
-		_add_mesh(root, ProcMesh.sphere(0.46, 0.44, 0.44, segs), col2, 0.40, 1, Vector3(0.36, 1.72, -0.18), Vector3.ZERO, Vector3.ONE, 0.12)
+		# HTML-style 7-cushion lush broadleaf crown (sunny green, spring lime, or cherry blossom pink!)
+		var pals: Array = [
+			["#5cc24c", "#7ed95e", "#46a640"],
+			["#72cc52", "#98e46a", "#52ab44"],
+			["#ff9fb8", "#ffc4d4", "#eb7a96"],
+		]
+		var pal: Array = pals[variant % pals.size()] as Array
+		_add_trunk_with_roots(root, 0.92, 0.16, 0.11, "#9a6640")
+		var cushions: Array = [
+			[Vector3(0.0, 1.52, 0.0), 0.64, pal[0]],
+			[Vector3(0.46, 1.28, 0.14), 0.42, pal[1]],
+			[Vector3(-0.44, 1.26, 0.20), 0.43, pal[0]],
+			[Vector3(0.06, 1.30, -0.46), 0.42, pal[1]],
+			[Vector3(0.10, 1.24, 0.46), 0.40, pal[0]],
+			[Vector3(-0.20, 1.94, -0.16), 0.44, pal[1]],
+			[Vector3(0.24, 1.90, 0.12), 0.38, pal[1]],
+			[Vector3(0.02, 2.18, 0.02), 0.28, pal[1]],
+		]
+		for c in cushions:
+			var cp: Vector3 = c[0] as Vector3
+			var cr: float = float(c[1])
+			_add_mesh(root, ProcMesh.sphere(cr, cr * 0.92, cr, segs), str(c[2]), 0.40, 1, cp, Vector3.ZERO, Vector3.ONE, 0.07)
+		if variant % pals.size() == 2:
+			for k in 8:
+				var a: float = float(k) * 0.82
+				_add_mesh(root, ProcMesh.sphere(0.052, 0.052, 0.052, 6), "#ffffff", 0.55, 0, Vector3(cos(a) * 0.72, 1.56 + (0.28 if k % 2 == 0 else -0.05), sin(a) * 0.72), Vector3.ZERO, Vector3.ONE, 0.08, 0.0, false)
 
 
 func _build_bench(pos: Vector3, yaw: float) -> void:
@@ -443,12 +528,27 @@ func _build_sign(pos: Vector3, yaw: float, text_key: String = "") -> void:
 
 
 func _build_bush(pos: Vector3) -> void:
-	_add_mesh(self, ProcMesh.sphere(0.42, 0.32, 0.38, 10), "#5db84f", 0.36, 1, pos + Vector3(0, 0.20, 0), Vector3.ZERO, Vector3.ONE, 0.05)
-	_add_mesh(self, ProcMesh.sphere(0.28, 0.24, 0.28, 8), "#72ce5e", 0.38, 1, pos + Vector3(0.22, 0.26, 0.12), Vector3.ZERO, Vector3.ONE, 0.07)
+	var root: Node3D = Node3D.new()
+	root.position = pos
+	root.rotation.y = _rng.randf() * TAU
+	add_child(root)
+	_add_ao(root, 0.56, 0.56, 0.28)
+	for b in [[Vector3(-0.18, 0.20, 0.0), 0.25, "#5cbf4c"], [Vector3(0.19, 0.21, 0.05), 0.26, "#7ad660"], [Vector3(0.0, 0.34, -0.10), 0.24, "#5cbf4c"], [Vector3(0.02, 0.18, 0.18), 0.21, "#7ad660"]]:
+		var r: float = float(b[1])
+		_add_mesh(root, ProcMesh.sphere(r, r * 0.88, r, 9), str(b[2]), 0.40, 1, b[0] as Vector3, Vector3.ZERO, Vector3.ONE, 0.05)
+	for k in 6:
+		var a: float = float(k) * 2.4
+		_add_mesh(root, ProcMesh.sphere(0.042, 0.042, 0.042, 6), "#ff6b8b" if k % 3 != 0 else "#ffffff", 0.58, 0, Vector3(cos(a) * 0.27, 0.24 + float(k % 3) * 0.09, sin(a) * 0.25), Vector3.ZERO, Vector3.ONE, 0.05, 0.0, false)
 
 
 func _build_rock(pos: Vector3) -> void:
-	_add_mesh(self, ProcMesh.sphere(0.42, 0.26, 0.34, 10), "#c7c0b4", 0.28, 3, pos + Vector3(0, 0.14, 0))
+	var root: Node3D = Node3D.new()
+	root.position = pos
+	add_child(root)
+	_add_ao(root, 0.62, 0.54, 0.28)
+	_add_mesh(root, ProcMesh.sphere(0.36, 0.24, 0.30, 10), "#c7c0b4", 0.28, 3, Vector3(0.0, 0.13, 0.0))
+	_add_mesh(root, ProcMesh.sphere(0.22, 0.17, 0.20, 8), "#bab2a4", 0.28, 3, Vector3(0.22, 0.08, 0.10))
+	_add_mesh(root, ProcMesh.sphere(0.18, 0.12, 0.16, 8), "#d2cbc0", 0.28, 3, Vector3(-0.22, 0.06, 0.12))
 
 
 func _build_flowers(pos: Vector3) -> void:
