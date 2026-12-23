@@ -108,6 +108,13 @@ float clouds(highp vec2 w) {
 	return 1.0 - r3_env.x * smoothstep(0.5, 0.66, texture(r3_det, w * 0.021 + vec2(r3_env.z * 0.006, r3_env.z * 0.0025)).r);
 }
 
+// a steady breeze with gusts rolling across the place
+highp vec2 breeze(highp vec2 q) {
+	highp float t = r3_env.z, a = dot(q, r3_wind.xy) * 0.42 - t * 1.3, s = max(0.0, sin(a)), s2 = s * s;
+	highp float g = s2 * s2 * s2 * (0.55 + 0.45 * sin(t * 0.21));
+	return r3_wind.xy * (r3_wind.z * (0.28 + 0.12 * sin(t * 0.7 + q.x * 0.3)) + g * r3_wind.w) * (1.0 + 0.25 * sin(t * 4.0 + q.x * 3.0 + q.y * 2.0));
+}
+
 // ---------- soft plastic ----------
 void lamp(vec4 l, vec4 c, highp vec3 W, vec3 N, vec3 V, float g, inout vec3 lD, inout vec3 lS) {
 	highp vec3 L = l.xyz - W;

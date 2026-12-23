@@ -25,13 +25,6 @@ void bend(int k, vec3 P, vec3 A, highp vec4 S, out highp vec3 p, out vec3 n) {
 	}
 }
 
-// a steady breeze with gusts rolling across the place
-highp vec2 breeze(highp vec2 q) {
-	highp float t = r3_env.z, a = dot(q, r3_wind.xy) * 0.42 - t * 1.3, s = max(0.0, sin(a)), s2 = s * s;
-	highp float g = s2 * s2 * s2 * (0.55 + 0.45 * sin(t * 0.21));
-	return r3_wind.xy * (r3_wind.z * (0.28 + 0.12 * sin(t * 0.7 + q.x * 0.3)) + g * r3_wind.w) * (1.0 + 0.25 * sin(t * 4.0 + q.x * 3.0 + q.y * 2.0));
-}
-
 // what each copy carries besides its place and size: colour, light of its own, shine, sway, pattern
 void unpack_copy(highp vec4 q, out vec4 col, out vec4 mat) {
 	highp vec3 h = floor(q.xyz / 256.0), l = q.xyz - h * 256.0;

@@ -2,13 +2,14 @@
 import sys, time
 import numpy as np
 from studio import Studio, Pack, un
-import still
+import still, props, movers
 
 PLACES = {1: ['vila', 'bosque', 'praia', 'tunel', 'colina'],
           2: ['cratera', 'feira', 'jardim', 'deserto', 'piramide'],
           3: ['sotao', 'dauphine', 'cais', 'notredame', 'torres', 'marte', 'montmartre', 'bagatelle']}
 # what the story can change in the still drawings of a place
 STILL_FLAGS = {'vila': ['final'], 'bosque': ['tronco_cortado', 'final'], 'praia': ['final'], 'colina': ['final'], 'bagatelle': ['aurora']}
+LOG = False
 LK = 1.7   # how finely the shapes are cut: 1.3 is the best the web version allows itself
 
 
@@ -60,6 +61,16 @@ def bake(S, ch, key):
         put(pack, S, base[i][1], '!' + '&!'.join(fl), draws)
         for f, b in L:
             put(pack, S, b[1], f, draws)
+    rests, models = props.bake(S, info, key, LK, LOG)
+    for c, rows in rests:
+        put(pack, S, rows, c, draws)
+    info['models'] = []
+    seen = {}
+    for name, c, m in models:
+        k = seen[(name, c)] = seen.get((name, c), -1) + 1
+        info['models'].append(movers.store(pack, m, dict(name=name, when=c, nr=k)))
+    S.go(key)
+    S.js('()=>{ __G.G.t=3; __G.G.dt=.016; }')
     info['draws'] = draws
     info['words'] = words(t0)
     info['sprites'] = pack.add(t0['s'].astype(np.float32)) if len(t0['s']) else None
@@ -74,8 +85,8 @@ def bake(S, ch, key):
     info['land'] = land
     size = pack.save('place_' + key, info)
     nv = {s['key']: len(s['P']) for s in S.shapes}
-    print('%-10s shapes %5d batches %3d verts %7d words %2d ground %5d tris  file %d KB %s' % (
-        key, len(t0['p']), len(draws), sum(d['n'] * nv[d['shape']] for d in draws), len(t0['l']), land['i']['n'] // 3, size // 1024, 'vary %s' % {base[i][0][1]: [f for f, _ in L] for i, L in vary.items()} if vary else ''))
+    print('%-10s shapes %5d models %2d batches %3d verts %7d words %2d ground %5d tris  file %d KB %s' % (
+        key, len(t0['p']), len(info['models']), len(draws), sum(d['n'] * nv[d['shape']] for d in draws), len(t0['l']), land['i']['n'] // 3, size // 1024, 'vary %s' % {base[i][0][1]: [f for f, _ in L] for i, L in vary.items()} if vary else ''))
 
 
 def shapes(S):
@@ -91,7 +102,8 @@ def shapes(S):
 
 if __name__ == '__main__':
     S = Studio(sys.argv[1])
-    only = sys.argv[2:]
+    only = [a for a in sys.argv[2:] if a[0] != '-']
+    LOG = '-v' in sys.argv
     shapes(S)
     for ch, L in PLACES.items():
         for k in L:

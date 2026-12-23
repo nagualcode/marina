@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## Turns what the studio wrote (tools/art_baker/out) into native Godot resources in res://art.
-## godot --headless --path . --script res://tools/art_import/import_art.gd [-- place place ...]
+## godot --headless --path . res://tools/art_import/import_art.tscn [-- place place ...]
 
 const SRC: String = "res://tools/art_baker/out/"
 const ART: String = "res://art/"
@@ -10,7 +10,7 @@ var _bin: PackedByteArray
 var _shapes: Dictionary = {}
 
 
-func _init() -> void:
+func _ready() -> void:
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	for d in ["shapes", "tex", "mat", "places", "models"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ART + d))
@@ -21,7 +21,7 @@ func _init() -> void:
 			var key: String = f.trim_prefix("place_").trim_suffix(".json")
 			if only.is_empty() or only.has(key):
 				_import_place(key)
-	quit()
+	get_tree().quit()
 
 
 func _read(name: String) -> Dictionary:
@@ -159,12 +159,101 @@ func _import_place(key: String) -> void:
 			n.visible = str(d["when"]).begins_with("!")
 		still.add_child(n)
 		n.owner = root
+	# --- things that move ---
+	var mv: Node3D = Node3D.new()
+	mv.name = "Movers"
+	root.add_child(mv)
+	mv.owner = root
+	for m: Dictionary in j["models"]:
+		var n: MeshInstance3D = MeshInstance3D.new()
+		n.mesh = _model(m)
+		n.name = "%s_%d%s" % [str(m["name"]).validate_node_name(), int(m["nr"]), "" if str(m["when"]) == "" else "_" + str(m["when"]).replace("!", "sem_").replace("&", "_").replace("|", "_ou_")]
+		n.position = Vector3(m["origin"][0], m["origin"][2], m["origin"][1])
+		n.set_meta("prop", str(m["name"]))
+		_dress(n, m)
+		if str(m["when"]) != "":
+			n.set_meta("when", str(m["when"]))
+			n.visible = PlaceArt.holds(str(m["when"]), {})
+		mv.add_child(n)
+		n.owner = root
 	_ground(root, j)
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
 	_save(ps, ART + "places/" + key + ".scn")
 	print("%-10s %3d batches  %4d KB  %d ms" % [key, (j["draws"] as Array).size(), FileAccess.get_file_as_bytes(ART + "places/" + key + ".scn").size() / 1024, Time.get_ticks_msec() - t0])
 	root.free()
+
+
+## how a moving thing is drawn: seen by all, throws a moving shadow, never thrown away while any of its film is on screen
+func _dress(n: MeshInstance3D, m: Dictionary) -> void:
+	var lo: Vector3 = _v3(m["lo"])
+	var hi: Vector3 = _v3(m["hi"])
+	n.custom_aabb = AABB(Vector3(lo.x, lo.z, lo.y), Vector3(hi.x - lo.x, hi.z - lo.z, hi.y - lo.y)).grow(0.3)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var solid: bool = false
+	for s: Dictionary in m["surfaces"]:
+		solid = solid or str(s["mat"]) == "mover"
+	n.layers = 1 | (1 << 11 if solid else 0)
+
+
+func _v3s(a: PackedFloat32Array) -> PackedVector3Array:
+	var o: PackedVector3Array = PackedVector3Array()
+	o.resize(a.size() / 3)
+	for k in o.size():
+		o[k] = Vector3(a[k * 3], a[k * 3 + 2], a[k * 3 + 1])
+	return o
+
+
+func _v2s(a: PackedFloat32Array) -> PackedVector2Array:
+	var o: PackedVector2Array = PackedVector2Array()
+	o.resize(a.size() / 2)
+	for k in o.size():
+		o[k] = Vector2(a[k * 2], a[k * 2 + 1])
+	return o
+
+
+func _colors(b: PackedByteArray) -> PackedColorArray:
+	var o: PackedColorArray = PackedColorArray()
+	o.resize(b.size() / 4)
+	for k in o.size():
+		o[k] = Color8(b[k * 4], b[k * 4 + 1], b[k * 4 + 2], b[k * 4 + 3])
+	return o
+
+
+## one mesh, up to three surfaces (solid, glass, soft lights), and the film they all read
+func _model(m: Dictionary) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var film: ImageTexture = ImageTexture.create_from_image(Image.create_from_data(256, int(m["high"]), false, Image.FORMAT_RGBAF, _bin.slice(int(m["film"]["at"]), int(m["film"]["at"]) + int(m["film"]["n"]) * 4)))
+	for s: Dictionary in m["surfaces"]:
+		var a: Array = []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = _v3s(_f(s["V"]))
+		a[Mesh.ARRAY_NORMAL] = _v3s(_f(s["N"]))
+		a[Mesh.ARRAY_COLOR] = _colors(_b(s["C"]))
+		a[Mesh.ARRAY_TEX_UV] = _v2s(_f(s["U"]))
+		a[Mesh.ARRAY_TEX_UV2] = _v2s(_f(s["U2"]))
+		a[Mesh.ARRAY_INDEX] = _i(s["I"])
+		var fmt: int = 0
+		if s.has("K0"):
+			a[Mesh.ARRAY_CUSTOM0] = _b(s["K0"])
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		if s.has("K0f"):
+			a[Mesh.ARRAY_CUSTOM0] = _f(s["K0f"])
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+		if s.has("K1"):
+			a[Mesh.ARRAY_CUSTOM1] = _f(s["K1"])
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		if s.has("K2"):
+			a[Mesh.ARRAY_CUSTOM2] = _f(s["K2"])
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fmt)
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = load("res://shaders/toy/" + str(s["mat"]) + ".gdshader") as Shader
+		mat.set_shader_parameter("tracks", film)
+		if str(s["mat"]) != "mover":
+			mat.render_priority = 1 if str(s["mat"]) == "mover_glass" else 2
+		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+	return mesh
 
 
 func _field(j: Dictionary, k: String) -> ImageTexture:
