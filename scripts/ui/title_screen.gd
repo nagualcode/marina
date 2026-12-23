@@ -5,6 +5,8 @@ extends Node3D
 
 var _world: WorldScene
 var _orbit_t: float = 0.0
+const DUO: Vector3 = Vector3(13.5, 0.0, 11.7)      ## where they stand, by the fountain
+
 var _mingau_preview: VinylCharacter = null
 
 var _safe_margin: MarginContainer
@@ -84,19 +86,23 @@ func _exit_tree() -> void:
 func _spawn_title_duo() -> void:
 	if _world == null or _world.marina == null:
 		return
-	# Frame Marina & Mingau happily near the sunny Vila square fountain
-	_world.marina.position = Vector3(13.4, 0.0, 12.1)
-	_world.marina.target_yaw = 0.25
-	_world.marina.rotation.y = 0.25
-	_world.marina.mood = "happy"
-	_world.marina.mode = "wave"
-
+	# Marina and Mingau by the fountain, suitcase at their feet, glad to see you
+	_world.marina.wear("marina")
+	_world.marina.position = DUO
+	_world.marina.target_yaw = PI * 0.25
+	_world.marina.rotation.y = PI * 0.25
 	_mingau_preview = VinylCharacter.new()
 	_mingau_preview.setup("mingau", 4.2)
-	_mingau_preview.position = Vector3(14.35, 0.0, 12.25)
-	_mingau_preview.target_yaw = -0.35
-	_mingau_preview.rotation.y = -0.35
+	_mingau_preview.mood = "happy"
+	_mingau_preview.position = DUO + Vector3(0.78, 0.0, 0.12)
+	_mingau_preview.target_yaw = PI * 0.25
+	_mingau_preview.rotation.y = PI * 0.25
 	_world.add_child(_mingau_preview)
+	var bag: MeshInstance3D = ToyModels.toy("mala")
+	if bag != null:
+		bag.position = DUO + Vector3(-0.5, 0.0, 0.5)
+		bag.rotation.y = 0.5
+		_world.add_child(bag)
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -536,13 +542,24 @@ func _process(delta: float) -> void:
 
 	if _world == null or _world.camera_rig == null:
 		return
-	# Animate Marina waving & dancing next to Mingau just like HTML dtitle
+	# hello! ... a few steps of a dance ... and back to looking around
+	var t: float = _orbit_t
+	var u: float = fmod(t, 17.0)
 	if _world.marina != null:
-		var u: float = fmod(_orbit_t, 14.0)
-		_world.marina.mode = "wave" if (u > 0.8 and u < 3.6) else ("dance" if (u > 7.5 and u < 10.6) else "idle")
-		_world.marina.mood = "happy"
+		_world.marina.mode = "wave" if u > 1.0 and u < 3.8 else ("dance" if u > 9.0 and u < 12.2 else "idle")
+		_world.marina.mood = "happy2" if u > 1.0 and u < 4.4 or u > 9.0 and u < 12.6 else "happy"
+	# the pair stands in the free space between the name and the chapters, whatever the screen
+	var cam: DioramaCamera = _world.camera_rig
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var logo: Rect2 = _logo_wrap.get_global_rect() if _logo_wrap != null else Rect2(0, 0, view.x, view.y * 0.2)
+	var cards: Rect2 = _cards_rect()
+	var free: Rect2 = Rect2(0.0, logo.end.y, view.x, maxf(80.0, cards.position.y - logo.end.y))
+	if cards.position.x > logo.end.x - 20.0:
+		free = Rect2(logo.position.x, logo.end.y, logo.size.x, view.y - logo.end.y - 8.0)
+	var room: float = free.size.y / cam._per
+	var s: float = clampf(room * 0.74 / 58.0, cam.base_scale() * 0.8, cam.base_scale() * 1.42)
+	cam.pose(DUO + Vector3(0.1, 0.573, 0.16), s, free.get_center() + Vector2(-sin(t * 0.21) * 9.0 * s, free.size.y * 0.02 - cos(t * 0.16) * 4.0 * s) , delta)
 
-	# Frame the duo slightly to the left in Landscape so chapter cards on the right never cover them
-	var offset_x: float = 0.0 if _is_portrait_mode else 2.2
-	_world.camera_rig.yaw_deg = sin(_orbit_t * 0.14) * 16.0
-	_world.camera_rig.focus_on(Vector3(13.8 + offset_x + sin(_orbit_t * 0.12) * 0.8, 0.55, 11.4), 18.5 if _is_portrait_mode else 16.5)
+
+func _cards_rect() -> Rect2:
+	return _right_col.get_global_rect()

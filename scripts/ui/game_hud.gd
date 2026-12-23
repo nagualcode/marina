@@ -25,6 +25,7 @@ var _inv_scroll: ScrollContainer
 var _inv_hbox: HBoxContainer
 
 var _dlg_catcher: Control
+var _dlg_box: PanelContainer
 var _dlg_speaker_panel: PanelContainer
 var _dlg_speaker_label: Label
 var _dlg_portrait_panel: PanelContainer
@@ -65,6 +66,8 @@ var _story_btns: HBoxContainer
 
 var _wipe_rect: ColorRect
 
+var speaker: String = ""
+var line_mood: String = "normal"
 var _dlg_active: bool = false
 var _dlg_visible_chars: float = 0.0
 var _dlg_done_typing: bool = false
@@ -294,6 +297,7 @@ func _build_ui() -> void:
 	dlg_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 24, UiTheme.COL_GOLD, 3, 18, 16, 10))
 	dlg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dlg_wrap.add_child(dlg_panel)
+	_dlg_box = dlg_panel
 
 	var dlg_row: HBoxContainer = HBoxContainer.new()
 	dlg_row.add_theme_constant_override("separation", 14)
@@ -754,6 +758,20 @@ func is_modal_open() -> bool:
 	return _menu_backdrop.visible or _dlg_active or _story_backdrop.visible
 
 
+## who is speaking (while the words are still coming out)
+func voice() -> String:
+	return speaker if _dlg_active and not _dlg_done_typing else ""
+
+
+func is_talking() -> bool:
+	return _dlg_active
+
+
+## how much of the screen the words take, in canvas dots
+func dialogue_height() -> float:
+	return _dlg_box.size.y if _dlg_active and _dlg_box != null else 0.0
+
+
 func say(speaker_id: String, text_key: String) -> void:
 	await _open_dialogue(speaker_id, text_key, [])
 
@@ -818,13 +836,15 @@ func _set_dialogue_portrait(speaker_id: String) -> void:
 	var sp_col: Color = VinylCharacter.SPEAKER_COLORS.get(speaker_id, UiTheme.COL_GOLD) as Color
 	_dlg_portrait_panel.add_theme_stylebox_override("panel", UiTheme.box(sp_col.lightened(0.76), 20, sp_col, 2, 3, 3, 2))
 	_dlg_portrait_char.is_talking = true
-	_dlg_portrait_char.mood = "happy" if speaker_id == "marina" else "normal"
+	_dlg_portrait_char.mood = line_mood if line_mood != "normal" or speaker_id != "marina" else "happy"
 	_dlg_portrait_panel.visible = true
 	_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
 
 
 func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]) -> int:
 	_dlg_active = true
+	speaker = speaker_id
+	line_mood = Moods.of(text_key)
 	_dlg_waiting_choice = options.size() > 0
 	_dlg_signal_fired = false
 

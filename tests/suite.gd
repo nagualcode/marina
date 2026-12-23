@@ -17,6 +17,11 @@ func _assert(cond: bool, msg: String) -> void:
 		printerr("FAIL: %s" % msg)
 
 
+## does the way end within a step of where it should?
+func _reaches(path: PackedVector3Array, goal: Vector3) -> bool:
+	return not path.is_empty() and path[path.size() - 1].distance_to(goal) < 0.8
+
+
 func run(p_tree: SceneTree) -> void:
 	tree = p_tree
 	root = tree.root
@@ -73,21 +78,21 @@ func run(p_tree: SceneTree) -> void:
 			terrain.set_bridge_open(true)
 			_assert(terrain.is_walkable(Vector3(14.25, 0.0, 17.5)), "Vila river bridge unlocked when ponte_ok=true")
 			var p_south: PackedVector3Array = terrain.find_path(Vector3(14.25, 0.0, 14.5), Vector3(14.25, 0.0, 20.5))
-			_assert(p_south.size() > 2, "Vila A* crosses repaired bridge (steps=%d)" % p_south.size())
+			_assert(_reaches(p_south, Vector3(14.25, 0.0, 20.5)), "Vila A* crosses repaired bridge (steps=%d)" % p_south.size())
 		elif pk == "praia":
 			_assert(terrain.is_walkable(Vector3(17.5, 0.0, 17.6)), "Praia pier tip is walkable for Seu Anzol")
 			var p_pier: PackedVector3Array = terrain.find_path(Vector3(13.0, 0.0, 3.2), Vector3(17.5, 0.0, 17.6))
-			_assert(p_pier.size() > 5, "Praia A* reaches pier end (steps=%d)" % p_pier.size())
+			_assert(_reaches(p_pier, Vector3(17.5, 0.0, 17.6)), "Praia A* reaches pier end (steps=%d)" % p_pier.size())
 		elif pk == "colina":
 			_assert(terrain.is_walkable(Vector3(18.0, 0.0, 7.3)), "Colina rope bridge midpoint is walkable")
 			var p_peak: PackedVector3Array = terrain.find_path(Vector3(13.0, 0.0, 8.0), Vector3(20.6, 0.0, 7.3))
-			_assert(p_peak.size() > 4, "Colina A* crosses rope bridge toward Peak (steps=%d)" % p_peak.size())
+			_assert(_reaches(p_peak, Vector3(20.6, 0.0, 7.3)), "Colina A* crosses rope bridge toward Peak (steps=%d)" % p_peak.size())
 		elif pk == "bosque":
-			_assert(terrain.is_walkable(Vector3(18.3, 0.0, 12.2)), "Bosque island is walkable")
+			_assert(terrain.is_walkable(Vector3(17.4, 0.0, 13.2)), "Bosque island is walkable")
 			_assert(not terrain.is_walkable(Vector3(14.0, 0.0, 12.6)), "Bosque lake water blocks walking")
 		elif pk == "tunel":
 			var p_lever: PackedVector3Array = terrain.find_path(Vector3(2.8, 0.0, 7.6), Vector3(8.4, 0.0, 6.2))
-			_assert(p_lever.size() > 2, "Tunel A* reaches fork lever (steps=%d)" % p_lever.size())
+			_assert(_reaches(p_lever, Vector3(8.4, 0.0, 6.2)), "Tunel A* reaches fork lever (steps=%d)" % p_lever.size())
 	terrain.queue_free()
 
 	# 4. All VinylCharacter NPCs & creatures instantiation + Sopro rider mount scale test
@@ -184,7 +189,7 @@ func run(p_tree: SceneTree) -> void:
 		await tree.process_frame
 		_assert(str(w_inst.get("current_place")) == pk, "WorldScene switched cleanly to '%s'" % pk)
 	var props_node: Node = w_inst.get("props") as Node
-	_assert(props_node != null and props_node.get("lighthouse_beacon") == null, "Ch1Props cleared lighthouse_beacon after leaving praia")
+	_assert(props_node != null and props_node.get("trolinho_node") == null, "PlaceProps put the mine cart away after leaving tunel")
 
 	# 9. Climax chimes sequence & fast-travel / reload soft-lock guard tests
 	var mg_node: Node = w_inst.get("minigames") as Node
@@ -255,8 +260,8 @@ func run(p_tree: SceneTree) -> void:
 
 	_assert(w_inst.get("story2") != null, "WorldScene mounted Ch2Story")
 	_assert(w_inst.get("story3") != null, "WorldScene mounted Ch3Story")
-	_assert(w_inst.get("props2") != null, "WorldScene mounted Ch2Props")
-	_assert(w_inst.get("props3") != null, "WorldScene mounted Ch3Props")
+	_assert(w_inst.get("props") is PlaceProps, "WorldScene mounted PlaceProps")
+	_assert((w_inst.get("stage") as ArtStage).place != null, "ArtStage holds a place")
 
 	var ch23_cast: Array[String] = ["bolinha", "parafuso", "tumtum", "calmo", "duna", "lux", "celeste", "gaspard", "maurice", "anselmo", "filomena", "berta", "santos", "cuigno"]
 	for cid in ch23_cast:

@@ -6,7 +6,7 @@ var hud: GameHUD
 var minigames: MinigameOverlay
 var marina: VinylCharacter
 var npcs: Dictionary = {}
-var props: Ch2Props
+var props: PlaceProps
 var terrain: DioramaTerrain
 var camera: DioramaCamera
 var place_key: String = "cratera"

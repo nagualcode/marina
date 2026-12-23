@@ -1,61 +1,43 @@
 shader_type canvas_item;
-// Lightweight mobile-first miniature diorama lens (Tilt-Shift DoF + calibrated bloom + storybook vibrancy + vignette + dither).
+// The lens of a miniature: near and far go out of focus, the brightest things glow, the corners rest a little.
 
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform float dof_strength : hint_range(0.0, 1.0) = 0.68;
-uniform float bloom_strength : hint_range(0.0, 0.5) = 0.14;
-uniform float vignette_strength : hint_range(0.0, 0.5) = 0.22;
-uniform vec4 color_tint : source_color = vec4(1.0, 0.99, 0.96, 0.05);
+uniform sampler2D screen_tex : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+uniform float dof = 0.92;            // how much of the far and the near melts
+uniform float bloom = 0.34;
+uniform float vignette = 0.34;
+uniform vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
+uniform float soft = 3.0;            // which of the smaller pictures is about 280 lines high
+uniform vec2 screen = vec2(720.0, 1280.0);
+uniform int looks = 8;
 
 void fragment() {
 	vec2 uv = SCREEN_UV;
-	vec2 px = SCREEN_PIXEL_SIZE;
-	vec3 base = texture(screen_tex, uv).rgb;
-
-	// Tilt-shift miniature focus band: tack-sharp center, dreamy blur near top & bottom borders
-	float edge_y = abs(uv.y - 0.50) * 2.0;
-	float coc = smoothstep(0.50, 0.99, edge_y) * dof_strength;
-
-	vec3 col = base;
-	if (coc > 0.01) {
-		float rad = mix(1.0, 3.8, coc);
-		vec3 acc = base * 0.22;
-		acc += texture(screen_tex, uv + px * vec2(rad, 0.0)).rgb * 0.11;
-		acc += texture(screen_tex, uv + px * vec2(-rad, 0.0)).rgb * 0.11;
-		acc += texture(screen_tex, uv + px * vec2(0.0, rad)).rgb * 0.11;
-		acc += texture(screen_tex, uv + px * vec2(0.0, -rad)).rgb * 0.11;
-		acc += texture(screen_tex, uv + px * vec2(rad * 0.72, rad * 0.72)).rgb * 0.085;
-		acc += texture(screen_tex, uv + px * vec2(-rad * 0.72, rad * 0.72)).rgb * 0.085;
-		acc += texture(screen_tex, uv + px * vec2(rad * 0.72, -rad * 0.72)).rgb * 0.085;
-		acc += texture(screen_tex, uv + px * vec2(-rad * 0.72, -rad * 0.72)).rgb * 0.085;
-		col = mix(base, acc, clamp(coc * 0.85, 0.0, 0.85));
+	vec3 q = textureLod(screen_tex, uv, 0.0).rgb;
+	vec2 e = uv - 0.5, d2 = abs(e) * 2.0;
+	float maj = max(screen.x, screen.y);
+	// how far the ground is there, against the point she stands on: the camera leans, so the top of the picture is far
+	float y = -e.y * 2.0 * screen.y / maj;
+	float deep = 1.249 * y / (1.0 - 0.223 * y);
+	float c = smoothstep(0.0, 1.0, clamp((abs(deep) - 0.62) * 1.15, 0.0, 1.0)) * dof;
+	c = max(c, max(smoothstep(0.74, 1.0, d2.y) * 0.75, smoothstep(screen.x > screen.y ? 0.8 : 0.88, 1.0, d2.x) * 0.6) * step(0.01, dof));
+	vec2 one = vec2(1.0, screen.x / screen.y) / screen.x * exp2(soft);
+	vec3 glow = vec3(0.0), melt = vec3(0.0);
+	if (looks > 0) {
+		float n = float(looks);
+		for (int i = 0; i < looks; i++) {
+			float a = 6.2832 * (float(i) + 0.5) / n;
+			vec2 o = vec2(cos(a), sin(a)) * one * (i % 2 == 0 ? 1.35 : 2.5);
+			if (c > 0.01) melt += textureLod(screen_tex, uv + o, soft).rgb;
+			vec3 b = textureLod(screen_tex, uv + o * 2.4, soft + 1.0).rgb;
+			glow += b * smoothstep(0.8, 1.05, max(b.r, max(b.g, b.b)));
+		}
+		melt /= n;
+		glow /= n;
+		if (c > 0.01) q = mix(q, mix(melt, textureLod(screen_tex, uv, soft).rgb, 0.2), c);
 	}
-
-	// Calibrated 4-tap highlight bloom (threshold 0.85 keeps bright beach sand crisp without clipping!)
-	if (bloom_strength > 0.005) {
-		float br = 3.0;
-		vec3 b0 = texture(screen_tex, uv + px * vec2(br, br)).rgb;
-		vec3 b1 = texture(screen_tex, uv + px * vec2(-br, br)).rgb;
-		vec3 b2 = texture(screen_tex, uv + px * vec2(br, -br)).rgb;
-		vec3 b3 = texture(screen_tex, uv + px * vec2(-br, -br)).rgb;
-		vec3 avg = (b0 + b1 + b2 + b3) * 0.25;
-		float lum = max(avg.r, max(avg.g, avg.b));
-		vec3 glow = avg * smoothstep(0.85, 1.15, lum);
-		col += glow * bloom_strength;
-	}
-
-	// Subtle storybook color vibrancy lift (+6% saturation) & warm tint
-	float luma = dot(col, vec3(0.299, 0.587, 0.114));
-	col = mix(vec3(luma), col, 1.06);
-	col = mix(col, col * color_tint.rgb, color_tint.a);
-
-	// Gentle framing vignette
-	vec2 centered = uv - vec2(0.5);
-	col *= 1.0 - dot(centered, centered) * vignette_strength;
-
-	// Ordered dither to prevent 8-bit sky/fog banding on mobile screens
-	float dither = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-	col += (dither - 0.5) / 255.0;
-
-	COLOR = vec4(clamp(col, vec3(0.0), vec3(1.0)), 1.0);
+	q += glow * bloom;
+	q = mix(q, q * tint.rgb, tint.a);
+	q *= 1.0 - dot(e, e) * vignette;
+	highp float g = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+	COLOR = vec4(q + (g - 0.5) / 255.0, 1.0);
 }

@@ -11,10 +11,9 @@ var frogs: Array[VinylCharacter] = []
 var luminhos: Array[VinylCharacter] = []
 var bats: Array[VinylCharacter] = []
 var goats: Array[VinylCharacter] = []
-var props: Ch1Props
+var props: PlaceProps
 var terrain: DioramaTerrain
 var camera: DioramaCamera
-var lantern_light: OmniLight3D
 var place_key: String = "vila"
 var travel_cb: Callable = Callable()
 var busy: bool = false
@@ -64,7 +63,7 @@ func _give(item_id: String, amount: int = 1) -> void:
 	hud.show_got(item_id, amount)
 	if is_instance_valid(marina):
 		marina.mode = "lift"
-		marina.show_lift_item(str(info.get("color", "#ffd23f")))
+		marina.show_lift_item(str(info.get("color", "#ffd23f")), item_id)
 	SynthAudio.play_sfx("item")
 	if not is_inside_tree():
 		return
@@ -74,8 +73,6 @@ func _give(item_id: String, amount: int = 1) -> void:
 	if is_instance_valid(marina):
 		marina.hide_lift_item()
 		marina.mode = "idle"
-	if is_instance_valid(lantern_light) and item_id == "lanternaacesa" and place_key == "tunel":
-		lantern_light.visible = true
 
 
 func _egg(egg_id: String) -> void:
@@ -120,7 +117,10 @@ func _follow_polyline(node: Node3D, pts: Array, spd: float, face_dir: bool = tru
 		var dur: float = d / maxf(0.3, spd)
 		if face_dir and is_instance_valid(node):
 			var yaw: float = atan2(b.x - a.x, b.z - a.z)
-			node.rotation.y = yaw
+			if node is VinylCharacter:
+				(node as VinylCharacter).target_yaw = yaw
+			else:
+				node.rotation.y = yaw
 		var t: float = 0.0
 		while t < dur:
 			if not is_inside_tree() or not is_instance_valid(node):
@@ -632,16 +632,12 @@ func _talk_poco() -> void:
 func _talk_moinho() -> void:
 	var n: int = GameState.inc_talk("moinho")
 	SynthAudio.play_sfx("wind")
-	if props != null and props.vila_props != null and props.vila_props.windmill_sails != null:
-		props.vila_props.windmill_sails.rotation.z -= 1.8
+	props.hurry("moinho", 3.0, 0.9)
 	if n < 4:
 		await hud.say("marina", "O moinho gira com o vento. Quando ele para, o Vovô diz que o vento foi tomar café.")
 		return
 	await hud.say("narr", "Marina sopra com toda a força... e o moinho dispara a girar!")
-	if props != null and props.vila_props != null and props.vila_props.windmill_sails != null:
-		var tw: Tween = create_tween()
-		tw.tween_property(props.vila_props.windmill_sails, "rotation:z", props.vila_props.windmill_sails.rotation.z - TAU * 2.5, 1.3)
-		await tw.finished
+	await props.hurry("moinho", 24.0, 2.2)
 	await _egg("moinho")
 
 

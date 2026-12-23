@@ -58,36 +58,99 @@ func _save(res: Resource, path: String) -> void:
 	assert(err == OK, "could not save " + path)
 
 
+## the same mesh with lighter versions of itself, which Godot picks by how big it is on the screen
+func _lighter(m: ArrayMesh) -> ArrayMesh:
+	var im: ImporterMesh = ImporterMesh.new()
+	var many: int = 0
+	for k in m.get_surface_count():
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(k), [], {}, m.surface_get_material(k), "s%d" % k, m.surface_get_format(k) & ~((1 << Mesh.ARRAY_FORMAT_CUSTOM_BASE) - 1))
+		many += m.surface_get_array_index_len(k) / 3
+	if many < 90:
+		return m
+	im.generate_lods(60.0, 25.0, [])
+	var out: ArrayMesh = im.get_mesh()
+	out.resource_name = m.resource_name
+	out.custom_aabb = m.custom_aabb
+	for q in m.get_meta_list():
+		out.set_meta(q, m.get_meta(q))
+	return out
+
+
+## a finer or a coarser cut of the same mould: sph3 -> sph2 -> sph1, bell+ -> bell
+static func _coarser(key: String, all: Dictionary) -> String:
+	if key.ends_with("+"):
+		return key.trim_suffix("+")
+	var n: int = key.right(1).to_int()
+	var fam: String = key.left(-1)
+	if key.right(1).is_valid_int():
+		if n > 0 and all.has("%s%d" % [fam, n - 1]):
+			return "%s%d" % [fam, n - 1]
+		if n == 1 and all.has(fam):
+			return fam
+	return ""
+
+
+## how far the flat facets fall from the round shape, for a mould one tile wide
+static func _miss(tris: int, kind: int) -> float:
+	var n: float = 0.0
+	match kind:
+		0:
+			n = sqrt(float(tris) * 0.75)
+		1:
+			n = sqrt(float(tris) / 12.0) * 4.0
+		2:
+			n = sqrt(float(tris)) * 0.85
+		3:
+			n = sqrt(float(tris)) * 1.15
+		_:
+			n = sqrt(float(tris))
+	return 1.0 - cos(PI / maxf(4.0, n))
+
+
 func _import_shapes() -> void:
 	var j: Dictionary = _read("shapes")
+	var all: Dictionary = {}
 	for s: Dictionary in j["shapes"]:
-		var P: PackedFloat32Array = _f(s["P"])
-		var N: PackedFloat32Array = _f(s["N"])
-		var n: int = P.size() / 4
+		all[str(s["key"])] = s
+	for key: String in all:
+		var s: Dictionary = all[key]
 		var v: PackedVector3Array = PackedVector3Array()
 		var nn: PackedVector3Array = PackedVector3Array()
 		var uv: PackedVector2Array = PackedVector2Array()
-		v.resize(n)
-		nn.resize(n)
-		uv.resize(n)
-		var kind: float = float(s["kind"])
-		for k in n:
-			v[k] = Vector3(P[k * 4], P[k * 4 + 1], P[k * 4 + 2])
-			nn[k] = Vector3(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).normalized()
-			uv[k] = Vector2(P[k * 4 + 3], kind)
+		var idx: Array[PackedInt32Array] = []
+		# every coarser cut travels in the same mesh; Godot picks one by how big it is on the screen
+		var k: String = key
+		while k != "":
+			var q: Dictionary = all[k]
+			var P: PackedFloat32Array = _f(q["P"])
+			var N: PackedFloat32Array = _f(q["N"])
+			var from: int = v.size()
+			for i in P.size() / 4:
+				v.append(Vector3(P[i * 4], P[i * 4 + 1], P[i * 4 + 2]))
+				nn.append(Vector3(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]).normalized())
+				uv.append(Vector2(P[i * 4 + 3], float(q["kind"])))
+			var I: PackedInt32Array = _i(q["I"])
+			for i in I.size():
+				I[i] += from
+			idx.append(I)
+			k = _coarser(k, all)
 		var a: Array = []
 		a.resize(Mesh.ARRAY_MAX)
 		a[Mesh.ARRAY_VERTEX] = v
 		a[Mesh.ARRAY_NORMAL] = nn
 		a[Mesh.ARRAY_TEX_UV] = uv
-		a[Mesh.ARRAY_INDEX] = _i(s["I"])
+		a[Mesh.ARRAY_INDEX] = idx[0]
 		var m: ArrayMesh = ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		m.resource_name = str(s["key"])
-		m.set_meta("low", str(s["low"]))
-		var path: String = ART + "shapes/" + _file(str(s["key"])) + ".res"
+		var lods: Dictionary = {}
+		for i in range(1, idx.size()):
+			lods[_miss(idx[i].size() / 3, int(s["kind"]))] = idx[i]
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
+		m.resource_name = key
+		if idx.size() == 1 and int(s["kind"]) == 0:
+			m = _lighter(m)
+		var path: String = ART + "shapes/" + _file(key) + ".res"
 		_save(m, path)
-		_shapes[str(s["key"])] = load(path)
+		_shapes[key] = load(path)
 	for t: String in ["det", "cel"]:
 		var im: Image = Image.create_from_data(256, 256, false, Image.FORMAT_RGBA8, _b(j[t]))
 		im.generate_mipmaps()
@@ -137,6 +200,13 @@ func _import_place(key: String) -> void:
 	var g: Dictionary = j["grid"]
 	root.set("grid_size", Vector2i(int(g["W"]), int(g["H"])))
 	root.set("grid_ok", _b(g["ok"]))
+	var more: Dictionary = {}
+	for f: String in (g["more"] as Dictionary):
+		more[f] = PackedInt32Array(g["more"][f])
+	root.set("grid_more", more)
+	if j["heights"] != null:
+		root.set("heights_size", Vector3i(int(j["heights"]["W"]), int(j["heights"]["H"]), int(j["heights"]["R"])))
+		root.set("heights", _f(j["heights"]["z"]))
 	# --- still things ---
 	var still: Node3D = Node3D.new()
 	still.name = "Still"
@@ -162,6 +232,7 @@ func _import_place(key: String) -> void:
 		n.custom_aabb = AABB(Vector3(lo.x, lo.z, lo.y), Vector3(hi.x - lo.x, hi.z - lo.z, hi.y - lo.y)).grow(0.25)
 		# layer 1: seen; layer 11: throws a still shadow
 		n.layers = 1 | (0 if (cls & 3) == 2 or cls >= 4 else 1 << 10)
+		n.lod_bias = clampf(float(d.get("size", 1.0)), 0.004, 8.0)      # the radius its facets follow, for the lighter cuts
 		var nm: String = _file(str(d["shape"]))
 		count[nm] = int(count.get(nm, 0)) + 1
 		n.name = "%s_%d" % [nm, count[nm]]
@@ -280,7 +351,7 @@ func _model(m: Dictionary, half: bool = false) -> ArrayMesh:
 		if str(s["mat"]) != "mover" and str(s["mat"]) != "rig":
 			mat.render_priority = 2 if str(s["mat"]) == "sprite" else 1
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-	return mesh
+	return _lighter(mesh)
 
 
 func _box(m: Dictionary) -> AABB:
@@ -387,7 +458,7 @@ func _ground(root: Node3D, j: Dictionary) -> void:
 	_sheet(mesh, V, I.slice(top), true, mats[2])
 	var g: MeshInstance3D = MeshInstance3D.new()
 	g.name = "Ground"
-	g.mesh = mesh
+	g.mesh = mesh        # no lighter versions: its edges must meet
 	g.layers = 1 | 1 << 10
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(g)

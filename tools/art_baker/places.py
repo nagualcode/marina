@@ -10,6 +10,8 @@ PLACES = {1: ['vila', 'bosque', 'praia', 'tunel', 'colina'],
 # what the story can change in the still drawings of a place
 STILL_FLAGS = {'vila': ['final'], 'bosque': ['tronco_cortado', 'final'], 'praia': ['final'], 'colina': ['final'], 'bagatelle': ['aurora']}
 LIGHT_FLAGS = {'feira': ['groove'], 'piramide': ['festa', 'portao', 'tele'], 'cratera': ['tele'], 'deserto': ['cilindro_saiu', 'rosto_acordado']}
+# still things that leave when the story takes them: place, kind, where -> when they are there
+GONE = {'praia': [('shell', (13.4, 13.6), '!has_concha')]}
 LOG = False
 LK = 1.7   # how finely the shapes are cut: 1.3 is the best the web version allows itself
 
@@ -27,9 +29,18 @@ def words(t):
     return [dict(t=l['t'], h=l['h'], r=l['r'], m=l['m'], c=l['c'], em=l['em'], gl=l['gl'], a=l['a'], img=l['img']) for l in t['l']]
 
 
+def wide(shape, r):
+    """How round things are: the radius that the facets have to follow, before the matrix sizes it."""
+    k = shape['kind']
+    a = np.abs(r).max(0)
+    return float([1.0, a[3], max(a[1], a[2]), max(a[0], a[1]), a[0] + a[1]][min(k, 4)]) if k else 1.0
+
+
 def put(pack, S, rec, cond, out):
     for g, c, o, lo, hi in still.batches(S.shapes, rec):
-        out.append(dict(shape=S.shapes[g]['key'], cls=c, n=len(o), buf=pack.add(still.encode(rec[o])), lo=lo.tolist(), hi=hi.tolist(), when=cond))
+        big = float(np.linalg.norm(rec[o][:, 2:14].reshape(-1, 3, 4)[:, :, :3], axis=1).max())
+        r = rec[o][:, 18:22]
+        out.append(dict(shape=S.shapes[g]['key'], cls=c, n=len(o), size=max(.004, big * wide(S.shapes[g], r)), buf=pack.add(still.encode(rec[o])), lo=lo.tolist(), hi=hi.tolist(), when=cond))
 
 
 def bake(S, ch, key):
@@ -55,7 +66,13 @@ def bake(S, ch, key):
     S.state(ch, {'intro': 1})
     S.go(key)
     info['lights'] = dict({'': S.js('BK.light()')}, **info.get('lights', {}))
-    same = np.concatenate([s[1] for i, s in enumerate(base) if i not in vary] or [np.zeros((0, 26), np.float32)])
+    gone = {}
+    for kind, at, cond in GONE.get(key, []):
+        nr = [q['i'] for q in info['props'] if q['t'] == kind and abs(q['x'] - at[0]) + abs(q['y'] - at[1]) < .1][0]
+        gone[[s[0] for s in base].index(('prop', nr))] = cond
+    same = np.concatenate([s[1] for i, s in enumerate(base) if i not in vary and i not in gone] or [np.zeros((0, 26), np.float32)])
+    for i, cond in gone.items():
+        put(pack, S, base[i][1], cond, draws)
     put(pack, S, same, '', draws)
     for i, L in vary.items():
         fl = [f for f, _ in L]

@@ -6,6 +6,8 @@ pasta="${2:-capturas}"
 pacote=com.nagualcode.marina
 mkdir -p "$pasta"
 adb install -r "$apk" || exit 1
+# sem o aviso de tela cheia do Android por cima do jogo
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 > /dev/null
 foto() { adb exec-out screencap -p > "$pasta/$1.png"; }

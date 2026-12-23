@@ -12,8 +12,22 @@ TOYS = {
     'nuvem': "p.c('#ffffff',.12,.16).lod(-1); for(const [a,b,d,r] of [[0,0,0,.62],[.62,-.3,-.06,.46],[-.6,.32,-.06,.48],[.18,-.12,.3,.4],[1.05,-.62,-.12,.3],[-1.05,.6,-.12,.3]]) p.sph(a,b,d,r,r,r*.78);",
     'nota': "p.c('#3f7fbf',.75,.2).sph(-.03,0,0,.055,.035,.042).cap(.02,0,.01,.02,0,.2,.012).cap(.02,0,.2,.1,0,.155,.018,.01);",
     'mala': "PROP3.suitcase(p);",
+    'gaivota': "FAUNA.gull(p,0,0,0,0,t*5);",
+    'baleia': "let D=null; ALIEN.spawn('deserto').forEach(e=>{ if(e.id==='baleia') D=e; }); D.up=1; D.draw(p,D,G);",
+    # the little solid effects: white and one tile wide, coloured and sized by whoever throws them
+    'fx_estrela': "p.pat(9).c('#ffffff',.7,.45).geo('star5',0,0,-.3,1,1,.6).pat(0);",
+    'fx_bola': "p.lod(-1).pat(9).c('#ffffff',.15,.12).sph(0,0,0,1).pat(0).lod(0);",
+    'fx_lasca': "p.c('#ffffff',.4).box(0,0,-.015,.1,.05,.03,.008);",
+    'fx_folha': "p.c('#ffffff',.4).geo('leaf',0,0,0,1,1,.188);",
+    'fx_gota': "p.c('#ffffff',.95,.2).sph(0,0,0,.038,.038,.05);",
+    'fx_coracao': "p.push().basis(0,-1,0,0,0,1,1,0,0).c('#ffffff',.85,.15).geo('heart',0,0,-.35,1,1,.7).pop();",
+    'fx_nota': "p.c('#ffffff',.75,.2).sph(-.03,0,0,.055,.035,.042).cap(.02,0,.01,.02,0,.2,.012).cap(.02,0,.2,.1,0,.155,.018,.01);",
+    'fx_brisa': "p.lod(-1).c('#ffffff',.2,.35); let q=null; for(let i=0;i<=6;i++){ const v=i/6, c=[-v,0,Math.sin(v*4)*.07]; if(q) p.cap(...q,...c,.018*(1-v*.9),.018*(1-Math.min(1,v+.16)*.9)); q=c; } p.lod(0);",
     'coracao': "p.push().basis(0,-1,0,0,0,1,1,0,0).c('#ff5f7e',.85,.15).geo('heart',0,0,-.045,.13,.13,.09).pop();",
 }
+
+
+LIVING = {'baleia': (2, 'deserto')}
 
 
 def main(page, only):
@@ -30,8 +44,14 @@ def main(page, only):
     S.go('vila')
     if not only or 'toys' in only:
         for k, code in TOYS.items():
+            if k in LIVING:
+                S.state(LIVING[k][0], {'intro': 1})
+                S.go(LIVING[k][1])
             thing(k, code)
-        for ch in (1, 2, 3):
+            if k in LIVING:
+                S.state(1, {'intro': 1})
+                S.go('vila')
+        for ch in (1, 2, 3) if 'items' in only or not only else ():
             S.state(ch, {'intro': 1})
             for k in S.js('Object.keys(__G.STORY.ITEMS)'):
                 thing('item_' + k, "ITEM.draw(p,'%s',t);" % k)

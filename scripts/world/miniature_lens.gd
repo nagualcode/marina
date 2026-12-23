@@ -1,6 +1,6 @@
 class_name MiniatureLens
 extends CanvasLayer
-## Post-processing miniature diorama lens (Tilt-Shift DoF, Bloom, Vignette) controlled by PaceManager tiers.
+## The lens of a miniature laid over the picture of the place: soft far and near, a glow, tinted by the hour.
 
 const LENS_SHADER: Shader = preload("res://shaders/miniature_lens.gdshader")
 
@@ -19,42 +19,39 @@ func _ready() -> void:
 	_rect.material = _mat
 	add_child(_rect)
 	PaceManager.quality_changed.connect(_on_quality_changed)
+	PaceManager.layout_changed.connect(_on_layout_changed)
 	_on_quality_changed(PaceManager.tier, PaceManager.get_tier_settings())
+	_on_layout_changed(PaceManager.layout_info)
 
 
 func _exit_tree() -> void:
 	if PaceManager.quality_changed.is_connected(_on_quality_changed):
 		PaceManager.quality_changed.disconnect(_on_quality_changed)
+	if PaceManager.layout_changed.is_connected(_on_layout_changed):
+		PaceManager.layout_changed.disconnect(_on_layout_changed)
 
 
-func set_biome_mood(place_key: String, is_dusk: bool = false) -> void:
-	if _mat == null:
+## the mood comes with the light of the place (PlaceArt.lights)
+func set_mood(light: Dictionary) -> void:
+	if _mat == null or light.is_empty():
 		return
-	if place_key == "tunel":
-		_mat.set_shader_parameter("bloom_strength", 0.28)
-		_mat.set_shader_parameter("vignette_strength", 0.34)
-		_mat.set_shader_parameter("color_tint", Color(0.95, 0.94, 1.0, 0.08))
-	elif is_dusk:
-		_mat.set_shader_parameter("bloom_strength", 0.24)
-		_mat.set_shader_parameter("vignette_strength", 0.26)
-		_mat.set_shader_parameter("color_tint", Color(1.0, 0.92, 0.84, 0.10))
-	elif place_key == "colina":
-		_mat.set_shader_parameter("bloom_strength", 0.18)
-		_mat.set_shader_parameter("vignette_strength", 0.18)
-		_mat.set_shader_parameter("color_tint", Color(0.98, 0.99, 1.0, 0.04))
-	else:
-		_mat.set_shader_parameter("bloom_strength", 0.15)
-		_mat.set_shader_parameter("vignette_strength", 0.20)
-		_mat.set_shader_parameter("color_tint", Color(1.0, 0.99, 0.96, 0.05))
+	_mat.set_shader_parameter("bloom", float(light["bloom"]))
+	_mat.set_shader_parameter("vignette", float(light["vig"]))
+	var t: Array = light["tint"]
+	_mat.set_shader_parameter("tint", Vector4(t[0], t[1], t[2], t[3]))
+
+
+func _on_layout_changed(_info: Dictionary) -> void:
+	var vp: Viewport = get_viewport()
+	if vp == null or _mat == null:
+		return
+	var sz: Vector2 = vp.get_visible_rect().size * vp.get_final_transform().get_scale()
+	_mat.set_shader_parameter("screen", sz)
+	_mat.set_shader_parameter("soft", clampf(log(sz.y / 280.0) / log(2.0), 1.0, 4.5))
 
 
 func _on_quality_changed(tier: int, _cfg: Dictionary) -> void:
 	if _mat == null or _rect == null:
 		return
-	# Disable full-screen screen-texture copy completely on LIGHT/BATTERY tiers for weak GPUs
-	if not PaceManager.is_postfx_enabled():
-		_rect.visible = false
-	else:
-		_rect.visible = true
-		var dof: float = 0.68 if tier <= 2 else 0.28
-		_mat.set_shader_parameter("dof_strength", dof)
+	_rect.visible = PaceManager.is_postfx_enabled()
+	_mat.set_shader_parameter("looks", 10 if tier <= 1 else (8 if tier == 2 else 6))

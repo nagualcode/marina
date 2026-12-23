@@ -248,7 +248,16 @@ func _process(delta: float) -> void:
 	var f: Array = light["fog"]
 	var D: float = 5.6 * reach
 	_tell("r3_fog", Vector4(D + 7.0 * float(f[0]), f[1], f[2], f[3]))
-	# the lamps nearest to what she sees
+	# the lamps nearest to what she sees (some of them dance: eight moments a second)
+	var reel: Array = light.get("film", [])
+	if not reel.is_empty():
+		var u: float = fposmod(time * 8.0, float(reel.size()))
+		var a: Array = reel[int(u)]
+		var b: Array = reel[(int(u) + 1) % reel.size()]
+		lamps = a.duplicate(true)
+		for k in lamps.size():
+			for c in 7:
+				lamps[k][c] = lerpf(a[k][c], b[k][c], fposmod(u, 1.0))
 	var L: Array = lamps + extra_lamps
 	var c: Vector2 = Vector2(focus.x, focus.z)
 	if L.size() > MAX_LAMPS:
@@ -298,12 +307,13 @@ func aim(cam: Camera3D, target: Vector3, px: float, size: Vector2) -> void:
 	cam.far = D + 90.0
 	cam.look_at_from_position(target + EYE * D, target, Vector3.UP)
 	# how sharp the grain of the ground is read: its dots against the screen's
-	var dots: float = px * 0.625 * _screen_scale()
+	var dots: float = px * 0.625 * _screen_scale(size.y)
 	_tell("r3_lod", Vector4(log(256.0 / dots) / log(2.0), 0, 0, 0))
 
 
-func _screen_scale() -> float:
+## real dots for each of the dots the camera counts in
+func _screen_scale(high: float) -> float:
 	var vp: Viewport = get_viewport()
-	if vp == null:
+	if vp == null or high <= 0.0:
 		return 1.0
-	return vp.get_final_transform().get_scale().y * vp.scaling_3d_scale
+	return vp.get_visible_rect().size.y / high * vp.get_final_transform().get_scale().y * vp.scaling_3d_scale

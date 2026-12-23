@@ -16,6 +16,9 @@ extends Node3D
 @export var bounds: Dictionary = {}
 @export var grid_size: Vector2i = Vector2i.ZERO
 @export var grid_ok: PackedByteArray = PackedByteArray()
+@export var grid_more: Dictionary = {}    ## what a flag of the story changes there: cell * 2, plus one if it opens
+@export var heights_size: Vector3i = Vector3i.ZERO     ## points across, points down, points to a tile
+@export var heights: PackedFloat32Array = PackedFloat32Array()     ## how high one stands on bridges and stairs
 @export var above_size: Vector2i = Vector2i.ZERO
 @export var levels: Vector2 = Vector2.ZERO
 @export var sky_colors: PackedColorArray = PackedColorArray()
@@ -124,10 +127,11 @@ func movers(prop: String) -> Array[MeshInstance3D]:
 
 
 func light_for(flags: Dictionary) -> Dictionary:
+	var l: Dictionary = lights[""]
 	for f: String in lights:
 		if f != "" and bool(flags.get(f, false)):
-			return lights[f]
-	return lights[""]
+			l = lights[f]
+	return l
 
 
 func ground_materials() -> Array[ShaderMaterial]:
