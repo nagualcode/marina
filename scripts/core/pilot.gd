@@ -47,6 +47,7 @@ var _screen: Node = null
 var _level: int = 0
 var _marks: Dictionary = {}           ## where the ring was on each screen that is still open underneath
 var _chosen: Dictionary = {}
+var _seen_ids: PackedStringArray = PackedStringArray()
 var _ring: Control
 var _shown: Rect2 = Rect2()
 var _t: float = 0.0
@@ -158,9 +159,10 @@ func _act() -> void:
 
 func _back() -> void:
 	var now: int = Time.get_ticks_msec()
-	if now - _back_at < 180:          # a key held down asks again and again
-		return
+	var again: bool = now - _back_at < 180          # a key held down asks again and again: only the first time counts
 	_back_at = now
+	if again:
+		return
 	_find_screen()
 	if _screen != null and _screen.has_method("pilot_back"):
 		_screen.call("pilot_back")
@@ -197,7 +199,17 @@ func _choices() -> Array:
 func _settle(L: Array) -> void:
 	if L.is_empty():
 		_chosen = {}
+		_seen_ids.clear()
 		return
+	# another page in the same place: nothing of what was there is here any more, so it starts on the main thing again
+	var ids: PackedStringArray = PackedStringArray()
+	var known: bool = false
+	for c: Dictionary in L:
+		ids.append(str(c["id"]))
+		known = known or _seen_ids.has(str(c["id"]))
+	if not known:
+		_chosen = {}
+	_seen_ids = ids
 	var want: String = str(_chosen["id"]) if not _chosen.is_empty() else str(_marks.get("%d|%d" % [_screen.get_instance_id(), _level], ""))
 	var first: Dictionary = {}
 	var near: Dictionary = {}

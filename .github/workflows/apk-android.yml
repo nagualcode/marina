@@ -7,6 +7,11 @@ on:
     branches: [main, graficos-ricos]
     paths-ignore: ["**/*.md"]
   workflow_dispatch:
+    inputs:
+      televisao:
+        description: "Abrir também num emulador de Android TV"
+        type: boolean
+        default: false
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -151,6 +156,28 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: FOTO_NO_LOG=1 bash tools/ci/emulador.sh "$APK" capturas
+
+      # Só quando pedido: no botão "Run workflow", ou com [tv] na mensagem do commit.
+      # A imagem de Android TV do emulador é de 32 bits, por isso leva um APK só dela.
+      - name: Compila para o emulador de Android TV
+        if: inputs.televisao || contains(github.event.head_commit.message, '[tv]')
+        run: |
+          sed -i '/^\[preset.2.options\]/,$ { s#^architectures/x86=false#architectures/x86=true#; s#^architectures/arm64-v8a=true#architectures/arm64-v8a=false#; s#^architectures/armeabi-v7a=true#architectures/armeabi-v7a=false#; s#^architectures/x86_64=true#architectures/x86_64=false# }' export_presets.cfg
+          ~/godot/godot --headless --path . --export-release "Android (celular e TV)" builds/tv-x86.apk || true
+          test -s builds/tv-x86.apk
+
+      - name: Abre o jogo numa televisão
+        if: inputs.televisao || contains(github.event.head_commit.message, '[tv]')
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: CATEGORIA=android.intent.category.LEANBACK_LAUNCHER TELA=1280x720 DENSIDADE=213 FOTO_NO_LOG=1 bash tools/ci/emulador.sh builds/tv-x86.apk capturas/tv
 
       - name: Guarda as capturas do emulador
         if: always()

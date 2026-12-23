@@ -13,7 +13,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size "${TELA:-540x1200}"
 adb shell wm density "${DENSIDADE:-210}"
 adb logcat -c
-adb shell monkey -p "$pacote" -c android.intent.category.LAUNCHER 1 > /dev/null
+adb shell monkey -p "$pacote" -c "${CATEGORIA:-android.intent.category.LAUNCHER}" 1 > /dev/null
 foto() { adb exec-out screencap -p > "$pasta/$1.png"; }
 tecla() { for k in "$@"; do adb shell input keyevent "$k"; sleep "${PAUSA:-2}"; done; }
 # até a abertura aparecer (ou dois minutos)
@@ -35,12 +35,15 @@ tecla 23
 sleep 8
 PAUSA=3 tecla 23 23
 foto 4-conversa
-for _ in $(seq 14); do tecla 23; done
+# até o fim da conversa com o Vovô
+for _ in $(seq 34); do PAUSA=1 tecla 23; done
+sleep 3
 foto 5-na-vila
 tecla 4
 sleep 3
 tecla 22 20
 foto 6-menu-pelo-voltar
+tecla 4
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
 adb shell dumpsys SurfaceFlinger | grep -i "GLES:" | head -2
@@ -55,7 +58,7 @@ if [ -n "$FOTO_NO_LOG" ]; then
 import base64, io, sys
 from PIL import Image
 im = Image.open(sys.argv[1]).convert('RGB')
-im.thumbnail((420, 900))
+im.thumbnail((640, 900) if im.width > im.height else (420, 900))
 b = io.BytesIO(); im.save(b, 'JPEG', quality=62)
 s = base64.b64encode(b.getvalue()).decode()
 for k in range(0, len(s), 160): print('FOTO', s[k:k+160])

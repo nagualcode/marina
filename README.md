@@ -1,66 +1,106 @@
 # Marina Está de Férias (Godot 4.8)
 
-Port procedural em 3D mobile-first do protótipo **Marina Está de Férias** para **Godot 4.8 (GL Compatibility / GLES3)**, focado em Android primeiro (e pronto para port iOS/Metal).
+Port em 3D mobile-first do protótipo HTML **Marina Está de Férias** para **Godot 4.8 (GL Compatibility / GLES3)**. Android primeiro (celular, tablet e Android TV), pronto para iOS, Steam e consoles.
 
-## Destaques da versão v0.2.0 — Capítulo 1 Completo: *"O gatinho e o vento"*
+- **3 capítulos, 18 lugares**: *O gatinho e o vento*, *O sonho das estrelas* e *O colar do tempo* (Paris, 1906)
+- **86 personagens, bichos e figurinos** animados, com expressões e fala
+- **18 desafios** de memória musical e visual, 30 segredos, mapas com viagem rápida
+- **Áudio 100% sintetizado** e **4 idiomas** (PT, EN, FR, JA)
 
-- **5 cenários 3D procedurais em diorama**:
-  1. **Vila Ventania** (dia ensolarado e festival ao entardecer com iluminação quente e lâmpadas `OmniLight3D`).
-  2. **Bosque dos Sussurros** (carvalho milenar, tronco seco cortável, altar, roda de cogumelos, lago com ilha da árvore anciã e Luminhos).
-  3. **Praia dos Búzios** (farol listrado com feixe giratório, casa da Dona Maré, trapiche sobre o mar, barcos, castelo de areia em 3 fases, concha cantante e boca da mina).
-  4. **Túnel da Velha Mina** (caverna escura iluminada pela lanterna dourada da Marina, cristais coloridos, morcegos, alavanca de desvio e passeio de **Trolinho**).
-  5. **Colina dos Ventos** (ilha flutuante acima das nuvens, moinhos giratórios, cabras, ponte de cordas com rajadas de vento, sinos de vento e **Pico do Vento**).
-- **Elenco e criaturas em vinil (`VinylCharacter`)**:
-  - Marina, Vovô, Tito, Lia, Dona Broa, Seu Prego, Mestre Cepilho, Dona Flor, Seu Anzol, Dona Maré (com papagaio Capitão), Zeca, Mochibu, Biscoito, galinhas, Raposo, Dona Tartaruga (com arvorezinha no casco e travessia do lago), sapos, Luminhos, caranguejos, morcegos, cabras, Mingau e Sopro (voo nas nuvens para casa!).
-- **Minigames, segredos e navegação**:
-  - **5 minigames táteis**: Caixinha de Música, Receita da Dona Broa, Coral dos Sapos, Sinos de Vento e Lanterna de Luminhos.
-  - **10 segredos colecionáveis** (`poco`, `moinho`, `mochibu`, `biscoito`, `sapos`, `raposa`, `bota`, `castelo`, `cristais`, `cabras`).
-  - **Mapa da Região** com viagem rápida entre locais descobertos e contador `★ X/10`.
-  - Abertura ilustrada em 2 páginas, final no festival ao entardecer, entrega da carta da mamãe e cartão de fim do Capítulo 1.
-- **Heurística Mobile-First (`PaceManager`)**:
-  - 6 níveis adaptativos (`ULTRA` → `BATTERY`) ajustando `scaling_3d_scale`, `MSAA`, sombras, LOD e partículas em tempo real.
-  - Layout responsivo com leitura de *safe area* real (Android/iOS), adaptação dinâmica retrato/paisagem/tablet e `Auto` / `Alto` / `Médio` / `Leve`.
-- **Áudio 100% sintetizado (`SynthAudio`)**:
-  - Síntese aditiva PCM 16-bit (`bell`, `kal`, `pno`, `vibe`, `bass`, `ep`, `rub`, `wood`, `pan`), 15+ efeitos sonoros e **7 músicas** (`title`, `vila`, `festa`, `bosque`, `praia`, `tunel`, `colina`).
-- **4 Idiomas (`I18n`)**:
-  - Português (`PT`), Inglês (`EN`), Francês (`FR`) e Japonês (`JA`) com **1.484 entradas** e fonte `M PLUS Rounded 1c` (fallback CJK incluso).
+## Controles
 
-## Testes e Verificação
+| | Andar | Interagir | Menu / voltar | Mapa | Mochila |
+|---|---|---|---|---|---|
+| **Toque / mouse** | tocar no chão ou segurar o dedo | tocar na pessoa ou na coisa | botão ☰ | botão do mapa | tocar no item |
+| **Teclado** | setas ou WASD | Espaço ou Enter | Esc ou Backspace | M | Tab ou I |
+| **Joystick** | d-pad ou analógico esquerdo | A | B, Start ou Select | Y | X |
+| **Controle de TV** | setas | OK | Voltar ou Menu | pelo menu | pelo menu |
+
+- Andando com teclas, uma **estrelinha** aparece sobre a pessoa ou a coisa que está ao alcance. Com toque ou mouse ela não aparece por aproximação.
+- Em menus, mapa, diálogos e desafios, as setas movem um **anel dourado**. O botão de voltar fecha, recusa ou abre o menu, conforme o momento.
+- Longe de qualquer estrelinha, o botão de interagir faz a Marina pensar no próximo passo.
+- As teclas ficam em *Projeto > Configurações > Mapa de Entrada* (`go_left/right/up/down`, `act`, `back`, `open_map`, `open_bag`).
+
+`scripts/core/pilot.gd` cuida de tudo isso. Uma tela nova só precisa entrar no grupo `pilot` e responder `pilot_level()`, `pilot_choices()` e `pilot_back()`.
+
+## De onde vem a arte
+
+Nenhuma imagem ou modelo foi feito à mão: tudo nasce de código, o mesmo que desenha a versão HTML.
+
+1. **Estúdio** (`tools/art_baker/`): abre a versão HTML com um "gravador" dentro da caneta 3D e transforma cada desenho em malhas e filmes de animação.
+2. **Importador** (`tools/art_import/`): grava recursos nativos do Godot em `res://art` (lugares, elenco, objetos, páginas, cenários dos desafios).
+3. **No jogo**: `scripts/art/` monta tudo, e `shaders/toy/` dá a luz de brinquedo, o vinil, as texturas, a água, as sombras macias e a lente de miniatura.
+
+Para refazer um lugar depois de mudar o desenho em `tools/art_baker/web/marina.html` (precisa de Python 3 com `numpy`, `Pillow` e `playwright`, e do Google Chrome; outro navegador, com `CHROME=/caminho`):
 
 ```bash
-# Testes automatizados headless (120/120)
-godot --headless --path . --script res://tests/run_tests.gd
-
-# Captura visual dos 7 quadros do Capítulo 1 (Xvfb + Mesa llvmpipe)
-./tools/capture_screenshots.sh
+cd tools/art_baker
+python3 page.py web/marina.html /tmp/estudio.html
+python3 places.py /tmp/estudio.html vila          # actors.py, toys.py e pages.py funcionam do mesmo jeito
+cd ../..
+godot --headless --path . res://tools/art_import/import_art.tscn -- vila
 ```
 
-## Exportação Android
+## Testes e verificação
 
-### APK Debug (Capítulo 1 v0.2.0)
 ```bash
-godot --headless --path . --export-debug "Android" builds/marina-cap1-v0.2.0-debug.apk
+# suíte automática
+godot --headless --path . --script res://tests/run_tests.gd
+
+# um robô joga o capítulo inteiro (ch=1..3); hand=keys usa só o teclado, hand=remote só as setas de um controle
+godot --headless --fixed-fps 30 --path . res://tools/art_viewer/bot.tscn -- ch=1 most=9000 hand=remote
+
+# fotografa todas as telas (Xvfb + Mesa), em qualquer tamanho e língua
+./tools/capture_screenshots.sh
+./tools/capture_screenshots.sh only=lugares size=1600x900 lang=ja
+./tools/capture_screenshots.sh only=telas points=360 keys=remote
+```
+
+## APK pelo GitHub Actions
+
+A cada push em `main` ou `graficos-ricos`, o workflow **APK Android** roda os testes, compila o APK de release, assina, e joga um pouco num emulador Android 14 usando só o controle. O APK fica em **Actions > última execução > Artifacts**.
+
+Um APK só serve para celular, tablet e televisão: `arm64-v8a`, `armeabi-v7a` e `x86_64` (emulador).
+
+**Assinatura.** Sem configuração, cada APK sai com uma chave de teste nova: desinstale a versão anterior antes de instalar a seguinte. Para usar a sua chave, crie estes segredos em *Settings > Secrets and variables > Actions*:
+
+| Segredo | Conteúdo |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | o arquivo da chave em base64 (`base64 -w0 minha.keystore`) |
+| `ANDROID_KEYSTORE_USER` | o alias da chave |
+| `ANDROID_KEYSTORE_PASSWORD` | a senha |
+
+## Exportação no seu computador
+
+### APK rápido (celular)
+```bash
+godot --headless --path . --export-debug "Android" builds/marina-debug.apk
+```
+
+### APK para celular e Android TV
+Aparecer na tela inicial da TV pede a compilação com Gradle. O script instala o modelo de projeto Android e põe nele a faixa do lançador:
+```bash
+tools/ci/android_tv.sh
+godot --headless --path . --export-release "Android (celular e TV)" builds/marina-release.apk
 ```
 
 ### AAB Release (Google Play Store)
 1. Configure sua *upload keystore* fora do repositório (nunca faça commit de arquivos `.keystore`/`.jks` ou `export_credentials.cfg`).
 2. Preencha as credenciais no preset `Android Play AAB` (via Editor Godot ou variáveis de ambiente / `export_credentials.cfg` ignorado pelo git).
-3. Exporte:
+3. Rode `tools/ci/android_tv.sh` e exporte:
 ```bash
 godot --headless --path . --export-release "Android Play AAB" builds/marina-play-release.aab
 ```
 
 ## Estrutura
-- `scripts/core/` — `pace_manager.gd`, `i18n.gd`, `game_state.gd`
-- `scripts/data/` — `ch1_places.gd`
-- `scripts/audio/` — `synth_audio.gd`
-- `scripts/proc3d/` — `proc_mesh.gd`, `toy_material.gd`, `diorama_terrain.gd`
-- `scripts/characters/` — `vinyl_character.gd`
-- `scripts/world/` — `vila_props.gd`, `ch1_props.gd`, `diorama_camera.gd`, `world_scene.gd`
-- `scripts/story/` — `ch1_story.gd`
-- `scripts/ui/` — `ui_theme.gd`, `game_hud.gd`, `minigame_overlay.gd`, `region_map.gd`, `title_screen.gd`
-- `shaders/` — shaders GLES3
-- `data/i18n/` — `translations.json` (1.484 entradas)
-- `assets/` — fontes `M PLUS Rounded 1c` e ícones procedurais
-- `tests/` — suíte headless (120 asserções)
-- `tools/` — gerador de ícones e harness de screenshots
+- `art/`: a arte pronta, em recursos nativos do Godot
+- `scripts/art/`: lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
+- `scripts/core/`: `game_state.gd`, `i18n.gd`, `pace_manager.gd` (qualidade adaptativa e medidas da tela), `pilot.gd` (controles)
+- `scripts/world/`: `world_scene.gd`, câmera, elenco e objetos de cada lugar, efeitos, lente de miniatura
+- `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`
+- `scripts/ui/`: interface, mapa, desafios, abertura
+- `scripts/audio/`, `scripts/characters/`, `scripts/data/`, `scripts/proc3d/`
+- `shaders/toy/` e `shaders/ui/`
+- `data/i18n/translations.json`: as quatro línguas
+- `tests/`: suíte automática
+- `tools/`: estúdio de arte, importador, visualizadores, robô, capturas e scripts do GitHub Actions

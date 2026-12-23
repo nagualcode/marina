@@ -351,6 +351,7 @@ func _towards(id: String) -> void:
 
 
 func _travel() -> void:
+	stuck = 0.0
 	if beat < 0.12:
 		return
 	beat = 0.0
