@@ -752,21 +752,25 @@ func refresh_inventory() -> void:
 # ---------- slips of paper ----------
 func show_toast(text_key: String, dur: float = 3.2) -> void:
 	var all: String = I18n.t(text_key)
-	var cut: int = all.find(" — ")
-	# the name of a place and what it is like go on two lines; a hint is only a hint
-	var title: String = all.substr(0, cut) if cut > 0 and cut < 34 else ""
-	_toast_small.visible = title != ""
-	_toast_small.text = all.substr(cut + 3) if title != "" else ""
+	var cut: int = text_key.find(" — ")
+	# the name of a place and what it is like go on two lines, each in its own words; a hint is only a hint
+	var place: bool = cut > 0 and Ch1Places.SUBTITLES.values().has(text_key.substr(cut + 3))
+	var title: String = I18n.t(text_key.substr(0, cut)) if place else ""
+	_toast_small.visible = place
+	_toast_small.text = I18n.t(text_key.substr(cut + 3)) if place else ""
 	_toast_label.text = title if title != "" else all
-	var is_hint: bool = title == "" and all.length() > 26
+	var is_hint: bool = not place and all.length() > 26
 	UiTheme.style_label(_toast_label, UiTheme.COL_COCOA if is_hint else UiTheme.COL_CORAL, 15 if is_hint else 19)
-	var room: float = _view().x - (_safe.offset_left - _safe.offset_right) - (0.0 if is_hint else 160.0)
-	_toast_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# a hint has a line of its own; the name of a place fits between the button on the left and the two on the right
+	var all_room: float = _view().x - (_safe.offset_left - _safe.offset_right)
+	var room: float = minf(all_room - 44.0, 460.0) if is_hint else all_room - 54.0 - 108.0 - 36.0
 	_toast_label.custom_minimum_size.x = 0.0
-	var wide: float = UiTheme.get_font().get_string_size(_toast_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if is_hint else 19).x
-	if wide > minf(room - 44.0, 460.0):
-		_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_toast_label.custom_minimum_size.x = minf(room - 44.0, 460.0)
+	UiTheme.fit_text(_toast_label, 15 if is_hint else 19, room, 15 if is_hint else 14)
+	if _toast_label.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		_toast_label.custom_minimum_size.x = room
+		_toast_label.size.x = room
+	if title != "":
+		UiTheme.fit_text(_toast_small, 13, room, 9)
 	var fresh: bool = not _toast_panel.visible
 	if _toast_fall != null:
 		_toast_fall.kill()                    # the one before may still be falling into place
@@ -774,14 +778,15 @@ func show_toast(text_key: String, dur: float = 3.2) -> void:
 	_toast_panel.visible = true
 	_toast_timer = dur
 	_toast_panel.reset_size()
-	var place: Callable = func() -> void:
+	var settle: Callable = func() -> void:
 		_toast_panel.reset_size()
-		_toast_panel.position.x = roundf((_view().x - (_safe.offset_left - _safe.offset_right) - _toast_panel.size.x) * 0.5)
-	place.call()
+		var x: float = (all_room - _toast_panel.size.x) * 0.5
+		_toast_panel.position.x = roundf(x if is_hint else maxf(54.0, minf(x, all_room - 108.0 - _toast_panel.size.x)))
+	settle.call()
 	var y: float = 56.0 if is_hint and _view().x < 700.0 else 0.0
 	_toast_panel.position.y = y
 	if is_inside_tree():
-		place.call_deferred()
+		settle.call_deferred()
 		if fresh:
 			_toast_panel.modulate.a = 0.0
 			_toast_panel.position.y = y - 70.0

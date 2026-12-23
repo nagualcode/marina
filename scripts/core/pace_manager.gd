@@ -99,7 +99,7 @@ func _seed_initial_tier() -> void:
 		# Keep sharp crisp rendering during desktop/VM software preview without auto-dropping prematurely
 		tier = 1
 	elif _is_soft_phone:
-		tier = 5
+		tier = 4                      # one step lower would save a sixth of the time and lose every shadow
 	elif is_legacy_gpu or cores <= 2:
 		tier = 4
 	elif is_mobile:
@@ -182,7 +182,17 @@ func is_postfx_enabled() -> bool:
 
 
 func get_subviewport_msaa() -> Viewport.MSAA:
-	return int(get_tier_settings().get("sv_msaa", Viewport.MSAA_DISABLED)) as Viewport.MSAA
+	return _smooth(int(get_tier_settings().get("sv_msaa", Viewport.MSAA_DISABLED)))
+
+
+## smooth edges cost a phone next to nothing (it draws in little squares), and twice the time to a processor that draws
+func _smooth(asked: int) -> Viewport.MSAA:
+	return (asked if _is_software_or_headless or _is_soft_phone else maxi(asked, Viewport.MSAA_2X)) as Viewport.MSAA
+
+
+## as low as it goes by itself
+func _lowest() -> int:
+	return 4 if _is_soft_phone else TIERS.size() - 1
 
 
 func get_subviewport_interval() -> float:
@@ -214,7 +224,7 @@ func _apply_tier(target_tier: int, save_pref: bool) -> void:
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		vp.scaling_3d_scale = float(cfg.get("scale", 1.0))
-		vp.msaa_3d = int(cfg.get("msaa", Viewport.MSAA_DISABLED)) as Viewport.MSAA
+		vp.msaa_3d = _smooth(int(cfg.get("msaa", Viewport.MSAA_DISABLED)))
 		var sh_sz: int = int(cfg.get("shadow_size", 1024))
 		if sh_sz > 0:
 			RenderingServer.directional_shadow_atlas_set_size(sh_sz, false)
@@ -245,20 +255,20 @@ func _process(delta: float) -> void:
 
 	if ms > 220.0:
 		_hang_count += 1
-		if _hang_count >= 4 and tier < TIERS.size() - 1:
+		if _hang_count >= 4 and tier < _lowest():
 			_hang_count = 0
 			_fail_counts[tier] += 1
-			set_tier(mini(tier + 2, TIERS.size() - 1))
+			set_tier(mini(tier + 2, _lowest()))
 		return
 	_hang_count = 0
 
 	# Fast low-FPS reaction for weak devices (< 24 FPS sustained for 12 frames)
-	if ms > 42.0 and tier < TIERS.size() - 1:
+	if ms > 42.0 and tier < _lowest():
 		_low_fps_streak += 1
 		if _low_fps_streak >= 12:
 			_low_fps_streak = 0
 			_fail_counts[tier] += 1
-			set_tier(mini(tier + (2 if ms > 60.0 else 1), TIERS.size() - 1))
+			set_tier(mini(tier + (2 if ms > 60.0 else 1), _lowest()))
 			return
 	else:
 		_low_fps_streak = maxi(0, _low_fps_streak - 1)
@@ -284,14 +294,14 @@ func _process(delta: float) -> void:
 
 	if late_ratio > (0.08 if _probing_up else 0.12) and mean_ms > target_ms * 1.08:
 		_good_streak = 0.0
-		if tier < TIERS.size() - 1:
+		if tier < _lowest():
 			_fail_counts[tier] += 1
 			if _probing_up:
 				_probing_up = false
 				set_tier(tier + 1)
 				return
 			var jump: int = 2 if mean_ms > target_ms * 1.65 else 1
-			set_tier(tier + jump)
+			set_tier(mini(tier + jump, _lowest()))
 		return
 
 	if _probing_up:
@@ -300,9 +310,10 @@ func _process(delta: float) -> void:
 			_probing_up = false
 			_probe_windows = 0
 
-	if late_ratio < 0.05 and mean_ms < target_ms * 0.88:
+	# the screen gives out frames at its own pace: arriving always on time is all the good news there will ever be
+	if late_ratio < 0.05 and mean_ms < target_ms * 1.04:
 		_good_streak += target_ms * float(WINDOW_FRAMES) / 1000.0
-		if tier > 0 and not _probing_up:
+		if tier > 1 and not _probing_up:
 			var backoff: float = 5.0 * minf(27.0, pow(3.0, float(_fail_counts[tier - 1])))
 			if _good_streak >= backoff:
 				_good_streak = 0.0

@@ -51,7 +51,7 @@ void sky() {
 			vec3 n = vec3(e / R, sqrt(max(0.0, 1.0 - dot(e, e) / (R * R))));
 			float l = pow(dot(n, normalize(vec3(-0.55, 0.5, 0.7))) * 0.5 + 0.5, 2.0);
 			vec3 pb = mix(vec3(0.96, 0.62, 0.46), vec3(1.0, 0.82, 0.62), smoothstep(-0.2, 0.2, sin(rr.y / R * 9.0 + sin(rr.x / R * 3.0) * 0.4)));
-			c = mix(c, pb * (0.22 + 0.9 * l) + pow(l, 24.0) * 0.25, 1.0 - smoothstep(R - 0.002, R + 0.002, w));
+			c = mix(c, pb * (0.17 + 0.78 * l) + vec3(1.0, 0.9, 0.74) * pow(l, 30.0) * 0.13, 1.0 - smoothstep(R - 0.002, R + 0.002, w));
 		}
 		if (front) c = mix(c, vec3(1.0, 0.84, 0.65), rg * 0.68);
 		float wv = v.y - 0.62 - 0.16 * sin(v.x * 3.2 + 1.0) - 0.04 * sin(v.x * 9.0);
