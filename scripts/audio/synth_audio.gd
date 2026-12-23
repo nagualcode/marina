@@ -1,0 +1,484 @@
+extends Node
+## 100% procedural PCM synthesizer & lightweight song sequencer (faithful to prototype songbook).
+
+signal sound_toggled(enabled: bool)
+
+const SR: int = 22050
+const SETTINGS_PATH: String = "user://settings.cfg"
+const POOL_SIZE: int = 14
+const MAX_CACHE: int = 128
+
+var enabled: bool = true
+var ducked: bool = false
+var current_song: String = ""
+
+var _music_bus_idx: int = -1
+var _sfx_bus_idx: int = -1
+var _music_players: Array[AudioStreamPlayer] = []
+var _sfx_players: Array[AudioStreamPlayer] = []
+var _music_cursor: int = 0
+var _sfx_cursor: int = 0
+
+var _wav_cache: Dictionary = {}
+var _cache_order: Array[String] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+# Sequencer state
+var _seq_events: Array[Dictionary] = []
+var _seq_loop_len: float = 0.0
+var _seq_time: float = 0.0
+var _seq_idx: int = 0
+var _seq_playing: bool = false
+var _headless: bool = false
+
+const NOTE_OFFSETS: Dictionary = {
+	"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11,
+}
+
+
+func _ready() -> void:
+	_rng.seed = 202612
+	_headless = DisplayServer.get_name() == "headless"
+	_load_prefs()
+	_setup_buses()
+	_setup_pools()
+
+
+func _load_prefs() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) == OK:
+		enabled = bool(cfg.get_value("audio", "enabled", true))
+
+
+func set_enabled(on: bool) -> void:
+	enabled = on
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("audio", "enabled", enabled)
+	cfg.save(SETTINGS_PATH)
+	if _music_bus_idx >= 0:
+		AudioServer.set_bus_mute(_music_bus_idx, not enabled)
+	if _sfx_bus_idx >= 0:
+		AudioServer.set_bus_mute(_sfx_bus_idx, not enabled)
+	sound_toggled.emit(enabled)
+
+
+func toggle() -> void:
+	set_enabled(not enabled)
+
+
+func hush(duck: bool) -> void:
+	ducked = duck
+	if _music_bus_idx >= 0:
+		AudioServer.set_bus_volume_db(_music_bus_idx, -14.0 if duck else -3.5)
+
+
+func _setup_buses() -> void:
+	_music_bus_idx = AudioServer.get_bus_index("Music")
+	if _music_bus_idx < 0:
+		AudioServer.add_bus()
+		_music_bus_idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(_music_bus_idx, "Music")
+		AudioServer.set_bus_volume_db(_music_bus_idx, -3.5)
+		var lpf: AudioEffectLowPassFilter = AudioEffectLowPassFilter.new()
+		lpf.cutoff_hz = 7200.0
+		AudioServer.add_bus_effect(_music_bus_idx, lpf)
+		var rev: AudioEffectReverb = AudioEffectReverb.new()
+		rev.room_size = 0.42
+		rev.damping = 0.55
+		rev.wet = 0.22
+		rev.dry = 0.85
+		AudioServer.add_bus_effect(_music_bus_idx, rev)
+
+	_sfx_bus_idx = AudioServer.get_bus_index("SFX")
+	if _sfx_bus_idx < 0:
+		AudioServer.add_bus()
+		_sfx_bus_idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(_sfx_bus_idx, "SFX")
+		AudioServer.set_bus_volume_db(_sfx_bus_idx, -2.0)
+
+	AudioServer.set_bus_mute(_music_bus_idx, not enabled)
+	AudioServer.set_bus_mute(_sfx_bus_idx, not enabled)
+
+
+func _setup_pools() -> void:
+	for i in POOL_SIZE:
+		var mp: AudioStreamPlayer = AudioStreamPlayer.new()
+		mp.bus = "Music"
+		add_child(mp)
+		_music_players.append(mp)
+	for i in 8:
+		var sp: AudioStreamPlayer = AudioStreamPlayer.new()
+		sp.bus = "SFX"
+		add_child(sp)
+		_sfx_players.append(sp)
+
+
+func midi_to_hz(midi: float) -> float:
+	return 440.0 * pow(2.0, (midi - 69.0) / 12.0)
+
+
+func note_to_midi(sym: String) -> int:
+	if sym.is_empty():
+		return -1
+	var letter: String = sym.substr(0, 1).to_upper()
+	if not NOTE_OFFSETS.has(letter):
+		return -1
+	var base: int = int(NOTE_OFFSETS[letter])
+	var pos: int = 1
+	if pos < sym.length():
+		var ch: String = sym.substr(pos, 1)
+		if ch == "#":
+			base += 1
+			pos += 1
+		elif ch == "b":
+			base -= 1
+			pos += 1
+	var oct_str: String = sym.substr(pos)
+	var oct: int = int(oct_str) if not oct_str.is_empty() else 4
+	return (oct + 1) * 12 + base
+
+
+func get_instrument_stream(kind: String, midi: int) -> AudioStreamWAV:
+	var m: int = clampi(midi, 28, 102)
+	var key: String = "%s_%d" % [kind, m]
+	if _wav_cache.has(key):
+		return _wav_cache[key] as AudioStreamWAV
+	var stream: AudioStreamWAV = synthesize_note(kind, m)
+	_wav_cache[key] = stream
+	_cache_order.append(key)
+	while _cache_order.size() > MAX_CACHE:
+		var old_k: String = _cache_order.pop_front()
+		_wav_cache.erase(old_k)
+	return stream
+
+
+func synthesize_note(kind: String, midi: int) -> AudioStreamWAV:
+	var f: float = midi_to_hz(float(midi))
+	var parts: Array = []
+	var dur: float = 1.0
+	var att: float = 0.004
+	var knock: float = 0.08
+	var kcut: float = 2000.0
+	var lpc: float = 5500.0
+	var tremolo_hz: float = 0.0
+
+	match kind:
+		"bell":
+			parts = [[f, 1.0, 1.25], [f * 2.76, 0.42, 0.45], [f * 5.4, 0.2, 0.22], [f * 8.93, 0.09, 0.12]]
+			dur = 2.0
+			att = 0.003
+			knock = 0.04
+			kcut = 3000.0
+			lpc = 8200.0
+		"kal":
+			parts = [[f, 1.0, 0.72], [f * 5.9, 0.16, 0.06], [f * 2.01, 0.07, 0.28]]
+			dur = 1.15
+			att = 0.003
+			knock = 0.06
+			kcut = 2000.0
+			lpc = 6500.0
+		"pno":
+			var tau_p: float = clampf(1.9 - float(midi - 40) * 0.025, 0.42, 1.8)
+			var q: float = 0.5 if midi > 70 else 0.62
+			parts = [
+				[f, 1.0, tau_p],
+				[f * 1.0012, 0.45, tau_p * 0.94],
+				[f * 2.002, 0.42 * q, tau_p * 0.55],
+				[f * 3.005, 0.22 * q * q, tau_p * 0.36],
+				[f * 4.01, 0.1 * q * q, tau_p * 0.22],
+			]
+			dur = minf(1.85, tau_p * 1.65)
+			att = 0.006
+			knock = 0.09
+			kcut = 1400.0
+			lpc = 3800.0
+		"vibe":
+			parts = [[f, 1.0, 1.35], [f * 4.0, 0.2, 0.35], [f * 10.1, 0.03, 0.06]]
+			dur = 1.9
+			att = 0.004
+			knock = 0.05
+			kcut = 1200.0
+			lpc = 5600.0
+			tremolo_hz = 4.9
+		"bass":
+			parts = [[f, 0.7, 0.55], [f * 2.003, 1.0, 0.38], [f * 3.01, 0.62, 0.24], [f * 4.02, 0.36, 0.15]]
+			dur = 1.2
+			att = 0.006
+			knock = 0.18
+			kcut = 520.0
+			lpc = 2800.0
+		"ep":
+			var tau_e: float = clampf(1.5 - float(midi - 48) * 0.025, 0.45, 1.5)
+			parts = [[f, 1.0, tau_e], [f * 2.0, 0.3, tau_e * 0.36], [f * 3.0, 0.09, tau_e * 0.18], [f * 14.2, 0.05, 0.02]]
+			dur = minf(1.8, tau_e * 1.8)
+			att = 0.004
+			knock = 0.03
+			kcut = 2000.0
+			lpc = 6200.0
+		"rub":
+			var tau_r: float = clampf(1.1 - float(midi - 45) * 0.02, 0.25, 1.1)
+			parts = [[f, 1.0, tau_r], [f * 4.0, 0.26, tau_r * 0.22], [f * 9.2, 0.04, 0.04]]
+			dur = minf(1.2, tau_r * 1.6)
+			att = 0.005
+			knock = 0.07
+			kcut = 1400.0
+			lpc = 4200.0
+		_: # wood
+			parts = [[f, 1.0, 0.16], [f * 3.0, 0.32, 0.06], [f * 6.3, 0.1, 0.025]]
+			dur = 0.48
+			att = 0.002
+			knock = 0.14
+			kcut = 1200.0
+			lpc = 3400.0
+
+	return _render_partials(parts, dur, att, knock, kcut, lpc, tremolo_hz)
+
+
+func _render_partials(parts: Array, dur: float, att: float, knock: float, kcut: float, lpc: float, tremolo_hz: float) -> AudioStreamWAV:
+	var n: int = maxi(64, int(float(SR) * dur))
+	var buf: PackedFloat32Array = PackedFloat32Array()
+	buf.resize(n)
+	var tau_inv: float = 1.0 / float(SR)
+
+	for p in parts:
+		var pa: Array = p as Array
+		var pf: float = float(pa[0])
+		if pf > float(SR) * 0.46:
+			continue
+		var amp: float = float(pa[1])
+		var decay: float = maxf(0.01, float(pa[2]))
+		var omega: float = TAU * pf * tau_inv
+		var dec_k: float = exp(-tau_inv / decay)
+		var env: float = amp
+		var phase: float = 0.0
+		for i in n:
+			buf[i] += sin(phase) * env
+			phase += omega
+			env *= dec_k
+
+	# Soft mallet knock noise burst
+	if knock > 0.001:
+		var lp: float = 0.0
+		var seed_v: int = 17
+		var ka: float = 1.0 - exp(-TAU * kcut * tau_inv)
+		var k_len: int = mini(n, 550)
+		var k_amp: float = knock * 0.5
+		for i in k_len:
+			seed_v = (seed_v * 16807) % 2147483647
+			var noise: float = (float(seed_v) / 1073741823.5) - 1.0
+			lp += (noise - lp) * ka
+			buf[i] += lp * k_amp * exp(-float(i) / 140.0)
+
+	# Low-pass polish, attack/fade envelope, and normalize
+	var sm: float = 1.0 - exp(-TAU * lpc * tau_inv)
+	var z: float = 0.0
+	var att_n: int = maxi(1, int(float(SR) * maxf(0.005, att)))
+	var fade_n: int = maxi(1, int(float(SR) * 0.045))
+	var peak: float = 0.0001
+	for i in n:
+		z += (buf[i] - z) * sm
+		var env_a: float = float(i) / float(att_n) if i < att_n else 1.0
+		var rem: int = n - 1 - i
+		var env_f: float = float(rem) / float(fade_n) if rem < fade_n else 1.0
+		var tr: float = 1.0
+		if tremolo_hz > 0.0:
+			tr = 1.0 - 0.22 * (0.5 - 0.5 * cos(TAU * tremolo_hz * float(i) * tau_inv))
+		var v: float = z * env_a * env_f * tr
+		buf[i] = v
+		var av: float = absf(v)
+		if av > peak:
+			peak = av
+
+	var norm: float = 0.85 / peak
+	var pcm: PackedByteArray = PackedByteArray()
+	pcm.resize(n * 2)
+	for i in n:
+		var s: int = clampi(int(round(buf[i] * norm * 32767.0)), -32767, 32767)
+		pcm.encode_s16(i * 2, s)
+
+	var wav: AudioStreamWAV = AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SR
+	wav.stereo = false
+	wav.data = pcm
+	return wav
+
+
+func play_note(kind: String, midi: int, vol: float = 0.6, is_music: bool = false) -> void:
+	if _headless or not enabled:
+		return
+	var stream: AudioStreamWAV = get_instrument_stream(kind, midi)
+	var player: AudioStreamPlayer
+	if is_music:
+		player = _music_players[_music_cursor]
+		_music_cursor = (_music_cursor + 1) % _music_players.size()
+	else:
+		player = _sfx_players[_sfx_cursor]
+		_sfx_cursor = (_sfx_cursor + 1) % _sfx_players.size()
+	player.stream = stream
+	player.volume_db = linear_to_db(clampf(vol, 0.01, 1.5))
+	player.pitch_scale = 1.0
+	player.play()
+
+
+func play_sfx(sfx_name: String) -> void:
+	if _headless or not enabled:
+		return
+	match sfx_name:
+		"tap":
+			play_note("wood", 76, 0.28)
+		"tick":
+			play_note("wood", 84, 0.14)
+		"pop":
+			play_note("kal", 79, 0.34)
+		"step":
+			play_note("wood", 50 + _rng.randi_range(0, 4), 0.1)
+		"item":
+			play_note("bell", 72, 0.5)
+			play_note("bell", 76, 0.42)
+			play_note("bell", 79, 0.48)
+		"ok":
+			play_note("bell", 76, 0.42)
+			play_note("kal", 84, 0.45)
+		"bad":
+			play_note("wood", 52, 0.48)
+		"shake":
+			play_note("rub", 62, 0.32)
+			play_note("wood", 69, 0.24)
+		"build":
+			play_note("wood", 55, 0.45)
+			play_note("rub", 67, 0.36)
+		"cluck":
+			play_note("wood", 72 + _rng.randi_range(-2, 3), 0.32)
+		"wind":
+			play_note("vibe", 81, 0.26)
+			play_note("bell", 88, 0.18)
+		"meow":
+			play_note("ep", 79, 0.35)
+			play_note("bell", 86, 0.22)
+		_:
+			play_note("wood", 74, 0.22)
+
+
+func play_song(song_name: String) -> void:
+	if current_song == song_name and _seq_playing:
+		return
+	current_song = song_name
+	_seq_events.clear()
+	_seq_time = 0.0
+	_seq_idx = 0
+	if song_name == "title":
+		_build_title_song()
+		_seq_playing = true
+	elif song_name == "vila":
+		_build_vila_song()
+		_seq_playing = true
+	else:
+		_seq_playing = false
+
+
+func stop_song() -> void:
+	_seq_playing = false
+	current_song = ""
+
+
+func _add_mel(start_beat: float, spb: float, pattern: String, inst: String, vol: float, transpose: int = 0) -> void:
+	var beat: float = start_beat
+	var tokens: PackedStringArray = pattern.replace("|", " ").split(" ", false)
+	for tok in tokens:
+		var parts: PackedStringArray = tok.split(":")
+		if parts.size() < 2:
+			continue
+		var sym: String = parts[0]
+		var dur_b: float = float(parts[1])
+		if sym != "r":
+			var m: int = note_to_midi(sym)
+			if m >= 0:
+				_seq_events.append({"t": beat * spb, "inst": inst, "m": m + transpose, "v": vol})
+		beat += dur_b
+
+
+func _add_chord(beat: float, spb: float, notes: Array, inst: String, vol: float) -> void:
+	for n in notes:
+		var m: int = int(n)
+		_seq_events.append({"t": beat * spb, "inst": inst, "m": m, "v": vol})
+
+
+func _sort_seq() -> void:
+	_seq_events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.get("t", 0.0)) < float(b.get("t", 0.0))
+	)
+
+
+func _build_title_song() -> void:
+	# "Canção da Caixinha" (3/4 lullaby in C major, faithful to prototype melody)
+	var spb: float = 60.0 / 92.0
+	var lu1: String = "E5:1 G5:1 A5:1 | G5:2 E5:1 | D5:2 E5:1 | C5:3"
+	var lu2: String = "E5:1 G5:1 A5:1 | G5:2 E5:1 | D5:1 E5:1 G5:1 | D5:3"
+	var lub: String = "A5:1 C6:1 A5:1 | G5:2 E5:1 | F5:1 E5:1 D5:1 | E5:3"
+	_add_mel(0.0, spb, "G6:0.5 E6:0.5 C6:2 | G6:0.5 E6:0.5 C6:2", "bell", 0.16)
+	_add_mel(6.0, spb, lu1, "bell", 0.36, 12)
+	_add_mel(6.0, spb, lu1, "kal", 0.22, 0)
+	_add_mel(18.0, spb, lu2, "bell", 0.36, 12)
+	_add_mel(18.0, spb, lu2, "kal", 0.22, 0)
+	_add_mel(30.0, spb, lub, "vibe", 0.26, 0)
+	_add_mel(30.0, spb, "C6:3 | B5:3 | A5:2 B5:1 | G5:3", "bell", 0.18, 0)
+	# Warm piano & bass waltz accompaniment
+	var chords: Array = [
+		[48, [60, 64, 67, 71]], [48, [60, 64, 67, 71]],
+		[48, [60, 64, 67, 71]], [45, [57, 60, 64, 67]], [50, [62, 65, 69]], [48, [60, 64, 67]],
+		[48, [60, 64, 67, 71]], [41, [57, 60, 64, 67]], [40, [55, 59, 62]], [43, [59, 62, 65]],
+		[41, [57, 60, 64]], [40, [55, 59, 62]], [50, [62, 65, 69]], [43, [59, 62, 67]],
+	]
+	for i in chords.size():
+		var pair: Array = chords[i] as Array
+		var b: float = float(i * 3)
+		_seq_events.append({"t": b * spb, "inst": "bass", "m": int(pair[0]), "v": 0.22})
+		_add_chord(b + 1.0, spb, pair[1] as Array, "pno", 0.10)
+		_add_chord(b + 2.0, spb, pair[1] as Array, "pno", 0.08)
+	_seq_loop_len = 42.0 * spb
+	_sort_seq()
+
+
+func _build_vila_song() -> void:
+	# "Valsa com Dois Passos a Mais" (5/4 warm breeze waltz in G major)
+	var spb: float = 60.0 / 154.0
+	var va: String = "D5:1 G5:1 B5:1 A5:1 G5:1 | E5:1 G5:1 C6:1 B5:2 | A5:1 G5:0.5 F#5:0.5 G5:1 A5:1 B5:1 | B5:1.5 C6:0.5 B5:1 G#5:2 | A5:1 C6:1 E6:1 D6:1 C6:1 | B5:1 D6:1 G5:1 F#5:0.5 G5:0.5 E5:1 | A5:1 G5:1 E5:1 D5:2 | G5:3 r:2"
+	var vb: String = "E6:2 D6:1 C6:1 B5:1 | D6:2 B5:1 A5:1 F#5:1 | C6:1 B5:1 A5:1 G5:1 E5:1 | F#5:3 A5:2"
+	_add_mel(0.0, spb, "D6:1 B5:1 G5:1 A5:2 | B5:3 r:2", "vibe", 0.24)
+	_add_mel(10.0, spb, va, "vibe", 0.30)
+	_add_mel(10.0, spb, va, "kal", 0.18)
+	_add_mel(50.0, spb, vb, "bell", 0.24)
+	_add_mel(50.0, spb, vb, "pno", 0.20, -12)
+	var prog: Array = [
+		[43, [59, 62, 66, 69]], [48, [60, 64, 67, 71]],
+		[43, [59, 62, 66, 69]], [48, [60, 64, 67, 71]], [45, [57, 60, 64, 67]], [47, [59, 62, 66]],
+		[45, [57, 60, 64, 67]], [43, [59, 62, 66]], [45, [57, 60, 64]], [43, [59, 62, 67]],
+		[48, [60, 64, 67, 71]], [47, [59, 62, 66]], [45, [57, 60, 64]], [50, [62, 66, 69]],
+	]
+	for i in prog.size():
+		var pair: Array = prog[i] as Array
+		var b: float = float(i * 5)
+		_seq_events.append({"t": b * spb, "inst": "bass", "m": int(pair[0]), "v": 0.20})
+		_add_chord(b + 1.0, spb, pair[1] as Array, "pno", 0.085)
+		_add_chord(b + 3.0, spb, pair[1] as Array, "pno", 0.095)
+	_seq_loop_len = 70.0 * spb
+	_sort_seq()
+
+
+func _process(delta: float) -> void:
+	if not _seq_playing or _seq_events.is_empty() or _headless or not enabled:
+		return
+	_seq_time += minf(delta, 0.1)
+	while _seq_idx < _seq_events.size():
+		var ev: Dictionary = _seq_events[_seq_idx]
+		var ev_t: float = float(ev.get("t", 0.0))
+		if ev_t <= _seq_time:
+			play_note(str(ev.get("inst", "bell")), int(ev.get("m", 60)), float(ev.get("v", 0.3)), true)
+			_seq_idx += 1
+		else:
+			break
+	if _seq_time >= _seq_loop_len:
+		_seq_time -= _seq_loop_len
+		_seq_idx = 0

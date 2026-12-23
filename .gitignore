@@ -1,3 +1,12 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+export_credentials.cfg
+
+# Build outputs and screenshots
+builds/
+screenshots/
+
 # Gradle files
 .gradle/
 build/
@@ -8,6 +17,7 @@ local.properties
 
 # Log/OS Files
 *.log
+.DS_Store
 
 # Android Studio generated files and folders
 captures/
@@ -24,7 +34,7 @@ misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
-# Keystore files
+# Keystore files (NEVER commit signing keys!)
 *.jks
 *.keystore
 
