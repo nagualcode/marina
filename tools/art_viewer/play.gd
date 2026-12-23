@@ -85,6 +85,26 @@ func _run() -> void:
 				await _frames(3)
 			get_tree().quit()
 			return
+		elif what.begins_with("scene:"):
+			# a scene of the story, photographed at the frames of film=20,60,100
+			w.story.busy = true              # as when the player starts it: the others wait
+			match what.trim_prefix("scene:"):
+				"turtle": w.story._ride_turtle(w.npcs["tartaruga"], true)
+				"cart": w.story._talk_trolinho()
+				"bridge": w.story._fix_bridge()
+				"finale": w.story._finale()
+				"home": w.story._homecoming()
+				"pico": w.story._arrive_pico()
+			var film: PackedStringArray = str(o.get("film", "20,60,100")).split(",")
+			for f in int(film[-1]) + 1:
+				await get_tree().process_frame
+				if w.hud._dlg_active and f % 12 == 0:
+					w.hud._advance()
+				if film.has(str(f)):
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png(str(o.get("out", "/tmp/play.png")).replace(".png", "_%d.png" % f))
+			get_tree().quit()
+			return
 		elif what == "menu":
 			w.hud.open_menu()
 		elif what.begins_with("got:"):

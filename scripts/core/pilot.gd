@@ -77,7 +77,12 @@ func _ready() -> void:
 # ---------- what the hand does ----------
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:       # the Back of Android: a remote control, a gesture on a phone
-		_back()
+		# a key held down asks again and again: only the first time counts
+		var now: int = Time.get_ticks_msec()
+		var again: bool = now - _back_at < 180
+		_back_at = now
+		if not again:
+			_back()
 
 
 func _input(event: InputEvent) -> void:
@@ -158,11 +163,6 @@ func _act() -> void:
 
 
 func _back() -> void:
-	var now: int = Time.get_ticks_msec()
-	var again: bool = now - _back_at < 180          # a key held down asks again and again: only the first time counts
-	_back_at = now
-	if again:
-		return
 	_find_screen()
 	if _screen != null and _screen.has_method("pilot_back"):
 		_screen.call("pilot_back")

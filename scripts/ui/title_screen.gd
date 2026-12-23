@@ -89,6 +89,8 @@ func _exit_tree() -> void:
 func _spawn_title_duo() -> void:
 	if _world == null or _world.marina == null:
 		return
+	for id: String in _world.npcs:         # nobody has anything to ask before the story begins
+		(_world.npcs[id] as VinylCharacter).set_indicator_visible(false)
 	# Marina and Mingau by the fountain, suitcase at their feet, glad to see you
 	_world.marina.wear("marina")
 	_world.marina.position = DUO

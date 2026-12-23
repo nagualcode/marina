@@ -25,7 +25,7 @@ func _give(item_id: String, amount: int = 1) -> void:
 	hud.show_got(item_id, amount)
 	if is_instance_valid(marina):
 		marina.mode = "lift"
-		marina.show_lift_item(str(info.get("color", "#ffd23f")))
+		marina.show_lift_item(str(info.get("color", "#ffd23f")), item_id)
 	SynthAudio.play_sfx("item")
 	if not is_inside_tree():
 		return

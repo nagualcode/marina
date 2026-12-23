@@ -44,6 +44,11 @@ sleep 3
 tecla 22 20
 foto 6-menu-pelo-voltar
 tecla 4
+# agora com o dedo: a Marina anda até onde se toca, e a estrelinha das teclas some
+read -r larg alt < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
+adb shell input tap $((larg / 2)) $((alt * 66 / 100))
+sleep 7
+foto 7-andou-com-o-toque
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
 adb shell dumpsys SurfaceFlinger | grep -i "GLES:" | head -2

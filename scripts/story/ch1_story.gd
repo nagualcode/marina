@@ -1134,11 +1134,16 @@ func _finale() -> void:
 	await hud.say("sopro", "FUUUUU!")
 	SynthAudio.play_sfx("wind")
 	if is_instance_valid(s):
-		var tw_grow: Tween = create_tween()
+		# he grows over the open sky, beside her, where no rock hides him
+		var over: Vector3 = marina.position + Vector3(0.5, 0.45, 3.3)
+		camera.focus_on(marina.position.lerp(over, 0.5) + Vector3(0.0, 0.9, 0.0), 21.0)
+		s.target_yaw = PI * 0.25
+		var tw_grow: Tween = create_tween().set_parallel(true)
+		tw_grow.tween_property(s, "position", over, 0.7).set_trans(Tween.TRANS_SINE)
 		tw_grow.tween_method(func(val: float) -> void:
 			if is_instance_valid(s):
 				s.set_cloud_scale(val)
-		, 1.0, 4.2, 0.45).set_trans(Tween.TRANS_SINE)
+		, 1.0, 4.2, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		await tw_grow.finished
 	await hud.say("marina", "Você ficou enorme! Você vai... levar a gente pra casa?!")
 	if is_instance_valid(s) and is_instance_valid(marina):
@@ -1147,17 +1152,27 @@ func _finale() -> void:
 		SynthAudio.play_sfx("hop")
 		marina.reparent(mount, false)
 		marina.position = Vector3(-0.22, 0.0, 0.0)
+		marina.rotation = Vector3.ZERO
+		marina.target_yaw = 0.0
 		marina.scale = Vector3.ONE
 		marina.mode = "sit"
 		if is_instance_valid(m):
 			m.reparent(mount, false)
 			m.position = Vector3(0.32, 0.0, 0.06)
+			m.rotation = Vector3.ZERO
+			m.target_yaw = 0.0
 			m.scale = Vector3.ONE
-		camera.follow_target = s
+		camera.focus_on(s.position + Vector3(0.0, 1.5, 0.0), 19.0)
 		await hud.say("marina", "Segura firme, Mingau!")
 		SynthAudio.play_sfx("wind")
+		var from: Vector3 = s.position
 		var tw_fly: Tween = create_tween()
-		tw_fly.tween_property(s, "position", s.position + Vector3(0.8, 9.5, 0.0), 1.6).set_trans(Tween.TRANS_SINE)
+		tw_fly.tween_method(func(u: float) -> void:
+			if is_instance_valid(s):
+				s.position = from + Vector3(0.8, 9.5, 0.0) * u
+				# the picture runs a little ahead of them, or they would leave it at the top
+				camera.focus_on(s.position + Vector3(0.0, 1.5 + 3.4 * sin(u * PI), 0.0), 19.0 + 6.0 * u)
+		, 0.0, 1.0, 2.4).set_trans(Tween.TRANS_SINE)
 		await tw_fly.finished
 		if is_instance_valid(marina) and is_instance_valid(old_mp):
 			marina.reparent(old_mp, true)
@@ -1209,7 +1224,7 @@ func _homecoming() -> void:
 	await hud.say("broa", "Pão doce pra todo mundo! Até pra nuvem, se nuvem comer!")
 	if mb != null:
 		SynthAudio.play_sfx("oink")
-		await _walk_char(mb, Vector3(14.9, 0.0, 12.9), 2.5)
+		await _walk_char(mb, Vector3(13.95, 0.0, 13.45), 2.5)
 	await hud.say("mochibu", "Oinc! Correio! Carta pra Marina! Chegou com o vento, agorinha mesmo!")
 	await _give("carta", 1)
 	await hud.say("narr", "\"Minha Marina, o vento daqui me contou que você ficou corajosa. Sinto saudade do seu riso e do ronronar do Mingau.\"")

@@ -156,11 +156,12 @@ func populate(key: String, f: Dictionary) -> void:
 				_who("tito", 16.4, 8.8, Vector2(1, 1), {"mode": "wave"})
 				_who("lia", 17.1, 9.5, Vector2(1, 1), {"mode": "wave"})
 				_who("broa", 12.2, 9.4)
-				_who("prego", 16.9, 11.6)
+				_who("prego", 17.8, 11.3)
 				_who("cepilho", 12.4, 10.8)
-				_who("flor", 15.8, 12.6)
-				_who("mochibu", 15.1, 12.8)
-				_put("mingau", "mingau", 14.2, 12.6, Vector2(1, 1), {"kind": "cat"})
+				# Marina lands in the middle: nobody with a big hat stands before her
+				_who("flor", 16.0, 11.0)
+				_who("mochibu", 13.1, 13.0)
+				_put("mingau", "mingau", 15.35, 12.95, Vector2(1, 1), {"kind": "cat"})
 				_put("sopro", "sopro", 14.6, 12.4, Vector2(1, 1), {"z": 1.12, "kind": "orbit"})
 			else:
 				_who("vovo", 6.95, 6.05, Vector2(1, 0.2), {"mode": "sit"})
