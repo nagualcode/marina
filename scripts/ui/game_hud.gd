@@ -60,6 +60,7 @@ var _menu_sound: Button
 var _menu_lang_btns: Array[Button] = []
 var _menu_qual_lbl: Label
 var _menu_qual_btns: Array[Button] = []
+var _menu_bag: Button             ## only for those who play with keys
 var _menu_fps_btn: Button
 var _menu_restart: Button
 var _menu_home: Button
@@ -88,6 +89,7 @@ var _dlg_waiting_choice: bool = false
 var _dlg_signal_fired: bool = false
 var _toast_timer: float = 0.0
 var _toast_fall: Tween
+var _bag_open: bool = false          ## the arrows are choosing a thing in the bag
 var _got_timer: float = 0.0
 var _telemetry_accum: float = 0.0
 var _sv_accum: float = 0.0
@@ -104,6 +106,8 @@ func _ready() -> void:
 	I18n.language_changed.connect(_on_language_changed)
 	GameState.inventory_changed.connect(refresh_inventory)
 	SynthAudio.sound_toggled.connect(_on_sound_toggled)
+	Pilot.hand_changed.connect(_on_hand_changed)
+	add_to_group(Pilot.GROUP)
 	_on_quality_changed(PaceManager.tier, PaceManager.get_tier_settings())
 	refresh_inventory()
 	_refresh_labels()
@@ -111,6 +115,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if Pilot.hand_changed.is_connected(_on_hand_changed):
+		Pilot.hand_changed.disconnect(_on_hand_changed)
 	if PaceManager.layout_changed.is_connected(_on_layout_changed):
 		PaceManager.layout_changed.disconnect(_on_layout_changed)
 	if PaceManager.quality_changed.is_connected(_on_quality_changed):
@@ -462,6 +468,12 @@ func _build_menu_modal() -> void:
 		title_requested.emit()
 	)
 	grid.add_child(_menu_home)
+	_menu_bag = _wide_button("bag", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
+	_menu_bag.pressed.connect(func() -> void:
+		close_menu()
+		open_bag()
+	)
+	grid.add_child(_menu_bag)
 	_menu_fps_btn = _wide_button("", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
 	_menu_fps_btn.pressed.connect(func() -> void:
 		PaceManager.set_show_telemetry(not PaceManager.show_telemetry)
@@ -607,7 +619,7 @@ func _place_menu() -> void:
 	var grid: GridContainer = _menu_card.get_node("Column/Keys") as GridContainer
 	grid.columns = 2 if lying else 1
 	var wide: float = minf(sz.x - 32.0, 560.0 if lying else 340.0)
-	for b: Button in [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_fps_btn]:
+	for b: Button in [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag, _menu_fps_btn]:
 		b.custom_minimum_size = Vector2(0.0, 44.0 if lying else 46.0)
 		(b.get_node("Icon") as Control).position.y = b.custom_minimum_size.y * 0.5 - 10.5
 	_menu_card.custom_minimum_size = Vector2(wide, 0.0)
@@ -675,6 +687,9 @@ func _refresh_labels() -> void:
 	_menu_sound.text = I18n.t("Som: ligado" if SynthAudio.enabled else "Som: desligado")
 	_menu_restart.text = I18n.t("Reiniciar Capítulo")
 	_menu_home.text = I18n.t("Tela inicial")
+	_menu_bag.text = I18n.t("Mochila")
+	_menu_bag.visible = Pilot.by_keys and _bag.get_child_count() > 0      # a finger goes straight to the bag
+	_menu_fps_btn.visible = not _menu_bag.visible
 	_menu_fps_btn.text = "%s: %s" % [I18n.t("Mostrar FPS"), I18n.t("Ligado" if PaceManager.show_telemetry else "Desligado")]
 	for i in I18n.LANGS.size():
 		var active: bool = I18n.lang == I18n.LANGS[i]
@@ -900,6 +915,7 @@ func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: St
 
 # ---------- the pause card ----------
 func open_menu() -> void:
+	_bag_open = false
 	SynthAudio.play_sfx("tap")
 	_refresh_labels()
 	_menu_backdrop.visible = true
@@ -914,6 +930,75 @@ func close_menu() -> void:
 
 func is_modal_open() -> bool:
 	return _menu_backdrop.visible or _dlg_active or _story_backdrop.visible
+
+
+# ---------- without a finger ----------
+func pilot_level() -> int:
+	if _menu_backdrop.visible:
+		return 50
+	if _story_backdrop.visible:
+		return 40
+	if _dlg_active:
+		return 30
+	return 20 if _bag_open and _bag.get_child_count() > 0 else 0
+
+
+func pilot_choices() -> Array[Dictionary]:
+	if _menu_backdrop.visible:
+		var L: Array = [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag, _menu_fps_btn]
+		return Pilot.buttons(L + _menu_lang_btns + _menu_qual_btns, _menu_resume)
+	if _story_backdrop.visible:
+		return Pilot.buttons(_story_btns.get_children(), _story_btns.get_child(0) as Button if _story_btns.get_child_count() > 0 else null)
+	if _dlg_active:
+		return Pilot.buttons(_dlg_choices.get_children(), _dlg_choices.get_child(0) as Button) if _dlg_waiting_choice and _dlg_done_typing else [] as Array[Dictionary]
+	return Pilot.buttons(_bag.get_children())
+
+
+func pilot_act() -> bool:
+	if _menu_backdrop.visible or _story_backdrop.visible or not _dlg_active or _dlg_waiting_choice and _dlg_done_typing:
+		return false
+	_advance()
+	return true
+
+
+## the clever key: it closes, it says no, it hurries the words
+func pilot_back() -> void:
+	if _menu_backdrop.visible:
+		close_menu()
+	elif _story_backdrop.visible:
+		if _story_btns.get_child_count() == 1:
+			(_story_btns.get_child(0) as Button).pressed.emit()
+	elif _dlg_active:
+		if _dlg_waiting_choice and _dlg_done_typing:
+			(_dlg_choices.get_child(_dlg_choices.get_child_count() - 1) as Button).pressed.emit()
+		else:
+			_advance()
+	else:
+		_bag_open = false
+		SynthAudio.play_sfx("tick")
+
+
+func pilot_key(_action: String) -> void:
+	if _bag_open and not _dlg_active and not _menu_backdrop.visible:
+		_bag_open = false
+		SynthAudio.play_sfx("tick")
+
+
+## the ring goes to the things in the bag; the arrows go from one to the next
+func open_bag() -> void:
+	if _bag.get_child_count() == 0:
+		SynthAudio.play_sfx("bad")
+		return
+	_bag_open = true
+	SynthAudio.play_sfx("tap")
+
+
+func _on_hand_changed(by_keys: bool) -> void:
+	if not by_keys:
+		_bag_open = false
+	_refresh_labels()
+	if _menu_backdrop.visible:
+		_place_menu()
 
 
 # ---------- the talking box ----------
@@ -1045,6 +1130,11 @@ func _on_dlg_catcher_input(event: InputEvent) -> void:
 	if not _dlg_active:
 		return
 	_dlg_catcher.accept_event()
+	_advance()
+
+
+## the words that are still coming out come out at once; the next time, on to the next ones
+func _advance() -> void:
 	if not _dlg_done_typing:
 		_finish_typing()
 		return

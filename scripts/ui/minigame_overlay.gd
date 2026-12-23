@@ -71,6 +71,7 @@ var _sv_accum: float = 0.0
 func _ready() -> void:
 	layer = 20
 	_rng.randomize()
+	add_to_group(Pilot.GROUP)
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	PaceManager.quality_changed.connect(_on_quality_changed)
@@ -210,7 +211,9 @@ func _bead(k: int, many: int) -> Vector2:
 func _place_head() -> void:
 	var sz: Vector2 = _view()
 	var top: float = float((PaceManager.layout_info.get("safe_insets", {}) as Dictionary).get("top", 0.0))
-	var most: float = sz.x - (190.0 if sz.x > sz.y else 60.0)
+	# lying down, the beads are in the corner and the words keep clear of them
+	var beads: int = LUMINHOS if _kind == "luminhos" else ((_rounds[_round_idx] as Array).size() if _round_idx < _rounds.size() else 5)
+	var most: float = sz.x - (2.0 * (46.0 + float(beads) * BEADS) if sz.x > sz.y else 60.0)
 	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_status_lbl.custom_minimum_size.x = 0.0
 	if UiTheme.get_font().get_string_size(_status_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > most - 44.0:
@@ -456,6 +459,39 @@ func _on_touch(event: InputEvent) -> void:
 			best = k
 	if best >= 0:
 		_on_pad_pressed(best)
+
+
+# ---------- without a finger ----------
+func pilot_level() -> int:
+	return 45 if _active else 0
+
+
+## the pieces of the set (or the luminhos, wherever they are flying now), the button to hear it again, the way out
+func pilot_choices() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not _backdrop.visible or _art == null:
+		return out
+	var d: float = _dots()
+	if _kind == "luminhos":
+		for i in _lum.size():
+			var l: Dictionary = _lum[i]
+			if float(l["caught"]) < 0.0 and l["at"] != Vector3.ZERO:
+				var at: Vector2 = _studio.on_screen(l["at"]) / d
+				out.append({"id": "l%d" % i, "rect": Rect2(at - Vector2(23, 23), Vector2(46, 46)), "press": _touch_luminho.bind(at), "main": i == 2})
+	else:
+		var px: float = _studio.scale_of_table() / d
+		for k in _art.pieces:
+			var c: Vector2 = _studio.spot(k) / d
+			var r: float = maxf(22.0, _art.spots[k].w * px * 0.92)
+			var half: Vector2 = Vector2(r, maxf(r, _art.tall[k] * px + r * 0.6 if _art.tall[k] > 0.0 else r))
+			out.append({"id": "p%d" % k, "rect": Rect2(c - half, half * 2.0), "press": _on_pad_pressed.bind(k), "main": k == _art.pieces / 2, "dim": not _input_enabled})
+	out.append_array(Pilot.buttons([_btn_replay, _btn_close]))
+	return out
+
+
+func pilot_back() -> void:
+	if _backdrop.visible:
+		_btn_close.pressed.emit()
 
 
 func _on_pad_pressed(idx: int) -> void:

@@ -57,10 +57,17 @@ var _still_t: float = 0.0                    ## how long nothing was touched
 var _hint_t: float = 0.0
 var _gust_t: float = 0.0
 var _held_by_gust: bool = false
+var _near: Dictionary = {}                 ## what the main key would use now (only for those who play with keys)
+var _keys_wait: bool = false
+var _keys_still: float = 0.0
+var _push: float = 0.0
+var _squeeze: float = 0.0
+var _exit_left: String = ""
 var _voice: String = ""
 
 
 func _ready() -> void:
+	add_to_group(Pilot.GROUP)
 	_setup_sky()
 	stage = ArtStage.new()
 	stage.name = "Stage"
@@ -288,6 +295,8 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	if not is_inside_tree():
 		return
 	_exit_cooldown = 1.0
+	_exit_left = ""
+	_keys_wait = false                # an arrow that is still down goes on leading her
 	_transitioning = false
 	if not preview_mode:
 		if GameState.chapter == 2 and story2 != null:
@@ -312,6 +321,7 @@ func _walk_out(to: String) -> void:
 
 ## and comes in walking from the edge of the picture
 func _walk_in(entry: String) -> void:
+	_walk_path = PackedVector3Array()          # what was left of the way out of the place before
 	for ex in _exits:
 		if str(ex["to"]) == entry and ex.has("road"):
 			var r: Vector4 = ex["road"]
@@ -384,6 +394,119 @@ func _reset_pointer_state() -> void:
 
 func _shut() -> bool:
 	return preview_mode or _transitioning or hud == null or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy()
+
+
+# ---------- without a finger ----------
+## the arrows lead her; the little star shows what the main key is for
+func pilot_level() -> int:
+	return 0 if _shut() else 1
+
+
+func pilot_act() -> bool:
+	if _held_by_gust or not _pending.is_empty():
+		return true
+	_keys_wait = true
+	if not _near.is_empty():
+		_interact(_near)
+		return true
+	# nothing at hand: she thinks aloud, as when one touches her
+	_stop_walking()
+	_ask_her()
+	return true
+
+
+func pilot_back() -> void:
+	_stop_walking()
+	hud.open_menu()
+
+
+func pilot_key(action: String) -> void:
+	_stop_walking()
+	if action == "open_map":
+		SynthAudio.play_sfx("tap")
+		hud.map_requested.emit()
+	else:
+		hud.open_bag()
+
+
+const AT_HAND: float = 0.95          ## how much further than where she would stand it is still at hand
+
+## what she could use from where she is. Only for those who walk with keys: a finger already knows what it wants
+func _sense(delta: float) -> void:
+	if not Pilot.by_keys or hud.pilot_level() > 0:
+		_forget_near()
+		return
+	_keys_still = 0.0 if marina.is_moving else _keys_still + delta
+	var m: Vector3 = marina.position
+	var face: Vector3 = Vector3(sin(marina.target_yaw), 0.0, cos(marina.target_yaw))
+	var best: Dictionary = {}
+	var bs: float = INF
+	for id: String in npcs:
+		var v: VinylCharacter = npcs[id] as VinylCharacter
+		if not is_instance_valid(v) or not v.visible or v == marina:
+			continue
+		var to: Vector3 = Vector3(v.position.x - m.x, 0.0, v.position.z - m.z)
+		var d: float = to.length()
+		if d > _reach(id) + AT_HAND:
+			continue
+		var s: float = d - _reach(id) - 0.6 * face.dot(to / maxf(0.01, d))
+		if id == "mingau" and GameState.chapter > 1:
+			# he is always at her heels: only when she turns to him and there is nothing else
+			if _keys_still < 0.2 or face.dot(to / maxf(0.01, d)) < 0.55:
+				continue
+			s += 4.0
+		elif v._indicator_node != null and v._indicator_node.visible:
+			s -= 0.25
+		if _near.get("npc", "") == id:
+			s -= 0.3
+		if s < bs:
+			bs = s
+			best = {"npc": id, "body": v}
+	for q in _spots:
+		if not _spot_on(str(q["id"])):
+			continue
+		var p: Vector3 = q["pos"]
+		var to: Vector3 = Vector3(p.x - m.x, 0.0, p.z - m.z)
+		var d: float = to.length() - 0.95
+		if q.has("stand"):
+			d = minf(d, Vector2(q["stand"].x - m.x, q["stand"].z - m.z).length())
+		if d > AT_HAND:
+			continue
+		var s: float = d - 0.6 * face.dot(to / maxf(0.01, to.length()))
+		if _near.has("spot") and _near["spot"]["id"] == q["id"]:
+			s -= 0.3
+		if s < bs:
+			bs = s
+			best = {"spot": q}
+	if best.is_empty():
+		_forget_near()
+		return
+	_near = best
+	if best.has("npc"):
+		var v: VinylCharacter = best["body"]
+		var sign_up: float = 0.55 if v._indicator_node != null and v._indicator_node.visible else 0.3
+		fx.beacon(_in_sight(v.global_position + Vector3(0, v.height + sign_up, 0)))
+	else:
+		var p: Vector3 = best["spot"]["pos"]
+		fx.beacon(_in_sight(p + Vector3(0, 0.55 + terrain.get_ground_y(p.x, p.z), 0)))
+
+
+## a star over something tall may be under the title or out of the picture: then it comes closer to her
+func _in_sight(p: Vector3) -> Vector3:
+	var per: float = camera_rig._per
+	var room: Rect2 = get_viewport().get_visible_rect().grow_individual(-24.0 * per, -78.0 * per, -24.0 * per, -30.0 * per)
+	var her: Vector3 = marina.global_position + Vector3(0, marina.height + 0.35, 0)
+	for k in 6:
+		var q: Vector3 = p.lerp(her, float(k) * 0.2)
+		if room.has_point(camera_rig.camera.unproject_position(q)):
+			return q
+	return her
+
+
+func _forget_near() -> void:
+	if not _near.is_empty():
+		_near = {}
+	fx.beacon(Vector3.INF)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -546,11 +669,7 @@ func _handle_tap(at: Vector2) -> void:
 		_interact(t)
 		return
 	if on_her and not marina.is_moving:
-		SynthAudio.play_sfx("pop")
-		if GameState.chapter == 1:
-			story.interact_marina()
-		else:
-			hud.show_toast(GameState.get_hint())
+		_ask_her()
 		return
 	var hit: Variant = terrain.pick(cam, at)
 	if not (hit is Vector3):
@@ -567,11 +686,32 @@ func _handle_tap(at: Vector2) -> void:
 	_walk_to(p)
 
 
+## an idea of what to do next
+func _ask_her() -> void:
+	SynthAudio.play_sfx("pop")
+	if GameState.chapter == 1:
+		story.interact_marina()
+	else:
+		hud.show_toast(GameState.get_hint())
+
+
 # ---------- walking up to things ----------
 func _target_pos(t: Dictionary) -> Vector3:
 	if t.has("npc"):
 		return (t["body"] as VinylCharacter).global_position
 	return (t["spot"] as Dictionary)["pos"] if t.has("spot") else (t["exit"] as Dictionary)["pos"]
+
+
+## how far from somebody one stands to talk
+static func _reach(id: String) -> float:
+	match id:
+		"tartaruga":
+			return 1.6
+		"calmo":
+			return 2.1
+		"bebe", "pernalta", "cuigno":
+			return 1.25
+	return 0.95
 
 
 ## where to stand to use it: side by side with people, so that nobody hides behind a tall hat
@@ -584,13 +724,7 @@ func _stand_for(t: Dictionary) -> Vector3:
 	var a: Vector3 = _target_pos(t)
 	var reach: float = 0.95 if t.has("npc") else 1.0
 	if t.has("npc"):
-		match str(t["npc"]):
-			"tartaruga":
-				reach = 1.6
-			"calmo":
-				reach = 2.1
-			"bebe", "pernalta", "cuigno":
-				reach = 1.25
+		reach = _reach(str(t["npc"]))
 	var base: float = atan2(m.z - a.z, m.x - a.x)
 	var best: Vector3 = Vector3.INF
 	var bs: float = INF
@@ -733,6 +867,7 @@ func _process(delta: float) -> void:
 	if not walking_out and (_transitioning or _held_by_gust or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy()):
 		if marina.is_moving and not _is_story_busy():
 			marina.is_moving = false
+		_forget_near()
 		_speed = 0.0
 		if _is_story_busy():
 			_walk_path = PackedVector3Array()
@@ -743,12 +878,20 @@ func _process(delta: float) -> void:
 	_follow_finger(delta)
 	_walk(delta)
 	_hints(delta)
+	_sense(delta)
 
 
 func _walk(delta: float) -> void:
-	var kb: Vector2 = Vector2(
-		float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT)),
-		float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP)))
+	var kb: Vector2 = Pilot.heading(self)
+	if _keys_wait:                    # she is on her way to use something: the arrow that is still down has to be let go first
+		if kb == Vector2.ZERO:
+			_keys_wait = false
+		kb = Vector2.ZERO
+	if kb != Vector2.ZERO and not terrain.is_walkable(marina.position):
+		# still coming in from the edge of the picture (or put somewhere odd by the story): first to firm ground
+		if _walk_path.is_empty():
+			_walk_path = PackedVector3Array([terrain.nearest_walkable(marina.position)])
+		kb = Vector2.ZERO
 	var m: Vector3 = marina.position
 	var go: Vector3 = Vector3.ZERO
 	var left: float = 0.0
@@ -758,7 +901,7 @@ func _walk(delta: float) -> void:
 		_pending = {}
 		camera_rig.reset_pan()
 		go = Vector3(kb.x + kb.y, 0.0, kb.y - kb.x).normalized()
-		_running = true
+		_running = kb.length() > 0.7
 		left = 2.0
 	elif not _walk_path.is_empty():
 		var p: Vector3 = _walk_path[0]
@@ -774,9 +917,21 @@ func _walk(delta: float) -> void:
 	_speed = minf(most, _speed + delta * most * 5.0)
 	var step: float = _speed * delta
 	if kb != Vector2.ZERO:
-		for d: Vector3 in [go, Vector3(go.x, 0, 0), Vector3(0, 0, go.z)]:
-			if d != Vector3.ZERO and terrain.is_walkable(m + d * (step + 0.12)):
-				m += d * step
+		# round trees and along walls: she takes the way that turns the least from where the arrow points
+		for turn: float in SLIDES:
+			var d: Vector3 = go.rotated(Vector3.UP, turn)
+			if terrain.is_walkable(m + d * (step + 0.12)):
+				var to: Vector3 = m + d * step * cos(turn)
+				if _squeeze > 0.0:
+					_squeeze -= delta
+				else:
+					to = _around_people(m, to)
+					# somebody is in a narrow passage: after a moment of pushing they let her by
+					_push = _push + delta if m.distance_to(to) < step * 0.35 else 0.0
+					if _push > 0.3:
+						_push = 0.0
+						_squeeze = 0.7
+				m = to
 				break
 		marina.target_yaw = atan2(go.x, go.z)
 	elif left <= step + 0.0001:
@@ -805,12 +960,46 @@ func _walk(delta: float) -> void:
 		_check_auto_exits()
 
 
+const BODY: float = 0.55               ## how wide people are
+const SLIDES: PackedFloat32Array = [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
+
+## with keys nobody walks through people: they are round, and as solid as they look
+func _around_people(m: Vector3, to: Vector3) -> Vector3:
+	for id: String in npcs:
+		var v: VinylCharacter = npcs[id] as VinylCharacter
+		if not is_instance_valid(v) or not v.visible or v == marina or id == "mingau" or v.position.y > 1.2:
+			continue
+		var a: Vector2 = Vector2(to.x - v.position.x, to.z - v.position.z)
+		var l: float = a.length()
+		if l > BODY or l < 0.01:
+			continue
+		# straight at somebody: a little to the side, or she would push for ever
+		if absf(a.angle_to(Vector2(to.x - m.x, to.z - m.z))) > 2.9:
+			a = a.rotated(0.12)
+		var out: Vector3 = Vector3(v.position.x + a.x / l * BODY, to.y, v.position.z + a.y / l * BODY)
+		if terrain.is_walkable(out):
+			to = out
+		elif Vector2(m.x - v.position.x, m.z - v.position.z).length() > l:
+			return m
+	return to
+
+
+## walking out of the place: with keys it is enough to go along the road until it ends
 func _check_auto_exits() -> void:
+	var keys: bool = Pilot.heading(self) != Vector2.ZERO
+	if _exit_left != "":              # she has just been told why she cannot go that way: away from there first
+		for ex in _exits:
+			if str(ex["id"]) == _exit_left and Vector2(marina.position.x - ex["pos"].x, marina.position.z - ex["pos"].z).length() < 1.9:
+				return
+		_exit_left = ""
 	if _exit_cooldown > 0.0 or _is_story_busy():
 		return
 	for ex in _exits:
 		var p: Vector3 = ex["pos"]
-		if Vector2(marina.position.x - p.x, marina.position.z - p.z).length() < 0.55:
+		if Vector2(marina.position.x - p.x, marina.position.z - p.z).length() < (1.05 if keys else 0.55):
+			if keys:
+				_exit_left = str(ex["id"])
+				_keys_wait = true
 			_stop_walking()
 			_dispatch_exit(ex)
 			return

@@ -13,6 +13,11 @@ var _live: Dictionary = {}
 var _mm: Dictionary = {}
 var _soft: MultiMesh
 var _soft_live: Array[Dictionary] = []
+var _beacon_on: bool = false
+var _beacon_a: float = 0.0
+var _beacon_t: float = 0.0
+var _beacon_at: Vector3 = Vector3.ZERO
+var _beacon_to: Vector3 = Vector3.ZERO
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -65,6 +70,8 @@ func clear_all() -> void:
 		(_live[k] as Array).clear()
 		(_mm[k] as MultiMesh).visible_instance_count = 0
 	_soft_live.clear()
+	_beacon_on = false
+	_beacon_a = 0.0
 	if _soft != null:
 		_soft.visible_instance_count = 0
 
@@ -152,6 +159,19 @@ func wind(pos: Vector3, n: int = 1, spread: float = 6.0) -> void:
 ## a discreet glint on something that can be used, when she has been standing still for a while
 func glint(pos: Vector3, col: Color = Color("#fff6d0"), big: bool = false, wait: float = 0.0) -> void:
 	_add_soft({"k": "glint", "p": pos, "life": 1.5, "c": col, "s": 1.25 if big else 1.0, "wait": wait})
+
+
+## the same little star, but it stays: here is something for the main key (INF: nothing)
+func beacon(pos: Vector3) -> void:
+	if pos == Vector3.INF:
+		_beacon_on = false
+		return
+	if not _beacon_on:
+		_beacon_t = 0.0
+		if _beacon_a <= 0.01:
+			_beacon_at = pos
+	_beacon_on = true
+	_beacon_to = pos
 
 
 func footprint(pos: Vector3) -> void:
@@ -255,11 +275,15 @@ static func _root(c: Color) -> Color:
 
 
 func _move_soft(delta: float) -> void:
-	if _soft_live.is_empty():
+	_beacon_t += delta
+	_beacon_a = move_toward(_beacon_a, 1.0 if _beacon_on else 0.0, delta * 6.5)
+	if _soft_live.is_empty() and _beacon_a <= 0.01:
 		if _soft != null and _soft.visible_instance_count != 0:
 			_soft.visible_instance_count = 0
 		return
 	var n: int = 0
+	if _beacon_a > 0.01:
+		n = _draw_beacon(delta)
 	var keep: Array[Dictionary] = []
 	for f in _soft_live:
 		f["t"] += delta
@@ -292,6 +316,23 @@ func _move_soft(delta: float) -> void:
 		n += 1
 	_soft_live = keep
 	_soft.visible_instance_count = n
+
+
+## it turns a little, breathes, and two small ones twinkle around it
+func _draw_beacon(delta: float) -> int:
+	_beacon_at = _beacon_at.lerp(_beacon_to, 1.0 - exp(-delta * 18.0))
+	var t: float = _beacon_t
+	var a: float = _beacon_a
+	var p: Vector3 = _beacon_at + Vector3(0, sin(t * 3.0) * 0.035, 0)
+	var s: float = (1.0 + 0.12 * sin(t * 4.6)) * (a * (1.7 - 0.7 * a))
+	_dab(0, p, 0.36 * s, 1, 0.0, 0.0, Color("#ffd766"), 0.62 * a)
+	_dab(1, p, 0.34 * s, 4, sin(t * 1.7) * 0.22, 0.0, Color("#ffd23a"), a)
+	_dab(2, p, 0.24 * s, 4, sin(t * 1.7) * 0.22, 0.0, Color("#fffbe6"), a)
+	for k in 2:
+		var u: float = fmod(t * 0.62 + 0.5 * float(k), 1.0)
+		var q: Vector3 = p + Vector3(0.7071, 0.0, -0.7071) * (0.27 if k == 0 else -0.25) + Vector3(0, (0.12 if k == 0 else -0.06) + u * 0.07, 0)
+		_dab(3 + k, q, 0.1 * s, 4, u * 1.2, 0.0, Color("#fff3b8"), a * sin(u * PI) * 0.95)
+	return 5
 
 
 func _dab(k: int, p: Vector3, size: float, kind: int, turn: float, thick: float, col: Color, strong: float) -> void:

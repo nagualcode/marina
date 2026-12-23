@@ -92,6 +92,12 @@ func _draw() -> void:
 		"restart":
 			draw_arc(Vector2(12, 12.6), 7.4, -0.9, TAU - 1.9, 30, ink, 2.8, true)
 			draw_colored_polygon(PackedVector2Array([Vector2(13.2, 1.8), Vector2(20.2, 4.4), Vector2(14.6, 9.6)]), ink)
+		"bag":
+			# her satchel: the strap, the flap and its button
+			draw_arc(Vector2(12, 9.4), 6.2, PI + 0.25, TAU - 0.25, 20, ink, 2.4, true)
+			_line([Vector2(4.4, 9.8), Vector2(19.6, 9.8), Vector2(19.6, 19.6), Vector2(4.4, 19.6), Vector2(4.4, 9.8)], 2.6)
+			_line([Vector2(4.8, 10.2), Vector2(12, 15.0), Vector2(19.2, 10.2)], 2.2)
+			draw_circle(Vector2(12, 15.2), 2.1, ink, true, -1.0, true)
 		"play":
 			draw_colored_polygon(PackedVector2Array([Vector2(7.2, 4.6), Vector2(19.6, 12), Vector2(7.2, 19.4)]), ink)
 			for q: Array in [[Vector2(7.2, 4.6), Vector2(19.6, 12)], [Vector2(19.6, 12), Vector2(7.2, 19.4)], [Vector2(7.2, 19.4), Vector2(7.2, 4.6)]]:

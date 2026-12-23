@@ -7753,5 +7753,30 @@
     "See again",
     "Revoir",
     "もう一度見る"
+  ],
+  "Mochila": [
+    "Bag",
+    "Sac",
+    "かばん"
+  ],
+  "Escolha com as setas um lugar que você já visitou.": [
+    "Use the arrows to choose a place you have already visited.",
+    "Choisis avec les flèches un lieu que tu as déjà visité.",
+    "やじるしで いったことのある ばしょを えらんでね。"
+  ],
+  "Use as *setas* para a Marina andar. Quando aparecer uma *estrelinha*, aperte *{act}* para interagir. *{back}* abre o menu.": [
+    "Use the *arrows* to walk with Marina. When a *little star* appears, press *{act}* to interact. *{back}* opens the menu.",
+    "Utilise les *flèches* pour faire marcher Marina. Quand une *petite étoile* apparaît, appuie sur *{act}*. *{back}* ouvre le menu.",
+    "*やじるし*で マリーナが あるくよ。 *ちいさな ほし*が でたら *{act}*を おしてね。 *{back}*で メニューが ひらくよ。"
+  ],
+  "Sempre que precisar de uma ideia, aperte *{act}* longe das estrelinhas.": [
+    "Whenever you need an idea, press *{act}* away from the little stars.",
+    "Si tu cherches une idée, appuie sur *{act}* loin des petites étoiles.",
+    "こまったときは、ほしの ないところで *{act}*を おしてね。"
+  ],
+  "Escolha um luminho, bem de levinho": [
+    "Choose a little light, ever so gently",
+    "Choisis une lueur, tout doucement",
+    "ひかりを そっと えらんでね"
   ]
 }

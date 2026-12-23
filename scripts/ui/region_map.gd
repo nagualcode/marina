@@ -21,6 +21,7 @@ var _current: String = "vila"
 var _size: Vector2 = Vector2(360, 520)
 var _spots: Dictionary = {}
 var _pressed: String = ""
+var _opening: bool = false
 var _names: Array[Rect2] = []
 var _pin: Vector2 = Vector2.ZERO
 var _t: float = 0.0
@@ -29,11 +30,15 @@ var _t: float = 0.0
 func _ready() -> void:
 	layer = 18
 	_build_ui()
+	add_to_group(Pilot.GROUP)
+	Pilot.hand_changed.connect(_on_hand_changed)
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	I18n.language_changed.connect(_on_language_changed)
 
 
 func _exit_tree() -> void:
+	if Pilot.hand_changed.is_connected(_on_hand_changed):
+		Pilot.hand_changed.disconnect(_on_hand_changed)
 	if PaceManager.layout_changed.is_connected(_on_layout_changed):
 		PaceManager.layout_changed.disconnect(_on_layout_changed)
 	if I18n.language_changed.is_connected(_on_language_changed):
@@ -103,12 +108,16 @@ func _build_ui() -> void:
 
 # ---------- opening, closing, touching ----------
 func open(current_place: String) -> void:
+	if _opening or is_open():
+		return
+	_opening = true
 	_current = current_place
 	var hud: CanvasLayer = get_parent().get("hud") as CanvasLayer if get_parent() != null else null
 	var aside: Array[CanvasLayer] = []
 	if hud != null:
 		aside.append(hud)
 	await _still.take(Color(0.11, 0.12, 0.28, 0.58), aside)
+	_opening = false
 	_backdrop.visible = true
 	_on_layout_changed(PaceManager.layout_info)
 	_refresh()
@@ -162,6 +171,10 @@ func _on_touch(event: InputEvent) -> void:
 	_live.queue_redraw()
 	if pk == "" or pk != best:
 		return
+	_go_to(pk)
+
+
+func _go_to(pk: String) -> void:
 	if pk == _current:
 		SynthAudio.play_sfx("tick")
 		close()
@@ -171,6 +184,40 @@ func _on_touch(event: InputEvent) -> void:
 		travel_requested.emit(pk)
 	else:
 		SynthAudio.play_sfx("bad")
+
+
+# ---------- without a finger ----------
+func pilot_level() -> int:
+	return 60 if is_open() else 0
+
+
+func pilot_choices() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var keys: Array = Ch1Places.get_chapter_map(GameState.chapter)["keys"]
+	for i in keys.size():
+		var pk: String = keys[i]
+		if not _spots.has(pk) or not _seen(pk) or i >= _names.size():
+			continue
+		var r: float = _radius()
+		var c: Vector2 = _spots[pk]
+		var box: Rect2 = Rect2(c - Vector2(r * 1.2, r * 1.25), Vector2(r * 2.4, r * 1.9)).merge(_names[i])
+		out.append({"id": pk, "rect": Rect2(box.position + _art.position, box.size), "press": _go_to.bind(pk), "main": pk == _current, "round": 20.0})
+	out.append_array(Pilot.buttons([_btn_close]))
+	return out
+
+
+func pilot_back() -> void:
+	SynthAudio.play_sfx("tap")
+	close()
+
+
+func pilot_key(_action: String) -> void:
+	pilot_back()
+
+
+func _on_hand_changed(_by_keys: bool) -> void:
+	if is_open():
+		_refresh()
 
 
 # ---------- where everything goes ----------

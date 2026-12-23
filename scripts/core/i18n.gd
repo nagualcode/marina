@@ -104,6 +104,11 @@ func entry_count() -> int:
 
 
 func t(key: String) -> String:
+	var said: String = _in_this_language(Pilot.words(key))      # nobody is told to touch what cannot be touched
+	return Pilot.fill(said, lang) if said.contains("{act}") or said.contains("{back}") else said
+
+
+func _in_this_language(key: String) -> String:
 	if lang == "pt" or key.is_empty():
 		return key
 	_ensure_dict_loaded()

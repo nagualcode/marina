@@ -317,7 +317,7 @@ func place_set(dots: Vector2, area: Rect2) -> void:
 	if art == null:
 		return
 	var x: Rect2 = art.extent
-	var s: float = minf(area.size.x / x.size.x, area.size.y / x.size.y)
+	var s: float = maxf(1.0, minf(area.size.x / x.size.x, area.size.y / x.size.y))
 	# the whole set leans back to face the camera, instead of the camera going down: the lamps fall as in the world
 	table.transform = Transform3D(Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, -art.tilt), Vector3(0.0, LIFT, 0.0)).translated_local(Vector3(0.0, -art.middle, 0.0))
 	var d: float = 24.0

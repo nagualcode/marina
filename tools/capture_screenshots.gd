@@ -1,7 +1,7 @@
 extends Node
 ## Photographs the game: every place, page, talk and challenge. See tools/capture_screenshots.sh.
 ## … res://tools/capture_screenshots.tscn -- [only=lugares,fim] [out=/tmp/fotos] [size=1080x2400] [points=393] [lang=en] [tier=2]
-## size: the window; points: how many points its short side has (360 = a narrow phone); tier: 0 ULTRA … 5 BATTERY
+## keys=remote|joystick|keyboard: as whoever plays with arrows sees it (the ring, the little star); size: the window; points: how many points its short side has (360 = a narrow phone); tier: 0 ULTRA … 5 BATTERY
 
 const DEFAULT_DIR: String = "res://screenshots"
 const LONG: String = "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico. A mamãe dela trabalha num navio de velas, e o seu melhor amigo é um gatinho branco chamado Mingau."
@@ -23,6 +23,10 @@ var _shots: Array[Dictionary] = [
 	{"name": "mapa-1", "do": "map", "ch": 1},
 	{"name": "mapa-2", "do": "map", "ch": 2, "place": "feira"},
 	{"name": "mapa-3", "do": "map", "ch": 3, "place": "marte"},
+	{"name": "estrela-pessoa", "at": Vector3(7.7, 0.0, 6.6), "group": "teclas"},
+	{"name": "estrela-coisa", "at": Vector3(14.6, 0.0, 12.0), "group": "teclas"},
+	{"name": "estrela-sonho", "ch": 2, "place": "cratera", "at": Vector3(10.3, 0.0, 10.0), "group": "teclas"},
+	{"name": "mochila-aberta", "do": "bag", "items": "lanternaacesa,concha,machadinha,laranja", "group": "teclas"},
 ]
 
 var _o: Dictionary = {}
@@ -56,6 +60,9 @@ func _run() -> void:
 		PaceManager.set_tier(int(_o["tier"]))
 	if _o.has("size"):
 		get_window().size = Vector2i(int(str(_o["size"]).get_slice("x", 0)), int(str(_o["size"]).get_slice("x", 1)))
+	Pilot.by_keys = _o.has("keys")
+	if Pilot.NAMES.has(str(_o.get("keys", ""))):
+		Pilot.device = str(_o["keys"])
 	if _o.has("points"):
 		PaceManager.forced_dots = float(mini(get_window().size.x, get_window().size.y)) / float(_o["points"])
 	PaceManager.refresh_layout()
@@ -90,7 +97,7 @@ func _take(s: Dictionary) -> void:
 		GameState.place = str(s["place"])
 	GameState.entry_key = "mapa"
 	var e: Dictionary = Ch1Places.get_place(GameState.place)["entries"]
-	GameState.player_pos = e.get("mapa", e.values()[0])
+	GameState.player_pos = s.get("at", e.get("mapa", e.values()[0]))
 	var what: String = str(s.get("do", ""))
 	if what == "title":
 		var t: Node = (load("res://scenes/title_screen.tscn") as PackedScene).instantiate()
@@ -120,6 +127,8 @@ func _take(s: Dictionary) -> void:
 			3: w.hud.show_end_card(52, 10, GameState.TOTAL_EGGS, "Fim do Capítulo 3", "Marina devolveu a pedra azul à Vovó Celeste e voou nos céus de Paris de 1906 no 14-bis!", "Passear por Paris")
 	elif what == "menu":
 		w.hud.open_menu()
+	elif what == "bag":
+		w.hud.open_bag()
 	elif what == "map":
 		w.region_map.open_preview(GameState.place)
 	elif what.begins_with("got:"):

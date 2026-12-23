@@ -64,6 +64,7 @@ func _ready() -> void:
 	_spawn_title_duo()
 
 	_build_ui()
+	add_to_group(Pilot.GROUP)
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	PaceManager.quality_changed.connect(_on_quality_changed)
 	I18n.language_changed.connect(_on_language_changed)
@@ -105,6 +106,42 @@ func _spawn_title_duo() -> void:
 		bag.position = DUO + Vector3(-0.5, 0.0, 0.5)
 		bag.rotation.y = 0.5
 		_world.add_child(bag)
+
+
+# ---------- without a finger ----------
+func pilot_level() -> int:
+	if _launching:
+		return 0
+	return 21 if _confirm_backdrop.visible else (20 if _opts_backdrop.visible else 10)
+
+
+func pilot_choices() -> Array[Dictionary]:
+	if _confirm_backdrop.visible:
+		return Pilot.buttons([_confirm_yes, _confirm_no], _confirm_no)
+	if _opts_backdrop.visible:
+		return Pilot.buttons(_opts_qual_btns + [_opts_fps_btn, _opts_close], _opts_close)
+	# it starts on the adventure that was played last
+	var L: Array = []
+	var main: Button = null
+	var when: int = 0
+	for ch in _ch_cards:
+		var c: Dictionary = _ch_cards[ch]
+		var b: Button = c["cont"] if (c["cont"] as Button).visible else c["start"]
+		L.append_array([b, c["new"]])
+		var t: int = int(FileAccess.get_modified_time(GameState.save_path_for(int(ch)))) if (c["cont"] as Button).visible else 0
+		if main == null or t > when:
+			main = b
+			when = t
+	return Pilot.buttons(L + _lang_btns + [_btn_opts, _btn_sound], main)
+
+
+func pilot_back() -> void:
+	if _confirm_backdrop.visible or _opts_backdrop.visible:
+		SynthAudio.play_sfx("tap")
+		_confirm_backdrop.visible = false
+		_opts_backdrop.visible = false
+	elif OS.has_feature("android"):
+		get_tree().quit()
 
 
 func _on_language_changed(_lang: String) -> void:

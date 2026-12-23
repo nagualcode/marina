@@ -322,6 +322,21 @@ func refresh_layout() -> void:
 
 
 ## screen dots to a point: about 160 points to an inch, as every phone counts
+static var _tv: int = -1
+
+## an Android television: nobody touches it, and its edges may be hidden by the frame
+static func on_tv() -> bool:
+	if _tv < 0:
+		_tv = 0
+		if OS.has_feature("android") and Engine.has_singleton("AndroidRuntime"):
+			var app: Variant = Engine.get_singleton("AndroidRuntime").call("getApplicationContext")
+			if app != null:
+				var pm: Variant = app.getPackageManager()
+				if pm != null and (bool(pm.hasSystemFeature("android.software.leanback")) or bool(pm.hasSystemFeature("android.hardware.type.television"))):
+					_tv = 1
+	return _tv == 1
+
+
 static var forced_dots: float = 0.0       ## the art viewers pretend to be another screen with this
 
 static func dots_to_point(win: Vector2) -> float:
@@ -375,6 +390,9 @@ func _update_layout() -> void:
 			insets["top"] = maxf(0.0, float(safe.position.y) * sy)
 			insets["right"] = maxf(0.0, float(win_sz.x - safe.end.x) * sx)
 			insets["bottom"] = maxf(0.0, float(win_sz.y - safe.end.y) * sy)
+	if on_tv():                       # the frame of a television hides a little of the edges
+		for side: String in insets:
+			insets[side] = maxf(float(insets[side]), (sz.x if side == "left" or side == "right" else sz.y) * 0.03)
 	safe_insets = insets
 
 	var shortest: float = minf(sz.x, sz.y)
