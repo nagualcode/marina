@@ -17,7 +17,8 @@ var _right_col: VBoxContainer
 var _mid_sp: Control
 
 var _logo_wrap: Control
-var _title_lbl: Label
+var _title_lbl: LogoText
+var _sub_pill: PanelContainer
 var _sub_lbl: Label
 var _btn_sound: Button
 var _btn_opts: Button
@@ -144,18 +145,15 @@ func _build_ui() -> void:
 	sp_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(sp_top)
 
-	_btn_opts = Button.new()
-	_btn_opts.custom_minimum_size = Vector2(48, 44)
-	UiTheme.style_button(_btn_opts, Color(1.0, 0.985, 0.95, 0.94), UiTheme.COL_COCOA, 22, Color("#e8d4bc"), 2, 16, 14, 6)
+	_btn_opts = UiIcon.button("gear", 44.0)
 	_btn_opts.pressed.connect(func() -> void:
 		SynthAudio.play_sfx("tap")
 		_opts_backdrop.visible = true
+		UiTheme.pop_in(_opts_backdrop.get_node("Center/Card") as Control)
 	)
 	top_bar.add_child(_btn_opts)
 
-	_btn_sound = Button.new()
-	_btn_sound.custom_minimum_size = Vector2(128, 44)
-	UiTheme.style_button(_btn_sound, Color(1.0, 0.985, 0.95, 0.94), UiTheme.COL_COCOA, 22, Color("#e8d4bc"), 2, 16, 14, 6)
+	_btn_sound = UiIcon.button("sound", 44.0)
 	_btn_sound.pressed.connect(func() -> void:
 		SynthAudio.toggle()
 		SynthAudio.play_sfx("tap")
@@ -185,17 +183,12 @@ func _build_ui() -> void:
 
 	var logo_v: VBoxContainer = VBoxContainer.new()
 	logo_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo_v.add_theme_constant_override("separation", -4)
+	logo_v.add_theme_constant_override("separation", 2)
 	logo_cc.add_child(logo_v)
 	_logo_wrap = logo_v
 
-	_title_lbl = Label.new()
-	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_title_lbl, UiTheme.COL_CORAL, 72)
-	_title_lbl.add_theme_constant_override("outline_size", 12)
-	_title_lbl.add_theme_color_override("font_outline_color", Color("#ffffff"))
-	_title_lbl.add_theme_color_override("font_shadow_color", Color(0.54, 0.18, 0.24, 0.55))
-	_title_lbl.add_theme_constant_override("shadow_offset_y", 5)
+	_title_lbl = LogoText.new()
+	_title_lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	logo_v.add_child(_title_lbl)
 
 	var sub_cc: CenterContainer = CenterContainer.new()
@@ -203,8 +196,9 @@ func _build_ui() -> void:
 	logo_v.add_child(sub_cc)
 
 	var sub_pill: PanelContainer = PanelContainer.new()
-	sub_pill.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_GOLD, 99, Color("#ffffff"), 3, 22, 6, 8))
+	sub_pill.add_theme_stylebox_override("panel", UiTheme.paper(22, 21, 3, 4, UiTheme.COL_GOLD))
 	sub_cc.add_child(sub_pill)
+	_sub_pill = sub_pill
 
 	_sub_lbl = Label.new()
 	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -252,13 +246,23 @@ func _build_chapter_cards(parent: VBoxContainer) -> void:
 
 func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(360, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.box(Color(1.0, 0.99, 0.96, 0.95), 22, Color("#ffffff"), 3, 14, 10, 6))
+	card.custom_minimum_size = Vector2(364, 0)
+	card.add_theme_stylebox_override("panel", UiTheme.paper(22, 9, 8, 4))
 	parent.add_child(card)
 
 	var h: HBoxContainer = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
+	h.add_theme_constant_override("separation", 11)
 	card.add_child(h)
+
+	# a little model of where the chapter begins
+	var tile: Panel = Panel.new()
+	tile.custom_minimum_size = Vector2(56, 52)
+	tile.add_theme_stylebox_override("panel", UiTheme.box([Color("#bfe8f4"), Color("#4a3a86"), Color("#f3e0bd")][ch - 1], 15, Color.TRANSPARENT, 0, 0, 0, 0))
+	h.add_child(tile)
+	var pic: TextureRect = UiTheme.photo_rect(["mini_vila", "mini_cratera", "mini_marte"][ch - 1], 82.0)
+	pic.position = Vector2(-13, [-26, -25, -22][ch - 1])
+	pic.size = Vector2(82, 82)
+	tile.add_child(pic)
 
 	var txt: VBoxContainer = VBoxContainer.new()
 	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -284,21 +288,20 @@ func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	var btn_border: Color = UiTheme.COL_CORAL_DARK if ch == 1 else btn_col.darkened(0.24)
 
 	var btn_cont: Button = Button.new()
-	btn_cont.custom_minimum_size = Vector2(98, 42)
+	btn_cont.custom_minimum_size = Vector2(104, 42)
 	UiTheme.style_button(btn_cont, btn_col, Color("#ffffff"), 18, btn_border, 2, 15, 12, 6)
 	btn_cont.visible = has_save
 	btn_cont.pressed.connect(func() -> void: _launch_chapter(ch, false))
 	btns.add_child(btn_cont)
 
-	var btn_new: Button = Button.new()
-	btn_new.custom_minimum_size = Vector2(88, 42)
-	UiTheme.style_button(btn_new, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 18, Color("#e8d4bc"), 2, 14, 10, 6)
+	var btn_new: Button = UiIcon.button("restart", 42.0, UiTheme.COL_CREAM_SOFT)
 	btn_new.visible = has_save
 	btn_new.pressed.connect(func() -> void:
 		SynthAudio.play_sfx("tap")
 		_pending_new_chapter = ch
 		_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": ch})
 		_confirm_backdrop.visible = true
+		UiTheme.pop_in(_confirm_backdrop.get_node("Center/Card") as Control)
 	)
 	btns.add_child(btn_new)
 
@@ -309,7 +312,7 @@ func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	btn_start.pressed.connect(func() -> void: _launch_chapter(ch, true))
 	btns.add_child(btn_start)
 
-	return {"small": sm, "title": ti, "cont": btn_cont, "new": btn_new, "start": btn_start}
+	return {"card": card, "small": sm, "title": ti, "cont": btn_cont, "new": btn_new, "start": btn_start}
 
 
 func _build_language_bar(parent: VBoxContainer) -> void:
@@ -343,11 +346,13 @@ func _build_confirm_modal(cl: CanvasLayer) -> void:
 
 	var cc: CenterContainer = CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.name = "Center"
 	_confirm_backdrop.add_child(cc)
 
 	var card: PanelContainer = PanelContainer.new()
+	card.name = "Card"
 	card.custom_minimum_size = Vector2(340, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 26, UiTheme.COL_GOLD, 3, 24, 20, 14))
+	card.add_theme_stylebox_override("panel", UiTheme.paper(28, 22, 18, 7))
 	cc.add_child(card)
 
 	var v: VBoxContainer = VBoxContainer.new()
@@ -400,11 +405,13 @@ func _build_options_modal(cl: CanvasLayer) -> void:
 
 	var cc: CenterContainer = CenterContainer.new()
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cc.name = "Center"
 	_opts_backdrop.add_child(cc)
 
 	var card: PanelContainer = PanelContainer.new()
+	card.name = "Card"
 	card.custom_minimum_size = Vector2(350, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 26, UiTheme.COL_GOLD, 3, 22, 20, 14))
+	card.add_theme_stylebox_override("panel", UiTheme.paper(28, 20, 18, 7))
 	cc.add_child(card)
 
 	var v: VBoxContainer = VBoxContainer.new()
@@ -485,17 +492,32 @@ func _on_layout_changed(info: Dictionary) -> void:
 	_mid_sp.visible = is_portrait
 	_right_col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if is_portrait else Control.SIZE_SHRINK_END
 
-	var title_sz: int = 72 if is_portrait else (56 if sz.y >= 540.0 else 44)
-	_title_lbl.add_theme_font_size_override("font_size", title_sz)
-	var sub_sz: int = 22 if is_portrait else 18
-	_sub_lbl.add_theme_font_size_override("font_size", sub_sz)
+	# the name takes what is left of the width beside the chapters, or the whole of it above them
+	var l: float = maxf(14.0, float(ins.get("left", 0.0)) + 14.0) + maxf(14.0, float(ins.get("right", 0.0)) + 14.0)
+	_title_room = sz.x - l - 20.0 if is_portrait else sz.x - l - 364.0 - 60.0
+	_title_high = 104.0 if is_portrait and sz.y > 760.0 else 84.0
+	var wide: float = minf(sz.x - l, 460.0) if is_portrait else 364.0
+	for ch in _ch_cards:
+		(_ch_cards[ch]["card"] as Control).custom_minimum_size.x = wide
+	_size_logo()
+
+
+var _title_room: float = 360.0
+var _title_high: float = 100.0
+
+
+func _size_logo() -> void:
+	var w: float = UiTheme.get_font().get_string_size(_title_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x + 24.0
+	_title_lbl.px = int(minf(_title_high, _title_room / w * 100.0))
+	_sub_lbl.add_theme_font_size_override("font_size", clampi(int(float(_title_lbl.px) * 0.27), 17, 27))
 
 
 func _refresh_labels() -> void:
 	_title_lbl.text = I18n.t("Marina")
 	_sub_lbl.text = I18n.t("Está de Férias")
-	_btn_sound.text = I18n.t("♪ Som ligado" if SynthAudio.enabled else "♪ Som desligado")
-	_btn_opts.text = "⚙ %s" % I18n.t("Gráficos")
+	_size_logo()
+	(_btn_sound.get_node("Icon") as UiIcon).kind = "sound" if SynthAudio.enabled else "mute"
+	_btn_opts.tooltip_text = I18n.t("Gráficos")
 
 	var ch_titles: Dictionary = {
 		1: "O gatinho e o vento",
@@ -509,7 +531,7 @@ func _refresh_labels() -> void:
 		(refs["small"] as Label).text = I18n.tf("Capítulo {n}", {"n": ch})
 		(refs["title"] as Label).text = I18n.t(str(ch_titles[ch]))
 		(refs["cont"] as Button).text = I18n.t("Continuar")
-		(refs["new"] as Button).text = I18n.t("Novo jogo")
+		(refs["new"] as Button).tooltip_text = I18n.t("Novo jogo")
 		(refs["start"] as Button).text = I18n.t("Começar")
 
 	_confirm_title.text = I18n.t("Começar de novo?")
@@ -538,8 +560,9 @@ func _refresh_labels() -> void:
 func _process(delta: float) -> void:
 	_orbit_t += delta
 	# Gentle bob on floating logo (like CSS @keyframes float)
-	if _logo_wrap != null:
-		_logo_wrap.position.y = sin(_orbit_t * 1.6) * 4.0
+	if _sub_pill != null:
+		_sub_pill.pivot_offset = _sub_pill.size * 0.5
+		_sub_pill.rotation = -0.044 + sin(_orbit_t * 1.1) * 0.012
 
 	if _world == null or _world.camera_rig == null:
 		return

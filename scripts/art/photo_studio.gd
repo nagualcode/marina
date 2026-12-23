@@ -13,6 +13,7 @@ var art: StageArt
 var lit: int = -1
 var shadows: bool = true
 var _models: Array[MeshInstance3D] = []
+var _extras: Array[Node3D] = []
 var _back: MeshInstance3D
 var _back_mat: ShaderMaterial
 var _wide: float = 1.0       ## how many dots of the picture one unit of the table takes
@@ -88,6 +89,10 @@ func frame(dots: Vector2, s: float, x: float, y: float, eye: float, dist: float 
 func clear() -> void:
 	for m in _models:
 		m.queue_free()
+	for n in _extras:
+		if is_instance_valid(n):
+			n.queue_free()
+	_extras.clear()
 	_models.clear()
 	_mats.clear()
 	art = null
@@ -99,6 +104,8 @@ func clear() -> void:
 # ---------- light ----------
 ## every material that stands in the studio (people come with their own)
 var _mats: Array[ShaderMaterial] = []
+var _light: Dictionary = {}
+var _shade: Projection = Projection.IDENTITY
 
 
 func _process(_delta: float) -> void:
@@ -114,11 +121,34 @@ func _aim_lamp(c: Vector3, half: float) -> void:
 	_lamp_cam.size = 2.0 * half
 	_lamp_cam.far = 2.0 * deep
 	_lamp_cam.transform = Transform3D(b, c + b.z * deep)
-	var m: Projection = ArtStage.sun_matrix(b, c, half, deep)
+	_shade = ArtStage.sun_matrix(b, c, half, deep)
 	for q in _mats:
-		q.set_shader_parameter("s_m", m)
-		q.set_shader_parameter("s_shadow", _lamp.get_texture())
-		q.set_shader_parameter("s_shz", Vector4(_lamp.size.x, 1.0 / float(_lamp.size.x), 0.86 if shadows else 0.0, 0.0))
+		_give_shade(q)
+
+
+func _give_shade(q: ShaderMaterial) -> void:
+	q.set_shader_parameter("s_m", _shade)
+	q.set_shader_parameter("s_shadow", _lamp.get_texture())
+	q.set_shader_parameter("s_shz", Vector4(_lamp.size.x, 1.0 / float(_lamp.size.x), 0.86 if shadows else 0.0, 0.0))
+
+
+## something more on the table of a set: it goes in the table's own measures, under the same lamps
+func add_to_set(n: Node3D) -> void:
+	var mats: Array[ShaderMaterial] = []
+	if n is VinylCharacter:
+		mats.append_array((n as VinylCharacter).studio_materials())
+	elif n is MeshInstance3D:
+		ToyModels.in_studio(n as MeshInstance3D)
+		for s in (n as MeshInstance3D).mesh.get_surface_count():
+			var m: ShaderMaterial = (n as MeshInstance3D).get_surface_override_material(s) as ShaderMaterial
+			if m != null:
+				mats.append(m)
+	for m in mats:
+		light_up(m, _light)
+		_give_shade(m)
+	_mats.append_array(mats)
+	_extras.append(n)
+	table.add_child(n)
 
 
 ## l: sun (where it comes from), sunC, sky, gnd, exp and lights [[x, y, z, reach, r, g, b], ...], in the game's axes
@@ -142,6 +172,7 @@ static func light_up(m: ShaderMaterial, l: Dictionary) -> void:
 func _bring(a: StageArt, l: Dictionary) -> void:
 	clear()
 	art = a
+	_light = l
 	var d: Array = l.get("sun", [SUN.x, SUN.y, SUN.z])
 	_sun = Vector3(d[0], d[1], d[2]).normalized()
 	for k in a.meshes.size():
@@ -164,6 +195,18 @@ func light_piece(k: int) -> void:
 	lit = k
 	for i in _models.size():
 		_models[i].visible = art.shows(i, k)
+		_models[i].transform = Transform3D.IDENTITY
+
+
+## the piece that sounds, a little bigger or smaller around where it stands
+func swell(k: int, by: float) -> void:
+	if art == null or k < 0 or k >= art.spots.size():
+		return
+	var q: Vector4 = art.spots[k]
+	var c: Vector3 = Vector3(q.x, q.y, q.z)
+	for i in _models.size():
+		if art.whens[i] == "l%d" % k:
+			_models[i].transform = Transform3D(Basis.from_scale(Vector3.ONE * by), c - c * by)
 
 
 # ---------- one thing, one person ----------

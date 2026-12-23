@@ -108,6 +108,15 @@ static func _key(bg: Color, radius: int, border_col: Color, border_w: int, pad_x
 	return sb
 
 
+## room for a sign at the left of the words
+static func room_for_icon(btn: Button, left: float, right: float) -> void:
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBox = btn.get_theme_stylebox(st).duplicate() as StyleBox
+		sb.content_margin_left = left
+		sb.content_margin_right = right
+		btn.add_theme_stylebox_override(st, sb)
+
+
 static func style_label(lbl: Label, col: Color = COL_COCOA, font_sz: int = 20) -> void:
 	lbl.add_theme_font_override("font", get_font())
 	lbl.add_theme_font_size_override("font_size", font_sz)

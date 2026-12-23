@@ -33,7 +33,7 @@ void vertex() {
 	highp vec2 r = vec2(q.x * c - q.y * z, q.x * z + q.y * c) * m.xy * sc;
 	int kind = int(CUSTOM0.x + 0.5);
 	highp vec3 w = (MODEL_MATRIX * vec4(o.xzy, 1.0)).xyz;
-	if (kind == 0 || kind == 3 || kind == 5) w += vec3(r.x, 0.0, r.y);
+	if (kind == 0 || kind == 3 || kind == 5) w += mat3(MODEL_MATRIX) * vec3(r.x, 0.0, r.y) / max(sc, 0.0001);     // flat on whatever it lies on
 	else w += INV_VIEW_MATRIX[0].xyz * r.x + INV_VIEW_MATRIX[1].xyz * r.y;
 	v_q = q;
 	v_c = vec4(COLOR.rgb * COLOR.rgb, a * strength);

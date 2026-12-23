@@ -66,6 +66,17 @@ func _run() -> void:
 			w.hud.show_story_page("Vila Ventania", "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico. A mamãe dela trabalha num navio de velas, e o seu melhor amigo é um gatinho branco chamado Mingau.", "Continuar", what.trim_prefix("card:"))
 		elif what.begins_with("game:"):
 			w.minigames.call("play_" + what.trim_prefix("game:"))
+		elif what.begins_with("games:"):
+			await _frames(6)
+			for g in what.trim_prefix("games:").split("+"):
+				w.minigames.call("play_" + g)
+				await _frames(int(o.get("wait", 40)))
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png(str(o.get("out", "/tmp/play.png")).replace(".png", "_%s.png" % g))
+				w.minigames._finish(false)
+				await _frames(3)
+			get_tree().quit()
+			return
 		elif what == "menu":
 			w.hud.open_menu()
 		elif what.begins_with("got:"):

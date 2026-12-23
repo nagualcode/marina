@@ -1,50 +1,70 @@
 class_name MinigameOverlay
 extends CanvasLayer
-## Playable Chapter 1 tactile minigames: Music Box, Dona Broa's Recipe, Frog Chorus, Wind Chimes & Luminhos.
+## The challenges: a little set lit by its own lamps, in front of the world gone soft. One listens (or looks) and then
+## plays it back by touching the things themselves. The sets come from the studio (res://art/pages/set_*).
 
 signal _completed(won: bool)
 
 const BOX_NOTES: Array[int] = [60, 62, 64, 67, 69] # C, D, E, G, A -> [2,3,4,3,2,1] plays E-G-A-G-E-D
 const BOX_COLS: Array[String] = ["#f0584c", "#ff9a3a", "#ffd23f", "#5cc552", "#4f8ff0"]
-const BOX_SYMS: Array[String] = ["♡", "♪", "★", "♬", "♫"]
 const BOX_SEQ: Array[int] = [2, 3, 4, 3, 2, 1]
+const LUMINHOS: int = 5
 
-const COOK_NOTES: Array[int] = [60, 62, 64, 67, 69]
-const COOK_COLS: Array[String] = ["#ffd98a", "#ff9fc0", "#7fc4f5", "#e8c48a", "#c9744a"]
-const COOK_NAMES: Array[String] = ["Ovo", "Açúcar", "Leite", "Farinha", "Canela"]
+## what each challenge is called, which notes it sings, how it goes, what its pieces are called (when the picture
+## alone does not say it) and its own words for listening, playing, missing, going on and winning
+const GAMES: Dictionary = {
+	"musicbox": {"title": "Caixinha de Música", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "voice": "bell", "play": "Agora toque nas pedrinhas para lembrar", "bad": "Quase! Escute mais uma vez...", "good": "É essa a canção!"},
+	"chimes": {"title": "Sinos de vento", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "voice": "bell", "hear": "Escute a canção da caixinha...", "play": "Toque a canção da caixinha", "bad": "Fufufu! O vento embaralhou... de novo!", "good": "O vento parou para escutar!"},
+	"frogs": {"title": "Coral dos sapos", "notes": [55, 60, 64, 67], "rounds": [[0, 1, 2], [2, 1, 0, 3], [0, 2, 1, 3, 2]], "voice": "frog", "names": ["Dó", "Sol", "Mi", "Ré"], "hear": "Escute o coral...", "play": "Sua vez de reger!", "bad": "Um sapo desafinou! De novo...", "next": "Croac! Mais uma!", "good": "Que coral!"},
+	"cook": {"title": "Receita da Dona Broa", "notes": BOX_NOTES, "rounds": [[0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 3, 4]], "names": ["Ovo", "Açúcar", "Leite", "Farinha", "Canela"], "hear": "Olhe a ordem...", "play": "Sua vez: na mesma ordem!", "bad": "Quase! A ordem é outra...", "next": "Isso! Agora o resto da massa...", "good": "Que cheirinho bom!", "eye": true},
+	"rhythm": {"title": "O ritmo da Feira Funk", "notes": [55, 60, 62, 67], "rounds": [[0, 1, 2], [0, 2, 1, 3], [0, 1, 3, 2, 1]], "names": ["TUM", "TÁ", "BUM", "FUNK"], "hear": "Escute o Tum-Tum...", "bad": "Ops! De novo...", "good": "O groove voltou!"},
+	"dance": {"title": "Passinho com a Vó Disco", "notes": [60, 64, 67, 72], "rounds": [[0, 2, 1, 3], [3, 1, 2, 0, 3]], "hear": "Olhe os passos da Vó Disco...", "play": "Dance igualzinho!", "bad": "Tropeçou! Mais uma vez...", "next": "Que gingado!", "good": "Rainha da pista!", "eye": true},
+	"breathe": {"title": "Respirar com o Gigante", "notes": [55, 60, 64], "rounds": [[0, 1, 2], [0, 1, 2, 0, 1, 2]], "names": ["Inspira", "Segura", "Solta"], "eye": true},
+	"dunes": {"title": "Dunas que cantam", "notes": BOX_NOTES, "rounds": [[0, 2, 4], [1, 3, 2, 0], [0, 2, 4, 3, 1]]},
+	"floor": {"title": "Pista da Pirâmide", "notes": [57, 60, 64, 69], "rounds": [[0, 1, 2, 3], [3, 2, 0, 1, 3]], "eye": true},
+	"crank": {"title": "Dar corda na Nave", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2, 3], [0, 1, 2, 3, 2, 3]], "good": "A caixinha cantou!"},
+	"trunk": {"title": "O baú da Vovó Celeste", "notes": [60, 62, 64, 67], "rounds": [[0, 1, 2, 3]], "names": ["Xale", "Cartas", "Fita", "Estojo"], "eye": true},
+	"bochas": {"title": "Bochas na Place Dauphine", "notes": [58, 62, 65], "rounds": [[0, 2, 1], [2, 1, 2, 0]], "names": ["Perto", "Meio", "Alvo"], "eye": true},
+	"bell_chimes": {"title": "Os sinos de Notre-Dame", "notes": [55, 59, 62, 67, 71], "rounds": [[0, 2, 4], [4, 3, 1, 2, 0]], "voice": "bell", "hear": "O colar canta...", "play": "Toque os sinos igual ao colar", "bad": "Quase! Escute de novo...", "next": "Isso! Tem mais...", "good": "A catedral inteira ouviu!"},
+	"rings": {"title": "Argolas do Carrossel", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2], [2, 0, 3, 1]], "good": "Bravíssimo!", "eye": true},
+	"paints": {"title": "O azul da hora azul", "notes": [60, 63, 67, 70], "rounds": [[0, 1, 2], [0, 2, 1, 3]], "names": ["Anil", "Cobalto", "Céu", "Luz"], "good": "A hora azul!", "eye": true},
+	"varnish": {"title": "Envernizar o 14-bis", "notes": [60, 62, 64, 67], "rounds": [[0, 1, 2, 3], [3, 2, 1, 0]], "names": ["Asa E", "Centro", "Asa D", "Leme"], "good": "Lisinha que nem casca de besouro!", "eye": true},
+	"watch": {"title": "Acertar o relógio de pulso", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2, 3], [0, 2, 1, 3, 0]], "names": ["12h", "3h", "6h", "9h"], "good": "Tique... taque... tique...", "eye": true},
+	"luminhos": {"title": "Lanterna de luminhos", "notes": [72, 74, 76, 79, 81], "rounds": []},
+}
 
-const FROG_NOTES: Array[int] = [55, 60, 64, 67]
-const FROG_COLS: Array[String] = ["#4fae74", "#7cc84a", "#b6d23e", "#f0b43a"]
-const FROG_SYMS: Array[String] = ["Dó", "Sol", "Mi", "Ré"]
-
-var _backdrop: ColorRect
-var _card: PanelContainer
-var _stage_panel: PanelContainer
-var _stage_vp: SubViewport
-var _stage_root: Node3D
-var _stage_cam: Camera3D
-var _stage_pieces: Array[Node3D] = []
-var _stage_time: float = 0.0
+var _backdrop: Control
+var _still: StillWorld
+var _studio: PhotoStudio
+var _picture: TextureRect
+var _over: Control
+var _head: PanelContainer
 var _title_lbl: Label
 var _status_lbl: Label
-var _dots_row: HBoxContainer
-var _pads_row: GridContainer
-var _pad_btns: Array[Button] = []
 var _btn_replay: Button
 var _btn_close: Button
 
 var _active: bool = false
 var _kind: String = "musicbox"
+var _game: Dictionary = {}
+var _art: StageArt
 var _input_enabled: bool = false
 var _rounds: Array = []
 var _round_idx: int = 0
 var _step: int = 0
-var _notes: Array[int] = []
-var _cols: Array[String] = []
-var _syms: Array[String] = []
+var _misses: int = 0
+var _idle: float = 0.0
+var _marks: Array = []             ## the beads: the colour of each step already heard or played, and when
+var _bursts: Array = []            ## [where, when, colour] of the last touches
+var _bubbles: Array = []           ## [where, when, words]
+var _hit_at: float = -9.0
 var _run_token: int = 0
+var _t: float = 0.0
+var _lum: Array[Dictionary] = []
 var _lum_caught: int = 0
+var _lamp: MeshInstance3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _sv_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -64,109 +84,134 @@ func _exit_tree() -> void:
 
 
 func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
-	if _stage_vp != null:
-		_stage_vp.msaa_3d = PaceManager.get_subviewport_msaa()
+	if _studio != null:
+		_studio.msaa_3d = PaceManager.get_subviewport_msaa()
+		_studio.shadows = not PaceManager.is_low_power()
 
 
 func _build_ui() -> void:
-	_backdrop = ColorRect.new()
-	_backdrop.color = Color(0.14, 0.12, 0.24, 0.64)
+	_backdrop = Control.new()
 	_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_backdrop.visible = false
 	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_backdrop.gui_input.connect(_on_touch)
 	add_child(_backdrop)
+	_still = StillWorld.new()
+	_backdrop.add_child(_still)
+	_studio = PhotoStudio.new()
+	_studio.name = "SetStudio"
+	add_child(_studio)
+	_picture = TextureRect.new()
+	_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_SCALE
+	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_picture.material = PhotoStudio.over()
+	_picture.texture = _studio.get_texture()
+	_backdrop.add_child(_picture)
+	_over = Control.new()
+	_over.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_over.draw.connect(_draw_over)
+	_backdrop.add_child(_over)
 
-	var cc: CenterContainer = CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop.add_child(cc)
-
-	_card = PanelContainer.new()
-	_card.custom_minimum_size = Vector2(520, 0)
-	_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 30, UiTheme.COL_GOLD, 4, 24, 20, 16))
-	cc.add_child(_card)
-
+	_head = PanelContainer.new()
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head.add_theme_stylebox_override("panel", UiTheme.paper(22, 20, 7, 5))
+	_backdrop.add_child(_head)
 	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	_card.add_child(v)
-
+	v.add_theme_constant_override("separation", -3)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_head.add_child(v)
 	_title_lbl = Label.new()
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_title_lbl, UiTheme.COL_COCOA, 26)
+	UiTheme.style_label(_title_lbl, UiTheme.COL_COCOA_SOFT, 13)
 	v.add_child(_title_lbl)
-
-	# Live Interactive 3D Minigame Stage (0% GPU when closed!)
-	var sc_wrap: CenterContainer = CenterContainer.new()
-	v.add_child(sc_wrap)
-	_stage_panel = PanelContainer.new()
-	_stage_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("#fff2d8"), 20, UiTheme.COL_GOLD, 2, 0, 0, 4))
-	var svc: SubViewportContainer = SubViewportContainer.new()
-	svc.custom_minimum_size = Vector2(320, 140)
-	svc.stretch = true
-	svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage_vp = SubViewport.new()
-	_stage_vp.size = Vector2i(420, 184)
-	_stage_vp.own_world_3d = true
-	_stage_vp.world_3d = PortraitStudio.create_studio_world(Color("#fff2d8"), false)
-	_stage_vp.msaa_3d = Viewport.MSAA_2X
-	_stage_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	svc.add_child(_stage_vp)
-	_stage_root = Node3D.new()
-	_stage_vp.add_child(_stage_root)
-	_stage_panel.add_child(svc)
-	sc_wrap.add_child(_stage_panel)
-
 	_status_lbl = Label.new()
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_status_lbl, UiTheme.COL_CORAL, 20)
+	UiTheme.style_label(_status_lbl, UiTheme.COL_CORAL, 19)
 	v.add_child(_status_lbl)
 
-	var dc: CenterContainer = CenterContainer.new()
-	v.add_child(dc)
-	_dots_row = HBoxContainer.new()
-	_dots_row.add_theme_constant_override("separation", 10)
-	dc.add_child(_dots_row)
-
-	var pc: CenterContainer = CenterContainer.new()
-	v.add_child(pc)
-	_pads_row = GridContainer.new()
-	_pads_row.columns = 5
-	_pads_row.add_theme_constant_override("h_separation", 12)
-	_pads_row.add_theme_constant_override("v_separation", 12)
-	pc.add_child(_pads_row)
-
-	var actions: HBoxContainer = HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation", 12)
-	v.add_child(actions)
-
 	_btn_replay = Button.new()
-	_btn_replay.custom_minimum_size = Vector2(160, 48)
-	UiTheme.style_button(_btn_replay, UiTheme.COL_GOLD, UiTheme.COL_COCOA, 20, UiTheme.COL_GOLD_DARK, 2, 18)
+	_btn_replay.custom_minimum_size = Vector2(0, 50)
+	UiTheme.style_button(_btn_replay, UiTheme.COL_GOLD, UiTheme.COL_COCOA, 25, UiTheme.COL_GOLD_DARK, 2, 17, 0, 4)
+	UiTheme.room_for_icon(_btn_replay, 52.0, 22.0)
 	_btn_replay.pressed.connect(func() -> void:
-		if _active and _kind != "luminhos":
+		if _active and _kind != "luminhos" and (_input_enabled or _marks.is_empty()):
+			SynthAudio.play_sfx("tap")
 			_play_sequence()
 	)
-	actions.add_child(_btn_replay)
+	_backdrop.add_child(_btn_replay)
+	var ic: UiIcon = UiIcon.make("again", 25.0)
+	ic.name = "Icon"
+	ic.position = Vector2(17, 12)
+	_btn_replay.add_child(ic)
 
-	_btn_close = Button.new()
-	_btn_close.custom_minimum_size = Vector2(120, 48)
-	UiTheme.style_button(_btn_close, Color("#efe5d8"), UiTheme.COL_COCOA, 20, Color("#decbb4"), 2, 18)
-	_btn_close.pressed.connect(func() -> void: _finish(false))
-	actions.add_child(_btn_close)
-
-
-func _on_layout_changed(info: Dictionary) -> void:
-	var sz: Vector2 = info.get("size", Vector2(720, 1280)) as Vector2
-	var compact: bool = sz.x < 580.0
-	_card.custom_minimum_size = Vector2(minf(sz.x - 32.0, 620.0), 0)
-	if _kind == "frogs":
-		_pads_row.columns = 2 if compact else 4
-	elif _kind == "luminhos":
-		_pads_row.columns = 3
-	else:
-		_pads_row.columns = 3 if compact else 5
+	_btn_close = UiIcon.button("close", 46.0)
+	_btn_close.pressed.connect(func() -> void:
+		SynthAudio.play_sfx("tap")
+		_finish(false)
+	)
+	_backdrop.add_child(_btn_close)
 
 
+# ---------- where everything goes ----------
+func _view() -> Vector2:
+	return PaceManager.layout_info.get("size", Vector2(411, 914)) as Vector2
+
+
+func _dots() -> float:
+	var win: Vector2 = Vector2(get_window().size) if is_inside_tree() else Vector2.ZERO
+	var d: float = clampf(win.x / maxf(1.0, _view().x), 1.0, 4.0) if win.x > 0.0 else 1.0
+	return d * (1.0 if PaceManager.tier <= 2 else (0.75 if PaceManager.tier == 3 else 0.55))
+
+
+func _on_layout_changed(_info: Dictionary) -> void:
+	if not _active or _art == null:
+		return
+	var sz: Vector2 = _view()
+	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+	var top: float = float(ins.get("top", 0.0))
+	var low: float = float(ins.get("bottom", 0.0))
+	var right: float = float(ins.get("right", 0.0))
+	var lying: bool = sz.x > sz.y
+	var d: float = _dots()
+	var dots: Vector2 = (sz * d).floor()
+	_studio.size = Vector2i(maxi(8, int(dots.x)), maxi(8, int(dots.y)))
+	var room: Vector2 = Vector2(0.62, 0.72) if lying else Vector2(0.95, 0.6)
+	var mid: Vector2 = Vector2(0.5, 0.585) if lying else Vector2(0.5, 0.56)
+	_studio.place_set(dots, room, mid)
+	_btn_close.position = Vector2(sz.x - right - 58.0, top + 12.0)
+	_btn_replay.reset_size()
+	_btn_replay.position = Vector2(sz.x - right - _btn_replay.size.x - 16.0, sz.y - low - 72.0) if lying else Vector2((sz.x - _btn_replay.size.x) * 0.5, sz.y - low - 92.0)
+	_place_head()
+
+
+func _place_head() -> void:
+	var sz: Vector2 = _view()
+	var top: float = float((PaceManager.layout_info.get("safe_insets", {}) as Dictionary).get("top", 0.0))
+	var most: float = sz.x - (190.0 if sz.x > sz.y else 60.0)
+	_status_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_status_lbl.custom_minimum_size.x = 0.0
+	if UiTheme.get_font().get_string_size(_status_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x > most - 44.0:
+		_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_status_lbl.custom_minimum_size.x = most - 44.0
+	_head.reset_size()
+	_head.position = Vector2(roundf((sz.x - _head.size.x) * 0.5), top + (10.0 if sz.x > sz.y else 70.0))
+
+
+func _say(words: String, joy: bool = false) -> void:
+	_status_lbl.text = I18n.t(words)
+	_head.add_theme_stylebox_override("panel", UiTheme.paper(22, 20, 7, 5, Color("#ffe58a") if joy else UiTheme.COL_CREAM))
+	_place_head()
+	if is_inside_tree():
+		_place_head.call_deferred()
+		_head.pivot_offset = _head.size * 0.5
+		_head.scale = Vector2(1.08, 1.08)
+		_head.create_tween().tween_property(_head, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+# ---------- opening and closing ----------
 func is_open() -> bool:
 	return _active
 
@@ -187,7 +232,7 @@ func play_chimes() -> bool:
 	return await _start_memory("chimes")
 
 
-# Chapter 2 minigames
+# Chapter 2
 func play_rhythm() -> bool:
 	return await _start_memory("rhythm")
 
@@ -212,7 +257,7 @@ func play_crank() -> bool:
 	return await _start_memory("crank")
 
 
-# Chapter 3 minigames
+# Chapter 3
 func play_trunk() -> bool:
 	return await _start_memory("trunk")
 
@@ -241,323 +286,46 @@ func play_watch() -> bool:
 	return await _start_memory("watch")
 
 
-
-func _clear_children(container: Node) -> void:
-	for ch in container.get_children():
-		container.remove_child(ch)
-		ch.queue_free()
-
-
-func play_luminhos() -> bool:
+func _open_set(kind: String) -> void:
 	_active = true
-	_kind = "luminhos"
-	_lum_caught = 0
 	_run_token += 1
-	_card.add_theme_stylebox_override("panel", UiTheme.box(Color("#1e2842"), 30, Color("#dfff9a"), 4, 24, 22, 16))
-	UiTheme.style_label(_title_lbl, Color("#f2ffbe"), 26)
-	UiTheme.style_label(_status_lbl, Color("#ffe896"), 20)
-	_title_lbl.text = I18n.t("Lanterna de luminhos")
-	_status_lbl.text = I18n.t("Toque nos luminhos!")
-	_btn_replay.visible = false
-	_btn_close.text = I18n.t("Sair")
-
-	_clear_children(_pads_row)
-	_pad_btns.clear()
-	_pads_row.columns = 3
-	for i in 6:
-		var b: Button = Button.new()
-		b.custom_minimum_size = Vector2(104, 96)
-		b.text = "✦"
-		UiTheme.style_button(b, Color("#e8ff9c"), Color("#2c3820"), 48, Color("#fffbe0"), 3, 30, 8, 8)
-		b.pressed.connect(func() -> void: _on_luminho_tap(i))
-		_pads_row.add_child(b)
-		_pad_btns.append(b)
-	_update_lum_dots()
-	_build_3d_stage("luminhos")
-	_on_layout_changed(PaceManager.layout_info)
-	_backdrop.visible = true
-	SynthAudio.hush(true)
-	var won: bool = await _completed
-	return won
-
-
-func _on_luminho_tap(idx: int) -> void:
-	if not _active or _kind != "luminhos" or idx >= _pad_btns.size():
-		return
-	var b: Button = _pad_btns[idx]
-	if b.disabled:
-		return
-	# Playful dodge ~25% of the time on early taps
-	if _lum_caught < 4 and _rng.randf() < 0.25:
-		SynthAudio.play_sfx("pop")
-		b.text = I18n.t("hihi!")
-		var tok: int = _run_token
-		get_tree().create_timer(0.45).timeout.connect(func() -> void:
-			if tok == _run_token and idx < _pad_btns.size() and not _pad_btns[idx].disabled:
-				_pad_btns[idx].text = "✦"
-		)
-		return
-	b.disabled = true
-	b.text = "✓"
-	UiTheme.style_button(b, Color("#40524c"), Color("#9ee09e"), 48, Color("#60786c"), 2, 24, 8, 8)
-	_pulse_stage_piece(_lum_caught)
-	_lum_caught += 1
-	SynthAudio.play_sfx("catch")
-	_update_lum_dots()
-	if _lum_caught >= 5:
-		_status_lbl.text = I18n.t("Muito bem!")
-		SynthAudio.play_sfx("item")
-		var tok: int = _run_token
-		await get_tree().create_timer(0.75).timeout
-		if tok == _run_token:
-			_finish(true)
-
-
-func _update_lum_dots() -> void:
-	_clear_children(_dots_row)
-	for k in 5:
-		var dot: Panel = Panel.new()
-		dot.custom_minimum_size = Vector2(22, 22)
-		var lit: bool = k < _lum_caught
-		dot.add_theme_stylebox_override("panel", UiTheme.box(Color("#e8ff96") if lit else Color("#38445c"), 11, Color("#fffde0") if lit else Color("#60708a"), 2, 0, 0, 0))
-		_dots_row.add_child(dot)
-
-
-func _setup_memory(kind: String) -> void:
 	_kind = kind
+	_game = GAMES[kind]
+	_art = load("res://art/pages/set_%s.res" % kind) as StageArt
+	_rounds = _game["rounds"]
 	_round_idx = 0
 	_step = 0
-	_card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 30, UiTheme.COL_GOLD, 4, 24, 22, 16))
-	UiTheme.style_label(_title_lbl, UiTheme.COL_COCOA, 26)
-	UiTheme.style_label(_status_lbl, UiTheme.COL_CORAL, 20)
-	_btn_replay.visible = true
-	_btn_replay.text = I18n.t("Ouvir de novo")
-	_btn_close.text = I18n.t("Sair")
-
-	match kind:
-		"musicbox":
-			_title_lbl.text = I18n.t("Caixinha de Música")
-			_notes = BOX_NOTES
-			_cols = BOX_COLS
-			_syms = BOX_SYMS
-			_rounds = [BOX_SEQ]
-		"chimes":
-			_title_lbl.text = I18n.t("Sinos de vento")
-			_notes = BOX_NOTES
-			_cols = BOX_COLS
-			_syms = BOX_SYMS
-			_rounds = [BOX_SEQ]
-		"frogs":
-			_title_lbl.text = I18n.t("Coral dos sapos")
-			_notes = FROG_NOTES
-			_cols = FROG_COLS
-			_syms = FROG_SYMS
-			_rounds = [[0, 1, 2], [2, 1, 0, 3], [0, 2, 1, 3, 2]]
-		"rhythm":
-			_title_lbl.text = I18n.t("O ritmo da Feira Funk")
-			_notes = [55, 60, 62, 67]
-			_cols = ["#ff6ef0", "#6ef3ff", "#ffe066", "#8aff8a"]
-			_syms = ["TUM", "TÁ", "BUM", "FUNK"]
-			_rounds = [[0, 1, 2], [0, 2, 1, 3], [0, 1, 3, 2, 1]]
-		"dance":
-			_title_lbl.text = I18n.t("Passinho com a Vó Disco")
-			_notes = [60, 64, 67, 72]
-			_cols = ["#ff7fe8", "#ffd23f", "#6ef3ff", "#b88cff"]
-			_syms = ["←", "↑", "→", "★"]
-			_rounds = [[0, 2, 1, 3], [3, 1, 2, 0, 3]]
-		"breathe":
-			_title_lbl.text = I18n.t("Respirar com o Gigante")
-			_notes = [55, 60, 64]
-			_cols = ["#7fe8ff", "#9ef6c8", "#c8a8ff"]
-			_syms = ["Inspira", "Segura", "Solta"]
-			_rounds = [[0, 1, 2], [0, 1, 2, 0, 1, 2]]
-		"dunes":
-			_title_lbl.text = I18n.t("Dunas que cantam")
-			_notes = [60, 62, 64, 67, 69]
-			_cols = ["#ff7eb6", "#ffd25a", "#7ef2ff", "#b88cff", "#7ef2a6"]
-			_syms = ["♪", "♫", "✦", "♡", "★"]
-			_rounds = [[0, 2, 4], [1, 3, 2, 0], [0, 2, 4, 3, 1]]
-		"floor":
-			_title_lbl.text = I18n.t("Pista da Pirâmide")
-			_notes = [57, 60, 64, 69]
-			_cols = ["#ff6ef0", "#6ef3ff", "#ffe066", "#8aff8a"]
-			_syms = ["◆", "●", "★", "▲"]
-			_rounds = [[0, 1, 2, 3], [3, 2, 0, 1, 3]]
-		"crank":
-			_title_lbl.text = I18n.t("Dar corda na Nave")
-			_notes = [60, 64, 67, 72]
-			_cols = ["#ffd23f", "#ff8c66", "#7fe8ff", "#ff8cf2"]
-			_syms = ["↻", "♪", "★", "✦"]
-			_rounds = [[0, 1, 2, 3], [0, 1, 2, 3, 2, 3]]
-		"trunk":
-			_title_lbl.text = I18n.t("O baú da Vovó Celeste")
-			_notes = [60, 62, 64, 67]
-			_cols = ["#d8a86a", "#8ea8c8", "#e88a7a", "#9ac88a"]
-			_syms = ["Xale", "Cartas", "Fita", "Estojo"]
-			_rounds = [[0, 1, 2, 3]]
-		"bochas":
-			_title_lbl.text = I18n.t("Bochas na Place Dauphine")
-			_notes = [58, 62, 65]
-			_cols = ["#e8b85a", "#8ab8d8", "#d87a6a"]
-			_syms = ["Perto", "Meio", "Alvo"]
-			_rounds = [[0, 2, 1], [2, 1, 2, 0]]
-		"bell_chimes":
-			_title_lbl.text = I18n.t("Os sinos de Notre-Dame")
-			_notes = [55, 59, 62, 67, 71]
-			_cols = ["#e8c45a", "#d89c4a", "#c87e42", "#e8b468", "#f4d878"]
-			_syms = ["I", "II", "III", "IV", "V"]
-			_rounds = [[0, 2, 4], [4, 3, 1, 2, 0]]
-		"rings":
-			_title_lbl.text = I18n.t("Argolas do Carrossel")
-			_notes = [60, 64, 67, 72]
-			_cols = ["#ff6b6b", "#ffd23f", "#64c4a8", "#6898e8"]
-			_syms = ["○", "◎", "★", "◇"]
-			_rounds = [[0, 1, 2], [2, 0, 3, 1]]
-		"paints":
-			_title_lbl.text = I18n.t("O azul da hora azul")
-			_notes = [60, 63, 67, 70]
-			_cols = ["#2c4a9c", "#5a7ee0", "#9ac4ff", "#e8c878"]
-			_syms = ["Anil", "Cobalto", "Céu", "Luz"]
-			_rounds = [[0, 1, 2], [0, 2, 1, 3]]
-		"varnish":
-			_title_lbl.text = I18n.t("Envernizar o 14-bis")
-			_notes = [60, 62, 64, 67]
-			_cols = ["#f4d88a", "#e8b85a", "#fff2c4", "#d89c4a"]
-			_syms = ["Asa E", "Centro", "Asa D", "Leme"]
-			_rounds = [[0, 1, 2, 3], [3, 2, 1, 0]]
-		"watch":
-			_title_lbl.text = I18n.t("Acertar o relógio de pulso")
-			_notes = [60, 64, 67, 72]
-			_cols = ["#ffd24d", "#72b4e8", "#f0a068", "#82d498"]
-			_syms = ["12h", "3h", "6h", "9h"]
-			_rounds = [[0, 1, 2, 3], [0, 2, 1, 3, 0]]
-		_:
-			_title_lbl.text = I18n.t("Receita da Dona Broa")
-			_notes = COOK_NOTES
-			_cols = COOK_COLS
-			_syms = COOK_NAMES
-			_rounds = [[0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 3, 4]]
-
-	_clear_children(_pads_row)
-	_pad_btns.clear()
-	for i in _cols.size():
-		var b: Button = Button.new()
-		b.custom_minimum_size = Vector2(96, 108)
-		b.text = I18n.t(_syms[i])
-		var col: Color = Color.html(_cols[i])
-		var fsz: int = 16 if _syms[i].length() > 3 else (22 if _syms[i].length() > 1 else 28)
-		UiTheme.style_button(b, col.lightened(0.18), UiTheme.COL_COCOA, 24, col.darkened(0.22), 3, fsz, 10, 10)
-		b.pressed.connect(func() -> void: _on_pad_pressed(i))
-		_pads_row.add_child(b)
-		_pad_btns.append(b)
-	_update_dots(0)
-	_build_3d_stage(kind)
-
-
-func _start_memory(kind: String) -> bool:
-	_active = true
-	_run_token += 1
-	_setup_memory(kind)
+	_misses = 0
+	_idle = 0.0
+	_marks.clear()
+	_bursts.clear()
+	_bubbles.clear()
+	_input_enabled = false
+	_title_lbl.text = I18n.t(str(_game["title"]))
+	_btn_replay.visible = kind != "luminhos"
+	(_btn_replay.get_node("Icon") as UiIcon).kind = "eye" if bool(_game.get("eye", false)) else "again"
+	_btn_replay.text = I18n.t("Ver de novo" if bool(_game.get("eye", false)) else "Ouvir de novo")
+	SynthAudio.hush(true)
+	var world: Node = get_parent()
+	var hud: CanvasLayer = world.get("hud") as CanvasLayer if world != null else null
+	var aside: Array[CanvasLayer] = []
+	if hud != null:
+		aside.append(hud)
+	await _still.take(Color(_art.veil, 0.6), aside)
+	var place: Dictionary = {}
+	var st: ArtStage = world.get("stage") as ArtStage if world != null else null
+	if st != null:
+		place = st.light
+	_studio.show_set(_art, _view(), place, Vector2(0.9, 0.6), Vector2(0.5, 0.56))
 	_on_layout_changed(PaceManager.layout_info)
 	_backdrop.visible = true
-	SynthAudio.hush(true)
-	if kind == "chimes":
-		_status_lbl.text = I18n.t("Sua vez!")
-		_input_enabled = true
-	else:
-		_play_sequence()
-	var won: bool = await _completed
-	return won
-
-
-func _update_dots(filled: int) -> void:
-	_clear_children(_dots_row)
-	if _rounds.is_empty():
-		return
-	var seq: Array = _rounds[_round_idx] as Array
-	for k in seq.size():
-		var dot: Panel = Panel.new()
-		dot.custom_minimum_size = Vector2(20, 20)
-		var col: Color = Color.html(_cols[int(seq[k])]) if k < filled else Color("#e4d6c4")
-		dot.add_theme_stylebox_override("panel", UiTheme.box(col, 10, UiTheme.COL_COCOA_SOFT if k >= filled else col.darkened(0.25), 2, 0, 0, 0))
-		_dots_row.add_child(dot)
-
-
-func _flash_pad(idx: int) -> void:
-	if idx < 0 or idx >= _pad_btns.size():
-		return
-	_pulse_stage_piece(idx)
-	var b: Button = _pad_btns[idx]
-	var col: Color = Color.html(_cols[idx])
-	var fsz: int = 16 if _kind == "cook" else (22 if _kind == "frogs" else 28)
-	UiTheme.style_button(b, Color("#ffffff"), UiTheme.COL_COCOA, 24, col, 5, fsz, 10, 10)
-	if _kind == "musicbox" or _kind == "chimes":
-		SynthAudio.play_note("bell", _notes[idx] + 12, 0.58)
-		SynthAudio.play_note("kal", _notes[idx], 0.30)
-	elif _kind == "frogs":
-		SynthAudio.play_note("rub", _notes[idx], 0.56)
-		SynthAudio.play_note("wood", _notes[idx] - 12, 0.32)
-	else:
-		SynthAudio.play_note("rub", _notes[idx], 0.56)
-		SynthAudio.play_note("kal", _notes[idx] + 12, 0.22)
-	var tok: int = _run_token
-	get_tree().create_timer(0.32).timeout.connect(func() -> void:
-		if tok != _run_token or idx >= _pad_btns.size():
-			return
-		UiTheme.style_button(_pad_btns[idx], col.lightened(0.18), UiTheme.COL_COCOA, 24, col.darkened(0.22), 3, fsz, 10, 10)
-	)
-
-
-func _play_sequence() -> void:
-	_run_token += 1
-	var tok: int = _run_token
-	_input_enabled = false
-	_step = 0
-	_update_dots(0)
-	_status_lbl.text = I18n.t("Escute o coral..." if _kind == "frogs" else "Escute...")
-	await get_tree().create_timer(0.45).timeout
-	if tok != _run_token or not _active:
-		return
-	var seq: Array = _rounds[_round_idx] as Array
-	for item in seq:
-		_flash_pad(int(item))
-		await get_tree().create_timer(0.60).timeout
-		if tok != _run_token or not _active:
-			return
-	_status_lbl.text = I18n.t("Sua vez de reger!" if _kind == "frogs" else "Sua vez!")
-	_input_enabled = true
-
-
-func _on_pad_pressed(idx: int) -> void:
-	if not _active or not _input_enabled:
-		return
-	var tok: int = _run_token
-	_flash_pad(idx)
-	var seq: Array = _rounds[_round_idx] as Array
-	if idx == int(seq[_step]):
-		_step += 1
-		_update_dots(_step)
-		if _step >= seq.size():
-			_input_enabled = false
-			_status_lbl.text = I18n.t("Que coral!" if _kind == "frogs" else "Muito bem!")
-			SynthAudio.play_sfx("ok")
-			await get_tree().create_timer(0.85).timeout
-			if tok != _run_token or not _active:
-				return
-			_round_idx += 1
-			if _round_idx >= _rounds.size():
-				SynthAudio.play_sfx("item")
-				_finish(true)
-			else:
-				_play_sequence()
-	else:
-		_input_enabled = false
-		_status_lbl.text = I18n.t("Um sapo desafinou! De novo..." if _kind == "frogs" else "Tente de novo!")
-		SynthAudio.play_sfx("bad")
-		await get_tree().create_timer(0.9).timeout
-		if tok != _run_token or not _active:
-			return
-		_play_sequence()
+	_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+	_picture.pivot_offset = _view() * Vector2(0.5, 0.62)
+	_picture.scale = Vector2(0.9, 0.9)
+	_picture.modulate.a = 0.0
+	var tw: Tween = _picture.create_tween().set_parallel(true)
+	tw.tween_property(_picture, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_picture, "modulate:a", 1.0, 0.2)
 
 
 func _finish(won: bool) -> void:
@@ -566,110 +334,327 @@ func _finish(won: bool) -> void:
 	_active = false
 	_run_token += 1
 	_backdrop.visible = false
-	_stage_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_studio.clear()
+	_still.wake()
+	_lum.clear()
+	_lamp = null
 	SynthAudio.hush(false)
 	_completed.emit(won)
 
 
-func _build_3d_stage(kind: String) -> void:
-	for ch in _stage_root.get_children():
-		_stage_root.remove_child(ch)
-		ch.queue_free()
-	_stage_pieces.clear()
-
-	var is_dark: bool = (kind == "luminhos")
-	var bg: Color = Color("#1b2440") if is_dark else (Color("#cceeff") if kind == "chimes" else Color("#fff2d8"))
-	_stage_panel.add_theme_stylebox_override("panel", UiTheme.box(bg, 20, Color("#dfff9a") if is_dark else UiTheme.COL_GOLD, 2, 0, 0, 4))
-	if _stage_vp.world_3d != null and _stage_vp.world_3d.environment != null:
-		_stage_vp.world_3d.environment.background_color = bg
-		_stage_vp.world_3d.environment.ambient_light_color = Color("#9bb0e0") if is_dark else Color("#fff4e4")
-	PortraitStudio.add_studio_lights(_stage_root, Color("#fff4dc"), 0.85 if is_dark else 1.1)
-
-	_stage_cam = Camera3D.new()
-	_stage_cam.fov = 34.0
-	_stage_root.add_child(_stage_cam)
-	_stage_cam.look_at_from_position(Vector3(0.0, 0.95, 2.85), Vector3(0.0, 0.22, 0.0), Vector3.UP)
-
-	match kind:
-		"musicbox":
-			PortraitStudio._m(_stage_root, ProcMesh.rounded_box(Vector3(1.65, 0.42, 0.92), 0.06, 2), "#c98548", 0.55, Vector3(0, 0.0, 0), Vector3.ZERO, Vector3.ONE, 2)
-			PortraitStudio._m(_stage_root, ProcMesh.rounded_box(Vector3(1.65, 0.12, 0.88), 0.04, 2), "#b06e38", 0.55, Vector3(0, 0.58, -0.44), Vector3(-1.15, 0, 0), Vector3.ONE, 2)
-			for i in 5:
-				var k_node: Node3D = Node3D.new()
-				k_node.position = Vector3((float(i) - 2.0) * 0.28, 0.26, 0.08)
-				PortraitStudio._m(k_node, ProcMesh.rounded_box(Vector3(0.20, 0.14, 0.42), 0.03, 2), BOX_COLS[i], 0.82, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, 0, 0.15)
-				_stage_root.add_child(k_node)
-				_stage_pieces.append(k_node)
-		"chimes":
-			PortraitStudio._m(_stage_root, ProcMesh.rounded_box(Vector3(1.85, 0.12, 0.14), 0.03, 1), "#e8574a", 0.55, Vector3(0, 0.78, 0))
-			for sx in [-0.84, 0.84]:
-				PortraitStudio._m(_stage_root, ProcMesh.cylinder(0.05, 0.04, 1.35, 0.01, 8), "#9e6e42", 0.40, Vector3(sx, -0.55, 0), Vector3.ZERO, Vector3.ONE, 2)
-			for i in 5:
-				var tube: Node3D = Node3D.new()
-				tube.position = Vector3((float(i) - 2.0) * 0.30, 0.74, 0.0)
-				var lt: float = 0.86 - float(i) * 0.09
-				PortraitStudio._m(tube, ProcMesh.cylinder(0.068, 0.068, lt, 0.02, 10), BOX_COLS[i], 0.88, Vector3(0, -lt, 0), Vector3.ZERO, Vector3.ONE, 0, 0.18)
-				_stage_root.add_child(tube)
-				_stage_pieces.append(tube)
-		"frogs":
-			for i in 4:
-				var fx: float = (float(i) - 1.5) * 0.62
-				PortraitStudio._m(_stage_root, ProcMesh.cylinder(0.26, 0.26, 0.04, 0.01, 10), "#4da852", 0.35, Vector3(fx, -0.05, 0))
-				var fr: VinylCharacter = VinylCharacter.new()
-				fr.setup("frog", float(i) * 1.3, FROG_COLS[i])
-				fr.position = Vector3(fx, 0.0, 0.0)
-				_stage_root.add_child(fr)
-				_stage_pieces.append(fr)
-		"cook":
-			PortraitStudio._m(_stage_root, ProcMesh.mould("bowl", 1), "#f5e4c8", 0.65, Vector3(0, -0.15, 0), Vector3.ZERO, Vector3(0.75, 0.55, 0.75))
-			PortraitStudio._m(_stage_root, ProcMesh.sphere(0.55, 0.12, 0.55, 10), "#f4cb84", 0.45, Vector3(0, 0.12, 0))
-			for i in 5:
-				var ing: Node3D = Node3D.new()
-				ing.position = Vector3((float(i) - 2.0) * 0.36, 0.42, -0.18)
-				PortraitStudio._m(ing, ProcMesh.sphere(0.14, 0.14, 0.14, 10), COOK_COLS[i], 0.65)
-				_stage_root.add_child(ing)
-				_stage_pieces.append(ing)
-		"luminhos":
-			var lan: Node3D = PortraitStudio.build_item_3d("lanternaacesa")
-			lan.position = Vector3(0, 0.12, 0)
-			lan.scale = Vector3(1.5, 1.5, 1.5)
-			_stage_root.add_child(lan)
-			for i in 5:
-				var a: float = TAU * float(i) / 5.0
-				var orb: Node3D = Node3D.new()
-				orb.position = Vector3(cos(a) * 0.92, 0.32 + sin(a * 2.0) * 0.20, sin(a) * 0.45)
-				PortraitStudio._m(orb, ProcMesh.sphere(0.11, 0.11, 0.11, 10), "#eeff9c", 0.92, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, 0, 1.2)
-				_stage_root.add_child(orb)
-				_stage_pieces.append(orb)
-	_stage_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-
-
-func _pulse_stage_piece(idx: int) -> void:
-	if idx < 0 or idx >= _stage_pieces.size():
-		return
-	var node: Node3D = _stage_pieces[idx]
-	if not is_instance_valid(node):
-		return
-	var tw: Tween = create_tween()
-	if _kind == "chimes":
-		tw.tween_property(node, "rotation:z", 0.36, 0.12)
-		tw.tween_property(node, "rotation:z", -0.24, 0.18)
-		tw.tween_property(node, "rotation:z", 0.0, 0.18)
-	elif _kind == "luminhos":
-		tw.tween_property(node, "position", Vector3(0.0, 0.16, 0.0), 0.35).set_trans(Tween.TRANS_BACK)
-		tw.parallel().tween_property(node, "scale", Vector3(0.45, 0.45, 0.45), 0.35)
+# ---------- listen, then play it back ----------
+func _start_memory(kind: String) -> bool:
+	await _open_set(kind)
+	if kind == "chimes":
+		_say(str(_game["play"]))
+		_input_enabled = true
 	else:
-		var y0: float = node.position.y
-		tw.tween_property(node, "position:y", y0 + 0.24, 0.14).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(node, "position:y", y0, 0.18).set_trans(Tween.TRANS_BOUNCE)
+		_play_sequence()
+	var won: bool = await _completed
+	return won
 
 
+func _wait(sec: float) -> bool:
+	var tok: int = _run_token
+	await get_tree().create_timer(sec).timeout
+	return tok == _run_token and _active
+
+
+func _color(k: int) -> Color:
+	return _art.colors[k] if _art != null and k < _art.colors.size() else Color(BOX_COLS[k % BOX_COLS.size()])
+
+
+func _sound(k: int) -> void:
+	var note: int = int((_game["notes"] as Array)[k])
+	match str(_game.get("voice", "")):
+		"bell":
+			SynthAudio.play_note("bell", note + 12, 0.58)
+			SynthAudio.play_note("kal", note, 0.30)
+		"frog":
+			SynthAudio.play_note("rub", note, 0.56)
+			SynthAudio.play_note("wood", note - 12, 0.32)
+		_:
+			SynthAudio.play_note("rub", note, 0.56)
+			SynthAudio.play_note("kal", note + 12, 0.22)
+
+
+func _strike(k: int) -> void:
+	_sound(k)
+	_hit_at = _t
+	_studio.light_piece(k)
+	_bursts.append([k, _t, _color(k)])
+	if _bursts.size() > 6:
+		_bursts.pop_front()
+
+
+func _play_sequence() -> void:
+	_run_token += 1
+	_input_enabled = false
+	_step = 0
+	_marks.clear()
+	_say(str(_game.get("hear", "Olhe a ordem..." if bool(_game.get("eye", false)) else "Escute...")))
+	if not await _wait(0.75):
+		return
+	var seq: Array = _rounds[_round_idx] as Array
+	for item in seq:
+		_marks.append([_color(int(item)), _t])
+		_strike(int(item))
+		if not await _wait(0.62):
+			return
+	if not await _wait(0.25):
+		return
+	_marks.clear()
+	_say(str(_game.get("play", "Sua vez!")))
+	_input_enabled = true
+	_idle = 0.0
+
+
+func _on_touch(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT or not _active:
+		return
+	_backdrop.accept_event()
+	if _kind == "luminhos":
+		_touch_luminho(mb.position)
+		return
+	if not _input_enabled:
+		return
+	var d: float = _dots()
+	var px: float = _studio.scale_of_table() / d
+	var best: int = -1
+	var near: float = 1.45
+	for k in _art.pieces:
+		var a: Vector2 = _studio.spot(k) / d
+		var r: float = maxf(34.0, _art.spots[k].w * px)
+		var off: Vector2 = (mb.position - a).abs()
+		var far: float = maxf(off.x, maxf(0.0, off.y - _art.tall[k] * px)) if _art.tall[k] > 0.0 else off.length()
+		if far / r < near:
+			near = far / r
+			best = k
+	if best >= 0:
+		_on_pad_pressed(best)
+
+
+func _on_pad_pressed(idx: int) -> void:
+	if not _active or not _input_enabled:
+		return
+	_idle = 0.0
+	_strike(idx)
+	var seq: Array = _rounds[_round_idx] as Array
+	if idx == int(seq[_step]):
+		_marks.append([_color(idx), _t])
+		_step += 1
+		if _step < seq.size():
+			return
+		_input_enabled = false
+		_misses = 0
+		var last: bool = _round_idx + 1 >= _rounds.size()
+		if not await _wait(0.25):
+			return
+		SynthAudio.play_sfx("item" if last else "ok")
+		_say(str(_game.get("good", "Muito bem!")) if last else str(_game.get("next", "Muito bem!")), true)
+		if last:
+			_party()
+		if not await _wait(1.5 if last else 1.0):
+			return
+		_round_idx += 1
+		if last:
+			_finish(true)
+		else:
+			_play_sequence()
+	else:
+		_input_enabled = false
+		_misses += 1
+		if not await _wait(0.2):
+			return
+		_say(str(_game.get("bad", "Tente de novo!")))
+		SynthAudio.play_sfx("bad")
+		if not await _wait(1.1):
+			return
+		_play_sequence()
+
+
+## everything lights up once, from one side to the other
+func _party() -> void:
+	for k in _art.pieces:
+		get_tree().create_timer(0.1 * float(k) + 0.1).timeout.connect(func() -> void:
+			if _active:
+				_hit_at = _t
+				_studio.light_piece(k)
+				_bursts.append([k, _t, _color(k)])
+		)
+
+
+# ---------- the luminhos: they come close, they flee laughing, and in the end they lend their light ----------
+func play_luminhos() -> bool:
+	await _open_set("luminhos")
+	_lum_caught = 0
+	_lum.clear()
+	_lamp = ToyModels.item("lanterna")
+	_lamp.scale = Vector3.ONE * 1.9
+	_lamp.position = Vector3(0.0, 0.42, 1.25)
+	_studio.add_to_set(_lamp)
+	for i in 6:
+		var c: VinylCharacter = VinylCharacter.new()
+		c.in_studio = true
+		c.setup("luminho", float(i) * 1.7)
+		c.rotation.y = PI * 0.25          # they were drawn looking at the camera of the world
+		c.target_yaw = c.rotation.y
+		c.scale = Vector3.ONE * 1.9
+		_studio.add_to_set(c)
+		_lum.append({"who": c, "home": Vector3(-1.15 + 0.46 * float(i), 1.35 + 0.62 * float((i * 2) % 3), 0.75 + 0.2 * float(i % 2)), "ph": float(i) * 1.3, "at": Vector3.ZERO, "caught": -1.0})
+	_say("Toque nos luminhos, bem de levinho")
+	var won: bool = await _completed
+	return won
+
+
+func _touch_luminho(p: Vector2) -> void:
+	if _lum_caught >= LUMINHOS:
+		return
+	var d: float = _dots()
+	var best: Dictionary = {}
+	var near: float = 54.0
+	for l in _lum:
+		if float(l["caught"]) < 0.0:
+			var a: Vector2 = _studio.on_screen(l["at"]) / d
+			if a.distance_to(p) < near:
+				near = a.distance_to(p)
+				best = l
+	if best.is_empty():
+		return
+	if _lum_caught < 4 and _rng.randf() < 0.25:
+		# a giggle, and it is somewhere else
+		SynthAudio.play_sfx("pop")
+		_bubbles.append([_studio.on_screen(best["at"]) / d, _t, I18n.t("hihi!")])
+		var h: Vector3 = best["home"]
+		best["home"] = Vector3(clampf(-h.x + _rng.randf_range(-0.3, 0.3), -1.2, 1.2), clampf(h.y + _rng.randf_range(-0.6, 0.6), 1.2, 2.9), h.z)
+		return
+	best["caught"] = _t
+	_lum_caught += 1
+	_marks.append([Color("#dfff9a"), _t])
+	SynthAudio.play_sfx("catch")
+	SynthAudio.play_note("bell", int((_game["notes"] as Array)[_lum_caught - 1]), 0.5)
+	if _lum_caught == 1:
+		_say("Bem de levinho...")
+	if _lum_caught >= LUMINHOS:
+		_input_enabled = false
+		if not await _wait(0.65):
+			return
+		var lit: MeshInstance3D = ToyModels.item("lanternaacesa")
+		lit.transform = _lamp.transform
+		_studio.add_to_set(lit)
+		_lamp.visible = false
+		for l in _lum:
+			if float(l["caught"]) >= 0.0:
+				(l["who"] as Node3D).visible = false
+		var tw: Tween = lit.create_tween()
+		tw.tween_property(lit, "scale", Vector3.ONE * 2.5, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(lit, "scale", Vector3.ONE * 2.1, 0.3)
+		SynthAudio.play_sfx("item")
+		_say("Muito bem!", true)
+		if await _wait(1.4):
+			_finish(true)
+
+
+func _fly(delta: float) -> void:
+	for l in _lum:
+		var c: Node3D = l["who"]
+		var ph: float = l["ph"]
+		var to: Vector3 = l["home"] + Vector3(sin(_t * 0.9 + ph) * 0.24, sin(_t * 1.7 + ph * 2.0) * 0.14, cos(_t * 0.7 + ph) * 0.16)
+		if float(l["caught"]) >= 0.0:
+			var u: float = minf(1.0, (_t - float(l["caught"])) / 0.5)
+			var a: float = _t * 2.6 + ph
+			to = Vector3(0.0, 0.62, 1.25) + Vector3(cos(a) * 0.13, sin(_t * 3.0 + ph) * 0.12, sin(a) * 0.13)
+			c.scale = Vector3.ONE * lerpf(1.9, 0.75, u)
+			l["at"] = (l["at"] as Vector3).lerp(to, 1.0 - exp(-delta * (4.0 + u * 14.0)))
+		elif l["at"] == Vector3.ZERO:
+			l["at"] = to
+		else:
+			l["at"] = (l["at"] as Vector3).lerp(to, 1.0 - exp(-delta * 5.0))
+		c.position = l["at"]
+
+
+# ---------- what is drawn over the set ----------
 func _process(delta: float) -> void:
 	if not _active:
 		return
-	_stage_time += delta
+	_t += delta
+	_idle += delta
+	var since: float = _t - _hit_at
+	if _studio.lit >= 0:
+		if since > 0.36:
+			_studio.light_piece(-1)
+		else:
+			_studio.swell(_studio.lit, 1.0 + 0.1 * sin(minf(1.0, since / 0.3) * PI))
 	if _kind == "luminhos":
-		for i in _stage_pieces.size():
-			if i >= _lum_caught and is_instance_valid(_stage_pieces[i]):
-				var a: float = _stage_time * 1.4 + float(i) * 1.25
-				_stage_pieces[i].position = Vector3(cos(a) * 0.92, 0.32 + sin(_stage_time * 2.6 + float(i)) * 0.20, sin(a) * 0.45)
+		_fly(delta)
+	_over.queue_redraw()
+	var iv: float = PaceManager.get_subviewport_interval()
+	if iv > 0.0:
+		_sv_accum += delta
+		if _sv_accum >= iv or since < 0.05:
+			_sv_accum = 0.0
+			_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _draw_over() -> void:
+	if not _active or _art == null:
+		return
+	var d: float = _dots()
+	var px: float = _studio.scale_of_table() / d
+	var f: Font = UiTheme.get_font()
+	# the beads: how far the tune has gone
+	var many: int = LUMINHOS if _kind == "luminhos" else ((_rounds[_round_idx] as Array).size() if _round_idx < _rounds.size() else _marks.size())
+	var gap: float = 27.0
+	var mid: Vector2 = Vector2(_view().x * 0.5, _head.position.y + _head.size.y + 24.0)
+	for k in many:
+		var p: Vector2 = mid + Vector2((float(k) - float(many - 1) * 0.5) * gap, 0.0)
+		var on: bool = k < _marks.size()
+		var r: float = 8.5 * (1.0 + (0.55 * maxf(0.0, 1.0 - (_t - float(_marks[k][1])) * 4.0) if on else 0.0))
+		_over.draw_circle(p + Vector2(0, 2), r + 2.5, Color(0.08, 0.04, 0.12, 0.35), true, -1.0, true)
+		_over.draw_circle(p, r + 2.5, UiTheme.COL_CREAM, true, -1.0, true)
+		_over.draw_circle(p, r, _marks[k][0] if on else Color("#6d5a80"), true, -1.0, true)
+		if on:
+			_over.draw_circle(p + Vector2(-r * 0.3, -r * 0.35), r * 0.28, Color(1, 1, 1, 0.75), true, -1.0, true)
+	# the names of the pieces that need one
+	var names: Array = _game.get("names", [])
+	for k in mini(names.size(), _art.pieces):
+		var q: Vector4 = _art.spots[k]
+		var p: Vector2 = _studio.on_screen(Vector3(q.x, maxf(0.0, q.y - q.w * 0.6), q.z + q.w * 0.5)) / d + Vector2(0, 15.0)
+		var s: String = I18n.t(str(names[k]))
+		var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 17.0
+		var box: Rect2 = Rect2(roundf(p.x - w * 0.5), roundf(p.y - 11.0), roundf(w), 22.0)
+		var hot: bool = _studio.lit == k
+		_over.draw_style_box(UiTheme.box(_color(k).lerp(Color.WHITE, 0.35) if hot else UiTheme.COL_CREAM, 11, _color(k), 2, 0, 0, 3), box)
+		_over.draw_string(f, Vector2(box.position.x, box.position.y + 15.6), s, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 13, UiTheme.COL_COCOA)
+	# where a finger has just been
+	for b: Array in _bursts:
+		var u: float = (_t - float(b[1])) / 0.5
+		if u < 0.0 or u >= 1.0:
+			continue
+		var c: Vector2 = _studio.spot(int(b[0])) / d
+		var r: float = maxf(26.0, _art.spots[int(b[0])].w * px)
+		var col: Color = b[2]
+		_over.draw_arc(c, r * (0.75 + u * 0.85), 0.0, TAU, 44, Color(col.lerp(Color.WHITE, 0.45), (1.0 - u) * 0.9), 5.0 * (1.0 - u) + 1.0, true)
+		for k in 6:
+			var a: float = float(k) / 6.0 * TAU + float(b[1])
+			var s: float = 8.0 * (1.0 - u)
+			_over.draw_colored_polygon(UiIcon.star(c + Vector2(cos(a), sin(a)) * r * (0.9 + u * 0.9), s, s * 0.45, a), Color(1.0, 0.95, 0.7, 1.0 - u))
+	# forgotten? the next one glows by itself
+	if _input_enabled and _kind != "luminhos" and (_misses >= 2 and _idle > 1.4 or _idle > 9.0):
+		var k: int = int((_rounds[_round_idx] as Array)[_step])
+		var c: Vector2 = _studio.spot(k) / d
+		var r: float = maxf(26.0, _art.spots[k].w * px)
+		_over.draw_arc(c, r * (1.0 + 0.08 * sin(_t * 6.0)), 0.0, TAU, 44, Color(1.0, 0.95, 0.65, 0.55 + 0.4 * sin(_t * 6.0)), 4.0, true)
+	for b: Array in _bubbles:
+		var u: float = (_t - float(b[1])) / 0.9
+		if u < 0.0 or u >= 1.0:
+			continue
+		var s: String = b[2]
+		var w: float = f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 22.0
+		var p: Vector2 = (b[0] as Vector2) + Vector2(-w * 0.5, -44.0 - u * 22.0)
+		_over.draw_style_box(UiTheme.paper(14, 0, 0, 3), Rect2(p, Vector2(w, 29.0)))
+		_over.draw_string(f, p + Vector2(0, 20), s, HORIZONTAL_ALIGNMENT_CENTER, w, 16, UiTheme.COL_CORAL)

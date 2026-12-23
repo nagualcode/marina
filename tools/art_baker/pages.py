@@ -13,9 +13,12 @@ CHAPTER = {'sono': 2, 'voo': 2, 'manha': 2, 'ferias': 3, 'chuva': 3, 'vortice': 
 PLACES = {1: ['vila', 'bosque', 'praia', 'tunel', 'colina'], 2: ['cratera', 'feira', 'jardim', 'deserto', 'piramide'], 3: ['dauphine', 'cais', 'notredame', 'torres', 'marte', 'montmartre', 'bagatelle']}
 # the name of the challenge in the Godot game, its chapter, the place where it happens, what opens it
 SETS = {'musicbox': (1, 'vila', 'MINI.musicbox()'), 'cook': (1, 'vila', 'MINI.cook()'), 'frogs': (1, 'bosque', 'MINI.frogs()'), 'chimes': (1, 'colina', 'MINI.chimesPlay()'), 'luminhos': (1, 'bosque', None),
-        'rhythm': (2, 'feira', 'MINI2.rhythm()'), 'dance': (2, 'feira', 'MINI2.dance()'), 'breathe': (2, 'jardim', None), 'crank': (2, 'cratera', None), 'dunes': (2, 'deserto', None), 'floor': (2, 'piramide', None),
+        'rhythm': (2, 'feira', None), 'dance': (2, 'feira', 'MINI2.dance()'), 'breathe': (2, 'jardim', None), 'crank': (2, 'cratera', None), 'dunes': (2, 'deserto', None), 'floor': (2, 'piramide', None),
         'trunk': (3, 'sotao', None), 'bochas': (3, 'dauphine', None), 'bell_chimes': (3, 'torres', 'MINI3.bells()'), 'rings': (3, 'marte', None), 'paints': (3, 'montmartre', None), 'varnish': (3, 'bagatelle', None),
         'watch': (3, 'bagatelle', None)}
+
+# sets that show more of their sides on an upright screen than the web version did
+WIDER = {'bell_chimes': 4.7, 'musicbox': 3.9}
 
 
 def main(page, only):
@@ -63,6 +66,7 @@ def main(page, only):
         if not info:
             print('set', name, 'did not open')
             continue
+        info['w'] = WIDER.get(name, info['w'])
         n = FPS * SECS
         lit = ['l%d' % k for k in range(info['n'])]
         films = [tuple(unfilm(S.js('a=>BK.filmSet(...a)', [k, n, FPS, 1.4]), un)) for k in [None] + list(range(info['n']))]
