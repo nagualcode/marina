@@ -1,7 +1,7 @@
 #!/bin/bash
 # Instala o APK no emulador ligado, abre o jogo, brinca um pouco só com o controle (setas, OK, Voltar), fotografa cada
 # passo e guarda o que o Godot disse.
-# emulador.sh arquivo.apk pasta
+# emulador.sh arquivo.apk pasta          (TV=1 quando é uma televisão)
 apk="$1"
 pasta="${2:-capturas}"
 pacote=com.nagualcode.marina
@@ -16,15 +16,21 @@ adb logcat -c
 adb shell monkey -p "$pacote" -c "${CATEGORIA:-android.intent.category.LAUNCHER}" 1 > /dev/null
 foto() { adb exec-out screencap -p > "$pasta/$1.png"; }
 tecla() { for k in "$@"; do adb shell input keyevent "$k"; sleep "${PAUSA:-2}"; done; }
+# a seta fica apertada um instante, várias vezes: a Marina anda
+anda() { for _ in $(seq "$2"); do adb shell input keyevent --longpress "$1"; done; }
+disse() { adb logcat -d -s godot:V | grep -q "$1"; }
 # até a abertura aparecer (ou dois minutos)
 for _ in $(seq 60); do
-  adb logcat -d -s godot:V | grep -q "abertura na tela" && break
+  disse "abertura na tela" && break
   sleep 2
 done
 sleep 6
 foto 1-abertura
 # 20 baixo, 19 cima, 21 esquerda, 22 direita, 23 OK, 4 voltar
-tecla 20 20
+# no celular a primeira seta só mostra onde está o anel; na televisão ele já está aceso
+[ -n "$TV" ] || tecla 20
+tecla 20
+sleep 2
 foto 2-anel-no-capitulo-2
 tecla 19 23
 sleep 25
@@ -35,20 +41,28 @@ tecla 23
 sleep 8
 PAUSA=3 tecla 23 23
 foto 4-conversa
-# até o fim da conversa com o Vovô
-for _ in $(seq 34); do PAUSA=1 tecla 23; done
-sleep 3
-foto 5-na-vila
+# OK até o fim da conversa com o Vovô, quando a Marina pode andar
+for _ in $(seq 160); do
+  disse "pode andar" && break
+  PAUSA=1 tecla 23
+done
+sleep 4
+foto 5-estrelinha-no-vovo
+anda 20 7
+sleep 1
+foto 6-andou-com-as-setas
 tecla 4
 sleep 3
 tecla 22 20
-foto 6-menu-pelo-voltar
+foto 7-menu-pelo-voltar
 tecla 4
-# agora com o dedo: a Marina anda até onde se toca, e a estrelinha das teclas some
-read -r larg alt < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
-adb shell input tap $((larg / 2)) $((alt * 66 / 100))
-sleep 7
-foto 7-andou-com-o-toque
+if [ -z "$TV" ]; then
+  # agora com o dedo: a Marina anda até onde se toca, e a estrelinha das teclas some
+  read -r larg alt < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
+  adb shell input tap $((larg / 2)) $((alt * 66 / 100))
+  sleep 7
+  foto 8-andou-com-o-toque
+fi
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
 adb shell dumpsys SurfaceFlinger | grep -i "GLES:" | head -2

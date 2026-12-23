@@ -62,6 +62,7 @@ var _keys_wait: bool = false
 var _keys_still: float = 0.0
 var _push: float = 0.0
 var _squeeze: float = 0.0
+var _told: String = ""                        ## the last place the log said was ready to be played
 var _exit_left: String = ""
 var _voice: String = ""
 
@@ -875,6 +876,9 @@ func _process(delta: float) -> void:
 		camera_rig.way_left = 0.0
 		_still_t = 0.0
 		return
+	if _told != current_place:
+		_told = current_place
+		print("Marina: %s, pode andar" % current_place)       # one line for each place, for whoever reads the logcat
 	_follow_finger(delta)
 	_walk(delta)
 	_hints(delta)

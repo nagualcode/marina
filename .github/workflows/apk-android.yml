@@ -177,7 +177,7 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: CATEGORIA=android.intent.category.LEANBACK_LAUNCHER TELA=1280x720 DENSIDADE=213 FOTO_NO_LOG=1 bash tools/ci/emulador.sh builds/tv-x86.apk capturas/tv
+          script: TV=1 CATEGORIA=android.intent.category.LEANBACK_LAUNCHER TELA=960x540 DENSIDADE=160 FOTO_NO_LOG=1 bash tools/ci/emulador.sh builds/tv-x86.apk capturas/tv
 
       - name: Guarda as capturas do emulador
         if: always()
