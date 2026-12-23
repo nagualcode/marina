@@ -1,0 +1,289 @@
+class_name ArtStage
+extends Node3D
+## The toy diorama's lamp room: sun, sky and haze of each place, one picture of the shadows that stay still
+## (taken once), a small one of those that move, and the picture from above that gives the ground its soft shade.
+## Everything speaks to the shaders in shaders/toy through the r3_* globals.
+
+signal place_ready
+
+const STILL: int = 1 << 10      ## layer of what throws a still shadow
+const MOVES: int = 1 << 11      ## layer of what throws a moving one
+const S3: float = 45.254834     ## pixels to a tile at scale one, in the numbers of the web version
+const EYE: Vector3 = Vector3(0.5519801, 0.625, 0.5519801)   ## from the ground towards the camera
+const MAX_LAMPS: int = 8
+
+var place: PlaceArt = null
+var time: float = 0.0
+var frozen: bool = false
+var light: Dictionary = {}
+var lamps: Array = []            ## [x, y, z, reach, r, g, b] in the game's axes
+var extra_lamps: Array = []      ## the lantern in her hand and the like, same measures
+var gust: float = 1.0
+var focus: Vector3 = Vector3.ZERO   ## what the camera looks at
+var reach: float = 8.0           ## half of what the camera sees, along its longer side
+var still_size: int = 1536
+var move_size: int = 768
+var shadows: bool = true
+
+var _still_vp: SubViewport
+var _still_cam: Camera3D
+var _pair_vp: SubViewport
+var _pair_rect: ColorRect
+var _above_vp: SubViewport
+var _above_rect: ColorRect
+var _move_vp: SubViewport
+var _move_cam: Camera3D
+var _m0: Projection
+var _white: Environment
+
+
+static func hv(v: Vector3) -> Vector3:
+	## the game's axes and Godot's are the same with the last two swapped
+	return Vector3(v.x, v.z, v.y)
+
+
+func _ready() -> void:
+	process_priority = 90
+	_white = Environment.new()
+	_white.background_mode = Environment.BG_COLOR
+	_white.background_color = Color.WHITE
+	_white.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	_white.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_above_vp = _flat_viewport("Above", preload("res://shaders/toy/above.gdshader"))
+	_above_rect = _above_vp.get_child(0) as ColorRect
+	add_child(_above_vp)
+	_pair_vp = _flat_viewport("Pairs", preload("res://shaders/toy/pairs.gdshader"))
+	_pair_rect = _pair_vp.get_child(0) as ColorRect
+	_above_vp.add_child(_pair_vp)
+	_still_vp = _deep_viewport("StillShadows")
+	_still_cam = _sun_camera(_still_vp, STILL)
+	_pair_vp.add_child(_still_vp)
+	_move_vp = _deep_viewport("MovingShadows")
+	_move_cam = _sun_camera(_move_vp, MOVES)
+	add_child(_move_vp)
+	(_pair_rect.material as ShaderMaterial).set_shader_parameter("raw", _still_vp.get_texture())
+	(_above_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
+	_resize_pictures()
+
+
+func _exit_tree() -> void:
+	# nobody may go on looking at pictures that are gone
+	_tell("r3_shadow0", null)
+	_tell("r3_shadow1", null)
+
+
+func _flat_viewport(n: String, sh: Shader) -> SubViewport:
+	var v: SubViewport = SubViewport.new()
+	v.name = n
+	v.disable_3d = true
+	v.transparent_bg = true
+	v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var r: ColorRect = ColorRect.new()
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = sh
+	r.material = m
+	v.add_child(r)
+	return v
+
+
+func _deep_viewport(n: String) -> SubViewport:
+	var v: SubViewport = SubViewport.new()
+	v.name = n
+	v.own_world_3d = false
+	v.msaa_3d = Viewport.MSAA_DISABLED
+	v.positional_shadow_atlas_size = 0
+	v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	return v
+
+
+func _sun_camera(vp: SubViewport, layer: int) -> Camera3D:
+	var c: Camera3D = Camera3D.new()
+	c.projection = Camera3D.PROJECTION_ORTHOGONAL
+	c.cull_mask = layer
+	c.environment = _white
+	c.near = 0.05
+	vp.add_child(c)
+	c.current = true
+	return c
+
+
+func _tell(n: String, v: Variant) -> void:
+	RenderingServer.global_shader_parameter_set(n, v)
+
+
+func _resize_pictures() -> void:
+	_still_vp.size = Vector2i(still_size, still_size)
+	_pair_vp.size = Vector2i(still_size, still_size)
+	_pair_rect.size = Vector2(still_size, still_size)
+	_move_vp.size = Vector2i(move_size, move_size)
+	_tell("r3_shz", Vector4(still_size, move_size, 1.0 / still_size, 1.0 / move_size))
+	_tell("r3_shadow0", _pair_vp.get_texture())
+	_tell("r3_shadow1", _move_vp.get_texture())
+
+
+## how good the shadows are: dots across the still picture, dots across the moving one (0: none)
+func set_quality(p_still: int, p_move: int) -> void:
+	if p_still == still_size and p_move == move_size:
+		return
+	still_size = maxi(256, p_still)
+	move_size = maxi(0, p_move)
+	shadows = p_still > 0
+	if move_size == 0:
+		_move_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		move_size = 0
+	if is_inside_tree():
+		var m: int = move_size
+		move_size = maxi(64, move_size)
+		_resize_pictures()
+		move_size = m
+		if place != null:
+			take_still()
+
+
+## brings a place on stage; flags are the story's
+func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
+	close_place()
+	var ps: PackedScene = load("res://art/places/%s.scn" % p_key) as PackedScene
+	place = ps.instantiate() as PlaceArt
+	add_child(place)
+	var mats: Array[ShaderMaterial] = place.ground_materials()
+	for m in mats:
+		m.set_shader_parameter("above", _above_vp.get_texture())
+	apply_flags(flags)
+	return place
+
+
+func close_place() -> void:
+	if place != null:
+		remove_child(place)
+		place.queue_free()
+		place = null
+
+
+## shows the drawings that belong to this moment of the story, sets its light and takes its shadows again
+func apply_flags(flags: Dictionary) -> void:
+	if place == null:
+		return
+	place.apply_flags(flags)
+	set_light(place.light_for(flags))
+	take_still()
+
+
+func set_light(l: Dictionary) -> void:
+	light = l
+	var s: Array = l["sun"]
+	var sun: Vector3 = Vector3(s[0], s[1], s[2]).normalized()
+	_tell("r3_sun", sun)
+	for q in [["r3_sunc", "sunC"], ["r3_sky", "sky"], ["r3_gnd", "gnd"], ["r3_fogc", "fogC"]]:
+		var a: Array = l[q[1]]
+		_tell(q[0], Vector3(a[0], a[1], a[2]))
+	lamps = l.get("lamps", [])
+
+
+func _axes(sun: Vector3) -> Basis:
+	var z: Vector3 = hv(sun)
+	var x: Vector3 = Vector3.UP.cross(z).normalized()
+	return Basis(x, z.cross(x), z)
+
+
+## from the world (game's axes) to the picture of the shadows
+func _matrix(b: Basis, c: Vector3, half: float, deep: float) -> Projection:
+	var X: Vector3 = hv(b.x) / (2.0 * half)
+	var Y: Vector3 = -hv(b.y) / (2.0 * half)
+	var Z: Vector3 = -hv(b.z) / (2.0 * deep)
+	var o: Vector3 = hv(c)
+	return Projection(Vector4(X.x, Y.x, Z.x, 0), Vector4(X.y, Y.y, Z.y, 0), Vector4(X.z, Y.z, Z.z, 0),
+		Vector4(0.5 - X.dot(o), 0.5 - Y.dot(o), 0.5 - Z.dot(o), 1))
+
+
+func take_still() -> void:
+	if place == null or light.is_empty():
+		return
+	var s: Array = light["sun"]
+	var b: Basis = _axes(Vector3(s[0], s[1], s[2]).normalized())
+	var half: float = place.size.length() * 0.6
+	var deep: float = half * 1.6
+	var c: Vector3 = Vector3(place.size.x * 0.5, 0.0, place.size.y * 0.5)
+	_still_cam.size = 2.0 * half
+	_still_cam.far = 2.0 * deep
+	_still_cam.transform = Transform3D(b, c + b.z * deep)
+	_m0 = _matrix(b, c, half, deep)
+	_tell("r3_m0", _m0)
+	var m: ShaderMaterial = _above_rect.material as ShaderMaterial
+	_above_vp.size = place.above_size
+	_above_rect.size = Vector2(place.above_size)
+	var g: Array[ShaderMaterial] = place.ground_materials()
+	m.set_shader_parameter("f0", place.fields_land)
+	m.set_shader_parameter("f2", place.fields_ao)
+	m.set_shader_parameter("sun", _m0)
+	m.set_shader_parameter("frame", g[0].get_shader_parameter("frame"))
+	m.set_shader_parameter("frame_above", g[0].get_shader_parameter("frame_above"))
+	var w: float = 2.0 * half
+	m.set_shader_parameter("soft", Vector4(0.17 / w, 3.2 * half * 0.085 / w, 0.035 / w, float(still_size)))
+	m.set_shader_parameter("level", place.levels)
+	for v: SubViewport in [_still_vp, _pair_vp, _above_vp]:
+		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+func _process(delta: float) -> void:
+	if not frozen:
+		time += delta
+	if light.is_empty():
+		return
+	var f: Array = light["fog"]
+	var D: float = 5.6 * reach
+	_tell("r3_fog", Vector4(D + 7.0 * float(f[0]), f[1], f[2], f[3]))
+	# the lamps nearest to what she sees
+	var L: Array = lamps + extra_lamps
+	var c: Vector2 = Vector2(focus.x, focus.z)
+	if L.size() > MAX_LAMPS:
+		L.sort_custom(func(p: Array, q: Array) -> bool: return Vector2(p[0], p[1]).distance_squared_to(c) < Vector2(q[0], q[1]).distance_squared_to(c))
+	var n: int = mini(MAX_LAMPS, L.size())
+	for k in n:
+		var q: Array = L[k]
+		_tell("r3_l%d" % k, Vector4(q[0], q[1], q[2], q[3]))
+		_tell("r3_c%d" % k, Vector4(q[4], q[5], q[6], 0.0))
+	_tell("r3_env", Vector4(light["cloud"], 1.0 if shadows else 0.0, time, n))
+	var w: Array = light["wind"]
+	_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
+	var moving: bool = shadows and move_size > 0
+	_tell("r3_view", Vector4(EYE.x, EYE.z, EYE.y, 1.0 if moving else 0.0))
+	_move_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if moving else SubViewport.UPDATE_DISABLED
+	if moving:
+		var s: Array = light["sun"]
+		var b: Basis = _axes(Vector3(s[0], s[1], s[2]).normalized())
+		var half: float = minf(14.0, reach * 1.25 + 2.0)
+		var deep: float = half * 1.7
+		# whole dots at a time, so that the edges do not crawl
+		var dot: float = 2.0 * half / float(move_size)
+		var o: Vector3 = Vector3(focus.x, 0.0, focus.z)
+		var u: Vector3 = Vector3(snappedf(b.x.dot(o), dot), snappedf(b.y.dot(o), dot), b.z.dot(o))
+		o = b * u
+		_move_cam.size = 2.0 * half
+		_move_cam.far = 2.0 * deep
+		_move_cam.transform = Transform3D(b, o + b.z * deep)
+		_tell("r3_m1", _matrix(b, o, half, deep))
+
+
+## the camera of the web version: straight across the tiles, gentle perspective whatever the zoom.
+## px: how many screen dots a tile takes (S3 at scale one); size: the screen, in the same dots
+func aim(cam: Camera3D, target: Vector3, px: float, size: Vector2) -> void:
+	focus = target
+	reach = maxf(size.x, size.y) * 0.5 / px
+	var D: float = 5.6 * reach
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.fov = rad_to_deg(2.0 * atan(size.y * 0.5 / px / D))
+	cam.near = maxf(0.5, D - 26.0)
+	cam.far = D + 90.0
+	cam.look_at_from_position(target + EYE * D, target, Vector3.UP)
+	# how sharp the grain of the ground is read: its dots against the screen's
+	var dots: float = px * 0.625 * _screen_scale()
+	_tell("r3_lod", Vector4(log(256.0 / dots) / log(2.0), 0, 0, 0))
+
+
+func _screen_scale() -> float:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return 1.0
+	return vp.get_final_transform().get_scale().y * vp.scaling_3d_scale

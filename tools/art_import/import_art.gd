@@ -1,0 +1,284 @@
+extends SceneTree
+## Turns what the studio wrote (tools/art_baker/out) into native Godot resources in res://art.
+## godot --headless --path . --script res://tools/art_import/import_art.gd [-- place place ...]
+
+const SRC: String = "res://tools/art_baker/out/"
+const ART: String = "res://art/"
+const KINDS: PackedStringArray = ["", "&", ""]
+
+var _bin: PackedByteArray
+var _shapes: Dictionary = {}
+
+
+func _init() -> void:
+	var only: PackedStringArray = OS.get_cmdline_user_args()
+	for d in ["shapes", "tex", "mat", "places", "models"]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ART + d))
+	_import_shapes()
+	_materials()
+	for f in DirAccess.get_files_at(SRC):
+		if f.begins_with("place_") and f.ends_with(".json"):
+			var key: String = f.trim_prefix("place_").trim_suffix(".json")
+			if only.is_empty() or only.has(key):
+				_import_place(key)
+	quit()
+
+
+func _read(name: String) -> Dictionary:
+	_bin = FileAccess.get_file_as_bytes(SRC + name + ".bin")
+	return JSON.parse_string(FileAccess.get_file_as_string(SRC + name + ".json")) as Dictionary
+
+
+func _f(r: Dictionary) -> PackedFloat32Array:
+	return _bin.slice(int(r["at"]), int(r["at"]) + int(r["n"]) * 4).to_float32_array()
+
+
+func _i(r: Dictionary) -> PackedInt32Array:
+	return _bin.slice(int(r["at"]), int(r["at"]) + int(r["n"]) * 4).to_int32_array()
+
+
+func _b(r: Dictionary) -> PackedByteArray:
+	return _bin.slice(int(r["at"]), int(r["at"]) + int(r["n"]))
+
+
+func _save(res: Resource, path: String) -> void:
+	res.take_over_path(path)
+	var err: int = ResourceSaver.save(res, path, ResourceSaver.FLAG_COMPRESS)
+	assert(err == OK, "could not save " + path)
+
+
+func _import_shapes() -> void:
+	var j: Dictionary = _read("shapes")
+	for s: Dictionary in j["shapes"]:
+		var P: PackedFloat32Array = _f(s["P"])
+		var N: PackedFloat32Array = _f(s["N"])
+		var n: int = P.size() / 4
+		var v: PackedVector3Array = PackedVector3Array()
+		var nn: PackedVector3Array = PackedVector3Array()
+		var uv: PackedVector2Array = PackedVector2Array()
+		v.resize(n)
+		nn.resize(n)
+		uv.resize(n)
+		var kind: float = float(s["kind"])
+		for k in n:
+			v[k] = Vector3(P[k * 4], P[k * 4 + 1], P[k * 4 + 2])
+			nn[k] = Vector3(N[k * 3], N[k * 3 + 1], N[k * 3 + 2]).normalized()
+			uv[k] = Vector2(P[k * 4 + 3], kind)
+		var a: Array = []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = nn
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_INDEX] = _i(s["I"])
+		var m: ArrayMesh = ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.resource_name = str(s["key"])
+		m.set_meta("low", str(s["low"]))
+		var path: String = ART + "shapes/" + _file(str(s["key"])) + ".res"
+		_save(m, path)
+		_shapes[str(s["key"])] = load(path)
+	for t: String in ["det", "cel"]:
+		var im: Image = Image.create_from_data(256, 256, false, Image.FORMAT_RGBA8, _b(j[t]))
+		im.generate_mipmaps()
+		_save(ImageTexture.create_from_image(im), ART + "tex/" + t + ".res")
+	print("shapes ", _shapes.size())
+
+
+static func _file(key: String) -> String:
+	return key.replace("+", "_fine")
+
+
+func _materials() -> void:
+	for n: String in ["solid", "walls", "glass"]:
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = load("res://shaders/toy/" + n + ".gdshader") as Shader
+		_save(m, ART + "mat/" + n + ".tres")
+
+
+func _v3(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+
+func _vecs(a: Array) -> PackedVector3Array:
+	var o: PackedVector3Array = PackedVector3Array()
+	for k in a.size() / 3:
+		o.append(Vector3(a[k * 3], a[k * 3 + 1], a[k * 3 + 2]))
+	return o
+
+
+func _import_place(key: String) -> void:
+	var t0: int = Time.get_ticks_msec()
+	var j: Dictionary = _read("place_" + key)
+	var root: Node3D = Node3D.new()
+	root.name = key.capitalize().replace(" ", "")
+	root.set_script(load("res://scripts/art/place_art.gd"))
+	root.set("key", key)
+	root.set("size", Vector2(j["W"], j["H"]))
+	root.set("cave", j["cave"])
+	root.set("space", j["space"])
+	root.set("sky", j["sky"])
+	root.set("flat", j["flat"])
+	root.set("city", j["city"])
+	root.set("lights", j["lights"])
+	root.set("words", j["words"])
+	root.set("trails", j["trails"])
+	root.set("bounds", j["bounds"])
+	var g: Dictionary = j["grid"]
+	root.set("grid_size", Vector2i(int(g["W"]), int(g["H"])))
+	root.set("grid_ok", _b(g["ok"]))
+	# --- still things ---
+	var still: Node3D = Node3D.new()
+	still.name = "Still"
+	root.add_child(still)
+	still.owner = root
+	var mats: Array = [load(ART + "mat/solid.tres"), load(ART + "mat/walls.tres"), load(ART + "mat/glass.tres")]
+	var count: Dictionary = {}
+	for d: Dictionary in j["draws"]:
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = _shapes[d["shape"]]
+		mm.instance_count = int(d["n"])
+		mm.buffer = _f(d["buf"])
+		var cls: int = int(d["cls"])
+		var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		n.multimesh = mm
+		n.material_override = mats[cls & 3]
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lo: Vector3 = _v3(d["lo"])
+		var hi: Vector3 = _v3(d["hi"])
+		n.custom_aabb = AABB(Vector3(lo.x, lo.z, lo.y), Vector3(hi.x - lo.x, hi.z - lo.z, hi.y - lo.y)).grow(0.25)
+		# layer 1: seen; layer 11: throws a still shadow
+		n.layers = 1 | (0 if (cls & 3) == 2 or cls >= 4 else 1 << 10)
+		var nm: String = _file(str(d["shape"]))
+		count[nm] = int(count.get(nm, 0)) + 1
+		n.name = "%s_%d" % [nm, count[nm]]
+		if str(d["when"]) != "":
+			n.set_meta("when", str(d["when"]))
+			n.visible = str(d["when"]).begins_with("!")
+		still.add_child(n)
+		n.owner = root
+	_ground(root, j)
+	var ps: PackedScene = PackedScene.new()
+	ps.pack(root)
+	_save(ps, ART + "places/" + key + ".scn")
+	print("%-10s %3d batches  %4d KB  %d ms" % [key, (j["draws"] as Array).size(), FileAccess.get_file_as_bytes(ART + "places/" + key + ".scn").size() / 1024, Time.get_ticks_msec() - t0])
+	root.free()
+
+
+func _field(j: Dictionary, k: String) -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create_from_data(int(j["nx"]), int(j["ny"]), false, Image.FORMAT_RGBA8, _b(j[k])))
+
+
+## 10 floats to a point: place 3, which way it faces 3, what it is 4
+func _sheet(m: ArrayMesh, V: PackedFloat32Array, I: PackedInt32Array, side: bool, mat: Material) -> void:
+	if I.is_empty():
+		return
+	var used: PackedInt32Array = PackedInt32Array()
+	used.resize(V.size() / 10)
+	used.fill(-1)
+	var v: PackedVector3Array = PackedVector3Array()
+	var n: PackedVector3Array = PackedVector3Array()
+	var c: PackedFloat32Array = PackedFloat32Array()
+	var idx: PackedInt32Array = PackedInt32Array()
+	idx.resize(I.size())
+	for q in I.size():
+		var k: int = I[q]
+		if used[k] < 0:
+			used[k] = v.size()
+			v.append(Vector3(V[k * 10], V[k * 10 + 2], V[k * 10 + 1]))
+			n.append(Vector3(V[k * 10 + 3], V[k * 10 + 5], V[k * 10 + 4]).normalized())
+			if side:
+				c.append_array(PackedFloat32Array([V[k * 10 + 6], V[k * 10 + 7], V[k * 10 + 8], V[k * 10 + 9]]))
+		idx[q] = used[k]
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_NORMAL] = n
+	a[Mesh.ARRAY_INDEX] = idx
+	var fmt: int = 0
+	if side:
+		a[Mesh.ARRAY_CUSTOM0] = c
+		fmt = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fmt)
+	m.surface_set_material(m.get_surface_count() - 1, mat)
+
+
+func _ground(root: Node3D, j: Dictionary) -> void:
+	var L: Dictionary = j["land"]
+	var U: Dictionary = L["U"]
+	var f0: ImageTexture = _field(L, "u0")
+	var f1: ImageTexture = _field(L, "u1")
+	var f2: ImageTexture = _field(L, "u2")
+	var br: Dictionary = L["br"]
+	root.set("above_size", Vector2i(int(br["w"]), int(br["h"])))
+	var frame: Vector4 = Vector4(U["fr"][0], U["fr"][1], U["fr"][2], U["fr"][3])
+	var fa: Vector4 = Vector4(U["br"][0], U["br"][1], U["br"][2], U["br"][3])
+	var mats: Array[ShaderMaterial] = []
+	for n: String in ["ground", "ground_edge", "ground_side"]:
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = load("res://shaders/toy/" + n + ".gdshader") as Shader
+		m.set_shader_parameter("f0", f0)
+		m.set_shader_parameter("f1", f1)
+		m.set_shader_parameter("frame", frame)
+		m.set_shader_parameter("frame_above", fa)
+		m.set_shader_parameter("col_a", _vecs(U["A"]))
+		m.set_shader_parameter("col_b", _vecs(U["Bc"]))
+		m.set_shader_parameter("pat", PackedFloat32Array(U["P"]))
+		m.set_shader_parameter("over_path", Vector4(U["cv"][0], U["cv"][1], U["cv"][2], U["cv"][3]))
+		m.set_shader_parameter("kinds", int(U["nl"]))
+		m.set_shader_parameter("path_a", _v3(U["pa"]))
+		m.set_shader_parameter("path_b", _v3(U["pe"]))
+		m.set_shader_parameter("soil", _vecs(U["so"]))
+		m.set_shader_parameter("neon", _v3(U["gl"]))
+		var wz: float = float(j["wz"]) if j["wz"] != null else -0.14
+		m.set_shader_parameter("shape", Vector4(-wz if j["city"] else float(L["dep"]), 2.0 if j["city"] else (1.0 if j["space"] or j["sky"] else 0.0), float(U["bc"]), 10.0))
+		mats.append(m)
+	var V: PackedFloat32Array = _f(L["v"])
+	var I: PackedInt32Array = _i(L["i"])
+	var full: int = int(L["cnt"]["nFull"])
+	var top: int = int(L["cnt"]["nTop"])
+	var mesh: ArrayMesh = ArrayMesh.new()
+	_sheet(mesh, V, I.slice(0, full), false, mats[0])
+	_sheet(mesh, V, I.slice(full, top), false, mats[1])
+	_sheet(mesh, V, I.slice(top), true, mats[2])
+	var g: MeshInstance3D = MeshInstance3D.new()
+	g.name = "Ground"
+	g.mesh = mesh
+	g.layers = 1 | 1 << 10
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(g)
+	g.owner = root
+	var W: PackedFloat32Array = _f(L["w"])
+	var Iw: PackedInt32Array = _i(L["iw"])
+	var nw: int = int(L["cnt"]["nW"])
+	if Iw.size() > 0:
+		var wm: ArrayMesh = ArrayMesh.new()
+		for part in 2:
+			var ii: PackedInt32Array = Iw.slice(0, nw) if part == 0 else Iw.slice(nw)
+			if ii.is_empty():
+				continue
+			var m: ShaderMaterial = ShaderMaterial.new()
+			m.shader = load("res://shaders/toy/water.gdshader") as Shader
+			m.set_shader_parameter("f0", f0)
+			m.set_shader_parameter("f2", f2)
+			m.set_shader_parameter("frame", frame)
+			m.set_shader_parameter("frame_above", fa)
+			var still_water: bool = float(j["still"]) > 0.0
+			m.set_shader_parameter("flow", Vector4(L["flow"][0], L["flow"][1], 0.0 if still_water else (0.34 if j["city"] else 1.0), 0.0))
+			m.set_shader_parameter("w1", _v3(U["w1"] if part == 0 else U["s1"]))
+			m.set_shader_parameter("w2", _v3(U["w2"] if part == 0 else U["s2"]))
+			m.set_shader_parameter("w3", _v3(U["w3"]))
+			_sheet(wm, W, ii, true, m)
+		var w: MeshInstance3D = MeshInstance3D.new()
+		w.name = "Water"
+		w.mesh = wm
+		w.layers = 1
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(w)
+		w.owner = root
+	root.set("fields_ao", f2)
+	root.set("fields_land", f0)
+	root.set("levels", Vector2(float(L["sea"]) if int(L["cnt"]["nSea"]) > 0 else 0.0, float(j["wz"]) if j["wz"] != null else -0.14))
+	root.set("sky_colors", PackedColorArray([Color(U["c0"][0], U["c0"][1], U["c0"][2]), Color(U["c1"][0], U["c1"][1], U["c1"][2]), Color(U["c2"][0], U["c2"][1], U["c2"][2])]))

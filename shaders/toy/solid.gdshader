@@ -1,0 +1,3 @@
+shader_type spatial;
+render_mode unshaded, skip_vertex_transform, cull_back, shadows_disabled, fog_disabled;
+#include "res://shaders/toy/solid.gdshaderinc"

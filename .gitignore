@@ -43,3 +43,7 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# What the art studio writes on its way into res://art (tools/art_baker)
+tools/art_baker/out/
+tools/art_baker/__pycache__/

@@ -1,0 +1,189 @@
+// The light of the toy diorama, shared by everything that stands in it.
+// One warm sun with soft shadows, a sky that bounces, a clear coat of varnish, a few lamps, a breath of haze.
+// All of it is worked out in the game's own axes: x to the right and down the screen, y to the left and down, z up
+// (Godot's X, Z and Y). Colours are linear; tone() turns them into what the eye sees.
+
+global uniform vec3 r3_sun;              // towards the sun, one long
+global uniform vec3 r3_sunc;
+global uniform vec3 r3_sky;
+global uniform vec3 r3_gnd;
+global uniform vec3 r3_fogc;
+global uniform vec4 r3_fog;              // where the haze begins, how fast it grows, its most, the exposure
+global uniform vec4 r3_env;              // drifting clouds, how much shadow there is, the time, how many lamps
+global uniform vec4 r3_wind;             // where it blows (2), the breeze, the gusts
+global uniform vec4 r3_view;             // from the ground towards the eye (3), 1 while the moving shadows are drawn
+global uniform mat4 r3_m0;               // from the world to the picture of the still shadows
+global uniform mat4 r3_m1;               // and to the one of what moves
+global uniform vec4 r3_shz;              // sizes of those two pictures and of one of their dots
+global uniform sampler2D r3_shadow0 : filter_nearest, repeat_disable;
+global uniform sampler2D r3_shadow1 : filter_nearest, repeat_disable;
+global uniform sampler2D r3_det : filter_linear_mipmap, repeat_enable;   // clouds, fine grain, wood, a net of light
+global uniform sampler2D r3_cel : filter_linear_mipmap, repeat_enable;   // cells: height and slopes
+global uniform vec4 r3_l0; global uniform vec4 r3_l1; global uniform vec4 r3_l2; global uniform vec4 r3_l3;
+global uniform vec4 r3_l4; global uniform vec4 r3_l5; global uniform vec4 r3_l6; global uniform vec4 r3_l7;
+global uniform vec4 r3_c0; global uniform vec4 r3_c1; global uniform vec4 r3_c2; global uniform vec4 r3_c3;
+global uniform vec4 r3_c4; global uniform vec4 r3_c5; global uniform vec4 r3_c6; global uniform vec4 r3_c7;
+
+#ifdef STUDIO
+// a little photo studio for portraits and things in the bag
+const vec3 S_SUN = vec3(-0.16243, 0.60911, 0.77627);
+const vec3 S_SUNC = vec3(0.86, 0.78, 0.64);
+const vec3 S_SKY = vec3(0.42, 0.46, 0.54);
+const vec3 S_GND = vec3(0.32, 0.27, 0.26);
+const float S_EXP = 0.82;
+#define L_SUN S_SUN
+#define L_SUNC S_SUNC
+#define L_SKY S_SKY
+#define L_GND S_GND
+#define L_EXP S_EXP
+#else
+#define L_SUN r3_sun
+#define L_SUNC r3_sunc
+#define L_SKY r3_sky
+#define L_GND r3_gnd
+#define L_EXP r3_fog.w
+#endif
+
+// ---------- shadows ----------
+// depth travels in ordinary pictures: two bytes for each measure
+vec3 pack_depth(float z) {
+	float v = clamp(z, 0.0, 0.99998) * 255.0;
+	float a = floor(v);
+	return vec3(a / 255.0, fract(v), 0.0);
+}
+float unpack_depth(vec2 q) { return q.x + q.y / 255.0; }
+
+// the picture of the still shadows keeps two neighbours in every dot, so six looks make a soft edge three dots wide
+float shadow_still(highp vec3 q) {
+	highp vec2 e = abs(q.xy - 0.5);
+	if (max(e.x, e.y) > 0.494 || q.z > 1.0) return 1.0;
+	highp vec2 x = q.xy * r3_shz.x - vec2(1.5, 1.0);
+	highp vec2 k = floor(x);
+	vec2 f = x - k;
+	highp vec2 p = (k + 0.5) * r3_shz.z;
+	highp float d = r3_shz.z, z = q.z;
+	float s = 0.0;
+	for (int j = 0; j < 3; j++) {
+		highp float y = p.y + float(j) * d;
+		highp vec4 a = textureLod(r3_shadow0, vec2(p.x, y), 0.0), b = textureLod(r3_shadow0, vec2(p.x + 2.0 * d, y), 0.0);
+		vec4 t = step(vec4(z), vec4(a.x + a.y / 255.0, a.z + a.w / 255.0, b.x + b.y / 255.0, b.z + b.w / 255.0));
+		s += (t.x * (1.0 - f.x) + t.y + t.z + t.w * f.x) * (j == 0 ? 1.0 - f.y : (j == 1 ? 1.0 : f.y));
+	}
+	return s / 6.0;
+}
+
+// what moves: four looks, a soft edge one dot wide
+float shadow_move(highp vec3 q) {
+	highp vec2 e = abs(q.xy - 0.5);
+	if (max(e.x, e.y) > 0.49 || q.z > 1.0) return 1.0;
+	highp vec2 u = q.xy * r3_shz.y - 0.5;
+	highp vec2 b = floor(u);
+	vec2 f = u - b;
+	highp vec2 p = (b + 0.5) * r3_shz.w;
+	highp float d = r3_shz.w;
+	vec4 k;
+	k.x = step(q.z, unpack_depth(textureLod(r3_shadow1, p, 0.0).rg));
+	k.y = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(d, 0.0), 0.0).rg));
+	k.z = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(0.0, d), 0.0).rg));
+	k.w = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(d, d), 0.0).rg));
+	return mix(mix(k.x, k.y, f.x), mix(k.z, k.w, f.x), f.y);
+}
+
+highp vec3 at_still(highp vec3 w) { return (r3_m0 * vec4(w, 1.0)).xyz; }
+highp vec3 at_move(highp vec3 w) { return (r3_m1 * vec4(w, 1.0)).xyz; }
+
+float sun_still(highp vec3 w, vec3 n) {
+	if (r3_env.y < 0.25) return 1.0;
+	highp vec3 q = at_still(w + n * 0.035);
+	q.z -= 0.0012;
+	return shadow_still(q);
+}
+float sun_move(highp vec3 w, vec3 n) {
+	if (r3_view.w < 0.5) return 1.0;
+	highp vec3 q = at_move(w + n * 0.035);
+	q.z -= 0.0015;
+	return shadow_move(q);
+}
+float clouds(highp vec2 w) {
+	return 1.0 - r3_env.x * smoothstep(0.5, 0.66, texture(r3_det, w * 0.021 + vec2(r3_env.z * 0.006, r3_env.z * 0.0025)).r);
+}
+
+// ---------- soft plastic ----------
+void lamp(vec4 l, vec4 c, highp vec3 W, vec3 N, vec3 V, float g, inout vec3 lD, inout vec3 lS) {
+	highp vec3 L = l.xyz - W;
+	highp float d2 = dot(L, L);
+	if (d2 >= l.w * l.w) return;
+	highp float d = sqrt(d2);
+	float a = 1.0 - smoothstep(0.0, l.w, d);
+	a *= a;
+	vec3 q = L / max(d, 0.001);
+	lD += c.rgb * a * clamp(dot(N, q) * 0.75 + 0.25, 0.0, 1.0);
+	if (g > 0.08) {
+		float lh = max(dot(N, normalize(q + V)), 0.0), x2 = lh * lh, x4 = x2 * x2, x8 = x4 * x4, x16 = x8 * x8;
+		lS += c.rgb * a * (x16 * x16 * x8);
+	}
+}
+
+// wrapped light, warmth inside the shade, a clear coat that mirrors a bright ceiling. sh: how much sun gets here
+vec3 lit(vec3 alb, highp vec3 N, highp vec3 W, highp vec3 V, float g, float em, float ao, float sh) {
+	float nl = dot(N, L_SUN), nv = max(dot(N, V), 0.0);
+	float d = smoothstep(-0.18, 0.95, nl) * mix(1.0, sh, smoothstep(-0.12, 0.12, nl));
+	vec3 amb = mix(L_GND, L_SKY, N.z * 0.5 + 0.5) * ao;
+	vec3 deep = alb * (0.55 + 0.45 * alb);
+	float fl = max(dot(N, vec3(0.8442, 0.3089, 0.4324)), 0.0);
+	vec3 c = mix(deep, alb, 0.35 + 0.65 * d) * (amb + L_SUNC * d + (L_SKY * 0.3 + L_SUNC * 0.12) * fl * fl * ao);
+	c += alb * alb * L_SUNC * 0.16 * smoothstep(-0.7, 0.1, nl) * (1.0 - d) * ao;
+	vec3 R = reflect(-V, N);
+	float f1 = 1.0 - nv, f2 = f1 * f1, f3 = f2 * f1, f = 0.035 + 0.965 * f3 * f2;
+	float up = smoothstep(0.2, 0.95, dot(R, vec3(-0.2774, 0.3566, 0.8916)));
+	if (sh > 0.01 && nl > -0.1) {
+		highp float nh = max(dot(N, normalize(L_SUN + V)), 0.0);
+		if (nh > 0.15) {
+			highp float pw = mix(8.0, 190.0, g * g), sp = pow(nh, pw) * (pw + 6.0) * 0.028;
+			c += L_SUNC * sp * g * (0.25 + 0.75 * g) * sh * 0.62;
+		}
+	}
+	c += (L_SKY * 1.25 + L_SUNC * 0.12) * (f * (0.35 + 0.9 * up) + 0.05 * up * g) * (0.25 + 0.75 * g) * ao;
+	c += L_SKY * f3 * 0.16 * (N.z * 0.4 + 0.6) * ao;
+#ifndef STUDIO
+	// lamps add up like light on film: many of them together glow, they never burn
+	if (r3_env.w > 0.5) {
+		vec3 lD = vec3(0.0), lS = vec3(0.0), n = N;
+		lamp(r3_l0, r3_c0, W, n, V, g, lD, lS);
+		if (r3_env.w > 1.5) { lamp(r3_l1, r3_c1, W, n, V, g, lD, lS);
+		if (r3_env.w > 2.5) { lamp(r3_l2, r3_c2, W, n, V, g, lD, lS);
+		if (r3_env.w > 3.5) { lamp(r3_l3, r3_c3, W, n, V, g, lD, lS);
+		if (r3_env.w > 4.5) { lamp(r3_l4, r3_c4, W, n, V, g, lD, lS);
+		if (r3_env.w > 5.5) { lamp(r3_l5, r3_c5, W, n, V, g, lD, lS);
+		if (r3_env.w > 6.5) { lamp(r3_l6, r3_c6, W, n, V, g, lD, lS);
+		if (r3_env.w > 7.5) { lamp(r3_l7, r3_c7, W, n, V, g, lD, lS); } } } } } } }
+		c += alb * lD * 1.32 / (1.0 + 0.62 * max(lD.r, max(lD.g, lD.b))) + g * 0.3 * lS / (1.0 + 0.5 * max(lS.r, lS.g));
+	}
+#endif
+	return mix(c, alb * (1.15 + em * 0.8), min(em, 1.0));
+}
+
+vec3 haze(vec3 c, highp float zd) { return mix(c, r3_fogc, clamp((zd - r3_fog.x) * r3_fog.y, 0.0, r3_fog.z)); }
+
+// film: from light to what the eye sees
+vec3 film(vec3 c) {
+	c *= L_EXP;
+	float l = dot(c, vec3(0.25, 0.6, 0.15));
+	c = max(mix(vec3(l), c, 1.08), 0.0);
+	c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
+	c = clamp(c, 0.0, 1.0);
+	vec3 s = sqrt(c);
+	return s * (1.2053 - 0.3524 * s + 0.1471 * c);
+}
+// The Compatibility renderer takes a picture's colours to linear and back with a quick formula that swallows the
+// darkest tones; this gives them what they are about to lose (within half a step of 255).
+vec3 to_screen(vec3 c) {
+	vec3 t = max(1.0 - 3.5533 * c, 0.0);
+	return c + 0.02516 * t * t;
+}
+// the same way back, exact: for numbers that travel as colours
+highp vec3 to_bytes(highp vec3 y) {
+	highp vec3 L = pow((y + 0.055) / 1.055, vec3(2.4)), x = to_screen(y);
+	for (int i = 0; i < 3; i++) x -= (x * (x * (x * 0.305306011 + 0.682171111) + 0.012522878) - L) / (x * (x * 0.915918033 + 1.364342222) + 0.012522878);
+	return x;
+}
