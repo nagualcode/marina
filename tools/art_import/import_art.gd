@@ -12,7 +12,7 @@ var _shapes: Dictionary = {}
 
 func _ready() -> void:
 	var only: PackedStringArray = OS.get_cmdline_user_args()
-	for d in ["shapes", "tex", "mat", "places", "models"]:
+	for d in ["shapes", "tex", "mat", "places", "actors", "toys"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ART + d))
 	_import_shapes()
 	_materials()
@@ -21,6 +21,17 @@ func _ready() -> void:
 			var key: String = f.trim_prefix("place_").trim_suffix(".json")
 			if only.is_empty() or only.has(key):
 				_import_place(key)
+		elif f.begins_with("actor_") and f.ends_with(".json"):
+			var who: String = f.trim_prefix("actor_").trim_suffix(".json")
+			if only.is_empty() or only.has(who):
+				_import_actor(who)
+		elif f.begins_with("toy_") and f.ends_with(".json"):
+			var toy: String = f.trim_prefix("toy_").trim_suffix(".json")
+			if only.is_empty() or only.has("toys"):
+				var tj: Dictionary = _read("toy_" + toy)
+				var tm: ArrayMesh = _model(tj)
+				tm.custom_aabb = _box(tj)
+				_save(tm, ART + "toys/" + toy + ".res")
 	get_tree().quit()
 
 
@@ -176,6 +187,19 @@ func _import_place(key: String) -> void:
 			n.visible = PlaceArt.holds(str(m["when"]), {})
 		mv.add_child(n)
 		n.owner = root
+	# --- what floats in the air ---
+	if FileAccess.file_exists(SRC + "air_" + key + ".json"):
+		var keep: PackedByteArray = _bin
+		var aj: Dictionary = _read("air_" + key)
+		root.set("clouds", aj["clouds"])
+		if aj["model"] != null:
+			var am: MeshInstance3D = MeshInstance3D.new()
+			am.name = "Air"
+			am.mesh = _model(aj["model"], true)
+			_dress(am, aj["model"])
+			root.add_child(am)
+			am.owner = root
+		_bin = keep
 	_ground(root, j)
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
@@ -221,9 +245,12 @@ func _colors(b: PackedByteArray) -> PackedColorArray:
 
 
 ## one mesh, up to three surfaces (solid, glass, soft lights), and the film they all read
-func _model(m: Dictionary) -> ArrayMesh:
+func _model(m: Dictionary, half: bool = false) -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
-	var film: ImageTexture = ImageTexture.create_from_image(Image.create_from_data(256, int(m["high"]), false, Image.FORMAT_RGBAF, _bin.slice(int(m["film"]["at"]), int(m["film"]["at"]) + int(m["film"]["n"]) * 4)))
+	var im: Image = Image.create_from_data(256, int(m["high"]), false, Image.FORMAT_RGBAF, _bin.slice(int(m["film"]["at"]), int(m["film"]["at"]) + int(m["film"]["n"]) * 4))
+	if half:
+		im.convert(Image.FORMAT_RGBAH)
+	var film: ImageTexture = ImageTexture.create_from_image(im)
 	for s: Dictionary in m["surfaces"]:
 		var a: Array = []
 		a.resize(Mesh.ARRAY_MAX)
@@ -250,10 +277,36 @@ func _model(m: Dictionary) -> ArrayMesh:
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = load("res://shaders/toy/" + str(s["mat"]) + ".gdshader") as Shader
 		mat.set_shader_parameter("tracks", film)
-		if str(s["mat"]) != "mover":
-			mat.render_priority = 1 if str(s["mat"]) == "mover_glass" else 2
+		if str(s["mat"]) != "mover" and str(s["mat"]) != "rig":
+			mat.render_priority = 2 if str(s["mat"]) == "sprite" else 1
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
 	return mesh
+
+
+func _box(m: Dictionary) -> AABB:
+	var lo: Vector3 = _v3(m["lo"])
+	var hi: Vector3 = _v3(m["hi"])
+	return AABB(Vector3(lo.x, lo.z, lo.y), Vector3(hi.x - lo.x, hi.z - lo.z, hi.y - lo.y)).grow(0.15)
+
+
+func _import_actor(who: String) -> void:
+	var j: Dictionary = _read("actor_" + who)
+	var a: ActorArt = ActorArt.new()
+	a.key = who
+	if str(j["kind"]) == "rig":
+		a.mesh = _model(j, true)
+		a.bones = int(j["bones"])
+		a.clips = j["clips"]
+		a.face = j["face"]
+		a.bounds = _box(j)
+		a.film = (a.mesh.surface_get_material(0) as ShaderMaterial).get_shader_parameter("tracks")
+		for k in a.mesh.get_surface_count():
+			(a.mesh.surface_get_material(k) as ShaderMaterial).set_shader_parameter("bones", a.bones)
+	else:
+		for s: Dictionary in j["states"]:
+			a.states[str(s["name"])] = _model(s)
+			a.bounds = _box(s) if a.bounds.size == Vector3.ZERO else a.bounds.merge(_box(s))
+	_save(a, ART + "actors/" + who + ".res")
 
 
 func _field(j: Dictionary, k: String) -> ImageTexture:

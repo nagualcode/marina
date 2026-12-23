@@ -17,6 +17,8 @@ global uniform mat4 r3_m1;               // and to the one of what moves
 global uniform vec4 r3_shz;              // sizes of those two pictures and of one of their dots
 global uniform sampler2D r3_shadow0 : filter_nearest, repeat_disable;
 global uniform sampler2D r3_shadow1 : filter_nearest, repeat_disable;
+global uniform sampler2D r3_shadow2 : filter_linear, repeat_disable;      // the moving shadows as they fall on the ground
+global uniform vec4 r3_soft;             // the middle of that picture (2), one over its width, dots of the other
 global uniform sampler2D r3_det : filter_linear_mipmap, repeat_enable;   // clouds, fine grain, wood, a net of light
 global uniform sampler2D r3_cel : filter_linear_mipmap, repeat_enable;   // cells: height and slopes
 global uniform vec4 r3_l0; global uniform vec4 r3_l1; global uniform vec4 r3_l2; global uniform vec4 r3_l3;
@@ -103,6 +105,13 @@ float sun_move(highp vec3 w, vec3 n) {
 	highp vec3 q = at_move(w + n * 0.035);
 	q.z -= 0.0015;
 	return shadow_move(q);
+}
+// the moving shadows on flat ground: one look
+float soft_move(highp vec2 w) {
+	if (r3_view.w < 0.5) return 1.0;
+	highp vec2 u = (w - r3_soft.xy) * r3_soft.z + 0.5;
+	vec2 e = abs(u - 0.5);
+	return max(e.x, e.y) < 0.495 ? textureLod(r3_shadow2, u, 0.0).r : 1.0;
 }
 float clouds(highp vec2 w) {
 	return 1.0 - r3_env.x * smoothstep(0.5, 0.66, texture(r3_det, w * 0.021 + vec2(r3_env.z * 0.006, r3_env.z * 0.0025)).r);

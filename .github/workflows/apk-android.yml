@@ -1,0 +1,141 @@
+# Compila o APK de release (assinado) a cada push e abre o jogo num emulador Android de verdade.
+# O APK fica em: aba Actions > última execução > Artifacts > marina-v*-release.apk
+name: APK Android
+
+on:
+  push:
+    branches: [main, graficos-ricos]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT: "4.8"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot guardado de uma compilação para outra
+        id: guardado
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT }}-android-1
+
+      - name: Baixa o Godot e os modelos de exportação do Android
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT}-stable"
+          modelos="$HOME/.local/share/godot/export_templates/${GODOT}.stable"
+          mkdir -p ~/godot "$modelos" /tmp/godot
+          curl -fsSL --retry 4 -o /tmp/godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v* ~/godot/godot
+          chmod +x ~/godot/godot
+          curl -fsSL --retry 4 -o /tmp/modelos.tpz "$base/Godot_v${GODOT}-stable_export_templates.tpz"
+          unzip -q -j /tmp/modelos.tpz 'templates/android_*.apk' 'templates/version.txt' -d "$modelos"
+          rm -f /tmp/modelos.tpz /tmp/godot.zip
+
+      - name: Diz ao Godot onde estão o Android SDK e o Java
+        run: |
+          mkdir -p ~/.config/godot
+          {
+            echo '[gd_resource type="EditorSettings" format=3]'
+            echo
+            echo '[resource]'
+            echo "export/android/android_sdk_path = \"$ANDROID_HOME\""
+            echo "export/android/java_sdk_path = \"$JAVA_HOME_17_X64\""
+          } > ~/.config/godot/editor_settings-${GODOT}.tres
+
+      # Com os segredos do repositório preenchidos, o APK sai assinado com a sua chave e atualiza por cima do anterior.
+      # Sem eles, uma chave de teste nasce e morre aqui dentro: nenhuma chave entra no repositório.
+      - name: Prepara a assinatura
+        env:
+          CHAVE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DONO: ${{ secrets.ANDROID_KEYSTORE_USER }}
+          SENHA: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          arquivo="$RUNNER_TEMP/assinatura.keystore"
+          if [ -n "$CHAVE" ]; then
+            echo "$CHAVE" | base64 -d > "$arquivo"
+            echo "ASSINATURA=com a sua chave" >> "$GITHUB_ENV"
+          else
+            DONO=teste
+            SENHA="$(openssl rand -hex 16)"
+            echo "::add-mask::$SENHA"
+            "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore "$arquivo" -alias "$DONO" -storepass "$SENHA" -keypass "$SENHA" \
+              -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Marina (teste)"
+            echo "ASSINATURA=com uma chave de teste (desinstale a versão anterior antes de instalar esta)" >> "$GITHUB_ENV"
+          fi
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$arquivo"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$DONO"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$SENHA"
+          } >> "$GITHUB_ENV"
+
+      - name: Importa o projeto
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Testes
+        run: ~/godot/godot --headless --path . --script res://tests/run_tests.gd
+
+      - name: Compila o APK de release
+        run: |
+          mkdir -p builds
+          versao="$(grep -m1 'version/name' export_presets.cfg | cut -d'"' -f2)"
+          apk="builds/marina-v${versao}-release.apk"
+          ~/godot/godot --headless --path . --export-release "Android" "$apk"
+          test -s "$apk"
+          ferramentas="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$ferramentas/apksigner" verify --print-certs "$apk" | head -2
+          "$ferramentas/aapt2" dump badging "$apk" | grep -E "^package:|^native-code|^minSdk|^targetSdk|^sdkVersion"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+          {
+            echo "### $(basename "$apk")"
+            echo "- $(du -h "$apk" | cut -f1), assinado $ASSINATURA"
+            echo "- arm64-v8a (aparelhos), armeabi-v7a (aparelhos antigos) e x86_64 (emulador)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guarda o APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.APK }}
+          archive: false
+
+      # ---------- o jogo aberto num Android de verdade ----------
+      - name: Liga a aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Abre o jogo no emulador
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/ci/emulador.sh "$APK" capturas
+
+      - name: Guarda as capturas do emulador
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capturas-do-emulador
+          path: capturas
+          if-no-files-found: ignore

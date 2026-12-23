@@ -271,7 +271,7 @@ void fragment() {
 			sh = gs.r;
 #endif
 			if (r3_env.y < 0.25) sh = 1.0;
-			if (sh > 0.004) sh = min(sh, sun_move(v_w, vec3(0.0, 0.0, 1.0)));
+			if (sh > 0.004) sh = min(sh, soft_move(v_w.xy));
 			if (sh > 0.01) sh *= clouds(v_w.xy);
 		}
 		ALBEDO = to_screen(film(haze(lit(c, N, v_w, V, g, e, ao, sh), dot(Ey, r3_view.xyz))));

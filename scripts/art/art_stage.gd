@@ -12,6 +12,8 @@ const S3: float = 45.254834     ## pixels to a tile at scale one, in the numbers
 const EYE: Vector3 = Vector3(0.5519801, 0.625, 0.5519801)   ## from the ground towards the camera
 const MAX_LAMPS: int = 8
 
+static var now: float = 0.0       ## the time every film is read at
+
 var place: PlaceArt = null
 var time: float = 0.0
 var frozen: bool = false
@@ -23,6 +25,7 @@ var focus: Vector3 = Vector3.ZERO   ## what the camera looks at
 var reach: float = 8.0           ## half of what the camera sees, along its longer side
 var still_size: int = 1536
 var move_size: int = 768
+var soft_size: int = 512
 var shadows: bool = true
 
 var _still_vp: SubViewport
@@ -33,6 +36,8 @@ var _above_vp: SubViewport
 var _above_rect: ColorRect
 var _move_vp: SubViewport
 var _move_cam: Camera3D
+var _soft_vp: SubViewport
+var _soft_rect: ColorRect
 var _m0: Projection
 var _white: Environment
 
@@ -58,9 +63,13 @@ func _ready() -> void:
 	_still_vp = _deep_viewport("StillShadows")
 	_still_cam = _sun_camera(_still_vp, STILL)
 	_pair_vp.add_child(_still_vp)
+	_soft_vp = _flat_viewport("SoftShadows", preload("res://shaders/toy/soft.gdshader"))
+	_soft_rect = _soft_vp.get_child(0) as ColorRect
+	add_child(_soft_vp)
 	_move_vp = _deep_viewport("MovingShadows")
 	_move_cam = _sun_camera(_move_vp, MOVES)
-	add_child(_move_vp)
+	_soft_vp.add_child(_move_vp)
+	(_soft_rect.material as ShaderMaterial).set_shader_parameter("deep", _move_vp.get_texture())
 	(_pair_rect.material as ShaderMaterial).set_shader_parameter("raw", _still_vp.get_texture())
 	(_above_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
 	_resize_pictures()
@@ -70,6 +79,7 @@ func _exit_tree() -> void:
 	# nobody may go on looking at pictures that are gone
 	_tell("r3_shadow0", null)
 	_tell("r3_shadow1", null)
+	_tell("r3_shadow2", null)
 
 
 func _flat_viewport(n: String, sh: Shader) -> SubViewport:
@@ -116,6 +126,9 @@ func _resize_pictures() -> void:
 	_pair_vp.size = Vector2i(still_size, still_size)
 	_pair_rect.size = Vector2(still_size, still_size)
 	_move_vp.size = Vector2i(move_size, move_size)
+	_soft_vp.size = Vector2i(soft_size, soft_size)
+	_soft_rect.size = Vector2(soft_size, soft_size)
+	_tell("r3_shadow2", _soft_vp.get_texture())
 	_tell("r3_shz", Vector4(still_size, move_size, 1.0 / still_size, 1.0 / move_size))
 	_tell("r3_shadow0", _pair_vp.get_texture())
 	_tell("r3_shadow1", _move_vp.get_texture())
@@ -130,6 +143,7 @@ func set_quality(p_still: int, p_move: int) -> void:
 	shadows = p_still > 0
 	if move_size == 0:
 		_move_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_soft_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		move_size = 0
 	if is_inside_tree():
 		var m: int = move_size
@@ -228,6 +242,7 @@ func take_still() -> void:
 func _process(delta: float) -> void:
 	if not frozen:
 		time += delta
+	now = time
 	if light.is_empty():
 		return
 	var f: Array = light["fog"]
@@ -249,6 +264,7 @@ func _process(delta: float) -> void:
 	var moving: bool = shadows and move_size > 0
 	_tell("r3_view", Vector4(EYE.x, EYE.z, EYE.y, 1.0 if moving else 0.0))
 	_move_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if moving else SubViewport.UPDATE_DISABLED
+	_soft_vp.render_target_update_mode = _move_vp.render_target_update_mode
 	if moving:
 		var s: Array = light["sun"]
 		var b: Basis = _axes(Vector3(s[0], s[1], s[2]).normalized())
@@ -263,6 +279,10 @@ func _process(delta: float) -> void:
 		_move_cam.far = 2.0 * deep
 		_move_cam.transform = Transform3D(b, o + b.z * deep)
 		_tell("r3_m1", _matrix(b, o, half, deep))
+		# the ground around her: only as much as the camera sees
+		var wide: float = 2.0 * minf(half, reach * 1.12 + 1.0)
+		dot = wide / float(soft_size)
+		_tell("r3_soft", Vector4(snappedf(focus.x, dot), snappedf(focus.z, dot), 1.0 / wide, 1.0 / (2.0 * half)))
 
 
 ## the camera of the web version: straight across the tiles, gentle perspective whatever the zoom.

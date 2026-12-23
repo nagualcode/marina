@@ -9,6 +9,7 @@ PLACES = {1: ['vila', 'bosque', 'praia', 'tunel', 'colina'],
           3: ['sotao', 'dauphine', 'cais', 'notredame', 'torres', 'marte', 'montmartre', 'bagatelle']}
 # what the story can change in the still drawings of a place
 STILL_FLAGS = {'vila': ['final'], 'bosque': ['tronco_cortado', 'final'], 'praia': ['final'], 'colina': ['final'], 'bagatelle': ['aurora']}
+LIGHT_FLAGS = {'feira': ['groove'], 'piramide': ['festa', 'portao', 'tele'], 'cratera': ['tele'], 'deserto': ['cilindro_saiu', 'rosto_acordado']}
 LOG = False
 LK = 1.7   # how finely the shapes are cut: 1.3 is the best the web version allows itself
 
@@ -74,8 +75,22 @@ def bake(S, ch, key):
     info['draws'] = draws
     info['words'] = words(t0)
     info['sprites'] = pack.add(t0['s'].astype(np.float32)) if len(t0['s']) else None
+    for f in LIGHT_FLAGS.get(key, []):
+        S.state(ch, {'intro': 1, f: 1})
+        S.go(key)
+        info['lights'][f] = S.js('BK.light()')
+        info['lights'][f]['film'] = S.js('BK.lampFilm(32,8)')
+    if key in LIGHT_FLAGS:
+        S.state(ch, {'intro': 1})
+        S.go(key)
     info['grid'] = S.js('BK.grid()')
     info['grid']['ok'] = pack.add(un(info['grid']['ok'], np.uint8))
+    if key == 'vila':
+        S.state(ch, {'intro': 1, 'ponte_ok': 1}); S.go(key)
+    h = S.js('BK.heights(4)')
+    if key == 'vila':
+        S.state(ch, {'intro': 1}); S.go(key)
+    info['heights'] = dict(h, z=pack.add(un(h['z']))) if h else None
     L = S.js('BK.land()')
     land = {k: L[k] for k in ('cnt', 'nx', 'ny', 'x0', 'y0', 'x1', 'y1', 'dep', 'sea', 'flow', 'br', 'U')}
     land['v'] = pack.add(un(L['v'])); land['i'] = pack.add(un(L['i'], np.uint32))

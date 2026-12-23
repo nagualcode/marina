@@ -74,7 +74,7 @@ void fragment() {
 	vec2 ea = abs(ua - 0.5);
 	vec4 gs = max(ea.x, ea.y) < 0.5 ? textureLod(above, ua, 0.0) : vec4(1.0);
 	float s = r3_env.y < 0.25 ? 1.0 : (k == 7 ? gs.b : gs.a);
-	if (s > 0.004) s = min(s, sun_move(v_w, vec3(0.0, 0.0, 1.0)));
+	if (s > 0.004) s = min(s, soft_move(v_w.xy));
 	if (s > 0.01) s *= clouds(p);
 	float nv = max(dot(N, V), 0.0), f1 = 1.0 - nv, f22 = f1 * f1, F = 0.03 + 0.97 * f22 * f22 * f1;
 	vec3 L = c * (mix(r3_gnd, r3_sky, 0.8) * 0.75 + r3_sunc * (0.32 + 0.36 * s));

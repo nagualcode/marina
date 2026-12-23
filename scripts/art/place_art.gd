@@ -21,11 +21,28 @@ extends Node3D
 @export var sky_colors: PackedColorArray = PackedColorArray()
 @export var fields_ao: Texture2D
 @export var fields_land: Texture2D
+@export var clouds: Array = []           ## x, y, height, size and pace of the clouds at the edge of the sea
+
+var _clouds: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
-	if not Engine.is_editor_hint():
-		_write_words()
+	if Engine.is_editor_hint():
+		return
+	_write_words()
+	for c: Array in clouds:
+		var n: MeshInstance3D = ToyModels.toy("nuvem")
+		add_child(n)
+		_clouds.append(n)
+
+
+func _process(_delta: float) -> void:
+	var t: float = ArtStage.now
+	for k in _clouds.size():
+		var c: Array = clouds[k]
+		var u: float = fposmod(t * 0.12 + float(c[4]) * 4.0, 14.0) / 14.0
+		_clouds[k].position = Vector3(float(c[0]) + u * 14.0 - 7.0, float(c[2]) + sin(t * 0.3 + float(c[4])) * 0.08, float(c[1]))
+		_clouds[k].scale = Vector3.ONE * float(c[3]) * clampf(minf(u, 1.0 - u) * 10.0, 0.01, 1.0)
 
 
 ## the names on the signs, in raised letters and in the player's language

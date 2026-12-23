@@ -22,9 +22,12 @@ def unfilm(r, un):
     return [p[a[i]:a[i + 1]] for i in range(len(r['np']))], [s[b[i]:b[i + 1]] for i in range(len(r['ns']))]
 
 
-def follow(frames, names):
+def follow(frames, names, by_color=False):
     """frames: list of (n_i, 26). Returns master list of parts, and an index table (frame, part) -> row or -1."""
-    keys = [[(names[int(q[0])], int(q[1] > .5)) for q in f] for f in frames]
+    if by_color:
+        keys = [[(names[int(q[0])], int(q[1])) + tuple(np.round(np.sqrt(np.maximum(q[14:17], 0)), 2)) for q in f] for f in frames]
+    else:
+        keys = [[(names[int(q[0])], int(q[1] > .5)) for q in f] for f in frames]
     master = list(keys[0])
     where = [list(range(len(master)))]
     for f, k in enumerate(keys[1:], 1):
@@ -158,6 +161,12 @@ def still_bone(T, c, r):
     return np.ptp(w, axis=0).max() < .0025
 
 
+def _speck(T):
+    """Moments at which a part is (nearly) too small to be seen: it may jump then, nobody will notice."""
+    k = np.abs(np.linalg.det(T[:, :, :3])) ** (1 / 3)
+    return k < .16 * k.max()
+
+
 def loop(T, c, r, fps, longest=12., tol=.006):
     """T: (F, …) numbers through time (matrices as seen from the middle of the part). The shortest stretch that repeats;
     if nothing does, the best one, with its end melted into its beginning. Returns frames, seconds, whether to hold."""
@@ -165,19 +174,23 @@ def loop(T, c, r, fps, longest=12., tol=.006):
     q = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]) * max(r, .05) + c
     h = np.c_[q, np.ones(4)]
     w = np.einsum('fij,kj->fki', T, h).reshape(F, -1)
-    return _loop(T, w, fps, longest, tol)
+    return _loop(T, w, fps, longest, tol, 1, _speck(T))
 
 
-def _loop(T, w, fps, longest, tol):
+def _loop(T, w, fps, longest, tol, groups=1, away=None):
     F = len(w)
     step = np.abs(np.diff(w, axis=0)).max(1)
     jump = step > max(.12, 7 * np.percentile(step, 80) + 1e-6)
+    if away is not None:
+        jump &= ~(away[1:] | away[:-1])
     hold = bool(jump.any())
     top = min(int(longest * fps), F // 2)
     best, L = 1e9, top
     lens = np.arange(max(6, int(.3 * fps)), top + 1)
     m = F - top
-    errs = np.array([np.sqrt(((w[n:n + m] - w[:m]) ** 2).mean(1)).mean() for n in lens]) if len(lens) else np.array([9.])
+    # how far from repeating is the part that repeats worst?
+    gap = lambda n: np.sqrt(((w[n:n + m] - w[:m]) ** 2).reshape(m, groups, -1).mean(2)).mean(0).max()
+    errs = np.array([gap(n) for n in lens]) if len(lens) else np.array([9.])
     good = np.where(errs < tol * (3 if hold else 1))[0]
     if len(good):
         # the bottom of the first dip, not its edge
