@@ -66,11 +66,7 @@ static func unflat(c: Vector2) -> Vector3:
 func _on_layout_changed(_info: Dictionary) -> void:
 	var canvas: Vector2 = get_viewport().get_visible_rect().size
 	var win: Vector2 = Vector2(DisplayServer.window_get_size())
-	var k: float = 1.0
-	if OS.has_feature("android") or OS.has_feature("ios"):
-		k = clampf(float(DisplayServer.screen_get_dpi()) / 160.0, 1.0, 4.5)
-	elif win.x > 0.0:
-		k = maxf(1.0, minf(win.x, win.y) / 780.0)
+	var k: float = PaceManager.dots_to_point(win)
 	_screen = win / k if win.x > 0.0 and win.y > 0.0 else canvas / 1.92
 	_per = canvas.x / maxf(1.0, _screen.x)
 	_limit()

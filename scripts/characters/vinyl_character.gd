@@ -257,8 +257,8 @@ func _dress() -> void:
 	_body.layers = 1 | ArtStage.MOVES
 	for s in m.get_surface_count():
 		var mat: ShaderMaterial = m.surface_get_material(s).duplicate() as ShaderMaterial
-		if in_studio and mat.shader.resource_path.ends_with("/rig.gdshader"):
-			mat.shader = preload("res://shaders/toy/rig_studio.gdshader")
+		if in_studio:
+			_to_studio(mat)
 		_body.set_surface_override_material(s, mat)
 		_mats.append(mat)
 	_tell("shift", seed_v * 1.7)
@@ -266,6 +266,17 @@ func _dress() -> void:
 	_tell("lids", Vector4(rows[0], 1.0 if _art.face.has("blink:1") else 0.0, 0.0, seed_v))
 	if _art.face.has("talk:1"):
 		_tell("speech", Vector3(_art.face["talk:1"][2], _art.face["talk:2"][2], _art.face["talk:3"][2]))
+
+
+static func _to_studio(mat: ShaderMaterial) -> void:
+	var w: String = mat.shader.resource_path.get_file().get_basename()
+	if ToyModels.IN_STUDIO.has(w):
+		mat.shader = load("res://shaders/toy/%s.gdshader" % ToyModels.IN_STUDIO[w]) as Shader
+
+
+## what the photographer has to light (only once the character is dressed)
+func studio_materials() -> Array[ShaderMaterial]:
+	return _mats
 
 
 func _tell(what: String, v: Variant) -> void:
@@ -317,11 +328,17 @@ func _play(clip: String, melt: float = MELT) -> void:
 
 
 func _dress_state(m: ArrayMesh) -> void:
+	var before: ShaderMaterial = _mats[0] if not _mats.is_empty() else null
 	_mats.clear()
 	_body.mesh = m
 	for s in m.get_surface_count():
 		var mat: ShaderMaterial = m.surface_get_material(s).duplicate() as ShaderMaterial
 		mat.set_shader_parameter("shift", seed_v * 1.7)
+		if in_studio:
+			_to_studio(mat)
+			for q: String in ["s_m", "s_shadow", "s_shz"]:
+				if before != null:
+					mat.set_shader_parameter(q, before.get_shader_parameter(q))
 		_body.set_surface_override_material(s, mat)
 		_mats.append(mat)
 

@@ -37,9 +37,15 @@ const CHAPTER_MAPS: Dictionary = {
 		"keys": ["vila", "bosque", "praia", "tunel", "colina"],
 		"links": [["vila", "bosque"], ["vila", "praia"], ["praia", "tunel"], ["tunel", "colina"]],
 		"spots": {
-			"vila": Vector2(0.50, 0.46), "bosque": Vector2(0.80, 0.34),
-			"praia": Vector2(0.58, 0.78), "tunel": Vector2(0.22, 0.66), "colina": Vector2(0.22, 0.24),
+			"vila": Vector2(0.52, 0.47), "bosque": Vector2(0.79, 0.30),
+			"praia": Vector2(0.64, 0.78), "tunel": Vector2(0.23, 0.66), "colina": Vector2(0.23, 0.26),
 		},
+		"wide": {
+			"vila": Vector2(0.49, 0.46), "bosque": Vector2(0.81, 0.33),
+			"praia": Vector2(0.62, 0.79), "tunel": Vector2(0.25, 0.74), "colina": Vector2(0.17, 0.34),
+		},
+		"sizes": {"vila": 1.15, "bosque": 1.0, "praia": 1.0, "tunel": 0.85, "colina": 0.9},
+		"clouds": ["colina"],
 		"colors": {"vila": "#8fda62", "bosque": "#5da84d", "praia": "#f0d89a", "tunel": "#9f94a0", "colina": "#9cde68"},
 	},
 	2: {
@@ -48,9 +54,14 @@ const CHAPTER_MAPS: Dictionary = {
 		"keys": ["cratera", "feira", "jardim", "deserto", "piramide"],
 		"links": [["cratera", "feira"], ["feira", "jardim"], ["jardim", "deserto"], ["deserto", "piramide"], ["piramide", "cratera"]],
 		"spots": {
-			"cratera": Vector2(0.20, 0.55), "feira": Vector2(0.42, 0.28),
-			"jardim": Vector2(0.76, 0.30), "deserto": Vector2(0.74, 0.74), "piramide": Vector2(0.36, 0.80),
+			"cratera": Vector2(0.22, 0.53), "feira": Vector2(0.38, 0.27),
+			"jardim": Vector2(0.77, 0.34), "deserto": Vector2(0.74, 0.69), "piramide": Vector2(0.36, 0.80),
 		},
+		"wide": {
+			"cratera": Vector2(0.17, 0.56), "feira": Vector2(0.39, 0.34),
+			"jardim": Vector2(0.72, 0.33), "deserto": Vector2(0.82, 0.72), "piramide": Vector2(0.49, 0.77),
+		},
+		"sizes": {"cratera": 1.0, "feira": 1.05, "jardim": 1.05, "deserto": 1.0, "piramide": 0.9},
 		"colors": {"cratera": "#c9a8f2", "feira": "#86e6c6", "jardim": "#86c4ff", "deserto": "#ffcdb0", "piramide": "#8270d0"},
 	},
 	3: {
@@ -59,9 +70,14 @@ const CHAPTER_MAPS: Dictionary = {
 		"keys": ["dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"],
 		"links": [["cais", "dauphine"], ["dauphine", "notredame"], ["notredame", "torres"], ["cais", "marte"], ["marte", "bagatelle"], ["marte", "montmartre"]],
 		"spots": {
-			"bagatelle": Vector2(0.16, 0.36), "marte": Vector2(0.36, 0.72),
-			"montmartre": Vector2(0.42, 0.20), "cais": Vector2(0.52, 0.46),
-			"dauphine": Vector2(0.68, 0.60), "notredame": Vector2(0.84, 0.40), "torres": Vector2(0.82, 0.80),
+			"bagatelle": Vector2(0.16, 0.36), "marte": Vector2(0.37, 0.76),
+			"montmartre": Vector2(0.42, 0.2), "cais": Vector2(0.49, 0.45),
+			"dauphine": Vector2(0.655, 0.595), "notredame": Vector2(0.83, 0.42), "torres": Vector2(0.82, 0.82),
+		},
+		"wide": {
+			"bagatelle": Vector2(0.12, 0.44), "marte": Vector2(0.34, 0.78),
+			"montmartre": Vector2(0.33, 0.33), "cais": Vector2(0.5, 0.5),
+			"dauphine": Vector2(0.62, 0.73), "notredame": Vector2(0.78, 0.6), "torres": Vector2(0.88, 0.3),
 		},
 		"colors": {"bagatelle": "#82be58", "marte": "#e6d4a6", "montmartre": "#8e78b8", "cais": "#78a8c4", "dauphine": "#e8c8a2", "notredame": "#d4c8b4", "torres": "#c4bcb0"},
 	},

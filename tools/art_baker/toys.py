@@ -12,6 +12,7 @@ TOYS = {
     'nuvem': "p.c('#ffffff',.12,.16).lod(-1); for(const [a,b,d,r] of [[0,0,0,.62],[.62,-.3,-.06,.46],[-.6,.32,-.06,.48],[.18,-.12,.3,.4],[1.05,-.62,-.12,.3],[-1.05,.6,-.12,.3]]) p.sph(a,b,d,r,r,r*.78);",
     'nota': "p.c('#3f7fbf',.75,.2).sph(-.03,0,0,.055,.035,.042).cap(.02,0,.01,.02,0,.2,.012).cap(.02,0,.2,.1,0,.155,.018,.01);",
     'mala': "PROP3.suitcase(p);",
+    'papagaio': "PPL.parrot(p,t);",
     'gaivota': "FAUNA.gull(p,0,0,0,0,t*5);",
     'baleia': "let D=null; ALIEN.spawn('deserto').forEach(e=>{ if(e.id==='baleia') D=e; }); D.up=1; D.draw(p,D,G);",
     # the little solid effects: white and one tile wide, coloured and sized by whoever throws them

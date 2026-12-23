@@ -27,17 +27,25 @@ global uniform vec4 r3_c0; global uniform vec4 r3_c1; global uniform vec4 r3_c2;
 global uniform vec4 r3_c4; global uniform vec4 r3_c5; global uniform vec4 r3_c6; global uniform vec4 r3_c7;
 
 #ifdef STUDIO
-// a little photo studio for portraits and things in the bag
-const vec3 S_SUN = vec3(-0.16243, 0.60911, 0.77627);
-const vec3 S_SUNC = vec3(0.86, 0.78, 0.64);
-const vec3 S_SKY = vec3(0.42, 0.46, 0.54);
-const vec3 S_GND = vec3(0.32, 0.27, 0.26);
-const float S_EXP = 0.82;
-#define L_SUN S_SUN
-#define L_SUNC S_SUNC
-#define L_SKY S_SKY
-#define L_GND S_GND
-#define L_EXP S_EXP
+// a little photo studio for portraits and things in the bag; the pages of the story and the sets of the challenges
+// bring their own light and up to two lamps (place and reach, colour)
+uniform vec3 s_sun = vec3(-0.16243, 0.60911, 0.77627);
+uniform vec3 s_sunc = vec3(0.86, 0.78, 0.64);
+uniform vec3 s_sky = vec3(0.42, 0.46, 0.54);
+uniform vec3 s_gnd = vec3(0.32, 0.27, 0.26);
+uniform float s_exp = 0.82;
+uniform vec4 s_l0 = vec4(0.0);
+uniform vec4 s_c0 = vec4(0.0);
+uniform vec4 s_l1 = vec4(0.0);
+uniform vec4 s_c1 = vec4(0.0);
+uniform highp mat4 s_m = mat4(1.0);              // from the table to the picture of its shadows
+uniform highp vec4 s_shz = vec4(1.0, 1.0, 0.0, 0.0);     // dots of that picture, the size of one, how dark the shadows are
+uniform highp sampler2D s_shadow : filter_nearest, repeat_disable, hint_default_white;
+#define L_SUN s_sun
+#define L_SUNC s_sunc
+#define L_SKY s_sky
+#define L_GND s_gnd
+#define L_EXP s_exp
 #else
 #define L_SUN r3_sun
 #define L_SUNC r3_sunc
@@ -90,6 +98,31 @@ float shadow_move(highp vec3 q) {
 	k.w = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(d, d), 0.0).rg));
 	return mix(mix(k.x, k.y, f.x), mix(k.z, k.w, f.x), f.y);
 }
+
+#ifdef STUDIO
+// the photographer's sun: sixteen looks, a soft edge three dots wide
+float studio_sun(highp vec3 w, vec3 n) {
+	if (s_shz.z < 0.01) return 1.0;
+	highp vec3 q = (s_m * vec4(w + n * 0.02, 1.0)).xyz;
+	highp vec2 e = abs(q.xy - 0.5);
+	if (max(e.x, e.y) > 0.49 || q.z > 1.0) return 1.0;
+	q.z -= 0.0022;
+	highp vec2 x = q.xy * s_shz.x - vec2(1.5);
+	highp vec2 k = floor(x);
+	vec2 f = x - k;
+	highp vec2 p = (k + 0.5) * s_shz.y;
+	float s = 0.0;
+	for (int j = 0; j < 4; j++) {
+		float v = j == 0 ? 1.0 - f.y : (j == 3 ? f.y : 1.0);
+		highp float y = p.y + float(j) * s_shz.y;
+		s += v * ((1.0 - f.x) * step(q.z, unpack_depth(textureLod(s_shadow, vec2(p.x, y), 0.0).rg))
+			+ step(q.z, unpack_depth(textureLod(s_shadow, vec2(p.x + s_shz.y, y), 0.0).rg))
+			+ step(q.z, unpack_depth(textureLod(s_shadow, vec2(p.x + 2.0 * s_shz.y, y), 0.0).rg))
+			+ f.x * step(q.z, unpack_depth(textureLod(s_shadow, vec2(p.x + 3.0 * s_shz.y, y), 0.0).rg)));
+	}
+	return 1.0 - s_shz.z * (1.0 - s / 9.0);
+}
+#endif
 
 highp vec3 at_still(highp vec3 w) { return (r3_m0 * vec4(w, 1.0)).xyz; }
 highp vec3 at_move(highp vec3 w) { return (r3_m1 * vec4(w, 1.0)).xyz; }
@@ -173,6 +206,13 @@ vec3 lit(vec3 alb, highp vec3 N, highp vec3 W, highp vec3 V, float g, float em, 
 		if (r3_env.w > 5.5) { lamp(r3_l5, r3_c5, W, n, V, g, lD, lS);
 		if (r3_env.w > 6.5) { lamp(r3_l6, r3_c6, W, n, V, g, lD, lS);
 		if (r3_env.w > 7.5) { lamp(r3_l7, r3_c7, W, n, V, g, lD, lS); } } } } } } }
+		c += alb * lD * 1.32 / (1.0 + 0.62 * max(lD.r, max(lD.g, lD.b))) + g * 0.3 * lS / (1.0 + 0.5 * max(lS.r, lS.g));
+	}
+#else
+	if (s_l0.w > 0.0) {
+		vec3 lD = vec3(0.0), lS = vec3(0.0);
+		lamp(s_l0, s_c0, W, N, V, g, lD, lS);
+		if (s_l1.w > 0.0) lamp(s_l1, s_c1, W, N, V, g, lD, lS);
 		c += alb * lD * 1.32 / (1.0 + 0.62 * max(lD.r, max(lD.g, lD.b))) + g * 0.3 * lS / (1.0 + 0.5 * max(lS.r, lS.g));
 	}
 #endif

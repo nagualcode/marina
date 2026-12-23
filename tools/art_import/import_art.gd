@@ -12,7 +12,7 @@ var _shapes: Dictionary = {}
 
 func _ready() -> void:
 	var only: PackedStringArray = OS.get_cmdline_user_args()
-	for d in ["shapes", "tex", "mat", "places", "actors", "toys"]:
+	for d in ["shapes", "tex", "mat", "places", "actors", "toys", "pages", "photos"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ART + d))
 	_import_shapes()
 	_materials()
@@ -32,7 +32,55 @@ func _ready() -> void:
 				var tm: ArrayMesh = _model(tj)
 				tm.custom_aabb = _box(tj)
 				_save(tm, ART + "toys/" + toy + ".res")
+	for f in DirAccess.get_files_at(SRC):
+		if f.begins_with("page_") and f.ends_with(".json"):
+			var page: String = f.trim_prefix("page_").trim_suffix(".json")
+			if only.is_empty() or only.has("pages") or only.has(page):
+				_import_page(page)
 	get_tree().quit()
+
+
+## illustrated pages and the sets of the challenges; the little models of the map are only photographed (photos.gd)
+func _import_page(page: String) -> void:
+	var j: Dictionary = _read("page_" + page)
+	if str(j["kind"]) == "mini":
+		return
+	var a: StageArt = StageArt.new()
+	a.key = page.trim_prefix("set_")
+	var many: Array = j["models"] if j.has("models") else [j["model"]]
+	for m: Dictionary in many:
+		var mesh: ArrayMesh = _model(m, str(j["kind"]) == "set", false)
+		mesh.custom_aabb = _box(m)
+		a.meshes.append(mesh)
+		a.whens.append(str(m.get("when", "")))
+	if str(j["kind"]) == "card":
+		var L: Array = []
+		for q: Array in j["sky"]:
+			if L.is_empty() or float(q[0]) > float(L[-1][0]):
+				L.append(q)
+		a.sky = PackedColorArray([Color(str(L[0][1])), Color(str(L[1][1])) if L.size() > 2 else Color(str(L[0][1])).lerp(Color(str(L[-1][1])), 0.5), Color(str(L[-1][1]))])
+		a.half_way = float(L[1][0]) if L.size() > 2 else 0.5
+		a.stars = 1.0 if bool(j["stars"]) else 0.0
+		var o: Dictionary = j["o"]
+		a.foot = float(o.get("y", 0.8))
+		a.eye = float(o.get("el", 0.2))
+		a.light = o.get("env", {})
+	else:
+		a.size = Vector2(float(j["w"]), float(j["h"]))
+		a.depth = float(j["d"])
+		a.middle = float(j["mid"])
+		a.tilt = float(j["tilt"])
+		a.day = float(j.get("day", 0)) > 0.0
+		a.lamp = float(j["lamp"]) if float(j["lamp"]) > 0.0 else 1.0
+		a.veil = Color(str(j["veil"])) if j["veil"] != null else Color("#191233")
+		a.pieces = int(j["n"])
+		for q: Array in (j["pos"] if j["pos"] != null else []):
+			if a.spots.size() < a.pieces:
+				a.spots.append(Vector4(q[0], q[2], q[1], q[3]))
+				a.tall.append(float(q[4]) if q.size() > 4 else 0.0)
+		for c in (j["col"] if j["col"] != null else []):
+			a.colors.append(Color(str(c)))
+	_save(a, ART + "pages/" + page + ".res")
 
 
 func _read(name: String) -> Dictionary:
@@ -316,7 +364,7 @@ func _colors(b: PackedByteArray) -> PackedColorArray:
 
 
 ## one mesh, up to three surfaces (solid, glass, soft lights), and the film they all read
-func _model(m: Dictionary, half: bool = false) -> ArrayMesh:
+func _model(m: Dictionary, half: bool = false, lods: bool = true) -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	var im: Image = Image.create_from_data(256, int(m["high"]), false, Image.FORMAT_RGBAF, _bin.slice(int(m["film"]["at"]), int(m["film"]["at"]) + int(m["film"]["n"]) * 4))
 	if half:
@@ -338,12 +386,13 @@ func _model(m: Dictionary, half: bool = false) -> ArrayMesh:
 		if s.has("K0f"):
 			a[Mesh.ARRAY_CUSTOM0] = _f(s["K0f"])
 			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
-		if s.has("K1"):
+		# what nobody reads does not travel: colours that never change, the place on the mould of what has no pattern
+		if s.has("K1") and (str(s["mat"]) == "sprite" or _counts(_f(s["K1"]), 4, 1)):
 			a[Mesh.ARRAY_CUSTOM1] = _f(s["K1"])
 			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
-		if s.has("K2"):
-			a[Mesh.ARRAY_CUSTOM2] = _f(s["K2"])
-			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+		if s.has("K2") and (not s.has("K0") or _counts_b(_b(s["K0"]), 4, 1)):
+			a[Mesh.ARRAY_CUSTOM2] = _halves(_b4(s["K2"]))
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fmt)
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = load("res://shaders/toy/" + str(s["mat"]) + ".gdshader") as Shader
@@ -351,7 +400,39 @@ func _model(m: Dictionary, half: bool = false) -> ArrayMesh:
 		if str(s["mat"]) != "mover" and str(s["mat"]) != "rig":
 			mat.render_priority = 2 if str(s["mat"]) == "sprite" else 1
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
-	return _lighter(mesh)
+	return _lighter(mesh) if lods else mesh
+
+
+func _b4(r: Dictionary) -> PackedByteArray:
+	return _bin.slice(int(r["at"]), int(r["at"]) + int(r["n"]) * 4)
+
+
+## the same numbers in half the room
+static func _halves(b: PackedByteArray) -> PackedByteArray:
+	var n: int = b.size() / 16
+	var wide: int = mini(n, 4096)
+	var high: int = ceili(float(n) / float(maxi(1, wide)))
+	b.resize(wide * high * 16)
+	var im: Image = Image.create_from_data(wide, high, false, Image.FORMAT_RGBAF, b)
+	im.convert(Image.FORMAT_RGBAH)
+	var out: PackedByteArray = im.get_data()
+	out.resize(n * 8)
+	return out
+
+
+## is there anything but nought in this column?
+static func _counts(v: PackedFloat32Array, wide: int, col: int) -> bool:
+	for k in range(col, v.size(), wide):
+		if absf(v[k]) > 1e-6:
+			return true
+	return false
+
+
+static func _counts_b(v: PackedByteArray, wide: int, col: int) -> bool:
+	for k in range(col, v.size(), wide):
+		if v[k] != 0:
+			return true
+	return false
 
 
 func _box(m: Dictionary) -> AABB:

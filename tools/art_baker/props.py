@@ -41,6 +41,7 @@ def condition(L, tried, there):
     cand += ['&'.join(c) for c in itertools.combinations(lit, 2)]
     cand += ['|'.join('!' + f for f in L), '|'.join(L)]
     cand += ['&'.join(c) for n in range(3, len(L) + 1) for c in itertools.combinations(lit, n)]
+    cand += ['|'.join(c) for n in range(2, len(L)) for c in itertools.combinations(L, n)]
     for c in cand:
         if ok(c):
             return c
@@ -51,6 +52,63 @@ def holds(c, on):
     if not c:
         return True
     return any(all((x[1:] not in on) if x[0] == '!' else (x in on) for x in a.split('&')) for a in c.split('|'))
+
+
+def sort_out(S, names, films, L, tried, ident, origin, keep_still, log=False, n=FPS * SECS):
+    """films: (parts, lights) of the same thing in several states of the story. Tells apart what is always there from
+    what comes and goes. -> [(condition, still rows)], [(name, condition, model)]"""
+    rests, models = [], []
+    # who is there in each state? parts are told apart by where they are at a few moments
+    look = [0, 97, 251, 430, 611]
+    parts = []      # [signature, [there in state 0, 1, ...], (state, column)]
+    for v, (fr, _) in enumerate(films):
+        master, where = follow(fr, names)
+        if not master:
+            films[v] = films[v] + (None, None)
+            continue
+        X, on = gather(fr, where)
+        films[v] = films[v] + (X, on)
+        for p in range(X.shape[1]):
+            k = [f for f in range(0, n, 16) if on[f, p]]
+            sig = np.r_[X[look, p][:, 2:23].ravel() * np.repeat(on[look, p], 21), on[look, p]]
+            for q in parts:
+                if q[0].shape == sig.shape and not q[1][v] and np.abs(q[0] - sig).max() < 6e-3 and names[int(films[q[2][0]][2][:, q[2][1], 0].max())] == names[int(X[:, p, 0].max())]:
+                    q[1][v] = True
+                    break
+            else:
+                there = [False] * len(tried); there[v] = True
+                parts.append([sig, there, (v, p)])
+    groups = {}
+    for sig, there, src in parts:
+        groups.setdefault(condition(L, tried, there), []).append(src)
+    # the soft lights: all of a state together, or shared when they are the same
+    lights = {}
+    for v, q in enumerate(films):
+        sp = q[1]
+        if max(len(f) for f in sp) == 0:
+            continue
+        for c, (w, there) in lights.items():
+            if len(films[w][1][0]) == len(sp[0]) and all(films[w][1][f].shape == sp[f].shape and np.abs(films[w][1][f][:, 1:] - sp[f][:, 1:]).max(initial=0) < 5e-3 for f in look):
+                there[v] = True
+                break
+        else:
+            there = [False] * len(tried); there[v] = True
+            lights[v] = (v, there)
+    lit = {}
+    for v, there in lights.values():
+        lit[condition(L, tried, there)] = v
+    for c in sorted(set(groups) | set(lit)):
+        src = groups.get(c, [])
+        fr = [np.array([films[v][2][f, p] for v, p in src if films[v][3][f, p]]).reshape(-1, 26) for f in range(n)] if src else [np.zeros((0, 26))] * n
+        sp = films[lit[c]][1] if c in lit else [np.zeros((0, 13))] * n
+        rest, m, st = movers.model(S, names, fr, sp, origin, FPS, keep_still=keep_still)
+        if len(rest):
+            rests.append((c, rest))
+        if m:
+            models.append((ident, c, m))
+        if log:
+            print('   %-12s %-22s parts %3d still %3d bones %3d (hold %d) film %4d KB  verts %5d %s' % (ident, c or 'always', st['parts'], len(rest), st['bones'], st['hold'], (m['high'] * 4) if m else 0, sum(s.n for _, s in m['surfaces']) if m else 0, 'stretch %.3f' % st['stretch'] if st.get('stretch') else ''))
+    return rests, models
 
 
 def bake(S, info, key, LK, log=False):
@@ -71,56 +129,8 @@ def bake(S, info, key, LK, log=False):
             films.append(tuple(q[WARM:] for q in unfilm(r, un)))
             if r['l'][0]:
                 info.setdefault('moving_words', []).append(dict(prop=ident, words=r['l'][0]))
-        # who is there in each state? parts are told apart by where they are at a few moments
-        look = [0, 97, 251, 430, 611]
-        parts = []      # [signature, [there in state 0, 1, ...], (state, column)]
-        for v, (fr, _) in enumerate(films):
-            master, where = follow(fr, names)
-            if not master:
-                films[v] = films[v] + (None, None)
-                continue
-            X, on = gather(fr, where)
-            films[v] = films[v] + (X, on)
-            for p in range(X.shape[1]):
-                k = [f for f in range(0, n, 16) if on[f, p]]
-                sig = np.r_[X[look, p][:, 2:23].ravel() * np.repeat(on[look, p], 21), on[look, p]]
-                for q in parts:
-                    if q[0].shape == sig.shape and not q[1][v] and np.abs(q[0] - sig).max() < 6e-3 and names[int(films[q[2][0]][2][:, q[2][1], 0].max())] == names[int(X[:, p, 0].max())]:
-                        q[1][v] = True
-                        break
-                else:
-                    there = [False] * len(V); there[v] = True
-                    parts.append([sig, there, (v, p)])
-        groups = {}
-        tried = [v[0] for v in V]
-        for sig, there, src in parts:
-            groups.setdefault(condition(L, tried, there), []).append(src)
-        # the soft lights: all of a state together, or shared when they are the same
-        lights = {}
-        for v, q in enumerate(films):
-            sp = q[1]
-            if max(len(f) for f in sp) == 0:
-                continue
-            for c, (w, there) in lights.items():
-                if len(films[w][1][0]) == len(sp[0]) and all(films[w][1][f].shape == sp[f].shape and np.abs(films[w][1][f][:, 1:] - sp[f][:, 1:]).max(initial=0) < 5e-3 for f in look):
-                    there[v] = True
-                    break
-            else:
-                there = [False] * len(V); there[v] = True
-                lights[v] = (v, there)
-        lit = {}
-        for v, there in lights.values():
-            lit[condition(L, tried, there)] = v
         origin = [o['at'][0], o['at'][1], 0] if o.get('at') else [o['x'] or 0, o['y'] or 0, 0]
-        for c in sorted(set(groups) | set(lit)):
-            src = groups.get(c, [])
-            fr = [np.array([films[v][2][f, p] for v, p in src if films[v][3][f, p]]).reshape(-1, 26) for f in range(n)] if src else [np.zeros((0, 26))] * n
-            sp = films[lit[c]][1] if c in lit else [np.zeros((0, 13))] * n
-            rest, m, st = movers.model(S, names, fr, sp, origin, FPS, keep_still=ident in WHOLE)
-            if len(rest):
-                rests.append((c, rest))
-            if m:
-                models.append((ident, c, m))
-            if log:
-                print('   %-12s %-22s parts %3d still %3d bones %3d (hold %d) film %4d KB  verts %5d %s' % (ident, c or 'always', st['parts'], len(rest), st['bones'], st['hold'], (m['high'] * 4) if m else 0, sum(s.n for _, s in m['surfaces']) if m else 0, 'stretch %.3f' % st['stretch'] if st.get('stretch') else ''))
+        r, m = sort_out(S, names, films, L, [v[0] for v in V], ident, origin, ident in WHOLE, log)
+        rests += r
+        models += m
     return rests, models

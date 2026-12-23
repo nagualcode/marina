@@ -321,10 +321,35 @@ func refresh_layout() -> void:
 	_update_layout()
 
 
+## screen dots to a point: about 160 points to an inch, as every phone counts
+static func dots_to_point(win: Vector2) -> float:
+	if OS.has_feature("android") or OS.has_feature("ios"):
+		return clampf(float(DisplayServer.screen_get_dpi()) / 160.0, 1.0, 4.5)
+	return maxf(1.0, minf(win.x, win.y) / 780.0) if win.x > 0.0 else 1.0
+
+
+## Everything of the interface is measured in points, so that a button is as easy to touch on any screen, upright or
+## lying down; on a big screen it all grows a little.
+func _set_measure() -> void:
+	var w: Window = get_window()
+	if w == null or w.content_scale_mode != Window.CONTENT_SCALE_MODE_CANVAS_ITEMS:
+		return
+	var win: Vector2 = Vector2(w.size)
+	if win.x < 64.0 or win.y < 64.0:
+		return
+	var short: float = minf(win.x, win.y) / dots_to_point(win)
+	var grow: float = maxf(clampf(short / 430.0, 1.0, 1.4), short / 600.0)
+	var base: float = minf(win.x / float(w.content_scale_size.x), win.y / float(w.content_scale_size.y))
+	var f: float = dots_to_point(win) * grow / maxf(0.01, base)
+	if absf(w.content_scale_factor - f) > 0.002:
+		w.content_scale_factor = f
+
+
 func _update_layout() -> void:
 	var vp: Viewport = get_viewport()
 	if vp == null:
 		return
+	_set_measure()
 	var vis: Rect2 = vp.get_visible_rect()
 	var sz: Vector2 = vis.size
 	if sz.x < 1.0 or sz.y < 1.0:

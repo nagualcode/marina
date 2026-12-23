@@ -13,6 +13,7 @@ const EYE: Vector3 = Vector3(0.5519801, 0.625, 0.5519801)   ## from the ground t
 const MAX_LAMPS: int = 8
 
 static var now: float = 0.0       ## the time every film is read at
+static var resting: bool = false  ## somebody put a photograph over the world: nobody needs its shadows
 
 var place: PlaceArt = null
 var time: float = 0.0
@@ -194,14 +195,14 @@ func set_light(l: Dictionary) -> void:
 	lamps = l.get("lamps", [])
 
 
-func _axes(sun: Vector3) -> Basis:
+static func sun_axes(sun: Vector3) -> Basis:
 	var z: Vector3 = hv(sun)
 	var x: Vector3 = Vector3.UP.cross(z).normalized()
 	return Basis(x, z.cross(x), z)
 
 
 ## from the world (game's axes) to the picture of the shadows
-func _matrix(b: Basis, c: Vector3, half: float, deep: float) -> Projection:
+static func sun_matrix(b: Basis, c: Vector3, half: float, deep: float) -> Projection:
 	var X: Vector3 = hv(b.x) / (2.0 * half)
 	var Y: Vector3 = -hv(b.y) / (2.0 * half)
 	var Z: Vector3 = -hv(b.z) / (2.0 * deep)
@@ -214,14 +215,14 @@ func take_still() -> void:
 	if place == null or light.is_empty():
 		return
 	var s: Array = light["sun"]
-	var b: Basis = _axes(Vector3(s[0], s[1], s[2]).normalized())
+	var b: Basis = sun_axes(Vector3(s[0], s[1], s[2]).normalized())
 	var half: float = place.size.length() * 0.6
 	var deep: float = half * 1.6
 	var c: Vector3 = Vector3(place.size.x * 0.5, 0.0, place.size.y * 0.5)
 	_still_cam.size = 2.0 * half
 	_still_cam.far = 2.0 * deep
 	_still_cam.transform = Transform3D(b, c + b.z * deep)
-	_m0 = _matrix(b, c, half, deep)
+	_m0 = sun_matrix(b, c, half, deep)
 	_tell("r3_m0", _m0)
 	var m: ShaderMaterial = _above_rect.material as ShaderMaterial
 	_above_vp.size = place.above_size
@@ -270,13 +271,13 @@ func _process(delta: float) -> void:
 	_tell("r3_env", Vector4(light["cloud"], 1.0 if shadows else 0.0, time, n))
 	var w: Array = light["wind"]
 	_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
-	var moving: bool = shadows and move_size > 0
+	var moving: bool = shadows and move_size > 0 and not resting
 	_tell("r3_view", Vector4(EYE.x, EYE.z, EYE.y, 1.0 if moving else 0.0))
 	_move_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if moving else SubViewport.UPDATE_DISABLED
 	_soft_vp.render_target_update_mode = _move_vp.render_target_update_mode
 	if moving:
 		var s: Array = light["sun"]
-		var b: Basis = _axes(Vector3(s[0], s[1], s[2]).normalized())
+		var b: Basis = sun_axes(Vector3(s[0], s[1], s[2]).normalized())
 		var half: float = minf(14.0, reach * 1.25 + 2.0)
 		var deep: float = half * 1.7
 		# whole dots at a time, so that the edges do not crawl
@@ -287,7 +288,7 @@ func _process(delta: float) -> void:
 		_move_cam.size = 2.0 * half
 		_move_cam.far = 2.0 * deep
 		_move_cam.transform = Transform3D(b, o + b.z * deep)
-		_tell("r3_m1", _matrix(b, o, half, deep))
+		_tell("r3_m1", sun_matrix(b, o, half, deep))
 		# the ground around her: only as much as the camera sees
 		var wide: float = 2.0 * minf(half, reach * 1.12 + 1.0)
 		dot = wide / float(soft_size)

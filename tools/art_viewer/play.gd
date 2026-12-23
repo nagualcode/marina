@@ -32,7 +32,7 @@ func _run() -> void:
 	for i in str(o.get("items", "")).split(",", false):
 		GameState.give_item(i, 1)
 	for k: String in Ch1Places.ALL_KEYS:
-		GameState.seen_places[k] = true
+		GameState.seen_places[k] = not o.has("seen") or str(o["seen"]).split(",").has(k)
 	GameState.place = str(o.get("place", "vila"))
 	GameState.entry_key = str(o.get("entry", "mapa"))
 	var e: Dictionary = Ch1Places.get_place(GameState.place)["entries"]

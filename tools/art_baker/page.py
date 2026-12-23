@@ -32,7 +32,9 @@ def patched(html):
         "  const api={tape,tapeAt,sec:n=>{ SEC=n; },GEO,KEY,VAR,LOW,need,detail,cells,init,coarse,")
     sub("  return {build,shadow,scatter,get F(){ return F; }", "  return {build,shadow,scatter,get U(){ return U; },get cnt(){ return {nFull,nTop,nW,nSea}; },get F(){ return F; }")
     sub("  return {reset,draw,quality(q){ Q=q|0; }};", "  return {get S(){ return S; },reset,draw,quality(q){ Q=q|0; }};")
-    sub("window.__G={G,A,", "window.__G={LUX,luxFor,trailFor,buildGrid,camDist,sPlay,ent,setFace,TITLE,AMB,ITEM,G,A,")
+    sub("window.__G={G,A,", "window.__G={shade,mix,PROP2,ART3,STAGE,LUX,luxFor,trailFor,buildGrid,camDist,sPlay,ent,setFace,TITLE,AMB,ITEM,G,A,")
+    sub("STAGE.open(Object.assign({fn:(p,g)=>o.draw(p,g,st)},o.stage));", "STAGE.open(Object.assign({fn:(p,g)=>o.draw(p,g,st),rc:{o,st}},o.stage));")
+    sub("const SET={ vila(p){", "const SET=window.MAPSET={ vila(p){")
     # 3) faces: eyes, brows and mouths are written down apart, so that any mood goes with any pose
     #    1 eyes, 2 brows, 3 mouth, 4 the cheeks (they tell where the head is), 5 the lantern
     sub("for(const s of [-1,1]){ p.push().rz(s*ey).ry(-eyeZ);", "for(const s of [-1,1]){ R3.sec(1); p.push().rz(s*ey).ry(-eyeZ);")

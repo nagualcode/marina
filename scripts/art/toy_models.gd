@@ -20,15 +20,20 @@ static func item(id: String) -> MeshInstance3D:
 	return toy("item_" + id)
 
 
-## the same thing under the photographer's lamps, for icons and cards
+const IN_STUDIO: Dictionary = {"mover": "mover_studio", "mover_glass": "mover_glass_studio", "rig": "rig_studio"}
+
+## the same thing under the photographer's lamps, for icons and pages
 static func in_studio(n: MeshInstance3D) -> MeshInstance3D:
 	if n == null:
 		return null
 	n.layers = 1
 	for s in n.mesh.get_surface_count():
 		var m: ShaderMaterial = n.mesh.surface_get_material(s) as ShaderMaterial
-		if m != null and m.shader.resource_path.ends_with("/mover.gdshader"):
+		if m == null:
+			continue
+		var w: String = m.shader.resource_path.get_file().get_basename()
+		if IN_STUDIO.has(w):
 			var d: ShaderMaterial = m.duplicate() as ShaderMaterial
-			d.shader = preload("res://shaders/toy/mover_studio.gdshader")
+			d.shader = load("res://shaders/toy/%s.gdshader" % IN_STUDIO[w]) as Shader
 			n.set_surface_override_material(s, d)
 	return n

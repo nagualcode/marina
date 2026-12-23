@@ -1,6 +1,7 @@
 class_name GameHUD
 extends CanvasLayer
-## Responsive mobile-first HUD honoring safe-area insets, Region Map button, fade wipes, story pages & End Card.
+## What lies over the world: a few round buttons, the bag, the talking box with a living portrait, the illustrated
+## pages of the story, the pause card. Everything is measured in points and keeps clear of notches and rounded corners.
 
 signal map_requested()
 signal restart_requested()
@@ -10,57 +11,69 @@ signal _dlg_finished()
 signal _choice_picked(idx: int)
 signal _story_btn_picked(idx: int)
 
+## the story asks for its pages by these names; here is which picture each one is
+const PAGES: Dictionary = {
+	"hill": "colina", "window": "janela", "end": "sono",
+	"1:end": "sono", "2:end": "manha", "3:end": "ferias",
+	"2:0": "sono", "2:1": "voo", "2:2": "voo", "2:3": "manha",
+	"3:0": "chuva", "3:1": "escada", "3:2": "aurora", "3:3": "vortice",
+}
+const EDGE: float = 10.0
+
 var _root: Control
-var _safe_margin: MarginContainer
+var _safe: Control                  ## the part of the screen nothing covers
 var _btn_pause: Button
 var _btn_map: Button
 var _btn_sound: Button
 var _toast_panel: PanelContainer
 var _toast_label: Label
+var _toast_small: Label
 var _telemetry_panel: PanelContainer
 var _telemetry_label: Label
-
-var _inv_dock: PanelContainer
-var _inv_scroll: ScrollContainer
-var _inv_hbox: HBoxContainer
+var _bag: HFlowContainer
 
 var _dlg_catcher: Control
 var _dlg_box: PanelContainer
-var _dlg_speaker_panel: PanelContainer
-var _dlg_speaker_label: Label
-var _dlg_portrait_panel: PanelContainer
-var _dlg_portrait_vp: SubViewport
-var _dlg_portrait_stage: Node3D
-var _dlg_portrait_cam: Camera3D
-var _dlg_portrait_char: VinylCharacter
-var _dlg_portrait_speaker: String = ""
+var _dlg_row: HBoxContainer
+var _dlg_name: PanelContainer
+var _dlg_name_label: Label
+var _dlg_frame: Panel
+var _dlg_picture: TextureRect
+var _dlg_studio: PhotoStudio
+var _dlg_person: VinylCharacter
+var _dlg_who: String = ""
 var _dlg_text: RichTextLabel
 var _dlg_choices: VBoxContainer
-var _dlg_next_hint: Label
+var _dlg_next: UiIcon
 
 var _got_panel: PanelContainer
-var _got_icon_holder: CenterContainer
+var _got_photo: Control
 var _got_small: Label
 var _got_name: Label
 
 var _menu_backdrop: ColorRect
+var _menu_card: PanelContainer
 var _menu_title: Label
 var _menu_resume: Button
 var _menu_map: Button
 var _menu_sound: Button
 var _menu_lang_btns: Array[Button] = []
+var _menu_qual_lbl: Label
 var _menu_qual_btns: Array[Button] = []
 var _menu_fps_btn: Button
 var _menu_restart: Button
 var _menu_home: Button
 
-var _story_backdrop: ColorRect
-var _story_art_panel: PanelContainer
-var _story_art_vp: SubViewport
-var _story_art_stage: Node3D
-var _story_art_refs: Dictionary = {}
+var _story_backdrop: Control
+var _story_still: StillWorld
+var _story_card: PanelContainer
+var _story_split: BoxContainer
+var _story_art: TextureRect
+var _story_studio: PhotoStudio
+var _story_words: VBoxContainer
 var _story_title: Label
 var _story_body: Label
+var _story_stars: HBoxContainer
 var _story_meta: Label
 var _story_btns: HBoxContainer
 
@@ -77,6 +90,8 @@ var _toast_timer: float = 0.0
 var _got_timer: float = 0.0
 var _telemetry_accum: float = 0.0
 var _sv_accum: float = 0.0
+var _t: float = 0.0
+var _bag_seen: Dictionary = {}
 
 
 func _ready() -> void:
@@ -88,10 +103,10 @@ func _ready() -> void:
 	I18n.language_changed.connect(_on_language_changed)
 	GameState.inventory_changed.connect(refresh_inventory)
 	SynthAudio.sound_toggled.connect(_on_sound_toggled)
-	_on_layout_changed(PaceManager.layout_info)
 	_on_quality_changed(PaceManager.tier, PaceManager.get_tier_settings())
 	refresh_inventory()
 	_refresh_labels()
+	_on_layout_changed(PaceManager.layout_info)
 
 
 func _exit_tree() -> void:
@@ -110,11 +125,10 @@ func _exit_tree() -> void:
 
 
 func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
-	var msaa: Viewport.MSAA = PaceManager.get_subviewport_msaa()
-	if _dlg_portrait_vp != null:
-		_dlg_portrait_vp.msaa_3d = msaa
-	if _story_art_vp != null:
-		_story_art_vp.msaa_3d = msaa
+	for s: PhotoStudio in [_dlg_studio, _story_studio]:
+		if s != null:
+			s.msaa_3d = PaceManager.get_subviewport_msaa()
+			s.shadows = not PaceManager.is_low_power()
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -132,371 +146,336 @@ func _on_telemetry_toggled(enabled: bool) -> void:
 	_refresh_labels()
 
 
+# ---------- building ----------
+static func _full(c: Control) -> Control:
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return c
+
+
 func _build_ui() -> void:
-	_root = Control.new()
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root = _full(Control.new())
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	_safe = _full(Control.new())
+	_safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_safe)
 
-	_safe_margin = MarginContainer.new()
-	_safe_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_safe_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_safe_margin)
-
-	var main_v: VBoxContainer = VBoxContainer.new()
-	main_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main_v.add_theme_constant_override("separation", 10)
-	_safe_margin.add_child(main_v)
-
-	# ---- Top bar ----
-	var top_row: HBoxContainer = HBoxContainer.new()
-	top_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_theme_constant_override("separation", 8)
-	main_v.add_child(top_row)
-
-	_btn_pause = Button.new()
-	_btn_pause.text = "☰"
-	_btn_pause.custom_minimum_size = Vector2(52, 52)
-	UiTheme.style_button(_btn_pause, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 26, UiTheme.COL_GOLD, 2, 22, 10, 6)
+	_btn_pause = UiIcon.button("menu")
 	_btn_pause.pressed.connect(open_menu)
-	top_row.add_child(_btn_pause)
+	_safe.add_child(_btn_pause)
 
-	_btn_map = Button.new()
-	_btn_map.custom_minimum_size = Vector2(76, 52)
-	UiTheme.style_button(_btn_map, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 24, Color("#b8d4e8"), 2, 16, 12, 6)
+	_btn_sound = UiIcon.button("sound")
+	_btn_sound.pressed.connect(func() -> void:
+		SynthAudio.toggle()
+		SynthAudio.play_sfx("tap")
+	)
+	_safe.add_child(_btn_sound)
+
+	_btn_map = UiIcon.button("map")
 	_btn_map.pressed.connect(func() -> void:
 		if not is_modal_open():
 			SynthAudio.play_sfx("tap")
 			map_requested.emit()
 	)
-	top_row.add_child(_btn_map)
+	_safe.add_child(_btn_map)
 
-	var top_center: Control = Control.new()
-	top_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_row.add_child(top_center)
-
+	# the name of a place, a hint: a slip of paper that comes down from the top
 	_toast_panel = PanelContainer.new()
-	_toast_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 22, UiTheme.COL_GOLD, 2, 16, 8, 6))
+	_toast_panel.add_theme_stylebox_override("panel", UiTheme.paper(24, 18, 7, 4))
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.visible = false
+	var tv: VBoxContainer = VBoxContainer.new()
+	tv.add_theme_constant_override("separation", -3)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_label = Label.new()
-	UiTheme.style_label(_toast_label, UiTheme.COL_COCOA, 17)
+	UiTheme.style_label(_toast_label, UiTheme.COL_CORAL, 19)
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_panel.add_child(_toast_label)
-	var center_holder: CenterContainer = CenterContainer.new()
-	center_holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center_holder.add_child(_toast_panel)
-	top_center.add_child(center_holder)
+	_toast_small = Label.new()
+	UiTheme.style_label(_toast_small, UiTheme.COL_COCOA_SOFT, 13)
+	_toast_small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tv.add_child(_toast_label)
+	tv.add_child(_toast_small)
+	_toast_panel.add_child(tv)
+	_safe.add_child(_toast_panel)
 
-	_btn_sound = Button.new()
-	_btn_sound.custom_minimum_size = Vector2(52, 52)
-	UiTheme.style_button(_btn_sound, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 26, Color("#e8d4bc"), 2, 20, 10, 6)
-	_btn_sound.pressed.connect(func() -> void:
-		SynthAudio.toggle()
-		SynthAudio.play_sfx("tap")
-	)
-	top_row.add_child(_btn_sound)
-
-	var tele_row: HBoxContainer = HBoxContainer.new()
-	tele_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main_v.add_child(tele_row)
 	_telemetry_panel = PanelContainer.new()
-	_telemetry_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(0.22, 0.16, 0.20, 0.72), 14, Color.TRANSPARENT, 0, 12, 4, 0))
+	_telemetry_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(0.22, 0.16, 0.20, 0.72), 12, Color.TRANSPARENT, 0, 10, 3, 0))
 	_telemetry_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_telemetry_label = Label.new()
-	UiTheme.style_label(_telemetry_label, Color("#fff8e8"), 13)
+	UiTheme.style_label(_telemetry_label, Color("#fff8e8"), 12)
 	_telemetry_panel.add_child(_telemetry_label)
-	tele_row.add_child(_telemetry_panel)
+	_safe.add_child(_telemetry_panel)
 
-	var spacer: Control = Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main_v.add_child(spacer)
-
-	# ---- Item-get banner ----
-	var got_center: CenterContainer = CenterContainer.new()
-	got_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main_v.add_child(got_center)
+	# what she has just been given
 	_got_panel = PanelContainer.new()
-	_got_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("#fff8e0"), 24, UiTheme.COL_GOLD, 3, 24, 12, 8))
+	_got_panel.add_theme_stylebox_override("panel", UiTheme.paper(24, 18, 9, 5))
 	_got_panel.visible = false
 	_got_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var got_h: HBoxContainer = HBoxContainer.new()
-	got_h.add_theme_constant_override("separation", 10)
-	got_h.alignment = BoxContainer.ALIGNMENT_CENTER
-	_got_icon_holder = CenterContainer.new()
-	_got_icon_holder.custom_minimum_size = Vector2(44, 44)
-	_got_icon_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	got_h.add_child(_got_icon_holder)
+	got_h.add_theme_constant_override("separation", 12)
+	got_h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_got_photo = Control.new()
+	_got_photo.custom_minimum_size = Vector2(64, 60)
+	_got_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	got_h.add_child(_got_photo)
 	var got_v: VBoxContainer = VBoxContainer.new()
-	got_v.add_theme_constant_override("separation", 2)
+	got_v.add_theme_constant_override("separation", -2)
+	got_v.alignment = BoxContainer.ALIGNMENT_CENTER
+	got_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_got_small = Label.new()
-	UiTheme.style_label(_got_small, UiTheme.COL_CORAL, 14)
-	_got_small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.style_label(_got_small, UiTheme.COL_COCOA_SOFT, 13)
 	_got_name = Label.new()
-	UiTheme.style_label(_got_name, UiTheme.COL_COCOA, 22)
-	_got_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.style_label(_got_name, UiTheme.COL_COCOA, 20)
 	got_v.add_child(_got_small)
 	got_v.add_child(_got_name)
 	got_h.add_child(got_v)
 	_got_panel.add_child(got_h)
-	got_center.add_child(_got_panel)
+	_safe.add_child(_got_panel)
 
-	# ---- Bottom Inventory Dock (scrollable horizontally with 3D miniature icons) ----
-	var inv_center: CenterContainer = CenterContainer.new()
-	inv_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	main_v.add_child(inv_center)
-	_inv_dock = PanelContainer.new()
-	_inv_dock.add_theme_stylebox_override("panel", UiTheme.box(Color(1.0, 0.99, 0.96, 0.94), 24, Color("#edd8bc"), 2, 10, 7, 6))
-	_inv_scroll = ScrollContainer.new()
-	_inv_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_inv_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_inv_scroll.custom_minimum_size = Vector2(120, 52)
-	_inv_hbox = HBoxContainer.new()
-	_inv_hbox.add_theme_constant_override("separation", 8)
-	_inv_scroll.add_child(_inv_hbox)
-	_inv_dock.add_child(_inv_scroll)
-	inv_center.add_child(_inv_dock)
+	# the bag
+	_bag = HFlowContainer.new()
+	_bag.add_theme_constant_override("h_separation", 8)
+	_bag.add_theme_constant_override("v_separation", 9)
+	_bag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_safe.add_child(_bag)
 
-	# ---- Dialogue box with Live 3D Speaker Portrait ----
-	_dlg_catcher = Control.new()
-	_dlg_catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_dlg_catcher.visible = false
-	_dlg_catcher.mouse_filter = Control.MOUSE_FILTER_STOP
-	_dlg_catcher.gui_input.connect(_on_dlg_catcher_input)
-	_root.add_child(_dlg_catcher)
-
-	var dlg_margin: MarginContainer = MarginContainer.new()
-	dlg_margin.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	dlg_margin.offset_top = -320
-	dlg_margin.add_theme_constant_override("margin_left", 18)
-	dlg_margin.add_theme_constant_override("margin_right", 18)
-	dlg_margin.add_theme_constant_override("margin_bottom", 22)
-	dlg_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dlg_catcher.add_child(dlg_margin)
-
-	var dlg_wrap: VBoxContainer = VBoxContainer.new()
-	dlg_wrap.alignment = BoxContainer.ALIGNMENT_END
-	dlg_wrap.add_theme_constant_override("separation", -6)
-	dlg_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dlg_margin.add_child(dlg_wrap)
-
-	var sp_row: HBoxContainer = HBoxContainer.new()
-	sp_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dlg_wrap.add_child(sp_row)
-	_dlg_speaker_panel = PanelContainer.new()
-	_dlg_speaker_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CORAL, 16, UiTheme.COL_CREAM, 2, 16, 6, 4))
-	_dlg_speaker_label = Label.new()
-	UiTheme.style_label(_dlg_speaker_label, Color("#ffffff"), 17)
-	_dlg_speaker_panel.add_child(_dlg_speaker_label)
-	sp_row.add_child(_dlg_speaker_panel)
-
-	var dlg_panel: PanelContainer = PanelContainer.new()
-	dlg_panel.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 24, UiTheme.COL_GOLD, 3, 18, 16, 10))
-	dlg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dlg_wrap.add_child(dlg_panel)
-	_dlg_box = dlg_panel
-
-	var dlg_row: HBoxContainer = HBoxContainer.new()
-	dlg_row.add_theme_constant_override("separation", 14)
-	dlg_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dlg_panel.add_child(dlg_row)
-
-	# Live 3D Portrait frame (paused when dialogue is closed -> 0% GPU in gameplay!)
-	_dlg_portrait_panel = PanelContainer.new()
-	_dlg_portrait_panel.custom_minimum_size = Vector2(92, 92)
-	_dlg_portrait_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_dlg_portrait_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dlg_portrait_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("#ffeeda"), 20, UiTheme.COL_GOLD, 2, 3, 3, 2))
-	var p_svc: SubViewportContainer = SubViewportContainer.new()
-	p_svc.custom_minimum_size = Vector2(86, 86)
-	p_svc.stretch = true
-	p_svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dlg_portrait_vp = SubViewport.new()
-	_dlg_portrait_vp.size = Vector2i(172, 172)
-	_dlg_portrait_vp.own_world_3d = true
-	_dlg_portrait_vp.world_3d = PortraitStudio.create_studio_world(Color(0, 0, 0, 0), true)
-	_dlg_portrait_vp.transparent_bg = true
-	_dlg_portrait_vp.msaa_3d = Viewport.MSAA_2X
-	_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	p_svc.add_child(_dlg_portrait_vp)
-	_dlg_portrait_stage = Node3D.new()
-	_dlg_portrait_vp.add_child(_dlg_portrait_stage)
-	PortraitStudio.add_studio_lights(_dlg_portrait_stage)
-	_dlg_portrait_cam = Camera3D.new()
-	_dlg_portrait_cam.fov = 30.0
-	_dlg_portrait_stage.add_child(_dlg_portrait_cam)
-	_dlg_portrait_cam.look_at_from_position(Vector3(0.0, 0.92, 1.38), Vector3(0.0, 0.84, 0.0), Vector3.UP)
-	_dlg_portrait_panel.add_child(p_svc)
-	dlg_row.add_child(_dlg_portrait_panel)
-
-	var dlg_v: VBoxContainer = VBoxContainer.new()
-	dlg_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dlg_v.add_theme_constant_override("separation", 10)
-	dlg_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dlg_row.add_child(dlg_v)
-
-	_dlg_text = RichTextLabel.new()
-	_dlg_text.bbcode_enabled = true
-	_dlg_text.fit_content = true
-	_dlg_text.scroll_active = false
-	_dlg_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_dlg_text.add_theme_font_override("normal_font", UiTheme.get_font())
-	_dlg_text.add_theme_font_override("bold_font", UiTheme.get_font())
-	_dlg_text.add_theme_font_size_override("normal_font_size", 20)
-	_dlg_text.add_theme_font_size_override("bold_font_size", 20)
-	_dlg_text.add_theme_color_override("default_color", UiTheme.COL_COCOA)
-	dlg_v.add_child(_dlg_text)
-
-	_dlg_choices = VBoxContainer.new()
-	_dlg_choices.add_theme_constant_override("separation", 8)
-	_dlg_choices.visible = false
-	dlg_v.add_child(_dlg_choices)
-
-	_dlg_next_hint = Label.new()
-	_dlg_next_hint.text = "▼"
-	_dlg_next_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	UiTheme.style_label(_dlg_next_hint, UiTheme.COL_CORAL, 16)
-	dlg_v.add_child(_dlg_next_hint)
-
+	_build_dialogue()
 	_build_story_modal()
 	_build_menu_modal()
 
-	# Screen fade wipe overlay
 	_wipe_rect = ColorRect.new()
 	_wipe_rect.color = Color(1.0, 0.95, 0.86, 0.0)
-	_wipe_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_full(_wipe_rect)
 	_wipe_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wipe_rect.visible = false
 	_root.add_child(_wipe_rect)
 
 
+func _build_dialogue() -> void:
+	_dlg_catcher = _full(Control.new())
+	_dlg_catcher.visible = false
+	_dlg_catcher.mouse_filter = Control.MOUSE_FILTER_STOP
+	_dlg_catcher.gui_input.connect(_on_dlg_catcher_input)
+	_root.add_child(_dlg_catcher)
+
+	_dlg_box = PanelContainer.new()
+	_dlg_box.add_theme_stylebox_override("panel", UiTheme.paper(24, 13, 12, 5))
+	_dlg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_dlg_box.resized.connect(_place_name_tag)
+	_dlg_catcher.add_child(_dlg_box)
+
+	_dlg_row = HBoxContainer.new()
+	_dlg_row.add_theme_constant_override("separation", 13)
+	_dlg_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_box.add_child(_dlg_row)
+
+	# the portrait: alive while the words come out, at rest (and free of charge) the remaining time
+	_dlg_frame = Panel.new()
+	_dlg_frame.custom_minimum_size = Vector2(94, 94)
+	_dlg_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_dlg_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_row.add_child(_dlg_frame)
+	_dlg_studio = PhotoStudio.new()
+	_dlg_studio.name = "PortraitStudio"
+	add_child(_dlg_studio)
+	_dlg_picture = TextureRect.new()
+	_dlg_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_dlg_picture.stretch_mode = TextureRect.STRETCH_SCALE
+	_dlg_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_picture.texture = _dlg_studio.get_texture()
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://shaders/ui/picture.gdshader")
+	_dlg_picture.material = m
+	_dlg_frame.add_child(_dlg_picture)
+
+	var v: VBoxContainer = VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_theme_constant_override("separation", 9)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_row.add_child(v)
+
+	_dlg_text = RichTextLabel.new()
+	_dlg_text.bbcode_enabled = true
+	_dlg_text.fit_content = true
+	_dlg_text.scroll_active = false
+	_dlg_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	_dlg_text.custom_minimum_size = Vector2(0, 50)
+	_dlg_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for f: String in ["normal_font", "bold_font", "italics_font"]:
+		_dlg_text.add_theme_font_override(f, UiTheme.get_font())
+	for f: String in ["normal_font_size", "bold_font_size", "italics_font_size"]:
+		_dlg_text.add_theme_font_size_override(f, 17)
+	_dlg_text.add_theme_constant_override("line_separation", 1)
+	v.add_child(_dlg_text)
+
+	_dlg_choices = VBoxContainer.new()
+	_dlg_choices.add_theme_constant_override("separation", 9)
+	_dlg_choices.visible = false
+	v.add_child(_dlg_choices)
+
+	# the name, half over the edge of the box, and the little arrow that says there is more
+	_dlg_name = PanelContainer.new()
+	_dlg_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dlg_name_label = Label.new()
+	UiTheme.style_label(_dlg_name_label, Color.WHITE, 15)
+	_dlg_name.add_child(_dlg_name_label)
+	_dlg_catcher.add_child(_dlg_name)
+	_dlg_next = UiIcon.make("next", 17.0, UiTheme.COL_CORAL)
+	_dlg_next.visible = false
+	_dlg_catcher.add_child(_dlg_next)
+
+
 func _build_story_modal() -> void:
-	_story_backdrop = ColorRect.new()
-	_story_backdrop.color = Color(0.14, 0.12, 0.22, 0.72)
-	_story_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_story_backdrop = _full(Control.new())
 	_story_backdrop.visible = false
 	_story_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_story_backdrop)
+	_story_still = StillWorld.new()
+	_story_backdrop.add_child(_story_still)
 
-	var cc: CenterContainer = CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_story_backdrop.add_child(cc)
+	_story_card = PanelContainer.new()
+	_story_card.add_theme_stylebox_override("panel", UiTheme.paper(28, 9, 9, 7))
+	_story_backdrop.add_child(_story_card)
+	_story_split = BoxContainer.new()
+	_story_split.vertical = true
+	_story_split.add_theme_constant_override("separation", 12)
+	_story_card.add_child(_story_split)
 
-	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(360, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 28, UiTheme.COL_GOLD, 4, 24, 20, 16))
-	cc.add_child(card)
+	_story_studio = PhotoStudio.new()
+	_story_studio.name = "PageStudio"
+	add_child(_story_studio)
+	_story_art = TextureRect.new()
+	_story_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_story_art.stretch_mode = TextureRect.STRETCH_SCALE
+	_story_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_story_art.texture = _story_studio.get_texture()
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://shaders/ui/picture.gdshader")
+	_story_art.material = m
+	_story_split.add_child(_story_art)
 
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	card.add_child(v)
-
-	# Live 3D ART3 Illustrated Diorama Banner
-	_story_art_panel = PanelContainer.new()
-	_story_art_panel.visible = false
-	_story_art_panel.add_theme_stylebox_override("panel", UiTheme.box(Color("#88ccf4"), 18, UiTheme.COL_GOLD, 2, 0, 0, 4))
-	var art_svc: SubViewportContainer = SubViewportContainer.new()
-	art_svc.custom_minimum_size = Vector2(360, 175)
-	art_svc.stretch = true
-	art_svc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_story_art_vp = SubViewport.new()
-	_story_art_vp.size = Vector2i(480, 232)
-	_story_art_vp.own_world_3d = true
-	_story_art_vp.world_3d = PortraitStudio.create_studio_world(Color("#88ccf4"), false)
-	_story_art_vp.msaa_3d = Viewport.MSAA_2X
-	_story_art_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	art_svc.add_child(_story_art_vp)
-	_story_art_stage = Node3D.new()
-	_story_art_vp.add_child(_story_art_stage)
-	_story_art_panel.add_child(art_svc)
-	v.add_child(_story_art_panel)
+	var mg: MarginContainer = MarginContainer.new()
+	for s: String in ["left", "right"]:
+		mg.add_theme_constant_override("margin_" + s, 11)
+	mg.add_theme_constant_override("margin_bottom", 9)
+	mg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mg.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_story_split.add_child(mg)
+	_story_words = VBoxContainer.new()
+	_story_words.add_theme_constant_override("separation", 7)
+	mg.add_child(_story_words)
 
 	_story_title = Label.new()
 	_story_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_story_title, UiTheme.COL_CORAL, 26)
-	v.add_child(_story_title)
-
+	_story_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiTheme.style_label(_story_title, UiTheme.COL_CORAL, 25)
+	_story_words.add_child(_story_title)
 	_story_body = Label.new()
 	_story_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_story_body.custom_minimum_size = Vector2(340, 0)
-	_story_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_story_body, UiTheme.COL_COCOA, 18)
-	v.add_child(_story_body)
-
+	UiTheme.style_label(_story_body, UiTheme.COL_COCOA, 17)
+	_story_body.add_theme_constant_override("line_spacing", 3)
+	_story_words.add_child(_story_body)
+	_story_stars = HBoxContainer.new()
+	_story_stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	_story_stars.add_theme_constant_override("separation", 3)
+	_story_words.add_child(_story_stars)
 	_story_meta = Label.new()
 	_story_meta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_story_meta, UiTheme.COL_MINT, 17)
-	v.add_child(_story_meta)
-
+	UiTheme.style_label(_story_meta, UiTheme.COL_COCOA_SOFT, 14)
+	_story_words.add_child(_story_meta)
 	_story_btns = HBoxContainer.new()
 	_story_btns.alignment = BoxContainer.ALIGNMENT_CENTER
 	_story_btns.add_theme_constant_override("separation", 12)
-	v.add_child(_story_btns)
+	_story_words.add_child(_story_btns)
+
+
+func _wide_button(kind: String, bg: Color, ink: Color, high: float = 46.0) -> Button:
+	var b: Button = Button.new()
+	b.custom_minimum_size = Vector2(0, high)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiTheme.style_button(b, bg, ink, 20, Color.WHITE if bg == UiTheme.COL_CREAM_SOFT else bg.darkened(0.16), 2, 17, 16, 4)
+	var i: UiIcon = UiIcon.make(kind, 21.0, ink)
+	i.name = "Icon"
+	i.visible = kind != ""
+	i.position = Vector2(17, high * 0.5 - 10.5)
+	b.add_child(i)
+	return b
 
 
 func _build_menu_modal() -> void:
 	_menu_backdrop = ColorRect.new()
-	_menu_backdrop.color = Color(0.16, 0.12, 0.22, 0.56)
-	_menu_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu_backdrop.color = Color(0.16, 0.1, 0.22, 0.52)
+	_full(_menu_backdrop)
 	_menu_backdrop.visible = false
 	_menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 	_root.add_child(_menu_backdrop)
 
-	var cc: CenterContainer = CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_menu_backdrop.add_child(cc)
-
-	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(360, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CREAM, 28, UiTheme.COL_GOLD, 3, 24, 22, 14))
-	cc.add_child(card)
-
+	_menu_card = PanelContainer.new()
+	_menu_card.add_theme_stylebox_override("panel", UiTheme.paper(28, 20, 16, 7))
+	_menu_backdrop.add_child(_menu_card)
 	var mv: VBoxContainer = VBoxContainer.new()
-	mv.add_theme_constant_override("separation", 9)
-	card.add_child(mv)
+	mv.name = "Column"
+	mv.add_theme_constant_override("separation", 10)
+	_menu_card.add_child(mv)
 
 	_menu_title = Label.new()
 	_menu_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_menu_title, UiTheme.COL_COCOA, 26)
+	UiTheme.style_label(_menu_title, UiTheme.COL_CORAL, 25)
 	mv.add_child(_menu_title)
 
-	_menu_resume = Button.new()
-	_menu_resume.custom_minimum_size = Vector2(0, 50)
-	UiTheme.style_button(_menu_resume, UiTheme.COL_CORAL, Color("#ffffff"), 22, UiTheme.COL_CORAL_DARK, 2, 20)
+	var grid: GridContainer = GridContainer.new()
+	grid.name = "Keys"
+	grid.columns = 1
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
+	mv.add_child(grid)
+	_menu_resume = _wide_button("play", UiTheme.COL_CORAL, Color.WHITE)
 	_menu_resume.pressed.connect(close_menu)
-	mv.add_child(_menu_resume)
-
-	_menu_map = Button.new()
-	_menu_map.custom_minimum_size = Vector2(0, 46)
-	UiTheme.style_button(_menu_map, Color("#d8eef8"), UiTheme.COL_COCOA, 20, Color("#98c4dc"), 2, 18)
+	grid.add_child(_menu_resume)
+	_menu_map = _wide_button("map", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
 	_menu_map.pressed.connect(func() -> void:
 		close_menu()
 		map_requested.emit()
 	)
-	mv.add_child(_menu_map)
-
-	_menu_sound = Button.new()
-	_menu_sound.custom_minimum_size = Vector2(0, 46)
-	UiTheme.style_button(_menu_sound, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 20, Color("#e8d4bc"), 2, 18)
+	grid.add_child(_menu_map)
+	_menu_sound = _wide_button("sound", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
 	_menu_sound.pressed.connect(func() -> void:
 		SynthAudio.toggle()
 		SynthAudio.play_sfx("tap")
 		_refresh_labels()
 	)
-	mv.add_child(_menu_sound)
+	grid.add_child(_menu_sound)
+	_menu_restart = _wide_button("restart", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
+	_menu_restart.pressed.connect(func() -> void:
+		close_menu()
+		restart_requested.emit()
+	)
+	grid.add_child(_menu_restart)
+	_menu_home = _wide_button("home", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
+	_menu_home.pressed.connect(func() -> void:
+		close_menu()
+		title_requested.emit()
+	)
+	grid.add_child(_menu_home)
+	_menu_fps_btn = _wide_button("", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
+	_menu_fps_btn.pressed.connect(func() -> void:
+		PaceManager.set_show_telemetry(not PaceManager.show_telemetry)
+		SynthAudio.play_sfx("tap")
+		_refresh_labels()
+	)
+	grid.add_child(_menu_fps_btn)
 
 	var lang_row: HBoxContainer = HBoxContainer.new()
-	lang_row.add_theme_constant_override("separation", 6)
+	lang_row.add_theme_constant_override("separation", 7)
 	mv.add_child(lang_row)
 	_menu_lang_btns.clear()
 	for code in I18n.LANGS:
 		var b: Button = Button.new()
 		b.text = str(I18n.LANG_SHORT[code])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 42)
+		b.custom_minimum_size = Vector2(0, 38)
 		b.pressed.connect(func() -> void:
 			I18n.set_lang(code)
 			SynthAudio.play_sfx("tap")
@@ -505,13 +484,13 @@ func _build_menu_modal() -> void:
 		_menu_lang_btns.append(b)
 
 	var qual_row: HBoxContainer = HBoxContainer.new()
-	qual_row.add_theme_constant_override("separation", 6)
+	qual_row.add_theme_constant_override("separation", 7)
 	mv.add_child(qual_row)
 	_menu_qual_btns.clear()
 	for qm in [PaceManager.Mode.AUTO, PaceManager.Mode.HIGH, PaceManager.Mode.MEDIUM, PaceManager.Mode.LOW]:
 		var qb: Button = Button.new()
 		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		qb.custom_minimum_size = Vector2(0, 40)
+		qb.custom_minimum_size = Vector2(0, 38)
 		qb.pressed.connect(func() -> void:
 			PaceManager.set_mode(qm)
 			SynthAudio.play_sfx("tap")
@@ -520,64 +499,171 @@ func _build_menu_modal() -> void:
 		qual_row.add_child(qb)
 		_menu_qual_btns.append(qb)
 
-	_menu_fps_btn = Button.new()
-	_menu_fps_btn.custom_minimum_size = Vector2(0, 40)
-	_menu_fps_btn.pressed.connect(func() -> void:
-		PaceManager.set_show_telemetry(not PaceManager.show_telemetry)
-		SynthAudio.play_sfx("tap")
-		_refresh_labels()
-	)
-	mv.add_child(_menu_fps_btn)
 
-	_menu_restart = Button.new()
-	_menu_restart.custom_minimum_size = Vector2(0, 44)
-	UiTheme.style_button(_menu_restart, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 20, Color("#e8d4bc"), 2, 16)
-	_menu_restart.pressed.connect(func() -> void:
-		close_menu()
-		restart_requested.emit()
-	)
-	mv.add_child(_menu_restart)
+# ---------- where everything goes ----------
+func _view() -> Vector2:
+	return PaceManager.layout_info.get("size", Vector2(411, 914)) as Vector2
 
-	_menu_home = Button.new()
-	_menu_home.custom_minimum_size = Vector2(0, 44)
-	UiTheme.style_button(_menu_home, Color("#efe5d8"), UiTheme.COL_COCOA, 20, Color("#decbb4"), 2, 16)
-	_menu_home.pressed.connect(func() -> void:
-		close_menu()
-		title_requested.emit()
-	)
-	mv.add_child(_menu_home)
+
+## how many dots of the screen a point takes
+func _dots() -> float:
+	var win: Vector2 = Vector2(get_window().size) if is_inside_tree() else Vector2.ZERO
+	return clampf(win.x / maxf(1.0, _view().x), 1.0, 4.0) if win.x > 0.0 else 1.0
 
 
 func _on_layout_changed(info: Dictionary) -> void:
 	var ins: Dictionary = info.get("safe_insets", {}) as Dictionary
-	_safe_margin.add_theme_constant_override("margin_left", int(maxf(14.0, float(ins.get("left", 0.0)) + 14.0)))
-	_safe_margin.add_theme_constant_override("margin_right", int(maxf(14.0, float(ins.get("right", 0.0)) + 14.0)))
-	_safe_margin.add_theme_constant_override("margin_top", int(maxf(14.0, float(ins.get("top", 0.0)) + 14.0)))
-	_safe_margin.add_theme_constant_override("margin_bottom", int(maxf(16.0, float(ins.get("bottom", 0.0)) + 16.0)))
+	var sz: Vector2 = _view()
+	_safe.offset_left = float(ins.get("left", 0.0)) + EDGE
+	_safe.offset_right = -float(ins.get("right", 0.0)) - EDGE
+	_safe.offset_top = float(ins.get("top", 0.0)) + EDGE
+	_safe.offset_bottom = -float(ins.get("bottom", 0.0)) - EDGE - 4.0
+	var room: Vector2 = Vector2(sz.x + _safe.offset_right - _safe.offset_left, sz.y + _safe.offset_bottom - _safe.offset_top)
+	_btn_pause.position = Vector2.ZERO
+	_btn_map.position = Vector2(room.x - 46.0, 0.0)
+	_btn_sound.position = Vector2(room.x - 100.0, 0.0)
+	_telemetry_panel.position = Vector2(0.0, 56.0)
 	_telemetry_panel.visible = PaceManager.show_telemetry
-	call_deferred("_update_inv_dock_size")
+	_place_bag()
+	_place_dialogue()
+	_place_menu()
+	if _story_backdrop.visible:
+		_place_story()
 
 
+func _place_bag() -> void:
+	var room: Vector2 = _view() - Vector2(_safe.offset_left - _safe.offset_right, _safe.offset_top - _safe.offset_bottom)
+	var n: int = _bag.get_child_count()
+	if n == 0:
+		return
+	var many: int = maxi(1, int((room.x * (1.0 if room.y > room.x else 0.7) + 8.0) / 60.0))
+	var rows: int = ceili(float(n) / float(many))
+	_bag.size = Vector2(minf(float(mini(n, many)) * 60.0 - 7.0, room.x), float(rows) * 61.0 - 9.0)
+	_bag.position = Vector2(0.0, room.y - _bag.size.y)
+
+
+func _place_dialogue() -> void:
+	var sz: Vector2 = _view()
+	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+	var l: float = float(ins.get("left", 0.0)) + EDGE
+	var r: float = sz.x - float(ins.get("right", 0.0)) - EDGE
+	var wide: float = minf(720.0, r - l)
+	var side: float = 94.0 if sz.y > 500.0 else 84.0
+	_dlg_frame.custom_minimum_size = Vector2(side, side)
+	# the words are told how wide they are, so that they know at once how high they will be
+	var words: float = wide - (36.0 if not _dlg_frame.visible else 26.0 + side + 13.0)
+	_dlg_text.custom_minimum_size = Vector2(words, 50.0)
+	_dlg_text.size = Vector2(words, 50.0)
+	_dlg_box.custom_minimum_size = Vector2(wide, 0.0)
+	_dlg_box.reset_size()
+	_dlg_box.position.x = (l + r - wide) * 0.5
+	_size_portrait()
+	_place_name_tag()
+
+
+## the head may stand out a little above its frame
+func _size_portrait() -> void:
+	var side: float = _dlg_frame.custom_minimum_size.x
+	var up: float = side * 0.2
+	_dlg_picture.position = Vector2(0.0, -up)
+	_dlg_picture.size = Vector2(side, side + up)
+	var d: float = _dots() * (0.75 if PaceManager.is_low_power() else 1.0)
+	_dlg_studio.size = Vector2i(int(side * d), int((side + up) * d))
+	var m: ShaderMaterial = _dlg_picture.material as ShaderMaterial
+	m.set_shader_parameter("dots", _dlg_picture.size)
+	m.set_shader_parameter("head", up)
+	m.set_shader_parameter("corners", Vector4(18, 18, 18, 18))
+	if _dlg_who != "":
+		_frame_portrait()
+
+
+func _frame_portrait() -> void:
+	var f: Array = Portraits.of(_dlg_who)
+	var dots: Vector2 = Vector2(_dlg_studio.size)
+	var side: float = dots.x
+	var up: float = dots.y - dots.x
+	_dlg_studio.frame(dots, side * float(f[0]) * 1.08, side * float(f[1]), up + side * (float(f[2]) * 1.08 - 0.06), float(f[3]))
+
+
+func _place_name_tag() -> void:
+	if _dlg_name == null or _dlg_box == null:
+		return
+	var sz: Vector2 = _view()
+	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+	_dlg_box.position.y = sz.y - float(ins.get("bottom", 0.0)) - EDGE - 5.0 - _dlg_box.size.y
+	_dlg_name.reset_size()
+	_dlg_name.position = _dlg_box.position + Vector2(_dlg_frame.custom_minimum_size.x + 24.0, -_dlg_name.size.y * 0.56)
+	_dlg_next.position = _dlg_box.position + _dlg_box.size - Vector2(30.0, 25.0)
+
+
+func _place_menu() -> void:
+	var sz: Vector2 = _view()
+	var lying: bool = sz.x > sz.y
+	var grid: GridContainer = _menu_card.get_node("Column/Keys") as GridContainer
+	grid.columns = 2 if lying else 1
+	var wide: float = minf(sz.x - 32.0, 560.0 if lying else 340.0)
+	for b: Button in [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_fps_btn]:
+		b.custom_minimum_size = Vector2(0.0, 44.0 if lying else 46.0)
+		(b.get_node("Icon") as Control).position.y = b.custom_minimum_size.y * 0.5 - 10.5
+	_menu_card.custom_minimum_size = Vector2(wide, 0.0)
+	_menu_card.reset_size()
+	_menu_card.position = ((sz - _menu_card.size) * 0.5).round()
+
+
+func _place_story() -> void:
+	var sz: Vector2 = _view()
+	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+	var room: Vector2 = Vector2(sz.x - float(ins.get("left", 0.0)) - float(ins.get("right", 0.0)) - 26.0, sz.y - float(ins.get("top", 0.0)) - float(ins.get("bottom", 0.0)) - 28.0)
+	var lying: bool = sz.x > sz.y * 1.05
+	_story_split.vertical = not lying
+	var art: Vector2
+	if lying:
+		var h: float = minf(room.y - 20.0, 400.0)
+		art = Vector2(minf(h * 1.32, room.x * 0.5), h)
+		_story_card.custom_minimum_size = Vector2(minf(room.x, art.x + 400.0), 0.0)
+	else:
+		var w: float = minf(room.x, 560.0) - 18.0
+		art = Vector2(w, minf(w / 1.42, room.y * 0.5))
+		_story_card.custom_minimum_size = Vector2(w + 18.0, 0.0)
+	_story_art.custom_minimum_size = art
+	var d: float = _dots() * (0.7 if PaceManager.is_low_power() else 1.0)
+	_story_studio.size = Vector2i(int(art.x * d), int(art.y * d))
+	_story_studio.page_size(art * d)
+	var m: ShaderMaterial = _story_art.material as ShaderMaterial
+	m.set_shader_parameter("dots", art)
+	m.set_shader_parameter("corners", Vector4(20, 20, 20, 20))
+	for l: Label in [_story_title, _story_body]:
+		l.custom_minimum_size.x = (_story_card.custom_minimum_size.x - art.x - 54.0) if lying else art.x - 22.0
+	_story_card.reset_size()
+	_story_card.position = ((sz - _story_card.size) * 0.5).round()
+	# a label only knows how high it is once it knows how wide: look again in the next frame
+	if is_inside_tree():
+		(func() -> void:
+			_story_card.reset_size()
+			_story_card.position = ((_view() - _story_card.size) * 0.5).round()
+		).call_deferred()
+
+
+# ---------- words ----------
 func _refresh_labels() -> void:
-	_btn_sound.text = "♪" if SynthAudio.enabled else "✕"
-	_btn_map.text = I18n.t("Mapa")
+	(_btn_sound.get_node("Icon") as UiIcon).kind = "sound" if SynthAudio.enabled else "mute"
+	(_menu_sound.get_node("Icon") as UiIcon).kind = "sound" if SynthAudio.enabled else "mute"
+	_btn_map.tooltip_text = I18n.t("Mapa")
 	_menu_title.text = I18n.t("Pausa")
 	_menu_resume.text = I18n.t("Continuar")
 	_menu_map.text = I18n.t("Mapa da região")
 	_menu_sound.text = I18n.t("Som: ligado" if SynthAudio.enabled else "Som: desligado")
 	_menu_restart.text = I18n.t("Reiniciar Capítulo")
 	_menu_home.text = I18n.t("Tela inicial")
-	var fps_state: String = I18n.t("Ligado" if PaceManager.show_telemetry else "Desligado")
-	_menu_fps_btn.text = "%s: %s" % [I18n.t("Mostrar FPS"), fps_state]
-	UiTheme.style_button(_menu_fps_btn, Color("#e8f4fa") if PaceManager.show_telemetry else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 18, Color("#c8dce8"), 2, 16)
+	_menu_fps_btn.text = "%s: %s" % [I18n.t("Mostrar FPS"), I18n.t("Ligado" if PaceManager.show_telemetry else "Desligado")]
 	for i in I18n.LANGS.size():
 		var active: bool = I18n.lang == I18n.LANGS[i]
-		UiTheme.style_button(_menu_lang_btns[i], UiTheme.COL_GOLD if active else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 16, UiTheme.COL_GOLD_DARK if active else Color("#e8d4bc"), 2, 15, 6, 6)
+		UiTheme.style_button(_menu_lang_btns[i], UiTheme.COL_GOLD if active else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 16, UiTheme.COL_GOLD_DARK if active else Color.WHITE, 2, 15, 6, 4)
 	var q_keys: Array[String] = ["Auto", "Alto", "Médio", "Leve"]
 	for i in q_keys.size():
 		_menu_qual_btns[i].text = I18n.t(q_keys[i])
 		var active: bool = PaceManager.mode == i
-		UiTheme.style_button(_menu_qual_btns[i], UiTheme.COL_MINT if active else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if active else UiTheme.COL_COCOA, 15, Color("#499450") if active else Color("#e8d4bc"), 2, 14, 6, 6)
+		UiTheme.style_button(_menu_qual_btns[i], UiTheme.COL_MINT if active else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if active else UiTheme.COL_COCOA, 16, Color("#499450") if active else Color.WHITE, 2, 14, 4, 4)
 	_telemetry_panel.visible = PaceManager.show_telemetry
 
 
@@ -587,77 +673,119 @@ func _clear_children(container: Node) -> void:
 		ch.queue_free()
 
 
+# ---------- the bag ----------
 func refresh_inventory() -> void:
-	_clear_children(_inv_hbox)
-	var any: bool = false
+	_clear_children(_bag)
+	var now: Dictionary = {}
 	for item_id in GameState.ITEM_ORDER:
 		var cnt: int = GameState.item_count(item_id)
 		if cnt <= 0:
 			continue
-		any = true
-		var info: Dictionary = GameState.get_item_info(item_id)
-		var c: Color = Color.html(str(info.get("color", "#ffd23f")))
-		var pill: PanelContainer = PanelContainer.new()
-		pill.add_theme_stylebox_override("panel", UiTheme.box(c.lightened(0.68), 18, c, 2, 8, 4, 3))
-		var row: HBoxContainer = HBoxContainer.new()
-		row.add_theme_constant_override("separation", 4)
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		var icon_w: SubViewportContainer = PortraitStudio.create_item_icon_widget(item_id, 34)
-		row.add_child(icon_w)
-		var btn: Button = Button.new()
-		btn.text = "%s%s" % [I18n.t(str(info.get("name", item_id))), (" x%d" % cnt) if cnt > 1 else ""]
-		btn.custom_minimum_size = Vector2(0, 38)
-		UiTheme.style_button(btn, Color(0, 0, 0, 0), UiTheme.COL_COCOA, 12, Color.TRANSPARENT, 0, 14, 6, 4)
-		btn.pressed.connect(func() -> void:
+		now[item_id] = cnt
+		var b: Button = Button.new()
+		b.custom_minimum_size = Vector2(52, 52)
+		UiTheme.style_button(b, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 16, Color.WHITE, 3, 12, 0, 0)
+		b.tooltip_text = I18n.t(str(GameState.get_item_info(item_id).get("name", item_id)))
+		var p: TextureRect = UiTheme.photo_rect("item_" + str(item_id), 46.0)
+		p.position = Vector2(3, 3)
+		p.size = Vector2(46, 46)
+		b.add_child(p)
+		if cnt > 1:
+			var badge: PanelContainer = PanelContainer.new()
+			badge.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.COL_CORAL, 10, Color.WHITE, 2, 5, 0, 0))
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var l: Label = Label.new()
+			l.text = str(cnt)
+			UiTheme.style_label(l, Color.WHITE, 12)
+			badge.add_child(l)
+			badge.position = Vector2(35, -7)
+			b.add_child(badge)
+		b.pressed.connect(func() -> void:
 			SynthAudio.play_sfx("tap")
 			item_tapped.emit(item_id)
 		)
-		row.add_child(btn)
-		pill.add_child(row)
-		_inv_hbox.add_child(pill)
-	_inv_dock.visible = any
-	if any:
-		call_deferred("_update_inv_dock_size")
+		_bag.add_child(b)
+		if int(_bag_seen.get(item_id, 0)) < cnt and is_inside_tree():
+			b.pivot_offset = Vector2(26, 26)
+			b.scale = Vector2(0.3, 0.3)
+			b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bag_seen = now
+	_bag.visible = not now.is_empty()
+	_place_bag()
 
 
-func _update_inv_dock_size() -> void:
-	if _inv_scroll == null or _inv_hbox == null:
-		return
-	var vp_w: float = (PaceManager.layout_info.get("size", Vector2(720, 1280)) as Vector2).x
-	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
-	var safe_x: float = float(ins.get("left", 0.0)) + float(ins.get("right", 0.0))
-	var max_w: float = maxf(200.0, vp_w - safe_x - 56.0)
-	var need_w: float = _inv_hbox.get_combined_minimum_size().x + 6.0
-	_inv_scroll.custom_minimum_size = Vector2(minf(maxf(need_w, 80.0), max_w), 54.0)
-
-
+# ---------- slips of paper ----------
 func show_toast(text_key: String, dur: float = 3.2) -> void:
-	_toast_label.text = I18n.t(text_key)
+	var all: String = I18n.t(text_key)
+	var cut: int = all.find(" — ")
+	# the name of a place and what it is like go on two lines; a hint is only a hint
+	var title: String = all.substr(0, cut) if cut > 0 and cut < 34 else ""
+	_toast_small.visible = title != ""
+	_toast_small.text = all.substr(cut + 3) if title != "" else ""
+	_toast_label.text = title if title != "" else all
+	var is_hint: bool = title == "" and all.length() > 26
+	UiTheme.style_label(_toast_label, UiTheme.COL_COCOA if is_hint else UiTheme.COL_CORAL, 15 if is_hint else 19)
+	var room: float = _view().x - (_safe.offset_left - _safe.offset_right) - (0.0 if is_hint else 160.0)
+	_toast_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_toast_label.custom_minimum_size.x = 0.0
+	var wide: float = UiTheme.get_font().get_string_size(_toast_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15 if is_hint else 19).x
+	if wide > minf(room - 44.0, 460.0):
+		_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_toast_label.custom_minimum_size.x = minf(room - 44.0, 460.0)
+	var fresh: bool = not _toast_panel.visible
 	_toast_panel.visible = true
 	_toast_timer = dur
+	_toast_panel.reset_size()
+	var place: Callable = func() -> void:
+		_toast_panel.reset_size()
+		_toast_panel.position.x = roundf((_view().x - (_safe.offset_left - _safe.offset_right) - _toast_panel.size.x) * 0.5)
+	place.call()
+	var y: float = 56.0 if is_hint and _view().x < 700.0 else 0.0
+	_toast_panel.position.y = y
+	if is_inside_tree():
+		place.call_deferred()
+		if fresh:
+			_toast_panel.modulate.a = 0.0
+			_toast_panel.position.y = y - 70.0
+			var tw: Tween = _toast_panel.create_tween().set_parallel(true)
+			tw.tween_property(_toast_panel, "position:y", y, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_property(_toast_panel, "modulate:a", 1.0, 0.16)
 
 
 func show_got(item_id: String, amount: int = 1) -> void:
-	var info: Dictionary = GameState.get_item_info(item_id)
-	_clear_children(_got_icon_holder)
-	_got_icon_holder.visible = true
-	_got_icon_holder.add_child(PortraitStudio.create_item_icon_widget(item_id, 42))
-	_got_small.text = I18n.t("Você ganhou")
-	_got_name.text = "%s%s" % [I18n.t(str(info.get("name", item_id))), (" x%d" % amount) if amount > 1 else ""]
-	_got_panel.visible = true
-	_got_timer = 2.4
+	_show_found(UiTheme.photo_rect("item_" + item_id, 70.0), I18n.t("Você ganhou"), "%s%s" % [I18n.t(str(GameState.get_item_info(item_id).get("name", item_id))), ("  ×%d" % amount) if amount > 1 else ""], 2.4)
 
 
 func show_egg(egg_count: int) -> void:
-	_clear_children(_got_icon_holder)
-	_got_icon_holder.visible = false
-	_got_small.text = I18n.t("Segredo descoberto!")
-	_got_name.text = "★ %d / %d" % [egg_count, GameState.TOTAL_EGGS]
-	_got_panel.visible = true
-	_got_timer = 2.8
+	_show_found(UiIcon.make("star", 58.0, UiTheme.COL_GOLD), I18n.t("Segredo descoberto!"), "%d / %d" % [egg_count, GameState.TOTAL_EGGS], 2.8)
 	SynthAudio.play_sfx("item")
 
 
+func _show_found(picture: Control, small: String, big: String, dur: float) -> void:
+	_clear_children(_got_photo)
+	picture.size = picture.custom_minimum_size
+	picture.position = (_got_photo.custom_minimum_size - picture.size) * 0.5
+	picture.pivot_offset = picture.size * 0.5
+	_got_photo.add_child(picture)
+	_got_small.text = small
+	_got_name.text = big
+	_got_panel.visible = true
+	_got_timer = dur
+	_got_panel.reset_size()
+	var place: Callable = func() -> void:
+		_got_panel.reset_size()
+		_got_panel.position = Vector2(roundf((_view().x - (_safe.offset_left - _safe.offset_right) - _got_panel.size.x) * 0.5), roundf(_view().y * (0.15 if _view().y > _view().x else 0.13)))
+	place.call()
+	if is_inside_tree():
+		place.call_deferred()
+		UiTheme.pop_in(_got_panel, 0.7, 0.36)
+		picture.scale = Vector2(0.4, 0.4)
+		var tw: Tween = picture.create_tween()
+		tw.tween_property(picture, "scale", Vector2(1.12, 1.12), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(picture, "scale", Vector2.ONE, 0.25)
+
+
+# ---------- the curtain between two places ----------
 func fade_to_color(col: Color, dur: float = 0.28) -> void:
 	_wipe_rect.color = Color(col.r, col.g, col.b, 0.0)
 	_wipe_rect.visible = true
@@ -673,80 +801,85 @@ func fade_from_color(dur: float = 0.34) -> void:
 	_wipe_rect.visible = false
 
 
-func _mount_story_art(art_key: String) -> void:
-	if art_key.is_empty():
-		_story_art_panel.visible = false
-		_story_art_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_story_art_refs.clear()
-		return
-	var bg_col: Color = Color("#88ccf4") if art_key == "hill" else (Color("#ffe6c8") if art_key == "window" else Color("#2f3366"))
-	if _story_art_vp.world_3d != null and _story_art_vp.world_3d.environment != null:
-		_story_art_vp.world_3d.environment.background_color = bg_col
-		_story_art_vp.world_3d.environment.ambient_light_color = Color("#d4d8ff") if art_key == "end" else Color("#fff4e4")
-	_story_art_refs = PortraitStudio.build_story_art_scene(_story_art_stage, art_key)
-	_story_art_panel.visible = true
-	_story_art_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+# ---------- the illustrated pages ----------
+func _open_story(page: String) -> void:
+	var a: StageArt = load("res://art/pages/%s.res" % page) as StageArt if page != "" else null
+	_story_art.visible = a != null
+	if a != null:
+		var d: Vector2 = _story_art.custom_minimum_size * _dots()
+		_story_studio.show_page(a, d if d.x > 1.0 else Vector2(480, 320))
+	if not _story_backdrop.visible:
+		await _story_still.take(Color(0.14, 0.09, 0.2, 0.42), [self as CanvasLayer])
+		_story_backdrop.visible = true
+	_place_story()
+	_story_studio.render_target_update_mode = (SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS) if a != null else SubViewport.UPDATE_DISABLED
+	UiTheme.pop_in(_story_card, 0.9, 0.32)
 
 
-func show_story_page(title_key: String, body_key: String, btn_key: String, art_key: String = "") -> void:
+func _close_story() -> void:
+	_story_backdrop.visible = false
+	_story_still.wake()
+	_story_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_story_studio.clear()
+
+
+func _story_button(label: String, idx: int, main: bool) -> Button:
+	var b: Button = Button.new()
+	b.text = I18n.t(label)
+	b.custom_minimum_size = Vector2(150, 48)
+	UiTheme.style_button(b, UiTheme.COL_CORAL if main else UiTheme.COL_CREAM_SOFT, Color.WHITE if main else UiTheme.COL_COCOA, 24, UiTheme.COL_CORAL_DARK if main else Color.WHITE, 2, 18, 22, 4)
+	b.pressed.connect(func() -> void:
+		SynthAudio.play_sfx("tap")
+		_story_btn_picked.emit(idx)
+	)
+	return b
+
+
+func show_story_page(title_key: String, body_key: String, btn_key: String, art_key: String = "", keep: bool = false) -> void:
 	_story_title.text = I18n.t(title_key)
 	_story_body.text = I18n.t(body_key)
 	_story_meta.visible = false
-	_mount_story_art(art_key)
+	_story_stars.visible = false
 	_clear_children(_story_btns)
-	var b: Button = Button.new()
-	b.text = I18n.t(btn_key)
-	b.custom_minimum_size = Vector2(200, 50)
-	UiTheme.style_button(b, UiTheme.COL_CORAL, Color("#ffffff"), 24, UiTheme.COL_CORAL_DARK, 2, 19)
-	b.pressed.connect(func() -> void:
-		SynthAudio.play_sfx("tap")
-		_story_backdrop.visible = false
-		_story_art_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_story_btn_picked.emit(0)
-	)
-	_story_btns.add_child(b)
-	_story_backdrop.visible = true
+	_story_btns.add_child(_story_button(btn_key, 0, true))
+	await _open_story(str(PAGES.get(art_key, art_key)))
 	await _story_btn_picked
+	if not keep:
+		_close_story()
 
 
 func show_story_cards(cards: Array[Dictionary]) -> void:
-	var art_keys: Array[String] = ["intro0", "intro1", "intro2", "end"]
 	for i in cards.size():
 		var c: Dictionary = cards[i]
-		var art_idx: int = clampi(int(c.get("art", i)), 0, art_keys.size() - 1)
-		var btn_lbl: String = "Continuar" if i < cards.size() - 1 else "Começar"
-		await show_story_page(str(c.get("title", "")), str(c.get("text", "")), btn_lbl, art_keys[art_idx])
+		var last: bool = i == cards.size() - 1
+		await show_story_page(str(c.get("title", "")), str(c.get("text", "")), "Começar" if last else "Continuar", "%d:%d" % [GameState.chapter, int(c.get("art", i))], not last)
 
 
 func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: String = "Fim do Capítulo 1", body_key: String = "O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.", explore_key: String = "Passear pela vila") -> int:
 	_story_title.text = I18n.t(title_key)
 	_story_body.text = I18n.t(body_key)
-	_story_meta.text = "%d %s  •  ★ %d/%d (%s)" % [minutes, I18n.t("min de aventura"), eggs_found, eggs_total, I18n.t("de 10 segredos")]
+	_story_meta.text = "%d %s  •  %d/%d (%s)" % [minutes, I18n.t("min de aventura"), eggs_found, eggs_total, I18n.t("de 10 segredos")]
 	_story_meta.visible = true
-	_mount_story_art("end")
+	_story_stars.visible = true
+	_clear_children(_story_stars)
+	for k in eggs_total:
+		_story_stars.add_child(UiIcon.make("star", 21.0, UiTheme.COL_GOLD if k < eggs_found else Color("#eadfcf")))
 	_clear_children(_story_btns)
-	var labels: Array[String] = [explore_key, "Tela inicial"]
-	for i in labels.size():
-		var b: Button = Button.new()
-		b.text = I18n.t(labels[i])
-		b.custom_minimum_size = Vector2(150, 48)
-		UiTheme.style_button(b, UiTheme.COL_CORAL if i == 0 else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if i == 0 else UiTheme.COL_COCOA, 22, UiTheme.COL_CORAL_DARK if i == 0 else Color("#e8d4bc"), 2, 17)
-		b.pressed.connect(func() -> void:
-			SynthAudio.play_sfx("tap")
-			_story_backdrop.visible = false
-			_story_art_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-			_story_btn_picked.emit(i)
-		)
-		_story_btns.add_child(b)
-	_story_backdrop.visible = true
+	_story_btns.add_child(_story_button(explore_key, 0, true))
+	_story_btns.add_child(_story_button("Tela inicial", 1, false))
+	await _open_story(str(PAGES.get("%d:end" % GameState.chapter, "sono")))
 	var idx: int = await _story_btn_picked
+	_close_story()
 	return idx
 
 
+# ---------- the pause card ----------
 func open_menu() -> void:
 	SynthAudio.play_sfx("tap")
 	_refresh_labels()
 	_menu_backdrop.visible = true
+	_place_menu()
+	UiTheme.pop_in(_menu_card, 0.9, 0.24)
 
 
 func close_menu() -> void:
@@ -758,6 +891,7 @@ func is_modal_open() -> bool:
 	return _menu_backdrop.visible or _dlg_active or _story_backdrop.visible
 
 
+# ---------- the talking box ----------
 ## who is speaking (while the words are still coming out)
 func voice() -> String:
 	return speaker if _dlg_active and not _dlg_done_typing else ""
@@ -782,63 +916,31 @@ func ask(speaker_id: String, text_key: String, options: Array[String]) -> int:
 
 func _set_dialogue_portrait(speaker_id: String) -> void:
 	if speaker_id == "narr" or speaker_id.is_empty():
-		_dlg_portrait_panel.visible = false
-		_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_dlg_frame.visible = false
+		_dlg_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
-	# Map story speaker aliases to VinylCharacter look IDs
-	var look_id: String = speaker_id
-	match speaker_id:
-		"raposo":
-			look_id = "fox"
-		"tartaruga":
-			look_id = "tortoise"
-		"capitao":
-			look_id = "mare"
-		"sapo":
-			look_id = "frog"
-		"cabra":
-			look_id = "goat"
-	if _dlg_portrait_speaker != look_id or not is_instance_valid(_dlg_portrait_char):
-		if is_instance_valid(_dlg_portrait_char):
-			_dlg_portrait_stage.remove_child(_dlg_portrait_char)
-			_dlg_portrait_char.queue_free()
-		_dlg_portrait_char = VinylCharacter.new()
-		_dlg_portrait_char.setup(look_id, 1.0, "#4fae74" if look_id == "frog" else "")
-		_dlg_portrait_char.target_yaw = 0.16
-		_dlg_portrait_char.rotation.y = 0.16
-		_dlg_portrait_stage.add_child(_dlg_portrait_char)
-		_dlg_portrait_speaker = look_id
-
-		# Frame camera tightly on head/bust depending on creature vs humanoid size
-		var look_y: float = 0.86
-		var cam_z: float = 1.32
-		match look_id:
-			"marina", "tito", "lia", "zeca":
-				look_y = 0.84
-				cam_z = 1.18
-			"vovo", "broa", "prego", "cepilho", "flor", "anzol", "mare":
-				look_y = 1.05
-				cam_z = 1.24
-			"mingau", "dog", "fox", "goat", "frog":
-				look_y = 0.34
-				cam_z = 1.12
-			"mochibu":
-				look_y = 0.56
-				cam_z = 1.15
-			"sopro":
-				look_y = 0.05
-				cam_z = 1.38
-			"tortoise":
-				look_y = 0.58
-				cam_z = 2.45
-		_dlg_portrait_cam.look_at_from_position(Vector3(0.0, look_y + 0.08, cam_z), Vector3(0.0, look_y, 0.0), Vector3.UP)
-
-	var sp_col: Color = VinylCharacter.SPEAKER_COLORS.get(speaker_id, UiTheme.COL_GOLD) as Color
-	_dlg_portrait_panel.add_theme_stylebox_override("panel", UiTheme.box(sp_col.lightened(0.76), 20, sp_col, 2, 3, 3, 2))
-	_dlg_portrait_char.is_talking = true
-	_dlg_portrait_char.mood = line_mood if line_mood != "normal" or speaker_id != "marina" else "happy"
-	_dlg_portrait_panel.visible = true
-	_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+	var look: String = VinylCharacter.marina_look() if speaker_id == "marina" else speaker_id
+	if _dlg_who != speaker_id or not is_instance_valid(_dlg_person) or _dlg_person.char_id != look:
+		_dlg_who = speaker_id
+		_dlg_person = null
+		if speaker_id == "capitao":
+			# the parrot on Dona Maré's shoulder
+			var bird: MeshInstance3D = ToyModels.toy("papagaio")
+			bird.rotation.y = float(Portraits.of(speaker_id)[4]) - PI * 0.5
+			_dlg_studio.show_thing(bird, 0.5, Vector3(0.0, 0.2, 0.0))
+		else:
+			_dlg_person = VinylCharacter.new()
+			_dlg_person.in_studio = true
+			_dlg_person.setup(look, 1.0)
+			_dlg_studio.show_person(_dlg_person, speaker_id, Vector2(_dlg_studio.size))
+		_frame_portrait()
+	var col: Color = VinylCharacter.SPEAKER_COLORS.get(speaker_id, UiTheme.COL_GOLD) as Color
+	_dlg_frame.add_theme_stylebox_override("panel", UiTheme.box(col.lerp(Color("#fff3dc"), 0.72), 18, col.lerp(Color.WHITE, 0.45), 2, 0, 0, 0))
+	if _dlg_person != null:
+		_dlg_person.is_talking = true
+		_dlg_person.mood = line_mood if line_mood != "normal" or speaker_id != "marina" else "happy"
+	_dlg_frame.visible = true
+	_dlg_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
 
 
 func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]) -> int:
@@ -847,31 +949,34 @@ func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]
 	line_mood = Moods.of(text_key)
 	_dlg_waiting_choice = options.size() > 0
 	_dlg_signal_fired = false
-
-	if speaker_id == "narr" or speaker_id.is_empty():
-		_dlg_speaker_panel.visible = false
-	else:
-		_dlg_speaker_panel.visible = true
+	var narr: bool = speaker_id == "narr" or speaker_id.is_empty()
+	_dlg_name.visible = not narr
+	if not narr:
 		var look: Dictionary = VinylCharacter.LOOKS.get(speaker_id, {}) as Dictionary
-		_dlg_speaker_label.text = I18n.t(str(look.get("name", speaker_id.capitalize())))
-		var sp_col: Color = VinylCharacter.SPEAKER_COLORS.get(speaker_id, UiTheme.COL_CORAL) as Color
-		_dlg_speaker_panel.add_theme_stylebox_override("panel", UiTheme.box(sp_col, 16, UiTheme.COL_CREAM, 2, 16, 6, 4))
+		_dlg_name_label.text = I18n.t(str(look.get("name", speaker_id.capitalize())))
+		_dlg_name.add_theme_stylebox_override("panel", UiTheme.paper(15, 13, 2, 2, VinylCharacter.SPEAKER_COLORS.get(speaker_id, UiTheme.COL_CORAL) as Color))
+	_dlg_box.add_theme_stylebox_override("panel", UiTheme.paper(24, 18, 13, 5, UiTheme.COL_NIGHT, Color(1.0, 1.0, 1.0, 0.28)) if narr else UiTheme.paper(24, 13, 12, 5))
+	_dlg_text.add_theme_color_override("default_color", Color("#fff6e6") if narr else UiTheme.COL_COCOA)
+	_dlg_next.ink = Color("#ffd27a") if narr else UiTheme.COL_CORAL
 	_set_dialogue_portrait(speaker_id)
 
-	_dlg_text.text = I18n.t_bbcode(text_key)
+	var words: String = I18n.t_bbcode(text_key)
+	_dlg_text.text = "[center]%s[/center]" % words.replace("#d94e3f", "#ffd27a") if narr else words
 	_dlg_text.visible_characters = 0
 	_dlg_visible_chars = 0.0
 	_dlg_done_typing = false
-	_dlg_next_hint.visible = false
+	_dlg_next.visible = false
 
 	_clear_children(_dlg_choices)
 	_dlg_choices.visible = false
 	for i in options.size():
-		var opt_btn: Button = Button.new()
-		opt_btn.text = I18n.t(options[i])
-		opt_btn.custom_minimum_size = Vector2(0, 48)
-		UiTheme.style_button(opt_btn, UiTheme.COL_CORAL if i == 0 else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if i == 0 else UiTheme.COL_COCOA, 20, UiTheme.COL_CORAL_DARK if i == 0 else Color("#e8d4bc"), 2, 18)
-		opt_btn.pressed.connect(func() -> void:
+		var b: Button = Button.new()
+		b.text = I18n.t(options[i])
+		b.custom_minimum_size = Vector2(0, 44)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var main: bool = i == 0
+		UiTheme.style_button(b, UiTheme.COL_CORAL if main else UiTheme.COL_CREAM_SOFT, Color.WHITE if main else UiTheme.COL_COCOA, 21, UiTheme.COL_CORAL_DARK if main else Color("#ecd9c0"), 2, 16, 14, 6)
+		b.pressed.connect(func() -> void:
 			if _dlg_signal_fired:
 				return
 			_dlg_signal_fired = true
@@ -879,9 +984,16 @@ func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]
 			_close_dialogue()
 			_choice_picked.emit(i)
 		)
-		_dlg_choices.add_child(opt_btn)
+		_dlg_choices.add_child(b)
 
+	var fresh: bool = not _dlg_catcher.visible
 	_dlg_catcher.visible = true
+	_place_dialogue()
+	if is_inside_tree():
+		_place_dialogue.call_deferred()
+		if fresh:
+			_dlg_catcher.modulate.a = 0.0
+			_dlg_catcher.create_tween().tween_property(_dlg_catcher, "modulate:a", 1.0, 0.14)
 	if _dlg_waiting_choice:
 		var chosen: int = await _choice_picked
 		return chosen
@@ -893,14 +1005,14 @@ func _close_dialogue() -> void:
 	_dlg_active = false
 	_dlg_catcher.visible = false
 	_dlg_choices.visible = false
-	_dlg_next_hint.visible = false
-	_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	if is_instance_valid(_dlg_portrait_char):
-		_dlg_portrait_char.is_talking = false
+	_dlg_next.visible = false
+	_dlg_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if is_instance_valid(_dlg_person):
+		_dlg_person.is_talking = false
 
 
 func _on_dlg_catcher_input(event: InputEvent) -> void:
-	# Control.gui_input receives emulated MouseButton from touch on mobile; ignore ScreenTouch here to prevent double-fire!
+	# a touch arrives here as the left button of a mouse as well: only that one counts, or each tap would count twice
 	if not (event is InputEventMouseButton):
 		return
 	var mb: InputEventMouseButton = event as InputEventMouseButton
@@ -924,43 +1036,54 @@ func _on_dlg_catcher_input(event: InputEvent) -> void:
 func _finish_typing() -> void:
 	_dlg_done_typing = true
 	_dlg_text.visible_characters = -1
-	if is_instance_valid(_dlg_portrait_char):
-		_dlg_portrait_char.is_talking = false
+	if is_instance_valid(_dlg_person):
+		_dlg_person.is_talking = false
 	if _dlg_waiting_choice:
 		_dlg_choices.visible = true
-		_dlg_next_hint.visible = false
+		_place_dialogue()
 	else:
-		_dlg_next_hint.visible = true
+		_dlg_next.visible = true
 
 
 func _process(delta: float) -> void:
+	_t += delta
 	if _dlg_active and not _dlg_done_typing:
 		_dlg_visible_chars += delta * 48.0
 		if int(_dlg_visible_chars) >= _dlg_text.get_total_character_count():
 			_finish_typing()
 		else:
 			_dlg_text.visible_characters = int(_dlg_visible_chars)
-	if _story_backdrop.visible and _story_art_refs.has("sails"):
-		var sails: Node3D = _story_art_refs["sails"] as Node3D
-		if is_instance_valid(sails):
-			sails.rotation.z -= delta * 0.85
+	if _dlg_next.visible:
+		_dlg_next.position.y = _dlg_box.position.y + _dlg_box.size.y - 27.0 + sin(_t * 7.0) * 2.4
+	# while somebody talks, the bag and the map step aside
+	var away: float = 0.0 if _dlg_active or _story_backdrop.visible else 1.0
+	if _bag.modulate.a != away:
+		_bag.modulate.a = move_toward(_bag.modulate.a, away, delta * 5.0)
+		_btn_map.modulate.a = _bag.modulate.a
+		_btn_sound.modulate.a = _bag.modulate.a
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
+		if _toast_timer < 0.25:
+			_toast_panel.modulate.a = maxf(0.0, _toast_timer * 4.0)
 		if _toast_timer <= 0.0:
 			_toast_panel.visible = false
+			_toast_panel.modulate.a = 1.0
 	if _got_timer > 0.0:
 		_got_timer -= delta
+		if _got_timer < 0.2:
+			_got_panel.modulate.a = maxf(0.0, _got_timer * 5.0)
 		if _got_timer <= 0.0:
 			_got_panel.visible = false
+			_got_panel.modulate.a = 1.0
 	var sv_iv: float = PaceManager.get_subviewport_interval()
 	if sv_iv > 0.0:
 		_sv_accum += delta
 		if _sv_accum >= sv_iv:
 			_sv_accum = 0.0
-			if _dlg_active and _dlg_portrait_panel.visible:
-				_dlg_portrait_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-			if _story_backdrop.visible and _story_art_panel.visible:
-				_story_art_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			if _dlg_active and _dlg_frame.visible:
+				_dlg_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
+			if _story_backdrop.visible and _story_art.visible:
+				_story_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _telemetry_panel.visible:
 		_telemetry_accum += delta
 		if _telemetry_accum >= 0.25:

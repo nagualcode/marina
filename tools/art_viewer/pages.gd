@@ -1,0 +1,46 @@
+extends Control
+## The illustrated pages and the sets of the challenges, side by side:
+## … res://tools/art_viewer/pages.tscn -- out=/tmp/p.png names=colina,set_musicbox lit=2 cell=480x300 place=vila
+
+func _ready() -> void:
+	var o: Dictionary = {}
+	for a in OS.get_cmdline_user_args():
+		var k: int = a.find("=")
+		o[a.substr(0, k)] = a.substr(k + 1)
+	var names: PackedStringArray = str(o.get("names", "colina")).split(",")
+	var cs: PackedStringArray = str(o.get("cell", "480x300")).split("x")
+	var cell: Vector2 = Vector2(float(cs[0]), float(cs[1]))
+	var bg: ColorRect = ColorRect.new()
+	bg.color = Color("#3b3452")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var stage: ArtStage = ArtStage.new()
+	add_child(stage)
+	var place: Dictionary = {}
+	if o.has("place"):
+		var p: PlaceArt = (load("res://art/places/%s.scn" % o["place"]) as PackedScene).instantiate() as PlaceArt
+		place = p.lights
+		p.queue_free()
+	var cols: int = maxi(1, int(size.x / cell.x))
+	for k in names.size():
+		var a: StageArt = load("res://art/pages/%s.res" % names[k]) as StageArt
+		var s: PhotoStudio = PhotoStudio.new()
+		s.size = Vector2i(cell)
+		s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		var box: TextureRect = TextureRect.new()
+		box.position = Vector2(float(k % cols) * cell.x, float(k / cols) * cell.y)
+		box.size = cell
+		add_child(s)
+		if a.pieces > 0 or names[k].begins_with("set_"):
+			s.show_set(a, cell, place, Vector2(0.92, 0.8), Vector2(0.5, 0.52))
+			s.light_piece(int(o.get("lit", -1)))
+		else:
+			s.show_page(a, cell)
+		box.texture = s.get_texture()
+		box.material = PhotoStudio.over()
+		add_child(box)
+	for _i in int(o.get("wait", 6)):
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(str(o.get("out", "/tmp/pages.png")))
+	get_tree().quit()

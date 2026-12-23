@@ -1,6 +1,7 @@
 class_name UiTheme
 extends RefCounted
-## Shared cozy storybook UI theme with M PLUS Rounded 1c (PT/EN/FR/JA fallback) & rounded pills.
+## The storybook look of the interface: thick paper with a white rim, buttons with a lip like toy keys,
+## M PLUS Rounded 1c in the four languages. Sizes are in points (PaceManager makes a point the same on every screen).
 
 const FONT_LATIN: FontFile = preload("res://assets/fonts/mplus_latin.ttf")
 const FONT_CJK: FontFile = preload("res://assets/fonts/mplus_cjk.ttf")
@@ -16,13 +17,16 @@ const COL_GOLD_DARK: Color = Color("#d9a21f")
 const COL_MINT: Color = Color("#5fb865")
 const COL_SKY: Color = Color("#5caee8")
 const COL_SHADOW: Color = Color(0.24, 0.14, 0.18, 0.22)
+const COL_NIGHT: Color = Color(0.17, 0.13, 0.24, 0.93)
 
 static var _font_var: FontVariation = null
 static var _box_cache: Dictionary = {}
+static var _photos: Dictionary = {}
 
 
 static func clear_cache() -> void:
 	_box_cache.clear()
+	_photos.clear()
 
 
 static func get_font() -> Font:
@@ -41,6 +45,7 @@ static func box(bg: Color, radius: int = 20, border_col: Color = Color.TRANSPARE
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.set_corner_radius_all(radius)
+	sb.corner_detail = clampi(radius / 2, 6, 14)
 	if border_w > 0:
 		sb.set_border_width_all(border_w)
 		sb.border_color = border_col
@@ -56,24 +61,90 @@ static func box(bg: Color, radius: int = 20, border_col: Color = Color.TRANSPARE
 	return sb
 
 
+## a piece of thick paper with a white rim; lip: how much of its side one sees below
+static func paper(radius: int = 22, pad_x: int = 16, pad_y: int = 12, lip: int = 5, bg: Color = COL_CREAM, rim: Color = Color.WHITE) -> StyleBoxFlat:
+	var key: String = "paper|%s|%s|%d|%d|%d|%d" % [bg.to_html(true), rim.to_html(true), radius, pad_x, pad_y, lip]
+	if _box_cache.has(key):
+		return _box_cache[key] as StyleBoxFlat
+	var sb: StyleBoxFlat = box(bg, radius, rim, 3, pad_x, pad_y, 0).duplicate() as StyleBoxFlat
+	sb.border_blend = false
+	sb.shadow_color = Color(0.25, 0.14, 0.2, 0.26)
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(0, lip)
+	_box_cache[key] = sb
+	return sb
+
+
+## a button like a toy key: it has a lip of a darker shade, and goes down when it is touched
 static func style_button(btn: Button, bg: Color, fg: Color, radius: int = 22, border_col: Color = Color.TRANSPARENT, border_w: int = 0, font_sz: int = 20, pad_x: int = 20, pad_y: int = 12) -> void:
 	btn.add_theme_font_override("font", get_font())
 	btn.add_theme_font_size_override("font_size", font_sz)
-	btn.add_theme_color_override("font_color", fg)
-	btn.add_theme_color_override("font_hover_color", fg)
-	btn.add_theme_color_override("font_pressed_color", fg)
-	btn.add_theme_color_override("font_focus_color", fg)
-	btn.add_theme_color_override("font_disabled_color", fg)
-	var normal_sb: StyleBoxFlat = box(bg, radius, border_col, border_w, pad_x, pad_y, 5)
-	btn.add_theme_stylebox_override("normal", normal_sb)
-	btn.add_theme_stylebox_override("hover", box(bg.lightened(0.06), radius, border_col, border_w, pad_x, pad_y, 6))
-	btn.add_theme_stylebox_override("pressed", box(bg.darkened(0.08), radius, border_col, border_w, pad_x, pad_y, 2))
-	btn.add_theme_stylebox_override("disabled", box(bg, radius, border_col, border_w, pad_x, pad_y, 2))
+	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_disabled_color", "font_hover_pressed_color"]:
+		btn.add_theme_color_override(c, fg)
+	btn.add_theme_stylebox_override("normal", _key(bg, radius, border_col, border_w, pad_x, pad_y, false))
+	btn.add_theme_stylebox_override("hover", _key(bg.lightened(0.05), radius, border_col, border_w, pad_x, pad_y, false))
+	btn.add_theme_stylebox_override("pressed", _key(bg.darkened(0.04), radius, border_col, border_w, pad_x, pad_y, true))
+	btn.add_theme_stylebox_override("disabled", _key(bg, radius, border_col, border_w, pad_x, pad_y, true))
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+static func _key(bg: Color, radius: int, border_col: Color, border_w: int, pad_x: int, pad_y: int, down: bool) -> StyleBoxFlat:
+	var key: String = "key|%s|%d|%s|%d|%d|%d|%s" % [bg.to_html(true), radius, border_col.to_html(true), border_w, pad_x, pad_y, down]
+	if _box_cache.has(key):
+		return _box_cache[key] as StyleBoxFlat
+	var sb: StyleBoxFlat = box(bg, radius, border_col, border_w, pad_x, pad_y, 0).duplicate() as StyleBoxFlat
+	if bg.a > 0.05:
+		var side: Color = (border_col if border_w > 0 and border_col.a > 0.5 and border_col != Color.WHITE else bg).darkened(0.24)
+		sb.shadow_color = Color(side.r, side.g, side.b, 0.95 * bg.a)
+		sb.shadow_size = 1
+		sb.shadow_offset = Vector2(0, 1 if down else 3)
+		if down:
+			sb.expand_margin_top = -2.0
+			sb.expand_margin_bottom = 2.0
+			sb.content_margin_top = float(pad_y) + 2.0
+			sb.content_margin_bottom = maxf(0.0, float(pad_y) - 2.0)
+	_box_cache[key] = sb
+	return sb
 
 
 static func style_label(lbl: Label, col: Color = COL_COCOA, font_sz: int = 20) -> void:
 	lbl.add_theme_font_override("font", get_font())
 	lbl.add_theme_font_size_override("font_size", font_sz)
 	lbl.add_theme_color_override("font_color", col)
+
+
+## the picture of a thing taken by the studio (res://art/photos)
+static func photo(what: String) -> Texture2D:
+	if _photos.has(what):
+		return _photos[what] as Texture2D
+	var path: String = "res://art/photos/%s.png" % what
+	if not ResourceLoader.exists(path):
+		push_warning("No photograph of '%s'" % what)
+		return null
+	# kept at hand: what is only drawn, and not worn by a node, would vanish at once
+	_photos[what] = load(path)
+	return _photos[what] as Texture2D
+
+
+static func photo_rect(what: String, side: float) -> TextureRect:
+	var r: TextureRect = TextureRect.new()
+	r.texture = photo(what)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.custom_minimum_size = Vector2(side, side)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## something new on the screen comes in with a little jump
+static func pop_in(c: Control, from: float = 0.86, dur: float = 0.28) -> void:
+	if not c.is_inside_tree():
+		return
+	c.pivot_offset = c.size * 0.5
+	c.scale = Vector2(from, from)
+	c.modulate.a = 0.0
+	var tw: Tween = c.create_tween().set_parallel(true)
+	tw.tween_property(c, "scale", Vector2.ONE, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "modulate:a", 1.0, dur * 0.5)
