@@ -13,6 +13,7 @@ const LANES: Dictionary = {"kaue": 5.7, "marina": 7.9, "iara": 10.1}
 const SIDE: float = 0.62                 ## from the middle of the lane to each side
 const FROM: float = 8.5
 const SHORE: float = 67.9                ## the last beach: from here on one runs
+const CHEST: float = 0.46             ## how deep one stands in the water when one only floats
 const GOAL: float = 70.6
 const NET: float = 37.6                  ## where the baby turtle is caught
 const SEA: float = -0.47
@@ -323,7 +324,7 @@ func _process(delta: float) -> void:
 				_go_side(q[1])
 		_advance(delta)
 	_z = lerpf(_z, LANES["marina"] + _side * SIDE, 1.0 - exp(-delta * 5.0))
-	marina.position = Vector3(_x, _level(_x, _z, 0.0), _z)
+	marina.position = Vector3(_x, _level(_x, _z, 0.0) - _sunk(marina, delta), _z)
 	marina.rotation.x = 0.0
 	if _swim:
 		marina.mode = "run" if _x > SHORE else "swim"
@@ -341,6 +342,13 @@ func _level(x: float, z: float, other: float) -> float:
 	if x < SHORE - 0.4 or terrain == null:
 		return sea
 	return maxf(sea, terrain.get_ground_y(x, z))
+
+
+## who floats has the water up to the chest; who swims lies on top of it
+func _sunk(b: VinylCharacter, delta: float) -> float:
+	var s: float = lerpf(float(b.get_meta("sunk", 0.0)), CHEST if b.mode == "float" else 0.0, 1.0 - exp(-delta * 7.5))
+	b.set_meta("sunk", s)
+	return s
 
 
 func _advance(delta: float) -> void:
@@ -424,7 +432,7 @@ func _others(delta: float) -> void:
 				v = 0.0
 		m["v"] = lerpf(float(m["v"]), v, 1.0 - exp(-delta * 3.0))
 		m["x"] = minf(float(m["x"]) + float(m["v"]) * delta, GOAL + 0.3)
-		b.position = Vector3(float(m["x"]), _level(float(m["x"]), LANES[who], b.seed_v), LANES[who])
+		b.position = Vector3(float(m["x"]), _level(float(m["x"]), LANES[who], b.seed_v) - _sunk(b, delta), LANES[who])
 		if float(m["x"]) > SHORE:
 			b.mode = "run" if float(m["v"]) > 0.4 else "dance"
 	if is_instance_valid(_mother):
