@@ -909,7 +909,8 @@ func _drop_turn() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, _t, 0.0))       # what moves in the pictures reads the time here
+	ArtStage.now = _t                    # what moves in the pictures reads the time here
+	RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, _t, 0.0))
 	(_photo.material as ShaderMaterial).set_shader_parameter("now", _t)
 	if _song_at > 0.0 and _turn.is_empty():
 		_song_at -= delta
@@ -1079,13 +1080,7 @@ func _tune(s: PhotoStudio) -> void:
 
 func _art(name_: String) -> StageArt:
 	if not _arts.has(name_):
-		var path: String = "res://art/pages/%s.res" % name_
-		if not ResourceLoader.exists(path):
-			path = "res://art/pages/ferias.res"
-		if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_IN_PROGRESS]:
-			_arts[name_] = ResourceLoader.load_threaded_get(path)
-		else:
-			_arts[name_] = load(path)
+		_arts[name_] = Easel.page(name_)
 	return _arts[name_] as StageArt
 
 
@@ -1134,10 +1129,8 @@ func _wake_studios() -> void:
 ## the pages beside this one, and the place where this chapter goes on, are read before anybody asks for them
 func _look_ahead() -> void:
 	for n: int in [_at + 1, _at - 1]:
-		if n >= 0 and n <= LAST and not _arts.has(_art_of(n)):
-			var path: String = "res://art/pages/%s.res" % _art_of(n)
-			if ResourceLoader.exists(path):
-				ResourceLoader.load_threaded_request(path)
+		if n >= 0 and n <= LAST:
+			_art(_art_of(n))
 	for k: String in _arts.keys():
 		if not k in [_art_of(_at), _art_of(mini(LAST, _at + 1)), _art_of(maxi(0, _at - 1)), COVER_ART]:
 			_arts.erase(k)

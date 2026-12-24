@@ -1,6 +1,6 @@
 class_name PlaceProps
 extends Node3D
-## What the story may touch in a place. The art is baked (ArtStage, PlaceArt); here it is shown, hidden, shaken and
+## What the story may touch in a place. The easel draws it (ArtStage, PlaceArt); here it is shown, hidden, shaken and
 ## blown on by the names the stories use.
 
 var stage: ArtStage
@@ -43,6 +43,7 @@ func build_place(key: String, p_terrain: DioramaTerrain, flags: Dictionary) -> v
 	var f: Dictionary = art_flags(flags)
 	if stage.place == null or place_key != key:
 		place_key = key
+		_ahead.clear()
 		var art: PlaceArt = stage.open_place(key, f)
 		terrain.use_art(art, f)
 		_clear_ride()
@@ -79,10 +80,8 @@ func _put_cart(at_end: bool) -> void:
 # ---------- by name ----------
 ## the middle of a moving thing, or where the art says it stands
 func spot(prop: String) -> Vector3:
-	if stage.place != null:
-		for m in stage.place.movers(prop):
-			return m.position
-	return Vector3.INF
+	var q: Variant = Easel.hand.spot(prop) if stage.place != null else null
+	return Vector3(q[0], 0.0, q[1]) if q != null else Vector3.INF
 
 
 func set_bridge_repaired(_ok: bool = true) -> void:
@@ -134,38 +133,23 @@ func shake_orange_tree() -> void:
 func shake(prop: String, amount: float = 0.05, dur: float = 0.55) -> void:
 	if stage.place == null:
 		return
-	var L: Array[MeshInstance3D] = stage.place.movers(prop)
-	if L.is_empty():
-		return
 	if _shaking != null and _shaking.is_running():
 		_shaking.kill()
 	_shaking = create_tween()
 	_shaking.tween_method(func(u: float) -> void:
 		var a: float = sin(u * 26.0) * amount * (1.0 - u)
-		for n in L:
-			if is_instance_valid(n):
-				n.rotation = Vector3(a, 0.0, a * 0.8)
+		Easel.hand.stir(prop, null, a, a * 0.8)
 	, 0.0, 1.0, dur)
 
 
-## the film of a thing runs ahead for a while: a mill spun by a strong breath
+## time goes faster for a thing, for a while: a mill spun by a strong breath
+var _ahead: Dictionary = {}
+
 func hurry(prop: String, seconds: float, dur: float) -> void:
 	if stage.place == null:
 		return
-	var mats: Array[ShaderMaterial] = []
-	for n in stage.place.movers(prop):
-		for s in n.mesh.get_surface_count():
-			var m: ShaderMaterial = n.get_active_material(s) as ShaderMaterial
-			if n.get_surface_override_material(s) == null:
-				m = m.duplicate() as ShaderMaterial
-				n.set_surface_override_material(s, m)
-			mats.append(m)
-	if mats.is_empty():
-		return
-	var from: float = float(mats[0].get_shader_parameter("shift")) if mats[0].get_shader_parameter("shift") != null else 0.0
+	var from: float = float(_ahead.get(prop, 0.0))
+	_ahead[prop] = from + seconds
 	var tw: Tween = create_tween()
-	tw.tween_method(func(v: float) -> void:
-		for m in mats:
-			m.set_shader_parameter("shift", v)
-	, from, from + seconds, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(v: float) -> void: Easel.hand.stir(prop, v), from, from + seconds, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished

@@ -11,10 +11,11 @@ varying flat vec2 v_k;
 void vertex() {
 	vec2 q = VERTEX.xy;
 	float c = cos(INSTANCE_CUSTOM.y), z = sin(INSTANCE_CUSTOM.y);
-	highp vec2 r = vec2(q.x * c - q.y * z, q.x * z + q.y * c) * vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
+	vec2 big = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
+	highp vec2 r = vec2(q.x * c - q.y * z, q.x * z + q.y * c) * big;
 	int kind = int(INSTANCE_CUSTOM.x + 0.5);
 	highp vec3 w = MODEL_MATRIX[3].xyz;
-	if (kind == 0 || kind == 3 || kind == 5) w += vec3(r.x, 0.0, r.y);
+	if (kind == 0 || kind == 3 || kind == 5) w += MODEL_MATRIX[0].xyz / max(big.x, 1e-4) * r.x + normalize(MODEL_MATRIX[2].xyz) * r.y;      // flat on whatever they lie on
 	else w += INV_VIEW_MATRIX[0].xyz * r.x + INV_VIEW_MATRIX[1].xyz * r.y;
 	v_q = q;
 	v_c = vec4(COLOR.rgb * COLOR.rgb, COLOR.a);

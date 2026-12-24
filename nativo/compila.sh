@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Compila a mão que desenha (a biblioteca que o jogo usa para desenhar no próprio aparelho).
+#   nativo/compila.sh              para este computador (Mac ou Linux)
+#   nativo/compila.sh android      para celulares, tablets e televisões (precisa do NDK: ANDROID_NDK_HOME ou ANDROID_HOME)
+# O que sai vai para nativo/bin. Só é preciso compilar de novo quando nativo/src ou nativo/gerado mudam.
+set -euo pipefail
+aqui="$(cd "$(dirname "$0")" && pwd)"
+alvo="${1:-}"
+[ -n "$alvo" ] || case "$(uname -s)" in Darwin) alvo=macos ;; *) alvo=linux ;; esac
+obras="${OBRAS:-$aqui/build}"
+nucleos="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
+comuns=(-std=c++17 -O2 -DNDEBUG -fPIC -fno-exceptions -fno-rtti -fvisibility=hidden -fvisibility-inlines-hidden -ffunction-sections -fdata-sections -w "-I$aqui/gerado" "-I$aqui/src")
+mkdir -p "$aqui/bin"
+
+# compila tudo que mudou com o compilador e as opções dadas, e junta em "saida"
+faz() { # nome, saida, compilador, opções para compilar… -- opções para juntar…
+  local nome="$1" saida="$2" cxx="$3"; shift 3
+  local antes=() depois=() lado=0
+  for q in "$@"; do if [ "$q" = "--" ]; then lado=1; elif [ $lado = 0 ]; then antes+=("$q"); else depois+=("$q"); fi; done
+  local pasta="$obras/$nome" f o
+  mkdir -p "$pasta"
+  local lista=()
+  for f in "$aqui"/gerado/*.cpp "$aqui"/src/{base,caneta,formas,bandeja,parado,chao,gd,mao,godot}.cpp; do
+    o="$pasta/$(basename "$f" .cpp).o"
+    lista+=("$o")
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find "$aqui/src" "$aqui/gerado" -name '*.hpp' -newer "$o" -print -quit)" ]; then printf '%s\0%s\0' "$f" "$o"; fi
+  done > "$pasta/falta"
+  export CXX_="$cxx" OPC_="$(printf '%q ' "${comuns[@]}" ${antes[@]+"${antes[@]}"})"
+  xargs -0 -P "$nucleos" -n 2 bash -c 'eval "$CXX_ $OPC_ -c \"\$1\" -o \"\$2.tmp\"" && mv "$2.tmp" "$2"' _ < "$pasta/falta"
+  "$cxx" "${lista[@]}" ${antes[@]+"${antes[@]}"} -shared -o "$saida" ${depois[@]+"${depois[@]}"}
+  ls -l "$saida" | awk '{printf "%s  %.1f MB\n", $NF, $5 / 1048576}'
+}
+
+case "$alvo" in
+  linux) faz linux "$aqui/bin/libmarina.linux.x86_64.so" "${CXX:-clang++}" -- -static-libstdc++ -static-libgcc -Wl,--gc-sections -Wl,-s ;;
+  macos) for a in arm64 x86_64; do faz "macos-$a" "$obras/libmarina.$a.dylib" "${CXX:-clang++}" -arch "$a" -mmacosx-version-min=11.0 -- -Wl,-dead_strip -Wl,-x -install_name @rpath/libmarina.macos.dylib; done
+    lipo -create "$obras/libmarina.arm64.dylib" "$obras/libmarina.x86_64.dylib" -output "$aqui/bin/libmarina.macos.dylib"; codesign --force -s - "$aqui/bin/libmarina.macos.dylib"; ls -l "$aqui/bin/libmarina.macos.dylib" ;;
+  android)
+    ndk="${ANDROID_NDK_HOME:-}"; [ -n "$ndk" ] || ndk="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/ndk/* 2>/dev/null | sort -V | tail -1)"
+    [ -d "$ndk" ] || { echo "Não achei o NDK do Android (ANDROID_NDK_HOME)" >&2; exit 1; }
+    caixa="$(ls -d "$ndk"/toolchains/llvm/prebuilt/*/bin | head -1)"
+    for q in "arm64 aarch64-linux-android24" "arm32 armv7a-linux-androideabi24"; do set -- $q
+      faz "android-$1" "$aqui/bin/libmarina.android.$1.so" "$caixa/clang++" "--target=$2" -- -static-libstdc++ -Wl,--gc-sections -Wl,-s -Wl,-z,max-page-size=16384 -llog; done ;;
+  *) echo "Não conheço o alvo $alvo" >&2; exit 1 ;;
+esac

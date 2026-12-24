@@ -5,7 +5,7 @@ extends Node
 ## corner nobody sees, while the mark of the studio is on the screen. What was made is kept by the device for the next time.
 
 ## the ones that paint things alone, those that paint crowds of them, and the flat ones
-const ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/water", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/rig", "toy/rig_skin", "toy/rig_ghost", "toy/rig_glass", "toy/sprite", "toy/rig_studio", "toy/mover_studio", "toy/mover_glass_studio", "toy/backdrop"]
+const ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/water", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop"]
 const CROWDS: PackedStringArray = ["toy/solid", "toy/walls", "toy/glass", "toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet"]
 const FLAT: PackedStringArray = ["lens/lens", "lens/small", "lens/melt", "toy/above", "toy/pairs", "toy/soft", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"

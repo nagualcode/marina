@@ -1,8 +1,7 @@
 class_name DioramaTerrain
 extends Node3D
-## Where one can walk. The half-tile grid comes baked with each place (PlaceArt); the story opens and closes parts of
-## it, people stand in the way, and bridges, stairs and terraces say how high one stands. The ground itself is drawn
-## by ArtStage: nothing here is seen.
+## Where one can walk. The half-tile grid comes with each place (PlaceArt) as the story stands; people stand in the way,
+## and bridges, stairs and terraces say how high one stands. The ground itself is drawn by ArtStage: nothing here is seen.
 
 const NAV_RES: int = 2
 
@@ -12,9 +11,8 @@ var map_h: int = 23
 
 var _nav_w: int = 0
 var _nav_h: int = 0
-var _still: PackedByteArray = PackedByteArray()       ## as baked, before the story
-var _more: Dictionary = {}
-var _open: Dictionary = {}                             ## the flags the grid was last built with
+var _still: PackedByteArray = PackedByteArray()       ## without the people
+var _open: Dictionary = {}                             ## how the story stands
 var _crowd: Array[Vector3] = []                        ## x, z and how wide those who stand in the way are
 var _hs: Vector3i = Vector3i.ZERO
 var _hz: PackedFloat32Array = PackedFloat32Array()
@@ -24,33 +22,27 @@ var _astar: AStarGrid2D = AStarGrid2D.new()
 
 ## the grid of a place on its own, without opening its art (the test suite walks on it)
 func build_place(key: String, flags: Dictionary = {}) -> void:
-	var ps: PackedScene = load("res://art/places/%s.scn" % key) as PackedScene
-	if ps == null:
+	if PlaceArt.chapter_of(key) == 0:
 		push_error("No place called '%s'" % key)
 		return
-	var st: SceneState = ps.get_state()
-	var v: Dictionary = {}
-	for k in st.get_node_property_count(0):
-		v[str(st.get_node_property_name(0, k))] = st.get_node_property_value(0, k)
-	_take(key, v, flags)
+	var d: Dictionary = Easel.look_at(key, flags)
+	var h: Dictionary = d["heights"] if d["heights"] != null else {}
+	_take(key, Vector2(d["W"], d["H"]), d["grid"], Vector3i(int(h["W"]), int(h["H"]), int(h["R"])) if not h.is_empty() else Vector3i.ZERO, h["z"] if not h.is_empty() else PackedFloat32Array(), flags)
 
 
 func use_art(art: PlaceArt, flags: Dictionary) -> void:
-	_take(art.key, {"size": art.size, "grid_size": art.grid_size, "grid_ok": art.grid_ok, "grid_more": art.grid_more, "heights_size": art.heights_size, "heights": art.heights}, flags)
+	_take(art.key, art.size, art.grid, art.heights_size, art.heights, flags)
 
 
-func _take(key: String, v: Dictionary, flags: Dictionary) -> void:
+func _take(key: String, size: Vector2, grid: PackedByteArray, heights_size: Vector3i, heights: PackedFloat32Array, flags: Dictionary) -> void:
 	place_key = key
-	var sz: Vector2 = v.get("size", Vector2(29, 23)) as Vector2
-	map_w = int(sz.x)
-	map_h = int(sz.y)
-	var g: Vector2i = v["grid_size"] as Vector2i
-	_nav_w = g.x
-	_nav_h = g.y
-	_still = v["grid_ok"] as PackedByteArray
-	_more = v.get("grid_more", {}) as Dictionary
-	_hs = v.get("heights_size", Vector3i.ZERO) as Vector3i
-	_hz = v.get("heights", PackedFloat32Array()) as PackedFloat32Array
+	map_w = int(size.x)
+	map_h = int(size.y)
+	_nav_w = map_w * NAV_RES
+	_nav_h = map_h * NAV_RES
+	_still = grid
+	_hs = heights_size
+	_hz = heights
 	_high = 0.0
 	for h in _hz:
 		_high = maxf(_high, h)
@@ -76,22 +68,19 @@ func clear_obstacles() -> void:
 
 func set_flags(flags: Dictionary) -> void:
 	_open = flags.duplicate()
+	_still = Easel.hand.grid(_open)
 	rebuild_nav()
 
 
 func set_bridge_open(open: bool) -> void:
 	_open["ponte_ok"] = open
-	rebuild_nav()
+	set_flags(_open)
 
 
 func rebuild_nav() -> void:
 	if _nav_w <= 0 or _nav_h <= 0:
 		return
 	var ok: PackedByteArray = _still.duplicate()
-	for f: String in _more:
-		if bool(_open.get(f, false)):
-			for q: int in (_more[f] as PackedInt32Array):
-				ok[q >> 1] = q & 1
 	for c in _crowd:
 		for j in range(maxi(0, floori((c.y - c.z) * NAV_RES)), mini(_nav_h, ceili((c.y + c.z) * NAV_RES))):
 			for i in range(maxi(0, floori((c.x - c.z) * NAV_RES)), mini(_nav_w, ceili((c.x + c.z) * NAV_RES))):

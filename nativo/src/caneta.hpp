@@ -9,7 +9,7 @@ struct Fita { std::vector<Linha> p; std::vector<Luz> s; std::vector<Letra> l; vo
 extern Fita* fita; extern double caneta_zoom;     // where the lines go; how many pixels a tile takes (140 = 1): how fine the shapes are cut
 extern double (*caneta_medir)(const char* s, uint32_t n);   // how wide a text is when it is one high
 void caneta_moldes(std::initializer_list<Val> L); int caneta_glass(int on); int caneta_ghost(int on); double caneta_largura(Val t, double h);
-int caneta_molde(Val key); int caneta_quantos(); Val caneta_geo(int k); const char* caneta_nome(int k);
+int caneta_molde(Val key); int caneta_quantos(); bool caneta_finos(int k, int* v); Val caneta_geo(int k); const char* caneta_nome(int k);
 #define PD double
 void P_push(); void P_pop(); void P_reset(); void P_at(PD x, PD y = UN, PD z = UN); void P_rz(PD a); void P_rx(PD a); void P_ry(PD a); void P_sc(PD a, PD b = UN, PD c = UN); void P_basis(PD ax, PD ay, PD az, PD bx, PD by, PD bz, PD cx, PD cy, PD cz);
 void P_c(Val h, PD g = UN, PD e = UN); void P_gl(PD g); void P_em(PD e); void P_sway(PD s = UN); void P_pat(PD p = UN); void P_al(PD a = UN); void P_lod(PD b = UN);

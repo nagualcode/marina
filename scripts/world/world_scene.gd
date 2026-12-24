@@ -301,9 +301,6 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	_held_by_gust = false
 	_reset_pointer_state()
 	var first_visit: bool = not bool(GameState.seen_places.get(place_key, false))
-	var art: String = ArtStage.path_of(place_key)
-	if place_key != current_place:          # it is read while the colour comes in
-		ResourceLoader.load_threaded_request(art)
 	_walk_out(place_key)
 	var fade_col: Color = Color("#160f22") if place_key in ["tunel", "cratera", "feira", "jardim", "deserto", "piramide"] else (Color("#2a1c22") if place_key in ["sotao", "montmartre"] or place_key == "escola" and not GameState.has_flag("surpresa5") else Color("#fff4dc"))
 	if hud != null:
@@ -320,7 +317,6 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	PaceManager.rest(0.6)
 	for k in 2:                       # the first picture of a new place takes longer than the others: it stays under the colour
 		await get_tree().process_frame
-	VinylCharacter.tidy_shelf()
 	if hud != null:
 		await hud.fade_from_color(0.34)
 	if not is_inside_tree():
@@ -461,7 +457,6 @@ func next_moment() -> void:
 	SynthAudio.play_song(GameState.get_music_for_place(current_place))
 	GameState.flush_save()
 	await get_tree().process_frame
-	VinylCharacter.tidy_shelf()
 	await hud.fade_from_color(0.3)
 
 
@@ -773,7 +768,7 @@ func _read_exits(entries: Dictionary, words: Array) -> void:
 		ex["out"] = out
 		ex["gate"] = -0.6 if ex.has("road") else -0.4        # from here on, a touch is on the way out
 		for q: Dictionary in words:
-			var m: Array = q["m"]
+			var m: PackedFloat32Array = q["m"]
 			var c: Vector3 = Vector3(m[3], m[11], m[7])
 			if str(q["t"]) in str(ON_SIGNS.get(ex["to"], "?")).split("|") and Vector2(c.x - p.x, c.z - p.z).length() < 3.6:
 				var h: float = absf(float(q["h"]))

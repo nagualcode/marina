@@ -33,6 +33,7 @@ var move_size: int = 768         ## the longer side of the picture of what moves
 var shadows: bool = true
 var every: int = 1               ## the moving shadows are painted once for this many pictures
 var _turn: int = -1
+var _told_gust: float = -1.0
 var _shape: Vector2 = Vector2.ONE
 
 var _still_vp: SubViewport
@@ -83,9 +84,11 @@ func _ready() -> void:
 	(_pair_rect.material as ShaderMaterial).set_shader_parameter("raw", _still_vp.get_texture())
 	(_above_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
 	_resize_pictures()
+	Easel.field(0, self)
 
 
 func _exit_tree() -> void:
+	Easel.eye = PackedFloat32Array([0.0, 0.0, 99.0, 99.0])
 	PaceManager.unwatch(_move_vp)
 	PaceManager.unwatch(_soft_vp)
 	# nobody may go on looking at pictures that are gone
@@ -191,17 +194,10 @@ func set_quality(p_still: int, p_move: int, p_every: int = 1) -> void:
 			_shape_moving()
 
 
-static func path_of(p_key: String) -> String:
-	return "res://art/places/%s.scn" % p_key
-
-
 ## brings a place on stage; flags are the story's
 func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
 	close_place()
-	var path: String = path_of(p_key)
-	var early: bool = ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]
-	var ps: PackedScene = (ResourceLoader.load_threaded_get(path) if early else load(path)) as PackedScene
-	place = ps.instantiate() as PlaceArt
+	place = PlaceArt.from(p_key, Easel.open_place(p_key, flags))
 	add_child(place)
 	var mats: Array[ShaderMaterial] = place.ground_materials()
 	for m in mats:
@@ -319,6 +315,9 @@ func _process(delta: float) -> void:
 		_tell("r3_l%d" % k, Vector4(q[0], q[1], q[2], q[3]))
 		_tell("r3_c%d" % k, Vector4(q[4], q[5], q[6], 0.0))
 	_tell("r3_env", Vector4(light["cloud"], 1.0 if shadows else 0.0, time, n))
+	if gust != _told_gust and Easel.hand != null and not Easel.busy:
+		_told_gust = gust
+		Easel.hand.world("gust", gust)
 	var w: Array = light["wind"]
 	_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
 	var moving: bool = shadows and move_size > 0 and not resting
@@ -361,6 +360,8 @@ func _process(delta: float) -> void:
 func aim(cam: Camera3D, target: Vector3, px: float, size: Vector2) -> void:
 	focus = target
 	sees = size * 0.5 / px
+	var hold: Vector3 = ground_seen(sees)
+	Easel.eye = PackedFloat32Array([target.x, target.z, hold.x, hold.y + hold.z])
 	reach = maxf(sees.x, sees.y)
 	var D: float = 5.6 * reach
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE

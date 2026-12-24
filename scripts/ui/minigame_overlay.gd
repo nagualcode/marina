@@ -1,7 +1,7 @@
 class_name MinigameOverlay
 extends Control
 ## The challenges: a little set lit by its own lamps, in front of the world gone soft. One listens (or looks) and then
-## plays it back by touching the things themselves. The sets come from the studio (res://art/pages/set_*).
+## plays it back by touching the things themselves. The sets are drawn by the easel (nativo/cenas.js).
 
 signal _completed(won: bool)
 
@@ -365,7 +365,7 @@ func _open_set(kind: String) -> void:
 	_run_token += 1
 	_kind = kind
 	_game = GAMES[kind]
-	_art = load("res://art/pages/set_%s.res" % kind) as StageArt
+	_art = Easel.set_of(kind)
 	_rounds = _game["rounds"]
 	_round_idx = 0
 	_step = 0
@@ -641,13 +641,13 @@ func play_luminhos() -> bool:
 	_open_set("luminhos")
 	_lum_caught = 0
 	_lum.clear()
-	_lamp = ToyModels.item("lanterna")
+	_lamp = ToyModels.item("lanterna", _studio)
 	_lamp.scale = Vector3.ONE * 1.9
 	_lamp.position = Vector3(0.0, 0.42, 1.25)
 	_studio.add_to_set(_lamp)
 	for i in 6:
 		var c: VinylCharacter = VinylCharacter.new()
-		c.in_studio = true
+		c.studio = _studio
 		c.setup("luminho", float(i) * 1.7)
 		c.rotation.y = PI * 0.25          # they were drawn looking at the camera of the world
 		c.target_yaw = c.rotation.y
@@ -691,7 +691,7 @@ func _touch_luminho(p: Vector2) -> void:
 		_input_enabled = false
 		if not await _wait(0.65):
 			return
-		var lit: MeshInstance3D = ToyModels.item("lanternaacesa")
+		var lit: MeshInstance3D = ToyModels.item("lanternaacesa", _studio)
 		lit.transform = _lamp.transform
 		_studio.add_to_set(lit)
 		_lamp.visible = false
@@ -732,11 +732,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	_idle += delta
 	var since: float = _t - _hit_at
-	if _studio.lit >= 0:
-		if since > 0.36:
-			_studio.light_piece(-1)
-		else:
-			_studio.swell(_studio.lit, 1.0 + 0.1 * sin(minf(1.0, since / 0.3) * PI))
+	if _studio.lit >= 0 and since > 0.36:
+		_studio.light_piece(-1)
 	if _kind == "luminhos":
 		_fly(delta)
 	_over.queue_redraw()

@@ -14,6 +14,10 @@ const CENAS=(()=>{
     pombo5:{f:D5.pombo5}, tereza:{f:D5.tereza} };
   // a pose that is more than a name: what changes in them while it lasts
   const POSES={ hen:{flee:{flee:1e9}}, dog:{idle:{mode:'awake'},roll:{mode:'roll',modeT:1e9}}, sparrow:{fly:{z:1}}, pigeon:{fly:{z:1}}, bemtevi:{fly:{z:1}}, tortoise:{swim:{swim:1}}, frog:{sing:{sing:1}}, bat:{fly:{fly:1}}, owl:{peek:{peek:1e9}}, grave:{play:{bass:1}}, pavao:{fan:{abre:1}} };
+  // what each animal knows how to do besides being there; people know everything (null)
+  const PODE={ mingau:'walk scared sleep stand', safira:'walk scared sleep stand', mochibu:'walk wave sit work dance hug scared', hen:'walk flee', dog:'sleep roll', sparrow:'walk fly', fox:'sly', tortoise:'sleep swim', frog:'sing', hedgehog:'walk', crab:'walk', bat:'fly', goat:'walk', sopro:'', luminho:'', duck:'', owl:'peek', cart:'',
+    bolinha:'', parafuso:'walk work', grave:'play', tumtum:'', quitute:'', bebe:'', pernalta:'walk', calmo:'', lux:'', volt:'', slug:'', jelly:'', bus:'', bubble:'', beetle:'walk', firefly:'', whale:'', basset:'walk', pigeon:'walk fly', filomena:'sleep', cuigno:'walk', pavao:'walk fan', mico:'', caramelo:'walk', bemtevi:'sing fly', pingo:'swim', golfinho:'', pombo5:'livre dance', tereza:'walk cry laugh sleep' };
+  const pode=quem=>QUEM[quem]&&PODE[quem]!=null?PODE[quem].split(' ').concat(['idle']):null;
   function novo(quem,o){ const q=QUEM[quem], e=Object.assign({x:0,y:0,z:0,face:[1,0],yaw:0,ph:0,mode:'idle',seed:1,talk:0,run:0,view:'front',look:quem,quem,f:q?q.f:PPL.draw,solto:null},q&&q.e,o); if(e.spring) PPL.springs(e,0,G,true); return e; }
   function pose(e,nome){ if(e.solto) for(const k in e.solto) e[k]=k==='mode'?'idle':k==='peek'?-9:0; const P=POSES[e.quem], q=P&&P[nome]; e.solto=q||null; if(q){ e.mode='idle'; Object.assign(e,q); } else e.mode=nome; }
   // time goes by: v, how fast the ground runs under the feet (tiles a second); where one is and which way one looks, for whoever has braids
@@ -75,5 +79,5 @@ const CENAS=(()=>{
 
   // ---------- what floats in the air of the place ----------
   const ar=p=>AMB.draw(p,G);
-  return {QUEM,COISAS,PAGINAS,novo,pose,passa,alguem,coisa,tem,pagina,jogo,jogoDados,acende,jogoDesenha,ar};
+  return {QUEM,COISAS,PAGINAS,pode,novo,pose,passa,alguem,coisa,tem,pagina,jogo,jogoDados,acende,jogoDesenha,ar};
 })();

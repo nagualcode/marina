@@ -811,7 +811,7 @@ func fade_from_color(dur: float = 0.34) -> void:
 
 # ---------- the illustrated pages ----------
 func _open_story(page: String) -> void:
-	var a: StageArt = load("res://art/pages/%s.res" % page) as StageArt if page != "" else null
+	var a: StageArt = Easel.page(page) if page != "" else null
 	_story_art.visible = a != null
 	if a != null:
 		var d: Vector2 = _story_art.custom_minimum_size * _dots()
@@ -1010,12 +1010,12 @@ func _set_dialogue_portrait(speaker_id: String) -> void:
 		_dlg_person = null
 		if speaker_id == "capitao":
 			# the parrot on Dona Maré's shoulder
-			var bird: MeshInstance3D = ToyModels.toy("papagaio")
+			var bird: LiveBody = ToyModels.toy("papagaio", _dlg_studio) as LiveBody
 			bird.rotation.y = float(Portraits.of(speaker_id)[4]) - PI * 0.5
 			_dlg_studio.show_thing(bird, 0.5, Vector3(0.0, 0.2, 0.0))
 		else:
 			_dlg_person = VinylCharacter.new()
-			_dlg_person.in_studio = true
+			_dlg_person.studio = _dlg_studio
 			_dlg_person.setup(look, 1.0)
 			_dlg_studio.show_person(_dlg_person, speaker_id, Vector2(_dlg_studio.size))
 		_frame_portrait()

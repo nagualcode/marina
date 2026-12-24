@@ -34,6 +34,7 @@ driver/mix_rate.web=44100
 
 PaceManager="*res://scripts/core/pace_manager.gd"
 I18n="*res://scripts/core/i18n.gd"
+Easel="*res://scripts/art/easel.gd"
 GameState="*res://scripts/core/game_state.gd"
 SynthAudio="*res://scripts/audio/synth_audio.gd"
 Pilot="*res://scripts/core/pilot.gd"
@@ -234,6 +235,10 @@ r3_shadow2={
 r3_soft={
 "type": "vec4",
 "value": Vector4(0, 0, 0.05, 1)
+}
+r3_rows={
+"type": "sampler2D",
+"value": ""
 }
 r3_det={
 "type": "sampler2D",

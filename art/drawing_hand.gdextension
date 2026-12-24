@@ -1,0 +1,11 @@
+[configuration]
+
+entry_symbol = "marina_mao"
+compatibility_minimum = "4.8"
+
+[libraries]
+
+linux.x86_64 = "res://nativo/bin/libmarina.linux.x86_64.so"
+macos = "res://nativo/bin/libmarina.macos.dylib"
+android.arm64 = "res://nativo/bin/libmarina.android.arm64.so"
+android.arm32 = "res://nativo/bin/libmarina.android.arm32.so"

@@ -1,61 +1,266 @@
 class_name PlaceArt
 extends Node3D
-## The art of one place, as the studio baked it (tools/art_baker): still shapes, ground, water, light, words.
-## Nothing here is drawn by hand: every scene in res://art/places is made again by running the studio.
+## One place, drawn here in the device by the hand of the easel (nativo/): still shapes, ground, water, light, words, and
+## what moves in it. Everything comes from the same drawings as the page; nothing of it is kept in files.
 
-@export var key: String = ""
-@export var size: Vector2 = Vector2.ZERO
-@export var cave: bool = false
-@export var space: bool = false
-@export var sky: bool = false
-@export var flat: bool = false
-@export var city: bool = false
-@export var lights: Dictionary = {}
-@export var words: Array = []
-@export var trails: Array = []
-@export var bounds: Dictionary = {}
-@export var grid_size: Vector2i = Vector2i.ZERO
-@export var grid_ok: PackedByteArray = PackedByteArray()
-@export var grid_more: Dictionary = {}    ## what a flag of the story changes there: cell * 2, plus one if it opens
-@export var heights_size: Vector3i = Vector3i.ZERO     ## points across, points down, points to a tile
-@export var heights: PackedFloat32Array = PackedFloat32Array()     ## how high one stands on bridges and stairs
-@export var above_size: Vector2i = Vector2i.ZERO
-@export var levels: Vector2 = Vector2.ZERO
-@export var sky_colors: PackedColorArray = PackedColorArray()
-@export var fields_ao: Texture2D
-@export var fields_land: Texture2D
-@export var clouds: Array = []           ## x, y, height, size and pace of the clouds at the edge of the sea
+const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2: ["cratera", "feira", "jardim", "deserto", "piramide"],
+	3: ["sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"],
+	4: ["barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto"], 5: ["casa", "quarto", "rua", "farmacia", "praca", "escola"]}
+## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
+## about first (0), then what stands there, then the ground, and the water last.
+const TURN: Dictionary = {"ground_side": 2, "ground": 3, "ground_edge": 3, "water": 4}
 
-var _clouds: MultiMesh
-
+var key: String = ""
+var size: Vector2 = Vector2.ZERO
+var cave: bool = false
+var space: bool = false
+var sky: bool = false
+var flat: bool = false
+var city: bool = false
+var light: Dictionary = {}                 ## of this moment of the story
+var words: Array = []
+var trails: Array = []
+var bounds: Dictionary = {}
+var grid: PackedByteArray = PackedByteArray()          ## where one can walk, in half tiles, as the story stands now
+var heights_size: Vector3i = Vector3i.ZERO     ## points across, points down, points to a tile
+var heights: PackedFloat32Array = PackedFloat32Array()     ## how high one stands on bridges and stairs
+var above_size: Vector2i = Vector2i.ZERO
+var levels: Vector2 = Vector2.ZERO
+var sky_colors: PackedColorArray = PackedColorArray()
+var fields_ao: Texture2D
+var fields_land: Texture2D
 
 var _party: bool = false             ## the school is dressed for the party (chapter 5): the blackboard says why
+var _still: Node3D
+var _calm: Node3D
+
+
+static func chapter_of(place: String) -> int:
+	for ch: int in PLACES:
+		if (PLACES[ch] as Array).has(place):
+			return ch
+	return 0
+
+
+## d: what the hand gave back when it opened the place (f_open in nativo/src/mao.cpp)
+static func from(place: String, d: Dictionary) -> PlaceArt:
+	var a: PlaceArt = PlaceArt.new()
+	a.key = place
+	a.name = place.capitalize().replace(" ", "")
+	a.size = Vector2(d["W"], d["H"])
+	a.cave = d["cave"]
+	a.space = d["space"]
+	a.sky = d["sky"]
+	a.flat = d["flat"]
+	a.city = d["city"]
+	a.trails = d["trails"]
+	a.bounds = d["bounds"]
+	a.words = d["words"]
+	a.light = d["light"]
+	a.grid = d["grid"]
+	if d["heights"] != null:
+		var h: Dictionary = d["heights"]
+		a.heights_size = Vector3i(int(h["W"]), int(h["H"]), int(h["R"]))
+		a.heights = h["z"]
+	a._still = a._shelf("Still")
+	a._stand(a._still, d)
+	if (d["glows"] as PackedFloat32Array).size() > 0:
+		a._still.add_child(Easel.glows(d["glows"]))
+	a._calm = a._shelf("Calm")
+	a._stand(a._calm, d["calm"])
+	a._ground(d)
+	for k in int(d["parts"]):
+		var m: LiveBody = LiveBody.new()
+		m.name = "Movers%d" % k
+		a.add_child(m)
+		m.start("movers", str(k))
+	var air: LiveBody = LiveBody.new()
+	air.name = "Air"
+	a.add_child(air)
+	air.start("air", place)
+	return a
+
+
+func _shelf(n: String) -> Node3D:
+	var q: Node3D = Node3D.new()
+	q.name = n
+	add_child(q)
+	return q
 
 
 func _ready() -> void:
-	set_process(false)
-	if Engine.is_editor_hint():
-		return
 	_write_words()
-	I18n.language_changed.connect(func(_lang: String) -> void: _write_words())
-	if not clouds.is_empty():
-		var n: MultiMeshInstance3D = ToyModels.crowd("nuvem", clouds.size(), 1 | ArtStage.MOVES)
-		n.name = "Clouds"
-		add_child(n)
-		_clouds = n.multimesh
-		_clouds.visible_instance_count = clouds.size()
-		set_process(true)
+	I18n.language_changed.connect(_on_language)
+	Easel.woke.connect(_on_woke)
 
 
-func _process(_delta: float) -> void:
-	var t: float = ArtStage.now
-	for k in clouds.size():
-		var c: Array = clouds[k]
-		var u: float = fposmod(t * 0.12 + float(c[4]) * 4.0, 14.0) / 14.0
-		var s: float = float(c[3]) * clampf(minf(u, 1.0 - u) * 10.0, 0.01, 1.0)
-		_clouds.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3(float(c[0]) + u * 14.0 - 7.0, float(c[2]) + sin(t * 0.3 + float(c[4])) * 0.08, float(c[1]))))
+func _exit_tree() -> void:
+	I18n.language_changed.disconnect(_on_language)
+	Easel.woke.disconnect(_on_woke)
 
 
+func _on_language(_lang: String) -> void:
+	_write_words()
+
+
+func _on_woke() -> void:
+	_lay_calm(Easel.hand.calm())
+
+
+# ---------- what stands still ----------
+static var _mats: Dictionary = {}
+
+static func _material(n: String) -> ShaderMaterial:
+	if not _mats.has(n):
+		_mats[n] = load("res://art/mat/%s.tres" % n)
+	return _mats[n] as ShaderMaterial
+
+
+static func _block_material(kind: String) -> ShaderMaterial:
+	return _material("block" if kind == "plain" else "block_" + kind)
+
+
+## the many small things melted into a few meshes, and what comes by the hundred as one mould drawn many times
+func _stand(where: Node3D, d: Dictionary) -> void:
+	for q: Dictionary in d["blocks"]:
+		var n: MeshInstance3D = MeshInstance3D.new()
+		n.mesh = Easel.mesh_of([q], _block_material)
+		_place(n, q, q["surface"]["aabb"], str(q["kind"]) != "glass")
+		where.add_child(n)
+	for q: Dictionary in d["crowds"]:
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.use_custom_data = true
+		mm.mesh = Easel.mould(int(q["mould"]))
+		mm.instance_count = int(q["count"])
+		mm.buffer = q["buffer"]
+		var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		n.multimesh = mm
+		n.material_override = _material(str(q["kind"]))
+		n.lod_bias = clampf(float(q["size"]), 0.004, 8.0)      # the radius its facets follow, for the lighter cuts
+		_place(n, q, q["box"], bool(q["shade"]) and str(q["kind"]) != "glass")
+		where.add_child(n)
+
+
+## where it is, whether it throws a shadow, at which moments of the story it is there
+func _place(n: GeometryInstance3D, d: Dictionary, box: AABB, shade: bool) -> void:
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.custom_aabb = box.grow(0.25)
+	# layer 1: seen; layer 11: throws a still shadow
+	n.layers = 1 | (ArtStage.STILL if shade else 0)
+	if str(d["when"]) != "":
+		n.set_meta("when", str(d["when"]))
+		n.visible = holds(str(d["when"]), {})
+
+
+func _lay_calm(d: Dictionary) -> void:
+	if bool(d["same"]):
+		return
+	for n in _calm.get_children():
+		_calm.remove_child(n)
+		n.queue_free()
+	_stand(_calm, d)
+
+
+# ---------- the ground and the water ----------
+static func _field(d: Dictionary, k: String, wide: int, high: int) -> ImageTexture:
+	return ImageTexture.create_from_image(Image.create_from_data(wide, high, false, Image.FORMAT_RGBA8, d[k]))
+
+
+static func _v3(a: PackedFloat32Array, k: int = 0) -> Vector3:
+	return Vector3(a[k], a[k + 1], a[k + 2])
+
+
+static func _vecs(a: PackedFloat32Array) -> PackedVector3Array:
+	var o: PackedVector3Array = PackedVector3Array()
+	for k in a.size() / 3:
+		o.append(_v3(a, k * 3))
+	return o
+
+
+static func _v4(a: PackedFloat32Array) -> Vector4:
+	return Vector4(a[0], a[1], a[2], a[3])
+
+
+func _ground(d: Dictionary) -> void:
+	var g: Dictionary = d["ground"]
+	var ink: Dictionary = g["ink"]
+	var wide: int = int(d["nx"])
+	var high: int = int(d["ny"])
+	var f0: ImageTexture = _field(g, "u0", wide, high)
+	var f1: ImageTexture = _field(g, "u1", wide, high)
+	var f2: ImageTexture = _field(g, "u2", wide, high)
+	above_size = Vector2i(int(d["br"]["w"]), int(d["br"]["h"]))
+	var wz: float = float(d["wz"]) if d["wz"] != null else -0.14
+	var layers_of: ArrayMesh = ArrayMesh.new()
+	var L: Array = []
+	for q: Array in [["full", "ground"], ["edge", "ground_edge"], ["side", "ground_side"]]:
+		if not g.has(q[0]):
+			continue
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = load("res://shaders/toy/%s.gdshader" % q[1]) as Shader
+		m.render_priority = TURN[q[1]]
+		m.set_shader_parameter("f0", f0)
+		m.set_shader_parameter("f1", f1)
+		m.set_shader_parameter("frame", _v4(ink["fr"]))
+		m.set_shader_parameter("frame_above", _v4(ink["br"]))
+		m.set_shader_parameter("col_a", _vecs(ink["A"]))
+		m.set_shader_parameter("col_b", _vecs(ink["Bc"]))
+		m.set_shader_parameter("pat", ink["P"])
+		m.set_shader_parameter("over_path", _v4(ink["cv"]))
+		m.set_shader_parameter("kinds", int(ink["nl"]))
+		m.set_shader_parameter("path_a", _v3(ink["pa"]))
+		m.set_shader_parameter("path_b", _v3(ink["pe"]))
+		m.set_shader_parameter("soil", _vecs(ink["so"]))
+		m.set_shader_parameter("neon", _v3(ink["gl"]))
+		m.set_shader_parameter("shape", Vector4(-wz if city else float(d["dep"]), 2.0 if city else (1.0 if space or sky else 0.0), float(ink["bc"]), 10.0))
+		var s: Dictionary = g[q[0]]
+		s["material"] = m
+		L.append(s)
+	layers_of.set("_surfaces", L)
+	var n: MeshInstance3D = MeshInstance3D.new()
+	n.name = "Ground"
+	n.mesh = layers_of        # no lighter versions: its edges must meet
+	n.layers = 1 | ArtStage.STILL
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	L = []
+	for q: String in ["water", "sea"]:
+		if not g.has(q):
+			continue
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = load("res://shaders/toy/water.gdshader") as Shader
+		m.render_priority = TURN["water"]
+		m.set_shader_parameter("f0", f0)
+		m.set_shader_parameter("f2", f2)
+		m.set_shader_parameter("frame", _v4(ink["fr"]))
+		m.set_shader_parameter("frame_above", _v4(ink["br"]))
+		var flow: Array = Array(g["flow"])
+		m.set_shader_parameter("flow", Vector4(flow[0], flow[1], 0.0 if float(d["still"]) > 0.0 else (0.34 if city else 1.0), 0.0))
+		m.set_shader_parameter("w1", _v3(ink["w1"] if q == "water" else ink["s1"]))
+		m.set_shader_parameter("w2", _v3(ink["w2"] if q == "water" else ink["s2"]))
+		m.set_shader_parameter("w3", _v3(ink["w3"]))
+		var s: Dictionary = g[q]
+		s["material"] = m
+		L.append(s)
+	if not L.is_empty():
+		var w: MeshInstance3D = MeshInstance3D.new()
+		w.name = "Water"
+		var wm: ArrayMesh = ArrayMesh.new()
+		wm.set("_surfaces", L)
+		w.mesh = wm
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(w)
+	fields_ao = f2
+	fields_land = f0
+	levels = Vector2(float(d["sea"]) if int(d["cnt"]["nSea"]) > 0 else 0.0, wz)
+	for k in 3:
+		var c: PackedFloat32Array = ink["c%d" % k]
+		sky_colors.append(Color(c[0], c[1], c[2]))
+
+
+# ---------- words ----------
 ## the names on the signs, in raised letters and in the player's language: all of them in one mesh
 func _write_words() -> void:
 	var st: SurfaceTool = SurfaceTool.new()
@@ -63,12 +268,12 @@ func _write_words() -> void:
 	var inks: PackedColorArray = PackedColorArray()
 	var more: PackedByteArray = PackedByteArray()
 	for w: Dictionary in words:
-		if w["img"] != null or w["t"] == "Feliz aniversário!" and not _party:
+		if bool(w["img"]) or w["t"] == "Feliz aniversário!" and not _party:
 			continue
 		var t: TextMesh = lettering(str(w["t"]), float(w["h"]))
-		st.append_from(t, 0, _on_the_sign(w).scaled_local(_to_fit(str(w["t"]), t)))
+		st.append_from(t, 0, _on_the_sign(w).scaled_local(to_fit(str(w["t"]), t)))
 		var many: int = (t.get_mesh_arrays()[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-		var c: Array = w["c"]
+		var c: PackedFloat32Array = w["c"]
 		var ink: PackedColorArray = PackedColorArray()
 		ink.resize(many)
 		ink.fill(Color(sqrt(c[0]), sqrt(c[1]), sqrt(c[2]), float(w["gl"])))
@@ -110,7 +315,7 @@ static func lettering(text: String, h: float) -> TextMesh:
 
 
 ## the boards were cut for the words in Portuguese: a longer one is set in narrower letters, and a little smaller
-static func _to_fit(text: String, t: TextMesh) -> Vector3:
+static func to_fit(text: String, t: TextMesh) -> Vector3:
 	var f: Font = UiTheme.get_font()
 	var room: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x * 1.12
 	var over: float = f.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x / maxf(1.0, room)
@@ -119,7 +324,7 @@ static func _to_fit(text: String, t: TextMesh) -> Vector3:
 
 static func _on_the_sign(w: Dictionary) -> Transform3D:
 	var h: float = float(w["h"])
-	var m: Array = w["m"]
+	var m: PackedFloat32Array = w["m"]
 	var x: Vector3 = Vector3(m[0], m[8], m[4])
 	var y: Vector3 = Vector3(m[1], m[9], m[5]) * signf(h)
 	var k: float = x.length()
@@ -144,31 +349,28 @@ static func holds(cond: String, flags: Dictionary) -> bool:
 	return false
 
 
+## how the story stands: what belongs to this moment is shown, and the rest is drawn that way from now on
 func apply_flags(flags: Dictionary) -> void:
 	if _party != bool(flags.get("surpresa5", false)):
 		_party = not _party
 		if is_inside_tree():
 			_write_words()
-	for g: String in ["Still", "Movers"]:
-		for n in get_node(g).get_children():
-			if n.has_meta("when"):
-				(n as Node3D).visible = holds(str(n.get_meta("when")), flags)
+	for n in _still.get_children():
+		if n.has_meta("when"):
+			(n as Node3D).visible = holds(str(n.get_meta("when")), flags)
+	var d: Dictionary = Easel.hand.flags(flags)
+	light = d["light"]
+	grid = d["grid"]
+	_lay_calm(d["calm"])
 
 
-## every piece of a moving thing, by the name the story gives it
-func movers(prop: String) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	for n in get_node("Movers").get_children():
-		if str(n.get_meta("prop", "")) == prop:
-			out.append(n as MeshInstance3D)
-	return out
+## where one can walk while the story stands like this
+func grid_for(flags: Dictionary) -> PackedByteArray:
+	return Easel.hand.grid(flags)
 
 
 func light_for(flags: Dictionary) -> Dictionary:
-	var l: Dictionary = lights[""]
-	for f: String in lights:
-		if f != "" and bool(flags.get(f, false)):
-			l = lights[f]
+	var l: Dictionary = light
 	# chapter 5: she goes to school in the afternoon, and the sun knows it
 	if city and Ch5Story.all_gone(flags):
 		l = l.duplicate(true)
