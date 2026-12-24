@@ -86,5 +86,5 @@ const UI=(()=>{
   function modal(book){ return ov.classList.contains('on')||MAPA.on||!book&&titleEl.classList.contains('on')||!!D; }
   function hudOn(on){ const g=window.__G; hud.classList.toggle('on',!!on); hud.classList.toggle('nomap',!!(on&&STORY.nomap&&g&&STORY.nomap(g.G.key))); if(on) invDraw(); }
   function bag(on){ hud.classList.toggle('busy',!on); }
-  return {frame,fit,no3d,modal,still,relang,tip,theEnd,veil,nomap,cardBack,advance,get shutAt(){ return shutAt; },get map(){ return MAPA.on; },mapPilot:()=>MAPA.pilot(),shut,SET,rehand(){ MAPA.again(); },bag,hud:hudOn,inv:invDraw,got,got3,photo,faceOf,repaint(){ invDraw(); },toast,icon,cardOpen,cardClose,get dlg(){ return D; }};
+  return {frame,fit,no3d,modal,still,menu,relang,tip,theEnd,veil,nomap,cardBack,advance,get shutAt(){ return shutAt; },get map(){ return MAPA.on; },mapPilot:()=>MAPA.pilot(),shut,SET,rehand(){ MAPA.again(); },bag,hud:hudOn,inv:invDraw,got,got3,photo,faceOf,repaint(){ invDraw(); },toast,icon,cardOpen,cardClose,get dlg(){ return D; }};
 })();

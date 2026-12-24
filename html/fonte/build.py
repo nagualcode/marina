@@ -1,12 +1,18 @@
-# Marina — puts the modules, the letters and the book of translations into one page
+# Marina — puts the modules, the letters, the band and the book of translations into one page: ../index.html
+# python3 build.py      (needs Python 3 with fonttools and brotli, and npm the first time)
 import base64, re, io, os, sys, json
 import gerar
 from fontTools import subset
 from fontTools.ttLib import TTFont
-FD='/home/claude/fonts/mplus/package/'; os.chdir(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+# the letters: M PLUS Rounded 1c, fetched once from npm into a folder that git does not see (or MPLUS=/path/to/package/)
+FD=os.environ.get('MPLUS','.fontes/package/')
+if not os.path.exists(FD+'700.css'):
+    import subprocess, tarfile
+    os.makedirs('.fontes',exist_ok=True); name=subprocess.run(['npm','pack','--silent','@fontsource/m-plus-rounded-1c@5.3.1'],cwd='.fontes',capture_output=True,text=True,check=True).stdout.split()[-1]; tarfile.open('.fontes/'+name).extractall('.fontes',filter='data')
 SRC=['i18n.js','core.js','r3.js','mould3.js','land3.js','items3.js',*[ '../../tools/musica/partituras/%s.js'%f for f in ('capitulos_1_e_2','capitulo_3','capitulo_4','capitulo_5')],'audio.js','world.js','ch2world.js','ch3world.js','ch4world.js','ch5world.js','prop3.js','ch2props3.js','city3.js','monum3.js','ch3props3.js','bahia3.js','ch4props3.js','urb3.js','ch5props3.js','people3.js','fauna3.js','ch2people3.js','ch3people3.js','ch4people3.js','ch5people3.js','fx3.js','amb3.js','story.js','ch2story.js','ch3story.js','ch4story.js','ch5story.js','stage.js','minis3.js','ch2minis3.js','ch3minis3.js','art3d.js','ch3sky3.js','estatuas.js','raia.js','ponte.js','cap45.js','piloto.js','ui.js','mapa.js','livro.js','pace.js','game.js']
 b64=lambda b:base64.b64encode(b).decode()
-# the band: tables, levels measured against the recordings of the app (volume.json, from tools/musica/pagina_volume.py) and samples
+# the band: tables, levels measured against the recordings of the app (volume.json, from tools/html/volume.py) and samples
 BD=json.load(open('banda.json')); BD['cal']=json.load(open('volume.json')) if os.path.exists('volume.json') else {}
 js='\n'.join(open(f,encoding='utf8').read() for f in SRC).replace('/*GERADO*/',gerar.texto()).replace('/*BANDA*/null',json.dumps(BD,separators=(',',':'))); shell=open('shell.html',encoding='utf8').read(); assert '</script' not in js
 D={}
