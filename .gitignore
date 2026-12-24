@@ -50,3 +50,4 @@ __pycache__/
 
 # Material das lojas, feito por tools/loja/
 tools/loja/pronto/
+override.cfg

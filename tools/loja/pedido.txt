@@ -1,0 +1,2 @@
+Mude qualquer coisa neste arquivo e envie ao main para refazer o material da loja (Actions > Material da loja).
+1.3.0, primeira vez

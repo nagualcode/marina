@@ -1,0 +1,61 @@
+MARINA ESTÁ DE FÉRIAS NA GOOGLE PLAY
+O que há nesta pasta, onde cada coisa entra e o que só você pode fazer.
+
+
+1. O QUE SÓ VOCÊ PODE FAZER
+
+[ ] Conta de desenvolvedor na Google Play (taxa única) e verificação de identidade.
+    Conta PESSOAL criada depois de 13/11/2023: antes de publicar para todos, a Google exige um teste
+    fechado com pelo menos 12 pessoas inscritas por 14 dias seguidos. Comece por ele.
+[ ] A sua chave de assinatura. A primeira chave enviada fica sendo a "chave de envio" do aplicativo:
+    guarde o arquivo e a senha em dois lugares seguros, nunca no repositório.
+      keytool -genkeypair -v -keystore marina.keystore -alias marina -keyalg RSA -keysize 2048 -validity 10000
+      base64 -w0 marina.keystore        (no Mac: base64 -i marina.keystore)
+    No GitHub, em Settings > Secrets and variables > Actions, crie:
+      ANDROID_KEYSTORE_BASE64     o texto que o comando acima mostrou
+      ANDROID_KEYSTORE_USER       marina
+      ANDROID_KEYSTORE_PASSWORD   a senha
+    Depois, Actions > APK Android > Run workflow. O pacote sai em Artifacts como marina-v1.3.0-play.aab.
+    Não envie o arquivo que tem CHAVE-DE-TESTE no nome: a chave dele não existe mais.
+[ ] Política de privacidade: ponha o seu e-mail em politica-de-privacidade.html e publique em
+    https://jardimsonoro.com/marina/privacidade (ou em outro endereço seu).
+[ ] Vídeos: suba no YouTube como público ou não listado, sem monetização. A Play pede o endereço do vídeo.
+
+
+2. ONDE CADA ARQUIVO ENTRA (Play Console > Presença na loja > Página principal)
+
+icone-512.png                         Ícone do app
+pt/1-nome.txt                         Nome do app
+pt/2-descricao-curta.txt              Descrição curta (até 80 letras)
+pt/3-descricao-completa.txt           Descrição completa
+pt/imagem-de-destaque-1024x500.png    Recurso gráfico
+pt/celular/1 a 8                      Capturas de tela do telefone, nesta ordem (as de "reserva" são para trocar)
+pt/tablet/                            Capturas de tablet de 7 e de 10 polegadas (as mesmas servem para os dois)
+pt/faixa-da-tv-1280x720.png           Banner da Android TV
+pt/televisao/                         Capturas da Android TV
+pt/video.mp4                          Vídeo de apresentação (deitado); video-vertical.mp4 é para redes sociais
+pt/4-notas-da-versao.txt              Novidades desta versão
+
+As pastas en, fr e ja têm o mesmo material: em "Gerenciar traduções", acrescente inglês, francês e japonês.
+
+
+3. RESPOSTAS DOS FORMULÁRIOS (Conteúdo do app)
+
+Categoria                  Jogo > Aventura
+Anúncios                   Não contém
+Acesso ao app              Tudo disponível, sem cadastro
+Segurança dos dados        Não coleta nem compartilha dados (o jogo não pede nenhuma permissão ao Android)
+Classificação de conteúdo  Responda "não" a violência, medo, sexo, drogas, apostas, compras e contato entre usuários
+Público-alvo               Se marcar faixas de até 12 anos, o jogo entra na política para Famílias da Google. Ele foi
+                           feito para isso: sem anúncios, sem compras e sem coleta de dados
+Android TV                 Configurações avançadas > Formatos > adicionar Android TV
+
+
+4. PARA PENSAR ANTES DE PUBLICAR
+
+- O identificador com.nagualcode.marina não pode mudar depois da primeira publicação.
+- A última página do livro mostra o nome completo da sua filha, e o repositório no GitHub é público.
+- "Olodum" é nome e marca de um grupo real e aparece no capítulo 4. Peça autorização ou troque o nome.
+- Confirme a origem dos sons do nostalgia.sf2: alguns nomes de amostras lembram os de jogos antigos.
+- Cerca de 230 MB por aparelho: acima de 200 MB, a loja avisa quem estiver baixando pela rede do celular.
+- Prazos e regras da Google mudam: confira os avisos do próprio Play Console no dia do envio.

@@ -1,0 +1,140 @@
+# As fotos, as imagens e os vídeos da Google Play, nas quatro línguas, tirados do próprio jogo.
+# Rode em Actions > Material da loja > Run workflow (ou mude tools/loja/pedido.txt e envie). Leva uns 15 minutos.
+# O resultado fica em Artifacts, no arquivo material-da-loja.
+name: Material da loja
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["tools/loja/pedido.txt"]
+
+concurrency:
+  group: loja-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSAO: "4.8"
+  PREPARA: |
+    set -euo pipefail
+    sudo apt-get update -qq
+    sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 > /dev/null
+    curl -fsSL --retry 4 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSAO}-stable/Godot_v${GODOT_VERSAO}-stable_linux.x86_64.zip"
+    mkdir -p /tmp/godot && unzip -q /tmp/godot.zip -d /tmp/godot
+    sudo mv /tmp/godot/Godot_v* /usr/local/bin/godot && sudo chmod +x /usr/local/bin/godot
+    godot --headless --path . --import > /dev/null 2>&1
+
+jobs:
+  fotos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lingua: [pt, en, fr, ja]
+        tipo: [cel, tab, tv]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara
+        run: bash -c "$PREPARA"
+      - name: Fotografa
+        run: |
+          case "${{ matrix.tipo }}" in
+            cel) tools/loja/vitrine.sh 1080x1920 out=/tmp/loja/cel langs=${{ matrix.lingua }} only=livro,cap1,praia,feira,voo,farol,cap5,desafio,prova,castelo,cap2,mapa ;;
+            tab) tools/loja/vitrine.sh 2560x1440 out=/tmp/loja/tab langs=${{ matrix.lingua }} only=pagina,cap1,feira,voo,farol,cap5 ;;
+            tv) tools/loja/vitrine.sh 1920x1080 out=/tmp/loja/tv langs=${{ matrix.lingua }} points=540 keys=remote only=pagina,rua,voo,farol ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fotos-${{ matrix.tipo }}-${{ matrix.lingua }}
+          path: /tmp/loja
+          retention-days: 3
+
+  cenas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        # tamanho, cenas, língua: as cenas sem palavras servem para todas as línguas
+        cena:
+          - 1920x1080 livro pt
+          - 1920x1080 livro en
+          - 1920x1080 livro fr
+          - 1920x1080 livro ja
+          - 1920x1080 desafio,fim pt
+          - 1920x1080 desafio,fim en
+          - 1920x1080 desafio,fim fr
+          - 1920x1080 desafio,fim ja
+          - 1920x1080 vila,pista pt
+          - 1920x1080 voo,festa pt
+          - 1920x1080 praca pt
+          - 1080x1920 livro pt
+          - 1080x1920 livro en
+          - 1080x1920 livro fr
+          - 1080x1920 livro ja
+          - 1080x1920 desafio,fim pt
+          - 1080x1920 desafio,fim en
+          - 1080x1920 desafio,fim fr
+          - 1080x1920 desafio,fim ja
+          - 1080x1920 praia,feira pt
+          - 1080x1920 rua,pista pt
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara
+        run: bash -c "$PREPARA"
+      - name: Grava
+        run: |
+          read -r tamanho cenas lingua <<< "${{ matrix.cena }}"
+          for c in ${cenas//,/ }; do tools/loja/cena.sh "$tamanho" "$c" "$lingua" /tmp/cenas; done
+          echo "NOME=cenas-$tamanho-${cenas//,/-}-$lingua" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NOME }}
+          path: /tmp/cenas
+          retention-days: 3
+
+  juntar:
+    needs: [fotos, cenas]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepara
+        run: |
+          bash -c "$PREPARA"
+          python3 -m pip install -q --break-system-packages numpy pillow opencv-python-headless
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: fotos-*
+          path: /tmp/loja
+          merge-multiple: true
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: cenas-*
+          path: /tmp/cenas
+          merge-multiple: true
+      - name: Arte larga, ícone e molduras
+        run: |
+          tela() { xvfb-run -a -s "-screen 0 2560x2560x24 +extension GLX +render" env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --audio-driver Dummy --path . "$@" 2>&1 | grep -iE "foto|photo|SCRIPT ERROR" || true; }
+          tela --resolution 640x360 res://tools/art_import/mesa.tscn
+          tela --resolution 1280x720 res://tools/art_import/icons.tscn
+          tela --resolution 640x360 --fixed-fps 30 res://tools/loja/arte.tscn -- out=/tmp/loja/arte langs=pt,en,fr,ja
+          cp /tmp/loja/arte/tv_pt.png tools/art_baker/out/icons/
+          python3 tools/art_baker/icons.py
+          python3 tools/loja/moldura.py /tmp/loja tools/loja/pronto
+      - name: Vídeos
+        run: python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto
+      - name: Textos
+        run: |
+          cp -r tools/loja/textos/. tools/loja/pronto/
+          find tools/loja/pronto -type f | sort
+          du -sh tools/loja/pronto
+      - uses: actions/upload-artifact@v7
+        with:
+          name: material-da-loja
+          path: tools/loja/pronto

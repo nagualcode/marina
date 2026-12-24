@@ -41,7 +41,7 @@ func _run() -> void:
 	for n: Node in [GameState, I18n, PaceManager, SynthAudio]:
 		n.set("persistence_enabled", false)
 	PaceManager.enabled_adaptive = false
-	SynthAudio.enabled = true
+	SynthAudio.set_enabled(true)
 	if _o.has("size"):
 		get_window().size = Vector2i(int(str(_o["size"]).get_slice("x", 0)), int(str(_o["size"]).get_slice("x", 1)))
 	if _o.has("keys"):

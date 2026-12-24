@@ -75,10 +75,10 @@ for _ in $(seq 60); do
 done
 sleep 2
 [ -n "$TV" ] || tecla 20
-# o livro abre onde se jogou por último; a seta para a direita vira as páginas
+# o livro abre onde se jogou por último, no botão Continuar: a primeira seta vai ao botão de recomeçar, as outras viram as páginas
 tecla 23
 sleep 5
-PAUSA=8 tecla 22 22 22 22
+PAUSA=8 tecla 22 22 22 22 22
 sleep 4
 foto 9-pagina-do-capitulo-5
 tecla 23
