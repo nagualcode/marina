@@ -162,17 +162,18 @@ func _sound(audio: Node, gs: Node) -> void:
 		var loop: float = 60.0 * ogg.beat_count / ogg.bpm
 		if not ogg.loop or absf(ogg.get_length() - loop - 8192.0 / 44100.0) > 0.03 or not ogg.tags.has("looplength"):
 			short.append(id)
-	_assert(songs.size() == 35 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
+	_assert(songs.size() == 44 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
 	var mute: Array[String] = []
 	gs.call("reset_chapter", 1)
-	for flags: Array in [[], ["final", "final_pico", "groove", "festa", "cap2", "envernizado"], ["cap3"]]:
+	for flags: Array in [[], ["final", "final_pico", "groove", "festa", "cap2", "envernizado", "jam5"], ["cap3", "uniforme5"], ["surpresa5"]]:
 		for f: String in flags:
 			gs.call("set_flag", f, true)
 		for place: String in Ch1Places.PLACES:
-			if not songs.has(str(gs.call("get_music_for_place", place))):
+			var dark: bool = place == "escola" and not bool(gs.call("has_flag", "surpresa5"))
+			if songs.has(str(gs.call("get_music_for_place", place))) == dark:
 				mute.append(place)
 	gs.call("reset_chapter", 1)
-	_assert(mute.is_empty(), "Every place has its song, before and after the party %s" % str(mute))
+	_assert(mute.is_empty(), "Every place has its song, before and after the party, and only the dark school is silent %s" % str(mute))
 
 	var bank: NoteBank = load("res://audio/notas.res") as NoteBank
 	var missing: Array[String] = []
@@ -331,6 +332,101 @@ func _bahia(w: WorldScene, gs: Node) -> void:
 	await tree.process_frame
 
 
+## chapter 5: its places and people, the hints from the crying baby to the photograph, the toys, the statues
+func _bairro(w: WorldScene, gs: Node) -> void:
+	gs.call("reset_chapter", 5)
+	_assert(int(gs.get("chapter")) == 5 and str(gs.get("place")) == "casa", "GameState reset_chapter(5) starts at casa")
+	_assert(w.story5 != null, "WorldScene mounted Ch5Story")
+	for hour: Array in [[], ["berco5", "movel5", "lista5", "jam5", "cha5"], ["berco5", "movel5", "lista5", "jam5", "cha5", "quarto5", "uniforme5", "surpresa5"]]:
+		for f: String in hour:
+			gs.call("set_flag", f, true)
+		for pk: String in ["casa", "quarto", "rua", "farmacia", "praca", "escola"]:
+			w._build_place_contents(pk, "mapa")
+			await tree.process_frame
+			_assert(w.current_place == pk and w.terrain.is_walkable(w.marina.position), "WorldScene switched cleanly to Ch5 place '%s' (%d)" % [pk, hour.size()])
+	for who: String in ["dade", "lise", "tereza", "basilio", "cida", "nestor", "lola", "dodo", "nico", "milton", "luisa", "bel", "alice", "cecilia", "yumi", "dora", "pombo5", "marina8", "marina9", "marina10"]:
+		var v: VinylCharacter = VinylCharacter.new()
+		v.setup(who, 1.0)
+		_assert(v.get_child_count() > 0 and ResourceLoader.exists("res://art/actors/%s.res" % who), "Ch5 VinylCharacter '%s' has a drawing of its own" % who)
+		v.free()
+	gs.call("reset_chapter", 5)
+	var hints: Dictionary = {}
+	for f: String in ["", "berco5", "lista5", "farm5", "lola5", "volta5", "cha5", "arruma5", "uniforme5", "surpresa5", "estatuas5", "velas5", "presente5", "cap5"]:
+		if f != "":
+			gs.call("set_flag", f, true)
+		hints[str(gs.call("get_hint"))] = true
+	_assert(hints.size() == 14 and not hints.has(""), "Ch5 always has something to suggest (%d hints)" % hints.size())
+	# every toy lies where she can fetch it, and has a home in the room
+	var homes: Array = (Ch1Places.get_place("quarto")["spots"] as Array).map(func(q: Dictionary) -> String: return str(q["id"]))
+	gs.call("reset_chapter", 5)
+	for f: String in ["intro5", "berco5", "movel5", "lista5", "cha5", "torre5", "caiu5", "arruma5", "viu_quarto"]:
+		gs.call("set_flag", f, true)
+	w._build_place_contents("quarto", "mapa")
+	await tree.process_frame
+	for k: String in Ch5Story.TOYS:
+		var t: Dictionary = Ch5Story.TOYS[k]
+		var lies: bool = w._spots.any(func(q: Dictionary) -> bool: return str(q["id"]) == "br_" + k)
+		_assert(lies and homes.has(str(t["home"])) and Ch5Story.HOMES.has(str(t["home"])) and _reaches(w.terrain.find_path(w.marina.position, t["at"]), t["at"]), "The toy '%s' can be fetched and put away" % k)
+	# whoever moves when the music stops makes everybody laugh, and nothing else
+	var d: StatueDance = StatueDance.new()
+	d.hud = w.hud
+	d.marina = w.marina
+	w.hud.add_child(d)
+	var over: Array = []
+	var go: Callable = func() -> void:
+		await d.run()
+		over.append(true)
+	go.call()
+	var since: int = Time.get_ticks_msec()
+	var clumsy: int = 0
+	Engine.time_scale = 10.0
+	while over.is_empty() and Time.get_ticks_msec() - since < 30000:
+		if d._playing:
+			d._touch()
+		elif clumsy == 0 and d._still > StatueDance.GRACE:
+			clumsy = 1
+			d._touch()
+			_assert(d._caught, "A statue that moves is seen")
+		await tree.process_frame
+	Engine.time_scale = 1.0
+	_assert(not over.is_empty() and clumsy == 1, "The dance of the statues ends")
+	d.queue_free()
+	gs.call("reset_chapter", 1)
+	w._build_place_contents("vila", "start")
+	await tree.process_frame
+
+
+## as near as one likes (pinch, + and -, the controller), and as before in the next place
+func _zoom(w: WorldScene, gs: Node) -> void:
+	gs.call("reset_chapter", 1)
+	gs.call("set_flag", "intro_seen", true)
+	w._build_place_contents("vila", "mapa")
+	await tree.process_frame
+	var r: DioramaCamera = w.camera_rig
+	for closer: bool in [true, false]:
+		var act: String = "zoom_in" if closer else "zoom_out"
+		_assert(InputMap.has_action(act) and InputMap.action_get_events(act).any(func(e: InputEvent) -> bool: return e is InputEventKey) and InputMap.action_get_events(act).any(func(e: InputEvent) -> bool: return e is InputEventJoypadButton or e is InputEventJoypadMotion), "%s has a key and a button of the controller" % act)
+		for _i in 40:
+			r.zoom_step(1.1 if closer else 0.9)
+		_assert(r.zoom_user > 1.5 if closer else r.zoom_user < 0.6, "The camera comes %s (%.2f)" % ["closer" if closer else "away", r.zoom_user])
+	w._build_place_contents("bosque", "mapa")
+	await tree.process_frame
+	_assert(is_equal_approx(r.zoom_user, 1.0), "Another place is seen from the usual distance")
+	# Safira stays at home when Marina goes to Paris and to Bahia
+	for q: Array in [[1, "vila", true], [2, "cratera", true], [3, "dauphine", false], [4, "barra", false], [5, "casa", true]]:
+		gs.call("reset_chapter", q[0])
+		if int(q[0]) == 1:
+			gs.call("set_flag", "final", true)
+			gs.call("set_flag", "gato", true)
+		w._build_place_contents(q[1], "mapa")
+		await tree.process_frame
+		if int(q[0]) != 1:
+			_assert(w.npcs.has("mingau") == bool(q[2]), "Safira %s in chapter %d" % ["is" if q[2] else "is not", q[0]])
+	gs.call("reset_chapter", 1)
+	w._build_place_contents("vila", "start")
+	await tree.process_frame
+
+
 ## every text of the stories exists in the four languages, in letters that the fonts have
 func _texts(i18n: Node) -> void:
 	i18n.call("_ensure_dict_loaded")
@@ -338,7 +434,7 @@ func _texts(i18n: Node) -> void:
 	var say: RegEx = RegEx.create_from_string("(?:\\t\"\\w+\", |_say\\(\"\\w+\", (?:I18n\\.t\\()?|show_toast\\((?:\"★ \" \\+ )?|_egg\\(\"\\w+\", |\"(?:text|title|name|desc)\": |return |ask\\(\"\\w+\", )\"((?:[^\"\\\\]|\\\\.)*)\"")
 	var missing: PackedStringArray = PackedStringArray()
 	var many: int = 0
-	for f: String in ["story/ch1_story", "story/ch2_story", "story/ch3_story", "story/ch4_story", "world/swim_race", "core/game_state"]:
+	for f: String in ["story/ch1_story", "story/ch2_story", "story/ch3_story", "story/ch4_story", "story/ch5_story", "world/swim_race", "world/statue_dance", "core/game_state"]:
 		for m: RegExMatch in say.search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % f)):
 			var t: String = m.get_string(1).c_unescape()
 			if not t.contains(" ") or t.contains("://") or t.begins_with("★"):
@@ -475,6 +571,7 @@ func run(p_tree: SceneTree) -> void:
 	root.add_child(t_inst)
 	await tree.process_frame
 	_assert(t_inst != null, "TitleScreen mounts and runs _ready cleanly")
+	await _book(t_inst)
 	t_inst.queue_free()
 	await tree.process_frame
 	if i18n_node != null:
@@ -583,6 +680,8 @@ func run(p_tree: SceneTree) -> void:
 	await _usability(w_inst as WorldScene, gs)
 	if gs != null:
 		await _bahia(w_inst as WorldScene, gs)
+		await _bairro(w_inst as WorldScene, gs)
+		await _zoom(w_inst as WorldScene, gs)
 	w_inst.queue_free()
 	await tree.process_frame
 	await _controls(gs, i18n_node)
@@ -590,3 +689,34 @@ func run(p_tree: SceneTree) -> void:
 
 	print("=== Summary: %d passed, %d failed ===" % [passed, failed])
 	tree.quit(0 if failed == 0 else 1)
+
+
+## the first screen is a book: a cover, a page for each chapter, and the page of who made it
+func _book(t: Node) -> void:
+	var last: int = int(t.get("LAST"))
+	_assert(last == 6 and (t.get("CHAPTERS") as Dictionary).size() == 5, "The book has a cover, five chapters and a last page")
+	_assert(int(t.get("_at")) == 0 and (t.get("_tabs") as Array).size() == last + 1, "The book is closed at first, with a marker for every page")
+	for n: int in range(1, last + 1):
+		t.call("turn_to", n)
+		_assert(not (t.get("_turn") as Dictionary).is_empty(), "Page %d starts to turn" % n)
+		for _k in 14:
+			t.call("_process", 0.08)
+		_assert(int(t.get("_at")) == n and (t.get("_turn") as Dictionary).is_empty(), "The book is open at page %d" % n)
+		var page: Control = t.get("_right") as Control
+		_assert(page != null and page.get_parent() == t.get("_pages"), "Page %d lies on the book" % n)
+	_assert(not bool(t.call("_turn_by", 1)), "After the last page there is nothing to turn")
+	# a marker goes straight to a chapter, whatever is between
+	(t.get("_tabs") as Array)[2].pressed.emit()
+	for _k in 16:
+		t.call("_process", 0.08)
+	_assert(int(t.get("_at")) == 2, "The marker of chapter 2 goes straight there")
+	# two arrows in a hurry: the second page waits for the first
+	t.call("turn_to", 3)
+	t.call("_turn_by", 1)
+	for _k in 34:
+		t.call("_process", 0.08)
+	_assert(int(t.get("_at")) == 4, "Arrows pressed in a hurry turn one page after the other")
+	t.call("pilot_back")
+	for _k in 16:
+		t.call("_process", 0.08)
+	_assert(int(t.get("_at")) == 0, "The back key closes the book")

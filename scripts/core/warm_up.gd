@@ -7,7 +7,7 @@ extends Node
 ## the ones that paint things alone, those that paint crowds of them, and the flat ones
 const ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/water", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/rig", "toy/rig_skin", "toy/rig_ghost", "toy/rig_glass", "toy/sprite", "toy/rig_studio", "toy/mover_studio", "toy/mover_glass_studio", "toy/backdrop"]
 const CROWDS: PackedStringArray = ["toy/solid", "toy/walls", "toy/glass", "toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet"]
-const FLAT: PackedStringArray = ["lens/lens", "lens/small", "lens/melt", "toy/above", "toy/pairs", "toy/soft", "ui/still_world", "ui/picture", "ui/map_paper"]
+const FLAT: PackedStringArray = ["lens/lens", "lens/small", "lens/melt", "toy/above", "toy/pairs", "toy/soft", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"
 
 var done: bool = false

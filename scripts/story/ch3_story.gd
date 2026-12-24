@@ -9,6 +9,7 @@ var npcs: Dictionary = {}
 var props: PlaceProps
 var terrain: DioramaTerrain
 var camera: DioramaCamera
+var cast: PlaceCast
 var place_key: String = "sotao"
 var travel_cb: Callable = Callable()
 var busy: bool = false
@@ -64,12 +65,12 @@ func play_opening() -> void:
 		return
 	busy = true
 	await _cards([
-		{"art": 0, "title": "O colar do tempo", "text": "Tarde de chuva na casa da Vovó Celeste. No sótão cheirando a cedro, um baú antigo guarda quarenta anos de histórias."},
-		{"art": 1, "title": "Férias e chuva", "text": "Marina subiu as escadas de madeira com Mingau nos calcanhares para espiar o que a vovó guardava lá em cima."},
+		{"art": 0, "title": "O colar do tempo", "text": "Tarde de chuva na casa da Vovó Maria, mãe do papai. No sótão cheirando a cedro, um baú antigo guarda quarenta anos de histórias."},
+		{"art": 1, "title": "Férias e chuva", "text": "Marina subiu as escadas de madeira, com a Safira nos calcanhares, para espiar o que a vovó guardava lá em cima."},
 	])
 	GameState.set_flag("intro3", true)
 	await _say("celeste", "Pode mexer no baú antigo, querida — só toma cuidado com o estojo azul lá no fundo!")
-	await _say("marina", "Vamos abrir o baú, Mingau!")
+	await _say("marina", "Vamos abrir o baú, Safira!")
 	busy = false
 
 
@@ -84,9 +85,9 @@ func on_arrive(key: String) -> void:
 		match key:
 			"dauphine":
 				busy = true
-				await _say("marina", "Onde... onde a gente está?! Carruagens, cafés, folhas de outono...")
+				await _say("marina", "Onde... onde eu vim parar?! Carruagens, cafés, folhas de outono...")
 				await _say("gaspard", "Bonjour, mademoiselle! Bem-vinda à Place Dauphine — 22 de outubro de 1906!")
-				await _say("marina", "1906?! O colar da vovó nos trouxe pra Paris antiga! E falta a pedra azul pra voltarmos!")
+				await _say("marina", "1906?! O colar da vovó me trouxe pra Paris antiga! E falta a pedra azul pra eu voltar!")
 				busy = false
 			"marte":
 				busy = true
@@ -166,10 +167,10 @@ func _talk_npc(id: String) -> void:
 
 		"loire":
 			if not GameState.has_item("sardinha") and not GameState.has_flag("chapeu_ok"):
-				await _say("loire", "Pescando no Sena desde cedo! Olha essa sardinha prateada — seu gatinho tá de olho nela, leva!")
+				await _say("loire", "Pescando no Sena desde cedo! Olha essa sardinha prateada. Leva, que aquela gaivota não tira o olho dela!")
 				await _give("sardinha", 1)
 			else:
-				await _say("loire", "Aquele chapéu preso na estátua do Rei só um gato ágil consegue alcançar!")
+				await _say("loire", "Aquele chapéu preso na estátua do Rei, só quem tem asas alcança. E uma gaivota faz qualquer coisa por uma sardinha!")
 
 		"jeanne":
 			if GameState.has_flag("chapeu_ok") or GameState.has_flag("pista3"):
@@ -241,9 +242,9 @@ func _talk_npc(id: String) -> void:
 
 		"mimi":
 			if not GameState.has_item("seda") and not GameState.has_flag("envernizado"):
-				await _say("mimi", "Oh, que gatinho elegante! Mingau faz uma pose tão fina! Toma esse rolo de seda japonesa leve como nuvem!")
+				await _say("mimi", "Que tranças lindas, mademoiselle! Rode uma vez... Isso! Quem gira assim merece este rolo de seda japonesa, leve como nuvem!")
 				await _give("seda", 1)
-				_egg("mingau_modelo", "Mingau posou no cabaré O Gato de Fraque!")
+				_egg("mingau_modelo", "Marina dançou no cabaré O Gato de Fraque!")
 			else:
 				await _say("mimi", "Com seda japonesa, até o vento aplaude!")
 
@@ -265,7 +266,7 @@ func _talk_npc(id: String) -> void:
 				await _say("cuigno", "Hi-ó! *olha esperançoso para sua cesta*")
 
 		"mingau":
-			await _say("mingau", "Miau! *ronrona com ar de gato parisiense de 1906*")
+			await _say("mingau", "Prrr... *guarda o tapete com muita responsabilidade*")
 
 
 func _talk_santos() -> void:
@@ -280,6 +281,9 @@ func _talk_santos() -> void:
 				GameState.take_item("encomenda", 1)
 			GameState.set_flag("santos1", true)
 			await _say("santos", "Meu chapéu panamá e o relógio de pulso do Maurice! Muito obrigado, Marina!")
+			await _cards([
+				{"art": 4, "title": "A hora impossível", "text": "Marina contou tudo: o baú, o redemoinho, a pedra que faltava. Santos Dumont ouviu até o fim, sem rir. \"Um relógio que leva alguém de volta para casa... Impossível\", disse ele. \"Vamos começar!\""},
+			])
 			await _say("santos", "Se precisar alcançar um lugar bem alto em Paris, podemos voar no 14-bis — mas ainda preciso de verniz, corda e seda de Montmartre!")
 		else:
 			await _say("santos", "Olá, jovem! Sou Alberto Santos Dumont. Perdi meu chapéu no Cais do Relógio e espero uma encomenda do relojoeiro Maurice.")
@@ -314,7 +318,7 @@ func _talk_santos() -> void:
 		GameState.set_flag("cap3", true)
 		SynthAudio.play_song("sotao")
 		await _cards([
-			{"art": 0, "title": "De volta ao sótão", "text": "A chuva ainda batia na janela redonda. Vovó Celeste sorriu ao ver a foto da menina de fita verde: 'Era eu, querida.'"},
+			{"art": 5, "title": "De volta ao sótão", "text": "A chuva ainda batia na janela redonda. A Vovó Maria viu a foto da menina de fita verde, sorriu e abraçou a neta bem forte: \"Era eu, querida.\""},
 		])
 		var mins: int = maxi(1, int(GameState.play_time / 60.0))
 		var choice: int = await hud.show_end_card(
@@ -322,7 +326,7 @@ func _talk_santos() -> void:
 			GameState.egg_count(),
 			GameState.TOTAL_EGGS,
 			"Fim do Capítulo 3",
-			"Marina devolveu a pedra azul à Vovó Celeste e voou nos céus de Paris de 1906 no 14-bis!",
+			"Marina devolveu a pedra azul à Vovó Maria e voou nos céus de Paris de 1906 no 14-bis!",
 			"Passear por Paris"
 		)
 		if choice == 1:
@@ -345,7 +349,7 @@ func _touch_prop(id: String) -> void:
 					await _say("marina", "Um colar dourado com espaço para uma pedra azul! Quando eu encosto nele... tudo gira!")
 					await _give("colar", 1)
 					await _cards([
-						{"art": 2, "title": "Redemoinho de folhas", "text": "O sótão se encheu de folhas douradas de outono e sinos distantes..."},
+						{"art": 3, "title": "Redemoinho de folhas", "text": "O sótão se encheu de folhas douradas de outono e sinos distantes... A Safira, que é esperta, ficou no tapete, guardando o lugar da Marina."},
 					])
 					if travel_cb.is_valid():
 						travel_cb.call("dauphine", "start")
@@ -356,10 +360,14 @@ func _touch_prop(id: String) -> void:
 			elif GameState.has_item("sardinha"):
 				GameState.take_item("sardinha", 1)
 				GameState.set_flag("chapeu_ok", true)
-				await _say("marina", "Olha o Mingau escalando a estátua pela sardinha... pegou o chapéu do Santos Dumont!")
+				if cast != null:
+					SynthAudio.play_sfx("wind")
+					await cast.gull_dive(Vector3(3.2, 2.35, 8.9))
+					SynthAudio.play_sfx("pop")
+				await _say("marina", "Lá vem a gaivota... Mergulhou na sardinha e derrubou o chapéu do Santos Dumont!")
 				await _give("chapeu", 1)
 			else:
-				await _say("marina", "Tem um chapéu panamá preso na espada da estátua! Mingau alcançaria se tivesse uma sardinha...")
+				await _say("marina", "Tem um chapéu panamá preso na espada da estátua! Uma gaivota alcançaria... se tivesse um bom motivo.")
 
 		"sinos":
 			if GameState.has_flag("ninho"):

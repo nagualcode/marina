@@ -65,7 +65,7 @@ window.BK=(()=>{
   let extra=null;
   const learn=src=>{ extra=new Function('w','with(w){ return ('+src+'); }')(g()); return Object.keys(extra); };
   let own=null;
-  const learnPages=src=>{ own=new Function('w','with(w){ return ('+src+'); }')(Object.assign({TAU:Math.PI*2},g())); return Object.keys(own); };
+  const learnPages=src=>{ own=Object.assign(own||{},new Function('w','with(w){ return ('+src+'); }')(Object.assign({TAU:Math.PI*2},g()))); return Object.keys(own); };
   function newSet(name){ const o=extra[name], w=g(), st={lit:Array(o.n).fill(-9),cnt:0,vis:0,round:0,seq:[],mode:'play',step:0,next:-1,ok:-9,bad:-9,t0:0,win:-9}; w.G.busy=0; w.G.mini=null; w.G.lay.vw=390; w.G.lay.vh=844; set=Object.assign({fn:(p,q)=>o.draw(p,q,st),rc:{o,st}},o.stage); const v=k=>set[k]||0; return {w:v('w'),h:v('h'),d:v('d'),mid:v('mid'),tilt:v('tilt'),lamp:v('lamp'),day:v('day'),veil:set.veil||null,n:o.n,pos:[...Array(o.n)].map((_,i)=>plain(o.pos(i))),col:plain(o.col)}; }
   function filmSet(lit,n,fps,lk){ const w=g(), H=w.G, S=set, st=S.rc&&S.rc.st, port=H.lay; return film(p=>{ if(st){ st.next=-1; st.lit.fill(-9); st.last=lit; st.cnt=0; st.vis=0; if(lit!=null&&lit>=0) st.lit[lit]=H.t-.14; } const sw=Math.sin(H.t*Math.PI*2/(26/30)); w.MINI.CH.forEach((q,i)=>{ q.v=0; q.a=i===lit?.3*sw:0; q.hit=i===lit?H.t-.14:-9; }); w.PROP3.BELL.forEach((q,i)=>{ q.v=0; q.a=i===lit?.42*sw:0; q.hit=i===lit?H.t-.14:-9; }); S.px=100; S.u=1; H.stage=S; S.fn(p,H); },times(10,n,fps),lk); }
   function closeSet(){ const w=g(); w.G.mini=null; w.G.stage=null; set=null; w.G.busy=0; }

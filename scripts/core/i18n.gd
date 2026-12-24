@@ -68,10 +68,8 @@ func _load_lang() -> void:
 		lang = "fr"
 	elif sys_loc.begins_with("ja"):
 		lang = "ja"
-	elif sys_loc.begins_with("en"):
-		lang = "en"
 	else:
-		lang = "pt"
+		lang = "en"                      # whoever speaks something else is more likely to read this one
 
 
 func set_lang(new_lang: String) -> void:
@@ -105,7 +103,7 @@ func entry_count() -> int:
 
 func t(key: String) -> String:
 	var said: String = _in_this_language(Pilot.words(key))      # nobody is told to touch what cannot be touched
-	return Pilot.fill(said, lang) if said.contains("{act}") or said.contains("{back}") else said
+	return Pilot.fill(said, lang) if said.contains("{act}") or said.contains("{back}") or said.contains("{in}") else said
 
 
 func _in_this_language(key: String) -> String:

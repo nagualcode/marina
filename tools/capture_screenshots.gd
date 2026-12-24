@@ -4,12 +4,12 @@ extends Node
 ## keys=remote|joystick|keyboard: as whoever plays with arrows sees it (the ring, the little star); size: the window; points: how many points its short side has (360 = a narrow phone); tier: 0 ULTRA … 5 BATTERY
 
 const DEFAULT_DIR: String = "res://screenshots"
-const LONG: String = "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico. A mamãe dela trabalha num navio de velas, e o seu melhor amigo é um gatinho branco chamado Mingau."
+const LONG: String = "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, a Marina está passando as férias com o Vovô João, pai da mamãe. E na mala, é claro, veio a sua melhor amiga: uma gatinha branca chamada Safira."
 
 ## what to photograph: name -> what to open, in which chapter, place and moment
 var _shots: Array[Dictionary] = [
 	{"name": "abertura", "do": "title"},
-	{"name": "conversa", "say": ["vovo", "Que vento mais arteiro, hein, minha flor? Ele passou por aqui, assobiou na chaminé e *levou o Mingau* no colo, lá pros lados da praia!"]},
+	{"name": "conversa", "say": ["vovo", "Que vento mais arteiro, hein, minha flor? Ele passou por aqui, assobiou na chaminé e *levou a Safira* no colo, lá pros lados da praia!"]},
 	{"name": "escolhas", "ask": ["broa", "Me ajuda, meu bem? Receita é que nem música: se troca a ordem, desanda. Olhe, escute e faça igual!", ["Vamos cozinhar!", "Agora não"]]},
 	{"name": "narrador", "say": ["narr", "Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir."]},
 	{"name": "dica", "do": "hint"},
@@ -132,7 +132,7 @@ func _take(s: Dictionary) -> void:
 			1: w.hud.show_end_card(48, 7, GameState.TOTAL_EGGS)
 			2: w.hud.show_end_card(35, 4, GameState.TOTAL_EGGS, "Fim do Capítulo 2", "A nave-caixinha voou de volta para casa e um grão de areia rosa ficou brilhando na tampa.", "Passear pelo sonho")
 			4: w.hud.show_end_card(41, 6, GameState.TOTAL_EGGS, "Fim do Capítulo 4", "Marina provou seis sabores, dividiu o primeiro lugar, tocou com o Olodum e descobriu que se perder também é um jeito de chegar.", "Passear por Salvador")
-			3: w.hud.show_end_card(52, 10, GameState.TOTAL_EGGS, "Fim do Capítulo 3", "Marina devolveu a pedra azul à Vovó Celeste e voou nos céus de Paris de 1906 no 14-bis!", "Passear por Paris")
+			3: w.hud.show_end_card(52, 10, GameState.TOTAL_EGGS, "Fim do Capítulo 3", "Marina devolveu a pedra azul à Vovó Maria e voou nos céus de Paris de 1906 no 14-bis!", "Passear por Paris")
 	elif what.begins_with("card:"):
 		var first: Array[Dictionary] = [{"art": int(what.trim_prefix("card:")), "title": "Salvador, Bahia", "text": "A cidade apareceu inteira de uma vez: o mar de um lado, o farol na ponta e casinhas de todas as cores subindo a ladeira."}]
 		w.hud.show_story_cards(first)

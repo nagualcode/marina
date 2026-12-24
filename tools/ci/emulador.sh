@@ -29,10 +29,11 @@ foto 1-abertura
 # 20 baixo, 19 cima, 21 esquerda, 22 direita, 23 OK, 4 voltar
 # no celular a primeira seta só mostra onde está o anel; na televisão ele já está aceso
 [ -n "$TV" ] || tecla 20
-tecla 20
-sleep 2
-foto 2-anel-no-capitulo-2
-tecla 19 23
+# OK abre o livro; o capítulo 1 é a primeira página
+tecla 23
+sleep 6
+foto 2-livro-aberto
+tecla 23
 sleep 25
 foto 3-primeira-pagina
 tecla 23
@@ -63,7 +64,7 @@ if [ -z "$TV" ]; then
   sleep 7
   foto 8-andou-com-o-toque
 fi
-# o jogo de novo, agora pelo capítulo 4: Salvador
+# o jogo de novo, agora pelo capítulo 5: a casa da Marina
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell am force-stop "$pacote"
 adb logcat -c
@@ -74,26 +75,30 @@ for _ in $(seq 60); do
 done
 sleep 2
 [ -n "$TV" ] || tecla 20
-tecla 20 20 20
-sleep 2
-foto 9-anel-no-capitulo-4
+# o livro abre onde se jogou por último; a seta para a direita vira as páginas
+tecla 23
+sleep 5
+PAUSA=4 tecla 22 22 22 22
+sleep 4
+foto 9-pagina-do-capitulo-5
 tecla 23
 sleep 25
-foto 10-convite
+foto 10-o-dia-dos-cochichos
 tecla 23
 sleep 6
-foto 11-chegada
+foto 11-bua
 tecla 23
 sleep 8
-for _ in $(seq 120); do
-  disse "barra, pode andar" && break
+for _ in $(seq 60); do
+  disse "casa, pode andar" && break
   PAUSA=1 tecla 23
 done
 sleep 4
-foto 12-farol-da-barra
-anda 21 8
+foto 12-casa-da-marina
+anda 21 4
 sleep 1
-foto 13-calcadao
+tecla 23
+foto 13-na-sala
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F >> "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
 adb shell dumpsys SurfaceFlinger | grep -i "GLES:" | head -2

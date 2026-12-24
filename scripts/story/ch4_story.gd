@@ -138,8 +138,8 @@ func play_opening() -> void:
 		return
 	busy = true
 	await _cards([
-		{"art": 0, "title": "Um convite com cheiro de mar", "text": "Chegou uma carta de papel azul: \"Marina está convidada para o Campeonato de Natação da Bahia. Trazer touca, óculos e coração.\" O Mingau já estava dentro da mala."},
-		{"art": 1, "title": "Salvador!", "text": "Um avião, duas pontes e nenhum enjoo depois, lá estavam eles: Marina, o Mingau, o Tio Otto e a Tia Dani, aos pés do farol listrado."},
+		{"art": 0, "title": "Um convite com cheiro de mar", "text": "Chegou uma carta de papel azul: \"Marina está convidada para o Campeonato de Natação da Bahia. Trazer touca, óculos e coração.\" A Safira entrou na mala, pensou em tanta água... e resolveu ficar com o Vovô João."},
+		{"art": 1, "title": "Salvador!", "text": "Um avião, duas pontes e nenhum enjoo depois, lá estavam eles: Marina, o Tio Otto e a Tia Dani, aos pés do farol listrado."},
 	])
 	_set_flag("intro4")
 	await _talk([
@@ -168,7 +168,7 @@ func on_arrive(key: String) -> void:
 		return
 	var sub: String = Ch1Places.SUBTITLES.get(key, "")
 	if not sub.is_empty() and not _f("festa"):
-		hud.show_toast(I18n.t(str(Ch1Places.get_place(key).get("name", key))) + " — " + I18n.t(sub))
+		hud.show_toast(str(Ch1Places.get_place(key).get("name", key)) + " — " + sub)          # each half is said in its own words
 	busy = true
 	if key == "porto" and _f("dia_prova") and not _f("prova_ok") and not _f("viu_prova"):
 		_set_flag("viu_prova")
@@ -202,11 +202,7 @@ func on_arrive(key: String) -> void:
 	elif first:
 		match key:
 			"mercado":
-				await _talk([
-					"marina", "Que cheiro bom! Fruta, corda molhada e mar!",
-					"mingau", "Miau.",
-					"marina", "Ele disse que faltou peixe na lista.",
-				])
+				await _say("marina", "Que cheiro bom! Fruta, corda molhada e mar! A Safira ia dizer que faltou peixe na lista.")
 			"pelourinho":
 				await _talk([
 					"marina", "As casas se vestiram para uma festa... todo dia!",
@@ -284,15 +280,13 @@ func _talk_npc(id: String) -> void:
 				await _say("caramelo", "*abana o rabo com o corpo inteiro*")
 		"pingo":
 			await _say("pingo", "Piu! *bate as nadadeiras*")
-		"mingau":
-			await _talk_mingau(n)
 
 
 func _talk_dani(n: int) -> void:
 	if _f("cap4"):
 		await _say("dani", "Voltar é fácil: eu nunca me perco. É o caminho que às vezes se perde de mim.")
 	elif place_key == "aeroporto":
-		await _say("dani", "Malas, tio, gato, medalha... Conferido. Falta só coragem de ir embora.")
+		await _say("dani", "Malas, tio, medalha... Conferido. Falta só coragem de ir embora.")
 	elif place_key == "dunas":
 		await _say("dani", "Eu nunca me perco. O caminho é que se perde de mim." if n % 2 == 0 else "O roteiro reserva também molhou. Mas o verso, Marina, o verso ninguém molha.")
 	elif _f("manha"):
@@ -432,8 +426,7 @@ func _talk_mico() -> void:
 		await _talk([
 			"mico", "Quiii? *gira na ponta do dedo a tampa da câmera do Tio Otto*",
 			"marina", "Ei! Isso aí é do meu tio!",
-			"mingau", "Miau.",
-			"marina", "O Mingau disse que ele só negocia em banana.",
+			"marina", "Hmm... Pela cara, ele só negocia em banana.",
 		])
 		return
 	GameState.take_item("banana")
@@ -510,7 +503,7 @@ func _talk_juca() -> void:
 		await _say("juca", "A fitinha ainda está aí? Então o pedido está a caminho!")
 		return
 	if _f("fita"):
-		await _say("juca", "Não pode contar o pedido, hein! Nem pro gato.")
+		await _say("juca", "Não pode contar o pedido, hein! Nem pro travesseiro.")
 		return
 	_set_flag("fita")
 	await _talk([
@@ -519,7 +512,7 @@ func _talk_juca() -> void:
 		"juca", "Aí quem cai é o pedido.",
 	])
 	await _give("fita")
-	await _say("narr", "Marina deu três nós. Um para a prova. Um para os tios nunca se perderem de verdade. E um que ela não contou nem para o Mingau.")
+	await _say("narr", "Marina deu três nós. Um para a prova. Um para os tios nunca se perderem de verdade. E um que ela não contou para ninguém.")
 
 
 func _talk_jacira(n: int) -> void:
@@ -667,7 +660,7 @@ func _talk_nara() -> void:
 			"nara", "Suba e desça na raia para pegar as estrelas do mar, que dão fôlego. E desvie dos troncos e das águas-vivas!",
 		])
 	if await _ask("nara", "Pronta para nadar?", "Pronta!", "Só mais um minutinho"):
-		await _say("marina", "Mingau, segura a minha toalha!")
+		await _say("marina", "Tia Dani, segura a minha toalha!")
 		_travel("raia", "start")
 	else:
 		await _say("nara", "O mar não tem pressa. Eu tenho um pouquinho.")
@@ -703,19 +696,6 @@ func _talk_kaue(n: int) -> void:
 		await _say("kaue", "Terceiro lugar! E nenhum peixe encostou em mim. Melhor dia da minha vida!")
 	else:
 		await _say("kaue", "Eu nado muito rápido. É que eu tenho medo de peixe." if n % 2 == 1 else "Será que o peixe também tem medo de mim? A gente podia combinar alguma coisa.")
-
-
-func _talk_mingau(n: int) -> void:
-	SynthAudio.play_sfx("meow")
-	match place_key:
-		"mercado":
-			await _say("mingau", "Miau. *olha para o mar, olha para você, olha para o mar*")
-		"dunas":
-			await _talk(["mingau", "Miau.", "marina", "Ele disse que já cheirou esta pedra."])
-		"porto":
-			await _say("mingau", "Miau! *confere se a toalha está quentinha*")
-		_:
-			await _say("mingau", "Miau! *o focinho dele está geladinho de picolé*" if n % 2 == 1 else "Prrr... *férias, na opinião dele, deviam ser o ano inteiro*")
 
 
 # ---------- things ----------
@@ -781,8 +761,8 @@ func _touch(id: String) -> void:
 			await _talk_npc("bento")
 		"canoinha":
 			if n >= 2:
-				await _talk(["mingau", "Miau! *uma patinha na água, um peixinho muito surpreso*", "marina", "Mingau pescou! ...E devolveu. Era só para dizer oi."])
-				_egg("mingau_pescador", "O Mingau pescou e devolveu!")
+				await _say("marina", "Um peixinho veio ver quem era. Eu fiz uma bolha, ele fez outra. Agora somos amigos.")
+				_egg("mingau_pescador", "Um peixinho soprou uma bolha para você!")
 			else:
 				await _say("marina", "Uma canoa amarela, balançando que nem berço.")
 		# the Pelourinho
@@ -801,8 +781,8 @@ func _touch(id: String) -> void:
 				await _say("marina", "Berimbaus! Será que eu consigo tirar um som?")
 		"quadros":
 			if n >= 2:
-				await _say("marina", "Este quadro tem uma menina de vermelho e um gato branco... Mas a gente acabou de chegar!")
-				_egg("quadro", "Alguém pintou vocês antes da viagem!")
+				await _say("marina", "Este quadro tem uma menina de vermelho e chapéu de palha... Mas eu acabei de chegar!")
+				_egg("quadro", "Alguém pintou você antes da viagem!")
 			else:
 				await _say("marina", "Casinhas, coqueiros, sol. Cada quadro é uma janela que dá para dentro.")
 		"tambores":
@@ -856,7 +836,7 @@ func _touch(id: String) -> void:
 		"terminal":
 			await _say("marina", "Um telhado em forma de onda. Até o aeroporto daqui queria ser mar.")
 		"malas":
-			await _say("marina", "Uma destas malas ronrona. Ah, não, é o Mingau atrás dela.")
+			await _say("marina", "Uma destas malas faz tique-taque. Ah, é o despertador reserva da Tia Dani.")
 		"aviao":
 			await _talk_rosa()
 
@@ -872,7 +852,7 @@ func _kombi() -> void:
 			_travel("dunas", "start")
 		return
 	if _f("manha") and _f("verso"):
-		await _say("otto", "Todos a bordo! Marina na janela, Mingau no colo, tia no mapa. Quer dizer... tia no banco.")
+		await _say("otto", "Todos a bordo! Marina na janela, melancia no colo, tia no mapa. Quer dizer... tia no banco.")
 		_set_flag("enc", 1)
 		_travel("dunas", "start")
 		return
@@ -940,7 +920,7 @@ func _after_race() -> void:
 func _everybody(mode: String) -> void:
 	for id: String in npcs:
 		var v: VinylCharacter = npcs[id] as VinylCharacter
-		if is_instance_valid(v) and id not in ["mingau", "caramelo", "tiao", "nina", "dudu", "caco"]:
+		if is_instance_valid(v) and id not in ["caramelo", "tiao", "nina", "dudu", "caco"]:
 			v.mode = mode
 
 
@@ -953,7 +933,7 @@ func _next_morning() -> void:
 
 func _wet_map() -> void:
 	await _talk([
-		"otto", "Bom dia! Já botei as malas na Kombi, já botei o Mingau na Kombi e já botei o mapa... Onde foi que eu botei o mapa?",
+		"otto", "Bom dia! Já botei as malas na Kombi, já botei a melancia na Kombi e já botei o mapa... Onde foi que eu botei o mapa?",
 		"dani", "Otto. O mapa está dentro da sua água de coco.",
 	])
 	await _cards([
@@ -984,7 +964,7 @@ func _at_crossing(first: bool) -> void:
 		var jokes: Array = [
 			["otto", "Olha, um cruzamento igualzinho ao outro! ...É o mesmo cruzamento."],
 			["dani", "Eu nunca me perco. O caminho é que se perde de mim."],
-			["mingau", "Miau. *esta pedra ele já cheirou*"],
+			["marina", "Bom dia, pedra. De novo."],
 			["otto", "Não estamos perdidos. Estamos conhecendo melhor."],
 		]
 		var j: Array = jokes[GameState.inc_talk("voltas") % jokes.size()]
@@ -1039,9 +1019,8 @@ func _talk_rosa() -> void:
 	if not _f("rosa1"):
 		_set_flag("rosa1")
 		await _talk([
-			"rosa4", "Boa tarde! Comandante Rosa. Hoje temos vento a favor, céu limpo e um gato a bordo.",
-			"mingau", "Miau.",
-			"marina", "Ele prefere a janela.",
+			"rosa4", "Boa tarde! Comandante Rosa. Hoje temos vento a favor, céu limpo e uma campeã a bordo.",
+			"marina", "A campeã prefere a janela!",
 		])
 	if not await _ask("rosa4", "Já se despediu de todo mundo? Podemos embarcar?", "Vamos para casa", "Falta um abraço"):
 		return
@@ -1057,7 +1036,7 @@ func _talk_rosa() -> void:
 		else "Quando as rodas deixaram o chão, Marina encostou o nariz na janela. No bolso da poltrona havia um bilhete sem assinatura: \"Eu vi tudo, lá de cima. Você nadou feito quem voa.\" Marina conhecia aquela letra."
 	await _cards([
 		{"art": 6, "title": "O terceiro pedido", "text": wish},
-		{"art": 7, "title": "Para casa", "text": "Lá embaixo, o farol piscou. Ela piscou de volta. O Mingau já sonhava com peixe, e o mar da Bahia foi junto, guardado em seis palitos de picolé."},
+		{"art": 7, "title": "Para casa", "text": "Lá embaixo, o farol piscou. Ela piscou de volta. Em casa, a Safira já devia estar de orelha em pé. E o mar da Bahia foi junto, guardado em seis palitos de picolé."},
 	])
 	GameState.take_item("fita")
 	_set_flag("manha", false)

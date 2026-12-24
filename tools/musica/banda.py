@@ -179,6 +179,15 @@ CAST = {
     'str': dict(even=1, p=48, tone=(1500, 5.0, 1200), a=0.24, r=0.8, vib=(5, 5.3, 0.5)),
     'pad': dict(even=1, p=52, tone=(520, 2.4, 500), a=0.9, r=1.6, also=[(48, 0, -8, 0.30), (48, 0, 9, 0.30)]),
     'brass': dict(p=61, tone=(650, 4.4, 1600), a=0.03, r=0.18),
+    # Paris: a concert harp (the bank has none, so its strings are drawn one partial at a time) and a celesta
+    'harpa': dict(strings=1),
+    'celesta': dict(p=8, tone=(1500, 6.5, 2600), ring=2.4, fall=2.0, a=0.002),
+    # the street, the dance floor, the block party
+    'gtr': dict(p=27, tone=(1500, 5.0, 2600), hp=200, a=0.002, r=0.06),
+    'hit': dict(p=55, tone=(1500, 4.0, 2800), hp=120, ring=0.75),
+    'sbass': dict(p=38, tone=(260, 4.0, 1300), a=0.003, r=0.08),
+    'agogo': dict(p=113, tone=(2600, 8.0, 3400), hp=500, ring=0.85),
+    'disco': dict(even=1, p=62, tone=(1500, 4.2, 2600), a=0.006, r=0.12, also=[(81, 0, 9, 0.6), (81, 12, -7, 0.22), (48, 0, 0, 0.3)]),
 }
 # another player for the same part, for a whole song
 GUESTS = {
@@ -195,7 +204,16 @@ GUESTS = {
     'musette': dict(even=1, p=23, tone=(1300, 5.6, 1800), a=0.03, r=0.12, vib=(3, 5.6, 0.3), also=[(23, 0, 13, 0.7), (21, 0, -11, 0.45)]),
     'realejo': dict(p=18, tone=(1500, 4.4, 900), a=0.02, r=0.08, also=[(73, 12, 5, 0.5), (75, 0, -6, 0.6)]),
     'catedral': dict(p=19, tone=(1500, 4.6, 600), a=0.09, r=0.9),
+    'harpa': dict(strings=1),
     'pizz': dict(p=45, tone=(1400, 7.0, 2000), ring=1.1),
+    # the jazz of chapter 5. The bank's saxophones are a plain brass sample: the body of the horn is put back with three resonances and some air
+    'tenor': dict(p=66, tone=(1000, 3.6, 1500), a=0.045, r=0.14, vib=(15, 5.0, 0.45), glide=0.7, breath=0.11, forms=[(520, 1.3, 5.0), (1250, 2.2, 5.5), (2700, 2.6, 5.0)]),
+    'clarinete': dict(p=71, tone=(900, 3.4, 1100), a=0.03, r=0.12, vib=(5, 5.0, 0.6), glide=0.3, breath=0.03, forms=[(1500, 1.6, 3.5)]),
+    'trompete': dict(p=56, tone=(1100, 3.6, 1700), a=0.028, r=0.13, vib=(9, 5.2, 0.45), glide=0.4),
+    'bigband': dict(p=61, tone=(900, 4.6, 2300), a=0.018, r=0.1, vib=(6, 5.2, 0.5), glide=0.35, also=[(56, 0, 6, 0.35)]),
+    'sinte': dict(even=1, p=62, tone=(1500, 4.2, 2600), a=0.006, r=0.12, also=[(81, 0, 9, 0.6), (81, 12, -7, 0.22)]),
+    'oboe': dict(even=1, p=68, tone=(1000, 4.4, 1300), a=0.045, r=0.16, vib=(8, 5.1, 0.45), glide=0.3),
+    'cello': dict(even=1, p=42, tone=(700, 4.4, 1200), a=0.09, r=0.35, vib=(13, 5.3, 0.35), glide=0.3),
 }
 SONGS = {
     'title': dict(),
@@ -205,26 +223,35 @@ SONGS = {
     'praia': dict(sax='gaita'),
     'tunel': dict(sax='corne', reed='musette'),
     'colina': dict(sax='pan_flauta'),
-    'cratera': dict(sax='sintetica'),
-    'feira': dict(sax='metais'), 'feira0': dict(),
+    'cratera': dict(sax='tenor', vox='robo'),
+    'feira': dict(sax='tenor', brass='bigband'), 'feira0': dict(),
     'jardim': dict(harp='cravo', sax='trompa'),
     'deserto': dict(sax='pungi'),
-    'piramide': dict(sax='metais', vox='robo'), 'piramide0': dict(),
+    'piramide': dict(vox='robo', str='violino'), 'piramide0': dict(),
     'voo': dict(vox='sintetica'),
-    'sotao': dict(reed='musette'),
-    'dauphine': dict(reed='musette', sax='violino'),
-    'cais': dict(reed='musette', sax='trompa'),
-    'notredame': dict(organ='catedral', brass='trompa'),
-    'torres': dict(flute='pan_flauta', sax='corne', reed='musette'),
-    'marte': dict(organ='realejo', reed='musette', brass='trompa'),
-    'montmartre': dict(sax='surdina'),
-    'bagatelle': dict(reed='musette'),
-    'aurora': dict(sax='trompa', brass='trompa', reed='musette', flute='pan_flauta'),
-    'voo3': dict(sax='violino', brass='trompa', reed='musette'),
+    # Paris: no accordion any more. A harp, an oboe, a cello, a horn far away
+    'sotao': dict(harp='harpa', reed='oboe'),
+    'dauphine': dict(harp='harpa', reed='oboe', sax='cello'),
+    'cais': dict(harp='harpa', reed='oboe', sax='cello'),
+    'notredame': dict(harp='harpa', organ='catedral', brass='trompa'),
+    'torres': dict(harp='harpa', sax='corne', reed='oboe'),
+    'marte': dict(harp='harpa', organ='realejo', reed='oboe', brass='trompa'),
+    'montmartre': dict(harp='harpa', reed='oboe', sax='cello', brass='trompa'),
+    'bagatelle': dict(harp='harpa', reed='oboe', sax='cello', brass='trompa'),
+    'aurora': dict(harp='harpa', sax='cello', brass='trompa', reed='oboe'),
+    'voo3': dict(harp='harpa', sax='cello', brass='trompa', reed='oboe'),
     'barra': dict(sax='gaita'),
     'mercado': dict(sax='trompa'),
     'pelourinho': dict(sax='trompa', flute='pan_flauta'),
     'olodum': dict(brass='metais', sax='trompa'),
+    'casa': dict(sax='clarinete'),
+    'quarto': dict(sax='clarinete'),
+    'rua': dict(sax='surdina'),
+    'farmacia': dict(sax='tenor'),
+    'praca': dict(sax='tenor'), 'praca0': dict(),
+    'balada': dict(sax='tenor'),
+    'surpresa': dict(brass='bigband', sax='tenor'),
+    'ninar': dict(sax='clarinete'),
     'porto': dict(sax='trompa'),
     'prova': dict(brass='metais'),
     'dunas': dict(sax='pan_flauta'),
@@ -246,6 +273,8 @@ DRUMS = {
 # where they sit (left -1, right 1), how much goes to the hall and to the echo, and whether they breathe with the kick
 SEAT = {
     'pad': (0, .35, 0, 1), 'sub': (0, 0, 0, 0), 'kick': (0, .04, 0, 0), 'rub': (.12, .35, .3, 0), 'wood': (-.15, .2, 0, 0), 'bell': (.18, .5, .32, 0),
+    'harpa': (-.24, .5, .1, 0), 'celesta': (.24, .5, .2, 0), 'gtr': (.34, .16, 0, 0), 'hit': (0, .34, 0, 0), 'sbass': (0, .03, 0, 0), 'agogo': (.3, .24, 0, 0),
+    'disco': (0, .3, 0, 1), 'scratch': (-.2, .1, .1, 0), 'boom': (0, .03, 0, 0), 'cow8': (.22, .1, 0, 0),
     'pan': (-.08, .3, .25, 0), 'ep': (-.14, .35, .2, 1), 'harp': (.22, .4, .15, 0), 'kal': (-.2, .4, .3, 0), 'flute': (.05, .48, .25, 0), 'reed': (-.10, .3, 0, 0),
     'lead': (0, .42, .4, 0), 'seq': (.15, .3, .35, 0), 'fbass': (0, .03, 0, 0), 'clav': (.25, .12, 0, 0), 'organ': (-.2, .32, 0, 1), 'wah': (.3, .22, 0, 0),
     'vox': (0, .45, .22, 1), 'str': (0, .45, 0, 1), 'brass': (.1, .3, 0, 0), 'sax': (.06, .4, .15, 0), 'pno': (-.12, .28, 0, 0), 'vibe': (.16, .42, .18, 0),
@@ -253,12 +282,36 @@ SEAT = {
     'clap': (0, .25, 0, 0), 'hat': (.3, .05, 0, 0), 'ohat': (.3, .05, 0, 0), 'shaker': (-.35, .06, 0, 0), 'conga': (-.25, .2, 0, 0), 'bongo': (.3, .2, 0, 0),
     'surdo': (0, .14, 0, 0), 'tri': (.36, .2, 0, 0), 'pand': (.28, .16, 0, 0), 'clave': (.4, .2, 0, 0), 'cowbell': (.2, .1, 0, 0), 'tom': (0, .3, 0, 0), 'drip': (0, .6, .4, 0), 'rim': (.2, .1, 0, 0), 'whisper': (0, .6, 0, 0), 'prato': (.25, .3, 0, 0),
 }
-SUSTAINED = {'sub', 'fbass', 'sax', 'flute', 'reed', 'lead', 'organ', 'wah', 'vox', 'str', 'pad', 'brass', 'seq', 'clav'}
+SUSTAINED = {'sub', 'fbass', 'sbass', 'gtr', 'sax', 'flute', 'reed', 'lead', 'organ', 'wah', 'vox', 'str', 'pad', 'brass', 'seq', 'clav'}
 
 
 def player(part, song=''):
     who = SONGS.get(song, {}).get(part)
     return GUESTS.get(who) or CAST.get(who) or CAST[part]
+
+
+def harp_string(note, v):
+    """one string of a harp, plucked: the partials are there or not depending on where the finger pulls it, and the high ones leave first"""
+    f = hz(note)
+    long = float(np.interp(note, [36, 60, 84, 100], [2.6, 1.7, 0.75, 0.4]))
+    n = int(min(5.0, long * 3.2) * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for k in range(1, 25):
+        fk = f * k * np.sqrt(1 + 0.00006 * k * k)
+        if fk > 11000:
+            break
+        a = np.sin(np.pi * k * 0.31) / k ** (1.55 - 0.35 * min(v, 1.0))
+        y += a * np.sin(2 * np.pi * fk * t + k) * np.exp(-t / (long / (1 + 0.42 * (k - 1))))
+    y += 0.05 * NOISE[:n] * np.exp(-t / 0.004)
+    return (y * np.minimum(t / 0.0015, 1.0) * np.minimum((n - np.arange(n)) / (0.05 * SR), 1.0)).astype(np.float32)
+
+
+def peak(x, f, q, db):
+    """a resonance"""
+    a, w = 10 ** (db / 40), 2 * np.pi * f / SR
+    al, c = np.sin(w) / (2 * q), np.cos(w)
+    return signal.lfilter(np.array([1 + al * a, -2 * c, 1 - al * a]) / (1 + al / a), [1, -2 * c / (1 + al / a), (1 - al / a) / (1 + al / a)], x)
 
 
 def _tone(w, note, v):
@@ -268,6 +321,8 @@ def _tone(w, note, v):
 
 def voice(w, note, d, v, come=0.0):
     """one note of a player: note, how long the finger stays (seconds), how strong, and the semitones it slides from"""
+    if 'strings' in w:
+        return harp_string(note, v)
     held = 'ring' not in w
     vib = w.get('vib')
     parts = [(w['p'], w.get('key', 0), 0.0, 1.0)] + list(w.get('also', []))
@@ -309,6 +364,8 @@ def voice(w, note, d, v, come=0.0):
         y = lowpass(y, f, 2)
     if 'hp' in w:
         y = highpass(y, w['hp'])
+    for q in w.get('forms', []):
+        y = peak(y, *q)
     if 'breath' in w:
         n = len(y)
         air = bandpass(NOISE[:n], min(8000, hz(note) * 2.2), 1.6) * np.minimum(np.arange(n) / (0.03 * SR), 1.0)
@@ -325,6 +382,25 @@ def drum(ins, note, d, v):
         t = np.arange(n) / SR
         x = swept(NOISE[3000:3000 + n], 1900 + 1700 * np.minimum(np.arange(0, n, 64) / SR / 0.16, 1.0), 0.6, 'band')
         return (x * np.minimum(t / 0.08, 1.0) * np.exp(-np.maximum(t - 0.1, 0) / 0.1)).astype(np.float32)
+    if ins == 'scratch':              # a hand on a record: the same moment of an orchestra, back and forth
+        src = read(BANK.voices(0, 55, 60)[0], 60, 0.6)
+        n = int({60: 0.24, 62: 0.34, 64: 0.15}.get(note, 0.24) * SR)
+        t = np.arange(n) / n
+        turns = {60: 1.0, 62: 2.0, 64: 0.5}.get(note, 1.0)
+        at = (0.02 + 0.11 * (0.5 - 0.5 * np.cos(2 * np.pi * turns * t))) * SR
+        i = at.astype(int)
+        x = src[i] + (src[i + 1] - src[i]) * (at - i) + 0.25 * NOISE[i * 2] * np.abs(np.gradient(at))
+        return bandpass(x.astype(np.float32), 1500, 0.55).astype(np.float32) * np.sin(np.pi * np.minimum(1.0, t * 1.02)) ** 0.4
+    if ins == 'boom':                 # the big round kick of the first drum machines
+        n = int(0.62 * SR)
+        t = np.arange(n) / SR
+        f = 47.0 + 95.0 * np.exp(-t / 0.022)
+        return (np.tanh(1.6 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.minimum(t / 0.0015, 1.0) * np.exp(-t / 0.20)).astype(np.float32)
+    if ins == 'cow8':                 # and their cowbell
+        n = int(0.30 * SR)
+        t = np.arange(n) / SR
+        x = np.sign(np.sin(2 * np.pi * 540 * t)) + 0.8 * np.sign(np.sin(2 * np.pi * 800 * t))
+        return bandpass((x * (0.6 * np.exp(-t / 0.018) + 0.4 * np.exp(-t / 0.085))).astype(np.float32), 1500, 0.8).astype(np.float32)
     if ins == 'drip':
         n = int(0.3 * SR)
         t = np.arange(n) / SR

@@ -1,546 +1,1164 @@
 class_name TitleScreen
-extends Node3D
-## Live 3D Vila Ventania diorama start menu with Portrait + Landscape layout, 3-chapter cards,
-## full PT/EN/FR/JA language selector and new-game confirmation modal.
+extends Control
+## The game opens as a picture book lying on a picnic cloth: the cover, one page for each chapter, and a last, quiet page
+## that says who made it and for whom. Markers at the top go straight to a chapter. A finger drags the page and it turns
+## after it; the arrows and the shoulders of a joystick turn it too. Lying down one sees two pages at a time.
 
-var _world: WorldScene
-var _orbit_t: float = 0.0
-const DUO: Vector3 = Vector3(13.5, 0.0, 11.7)      ## where they stand, by the fountain
+## the chapters: their name, their picture (art/pages), the colour of their marker, and what is told before one goes in
+const CHAPTERS: Dictionary = {
+	1: ["A gatinha e o vento", "colina", "#ee4f3f", "Na casa do Vovô João, o vento levou a Safira para passear. Por onde anda uma gatinha que segue o vento?"],
+	2: ["O sonho das estrelas", "voo", "#7c4ec8", "A nave caiu num planeta esquisito, dançante e cheio de amigos. Faltam quatro peças para voltar para casa!"],
+	3: ["O colar do tempo", "aurora", "#2f7a62", "Um colar no baú da Vovó Maria leva a Marina para a Paris de 1906. Será que um inventor conserta o tempo?"],
+	4: ["O mar da Bahia", "chegada4", "#0d8aa2", "Seis picolés, uma prova no mar e os tambores do Olodum. Depois, é só achar o caminho do aeroporto..."],
+	5: ["O dia dos cochichos", "casa5", "#e8862e", "A Tereza chora, os blocos se espalham e todo mundo anda cochichando. O que será que ninguém conta para a Marina?"],
+}
+const LAST: int = 6                       ## the page with the names
+const COVER_ART: String = "capa"
+const LAST_ART: String = "natal"
+const LAST_COLOUR: String = "#c9748c"
+const SITE: String = "https://jardimsonoro.com/marina"
+const SITE_NAME: String = "jardimsonoro.com/marina"
+const CLOTH: Color = Color("#d8463a")     ## what the covers are bound in
+const PAPER: Color = Color("#fff9ed")
+const TAB: float = 46.0                   ## how much of the markers one sees
+const OVER: Vector2 = Vector2(8.0, 7.0)   ## how much the covers stand out around the pages
+const TURN: float = 0.62                  ## seconds
 
-var _mingau_preview: VinylCharacter = null
+static var open_at: int = 0               ## who comes back from a chapter finds the book open there
 
-var _safe_margin: MarginContainer
-var _root_v: VBoxContainer
-var _main_split: BoxContainer
-var _left_col: VBoxContainer
-var _right_col: VBoxContainer
-var _mid_sp: Control
-
-var _logo_wrap: Control
-var _title_lbl: LogoText
-var _sub_pill: PanelContainer
-var _sub_lbl: Label
-var _btn_sound: Button
-
-var _ch1_small: Label
-var _ch1_title: Label
-var _btn_continue: Button
-var _btn_new: Button
-var _btn_start: Button
-
-var _ch2_small: Label
-var _ch2_title: Label
-var _ch2_badge: Label
-var _ch3_small: Label
-var _ch3_title: Label
-var _ch3_badge: Label
-
-var _lang_btns: Array[Button] = []
-
-# Confirmation modal for overwriting an existing save
-var _confirm_backdrop: ColorRect
-var _confirm_title: Label
-var _confirm_body: Label
-var _confirm_yes: Button
-var _confirm_no: Button
-
+var _at: int = 0
+var _lying: bool = false                  ## two pages
+var _page: Vector2 = Vector2(340, 560)
+var _top: float = 100.0
+var _t: float = 0.0
 var _launching: bool = false
-var _is_portrait_mode: bool = true
+
+var _table: ColorRect
+var _photo: TextureRect
+var _book: Control                        ## its origin is where the pages are sewn, at the top
+var _boards: Control
+var _tabs: Array[BookTab] = []
+var _pages: Control
+var _shade: Control
+var _leaves: Control
+var _prev: Button
+var _next: Button
+var _shield: Control                      ## while a page turns nobody presses what is written on it
+var _btn_sound: Button
+var _btn_lang: Button
+var _right: Control = null
+var _left: Control = null
+var _open: float = 0.0                    ## 0: closed, in the middle; 1: open
+var _pool: Array[Dictionary] = []
+var _arts: Dictionary = {}
+
+var _turn: Dictionary = {}                ## the page that is turning
+var _then: int = -1                       ## the page asked for meanwhile
+var _press: Vector2 = Vector2.INF
+var _drag: float = 0.0
+var _speed: float = 0.0
+var _song_at: float = -1.0
+
+var _ask: Control
+var _ask_title: Label
+var _ask_body: Label
+var _ask_yes: Button
+var _ask_no: Button
+var _asked: Callable = Callable()
+var _langs: Control
+var _lang_btns: Array[Button] = []
+var _curtain: ColorRect
 
 
 func _ready() -> void:
-	_world = WorldScene.new()
-	_world.preview_mode = true
-	add_child(_world)
-	_spawn_title_duo()
-
-	_build_ui()
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_build()
 	add_to_group(Pilot.GROUP)
 	PaceManager.layout_changed.connect(_on_layout_changed)
+	PaceManager.quality_changed.connect(_on_quality_changed)
 	I18n.language_changed.connect(_on_language_changed)
 	SynthAudio.sound_toggled.connect(_on_sound_toggled)
-	_on_layout_changed(PaceManager.layout_info)
-	_refresh_labels()
-	SynthAudio.play_song("title")
+	_at = clampi(open_at, 0, LAST)
+	_open = 1.0 if _at > 0 else 0.0
+	_on_sound_toggled(SynthAudio.enabled)
+	_measure()
+	_show_now()
+	SynthAudio.play_song(_song_of(_at))
 	RenderingServer.frame_post_draw.connect(func() -> void: print("Marina: abertura na tela em %d ms" % Time.get_ticks_msec()), CONNECT_ONE_SHOT)
 
 
 func _exit_tree() -> void:
-	if PaceManager.layout_changed.is_connected(_on_layout_changed):
-		PaceManager.layout_changed.disconnect(_on_layout_changed)
-	if I18n.language_changed.is_connected(_on_language_changed):
-		I18n.language_changed.disconnect(_on_language_changed)
-	if SynthAudio.sound_toggled.is_connected(_on_sound_toggled):
-		SynthAudio.sound_toggled.disconnect(_on_sound_toggled)
+	for q: Array in [[PaceManager.layout_changed, _on_layout_changed], [PaceManager.quality_changed, _on_quality_changed], [I18n.language_changed, _on_language_changed], [SynthAudio.sound_toggled, _on_sound_toggled]]:
+		if (q[0] as Signal).is_connected(q[1]):
+			(q[0] as Signal).disconnect(q[1])
 
 
-func _spawn_title_duo() -> void:
-	if _world == null or _world.marina == null:
-		return
-	for id: String in _world.npcs:         # nobody has anything to ask before the story begins
-		(_world.npcs[id] as VinylCharacter).set_indicator_visible(false)
-	# Marina and Mingau by the fountain, suitcase at their feet, glad to see you
-	_world.marina.wear("marina")
-	_world.marina.position = DUO
-	_world.marina.target_yaw = PI * 0.25
-	_world.marina.rotation.y = PI * 0.25
-	_mingau_preview = VinylCharacter.new()
-	_mingau_preview.setup("mingau", 4.2)
-	_mingau_preview.mood = "happy"
-	_mingau_preview.position = DUO + Vector3(0.78, 0.0, 0.12)
-	_mingau_preview.target_yaw = PI * 0.25
-	_mingau_preview.rotation.y = PI * 0.25
-	_world.add_child(_mingau_preview)
-	var bag: MeshInstance3D = ToyModels.toy("mala")
-	if bag != null:
-		bag.position = DUO + Vector3(-0.5, 0.0, 0.5)
-		bag.rotation.y = 0.5
-		_world.add_child(bag)
+# ---------- what never changes ----------
+func _build() -> void:
+	_photo = TextureRect.new()
+	_photo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_photo.stretch_mode = TextureRect.STRETCH_SCALE
+	_photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://shaders/ui/table.gdshader")
+	_photo.material = m
+	add_child(_photo)
+
+	_book = _layer(self)
+	_boards = _layer(_book)
+	_boards.draw.connect(_draw_boards)
+	for n in LAST + 1:
+		var b: BookTab = BookTab.new()
+		b.number = n
+		b.sign_of = "home" if n == 0 else ("heart" if n == LAST else "")
+		b.colour = CLOTH if n == 0 else Color(LAST_COLOUR if n == LAST else str(CHAPTERS[n][2]))
+		b.pressed.connect(func() -> void:
+			if n != _at or not _turn.is_empty():
+				turn_to(n)
+			else:
+				SynthAudio.play_sfx("tick"))
+		_book.add_child(b)
+		_tabs.append(b)
+	_pages = _layer(_book)
+	_shade = _layer(_book)
+	_shade.draw.connect(_draw_shade)
+	_prev = _arrow(-1)
+	_next = _arrow(1)
+	_leaves = _layer(_book)
+
+	_shield = Control.new()
+	_shield.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shield.visible = false
+	add_child(_shield)
+
+	_btn_sound = UiIcon.button("sound", 44.0)
+	_btn_sound.pressed.connect(func() -> void:
+		SynthAudio.toggle()
+		SynthAudio.play_sfx("tap"))
+	add_child(_btn_sound)
+	_btn_lang = Button.new()
+	_btn_lang.custom_minimum_size = Vector2(52, 44)
+	UiTheme.style_button(_btn_lang, UiTheme.COL_CREAM, UiTheme.COL_COCOA, 22, Color.WHITE, 3, 17, 10, 0)
+	_btn_lang.pressed.connect(func() -> void:
+		SynthAudio.play_sfx("tap")
+		_langs.visible = true
+		UiTheme.pop_in(_langs.get_node("Middle/Card") as Control))
+	add_child(_btn_lang)
+	_build_languages()
+	_build_question()
+	_curtain = ColorRect.new()
+	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_curtain.color = Color("#fff4dc")
+	_curtain.modulate.a = 0.0
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_curtain)
+
+
+func _layer(to: Node) -> Control:
+	var c: Control = Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	to.add_child(c)
+	return c
+
+
+func _arrow(way: int) -> Button:
+	var b: Button = UiIcon.button("play", 42.0, UiTheme.COL_CREAM_SOFT)
+	var i: UiIcon = b.get_node("Icon") as UiIcon
+	if way < 0:
+		i.pivot_offset = i.size * 0.5
+		i.scale.x = -1.0
+	b.pressed.connect(func() -> void: turn_to(_at + way))
+	_book.add_child(b)
+	return b
+
+
+## a card in the middle, with the rest of the screen darker: touching outside it means no
+func _modal() -> Control:
+	var back: ColorRect = ColorRect.new()
+	back.color = Color(0.18, 0.12, 0.16, 0.5)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	back.visible = false
+	back.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			pilot_back())
+	add_child(back)
+	var mid: CenterContainer = CenterContainer.new()
+	mid.name = "Middle"
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	back.add_child(mid)
+	var card: PanelContainer = PanelContainer.new()
+	card.name = "Card"
+	card.add_theme_stylebox_override("panel", UiTheme.paper(28, 20, 18, 7))
+	mid.add_child(card)
+	var v: VBoxContainer = VBoxContainer.new()
+	v.name = "V"
+	v.add_theme_constant_override("separation", 10)
+	card.add_child(v)
+	return back
+
+
+func _build_languages() -> void:
+	_langs = _modal()
+	var v: VBoxContainer = _langs.get_node("Middle/Card/V") as VBoxContainer
+	for code: String in I18n.LANGS:
+		var b: Button = Button.new()
+		b.text = str(I18n.LANG_LABELS[code])
+		b.custom_minimum_size = Vector2(220, 50)
+		b.pressed.connect(func() -> void:
+			SynthAudio.play_sfx("tap")
+			_langs.visible = false
+			I18n.set_lang(code))
+		v.add_child(b)
+		_lang_btns.append(b)
+
+
+func _build_question() -> void:
+	_ask = _modal()
+	var v: VBoxContainer = _ask.get_node("Middle/Card/V") as VBoxContainer
+	_ask_title = Label.new()
+	_ask_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UiTheme.style_label(_ask_title, UiTheme.COL_COCOA, 24)
+	v.add_child(_ask_title)
+	_ask_body = Label.new()
+	_ask_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ask_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_ask_body.custom_minimum_size = Vector2(300, 0)
+	UiTheme.style_label(_ask_body, UiTheme.COL_COCOA_SOFT, 17)
+	v.add_child(_ask_body)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	v.add_child(row)
+	_ask_yes = Button.new()
+	_ask_yes.custom_minimum_size = Vector2(138, 48)
+	UiTheme.style_button(_ask_yes, UiTheme.COL_CORAL, Color.WHITE, 24, UiTheme.COL_CORAL_DARK, 2, 17)
+	_ask_yes.pressed.connect(func() -> void:
+		_ask.visible = false
+		_asked.call())
+	row.add_child(_ask_yes)
+	_ask_no = Button.new()
+	_ask_no.custom_minimum_size = Vector2(110, 48)
+	UiTheme.style_button(_ask_no, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 24, Color("#e8d4bc"), 2, 17)
+	_ask_no.pressed.connect(func() -> void:
+		SynthAudio.play_sfx("tap")
+		_ask.visible = false)
+	row.add_child(_ask_no)
+
+
+func _question(title: String, body: String, yes: String, no: String, what: Callable) -> void:
+	SynthAudio.play_sfx("tap")
+	_ask_title.text = title
+	_ask_body.text = body
+	_ask_yes.text = yes
+	_ask_no.text = no
+	_asked = what
+	_ask.visible = true
+	UiTheme.pop_in(_ask.get_node("Middle/Card") as Control)
 
 
 # ---------- without a finger ----------
 func pilot_level() -> int:
 	if _launching:
 		return 0
-	return 21 if _confirm_backdrop.visible else 10
+	return 21 if _ask.visible else (22 if _langs.visible else 10)
 
 
 func pilot_choices() -> Array[Dictionary]:
-	if _confirm_backdrop.visible:
-		return Pilot.buttons([_confirm_yes, _confirm_no], _confirm_no)
-	# it starts on the adventure that was played last
-	var L: Array = []
-	var main: Button = null
-	var when: int = 0
-	for ch in _ch_cards:
-		var c: Dictionary = _ch_cards[ch]
-		var b: Button = c["cont"] if (c["cont"] as Button).visible else c["start"]
-		L.append_array([b, c["new"]])
-		var t: int = int(FileAccess.get_modified_time(GameState.save_path_for(int(ch)))) if (c["cont"] as Button).visible else 0
-		if main == null or t > when:
-			main = b
-			when = t
-	return Pilot.buttons(L + _lang_btns + [_btn_sound], main)
+	if _ask.visible:
+		return Pilot.buttons([_ask_yes, _ask_no], _ask_no)
+	if _langs.visible:
+		return Pilot.buttons(_lang_btns, _lang_btns[I18n.LANGS.find(I18n.lang)])
+	if not _turn.is_empty():
+		return []
+	var mine: Array = _right.get_meta("buttons", []) as Array if _right != null else []
+	var out: Array[Dictionary] = Pilot.buttons(mine, mine[0] if not mine.is_empty() else null)
+	for c in out:
+		c["row"] = "page"
+	for c in Pilot.buttons([_btn_lang] + _tabs + [_btn_sound]):
+		c["row"] = "top"
+		out.append(c)
+	return out
+
+
+func pilot_side(way: Vector2i) -> bool:
+	if way.x == 0 or _ask.visible or _langs.visible or Pilot.row() == "top":
+		return false
+	return _turn_by(way.x)
+
+
+func pilot_turn(way: int) -> void:
+	if not _ask.visible and not _langs.visible:
+		_turn_by(way)
+
+
+func _turn_by(way: int) -> bool:
+	var to: int = (_then if _then >= 0 else (int(_turn["to"]) if not _turn.is_empty() else _at)) + way
+	if to < 0 or to > LAST:
+		return false
+	turn_to(to)
+	return true
 
 
 func pilot_back() -> void:
-	if _confirm_backdrop.visible:
+	if _ask.visible or _langs.visible:
 		SynthAudio.play_sfx("tap")
-		_confirm_backdrop.visible = false
+		_ask.visible = false
+		_langs.visible = false
+	elif _at > 0:
+		turn_to(0)
 	elif OS.has_feature("android"):
 		get_tree().quit()
 
 
+# ---------- the room there is ----------
+func _on_layout_changed(_info: Dictionary) -> void:
+	_drop_turn()
+	_measure()
+	_show_now()
+
+
+func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
+	for q in _pool:
+		_tune(q["studio"])
+
+
 func _on_language_changed(_lang: String) -> void:
-	_refresh_labels()
+	_drop_turn()
+	_show_now()
 
 
 func _on_sound_toggled(_enabled: bool) -> void:
-	_refresh_labels()
-
-
-func _build_ui() -> void:
-	# everything flat goes on one sheet over the world, in the order it is added: each sheet more is one more round trip
-	# to the graphics card for every picture
-	var cl: Control = Control.new()
-	cl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(cl)
-
-	_safe_margin = MarginContainer.new()
-	_safe_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_safe_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cl.add_child(_safe_margin)
-
-	_root_v = VBoxContainer.new()
-	_root_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root_v.add_theme_constant_override("separation", 10)
-	_safe_margin.add_child(_root_v)
-
-	# Top utility bar: Sound pill
-	var top_bar: HBoxContainer = HBoxContainer.new()
-	top_bar.add_theme_constant_override("separation", 8)
-	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root_v.add_child(top_bar)
-
-	var sp_top: Control = Control.new()
-	sp_top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sp_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_bar.add_child(sp_top)
-
-	_btn_sound = UiIcon.button("sound", 44.0)
-	_btn_sound.pressed.connect(func() -> void:
-		SynthAudio.toggle()
-		SynthAudio.play_sfx("tap")
-	)
-	top_bar.add_child(_btn_sound)
-
-	# Responsive main split container (vertical in Portrait, horizontal in Landscape)
-	_main_split = BoxContainer.new()
-	_main_split.vertical = true
-	_main_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_main_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_main_split.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_main_split.add_theme_constant_override("separation", 12)
-	_root_v.add_child(_main_split)
-
-	# LEFT / TOP: Floating Logo + clear diorama view
-	_left_col = VBoxContainer.new()
-	_left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_left_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_left_col.add_theme_constant_override("separation", 6)
-	_main_split.add_child(_left_col)
-
-	var logo_cc: CenterContainer = CenterContainer.new()
-	logo_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_left_col.add_child(logo_cc)
-
-	var logo_v: VBoxContainer = VBoxContainer.new()
-	logo_v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo_v.add_theme_constant_override("separation", 2)
-	logo_cc.add_child(logo_v)
-	_logo_wrap = logo_v
-
-	_title_lbl = LogoText.new()
-	_title_lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	logo_v.add_child(_title_lbl)
-
-	var sub_cc: CenterContainer = CenterContainer.new()
-	sub_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	logo_v.add_child(sub_cc)
-
-	var sub_pill: PanelContainer = PanelContainer.new()
-	sub_pill.add_theme_stylebox_override("panel", UiTheme.paper(22, 21, 3, 4, UiTheme.COL_GOLD))
-	sub_cc.add_child(sub_pill)
-	_sub_pill = sub_pill
-
-	_sub_lbl = Label.new()
-	_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_sub_lbl, UiTheme.COL_COCOA, 22)
-	sub_pill.add_child(_sub_lbl)
-
-	_mid_sp = Control.new()
-	_mid_sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_mid_sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_left_col.add_child(_mid_sp)
-
-	# RIGHT / BOTTOM: Chapter cards + Language pills
-	_right_col = VBoxContainer.new()
-	_right_col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_right_col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_right_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_right_col.add_theme_constant_override("separation", 8)
-	_main_split.add_child(_right_col)
-
-	_build_chapter_cards(_right_col)
-	_build_language_bar(_right_col)
-
-	var ver_lbl: Label = Label.new()
-	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
-	ver_lbl.text = "v%s" % app_ver
-	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(ver_lbl, Color("#fffdf8"), 12)
-	ver_lbl.add_theme_color_override("font_shadow_color", Color(0.18, 0.22, 0.28, 0.65))
-	ver_lbl.add_theme_constant_override("shadow_offset_y", 1)
-	_right_col.add_child(ver_lbl)
-
-	_build_confirm_modal(cl)
-
-
-## the chapters: their name, the little model beside it and how far up it sits, the colour behind it and the colour of the button
-const CHAPTERS: Dictionary = {
-	1: ["O gatinho e o vento", "mini_vila", -26.0, "#bfe8f4", ""],
-	2: ["O sonho das estrelas", "mini_cratera", -25.0, "#4a3a86", "#7c4ec8"],
-	3: ["O colar do tempo", "mini_marte", -22.0, "#f3e0bd", "#2f6b5a"],
-	4: ["O mar da Bahia", "mini_barra", -25.0, "#8fe0e2", "#0d7f96"],
-}
-var _ch_cards: Dictionary = {}
-var _pending_new_chapter: int = 1
-var _slim: bool = false            ## low screens: the four chapters sit closer together
-
-
-func _build_chapter_cards(parent: VBoxContainer) -> void:
-	_ch_cards.clear()
-	for ch: int in CHAPTERS:
-		_ch_cards[ch] = _make_chapter_card(parent, ch)
-
-
-func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
-	var card: PanelContainer = PanelContainer.new()
-	card.custom_minimum_size = Vector2(364, 0)
-	parent.add_child(card)
-
-	var h: HBoxContainer = HBoxContainer.new()
-	h.add_theme_constant_override("separation", 11)
-	card.add_child(h)
-
-	# a little model of where the chapter begins
-	var look: Array = CHAPTERS[ch] as Array
-	var tile: Panel = Panel.new()
-	tile.add_theme_stylebox_override("panel", UiTheme.box(Color(str(look[3])), 15, Color.TRANSPARENT, 0, 0, 0, 0))
-	h.add_child(tile)
-	var pic: TextureRect = UiTheme.photo_rect(str(look[1]), 82.0)
-	tile.add_child(pic)
-
-	var txt: VBoxContainer = VBoxContainer.new()
-	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	txt.add_theme_constant_override("separation", 1)
-	h.add_child(txt)
-
-	var sm: Label = Label.new()
-	UiTheme.style_label(sm, UiTheme.COL_COCOA_SOFT, 12)
-	txt.add_child(sm)
-
-	var ti: Label = Label.new()
-	UiTheme.style_label(ti, UiTheme.COL_COCOA, 17)
-	txt.add_child(ti)
-
-	var btns: HBoxContainer = HBoxContainer.new()
-	btns.add_theme_constant_override("separation", 6)
-	btns.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(btns)
-
-	var has_save: bool = GameState.has_save(ch)
-	var btn_col: Color = UiTheme.COL_CORAL if ch == 1 else Color(str(look[4]))
-	var btn_border: Color = UiTheme.COL_CORAL_DARK if ch == 1 else btn_col.darkened(0.24)
-
-	var btn_cont: Button = Button.new()
-	UiTheme.style_button(btn_cont, btn_col, Color("#ffffff"), 18, btn_border, 2, 15, 12, 6)
-	btn_cont.visible = has_save
-	btn_cont.pressed.connect(func() -> void: _launch_chapter(ch, false))
-	btns.add_child(btn_cont)
-
-	var btn_new: Button = UiIcon.button("restart", 42.0, UiTheme.COL_CREAM_SOFT)
-	btn_new.visible = has_save
-	btn_new.pressed.connect(func() -> void:
-		SynthAudio.play_sfx("tap")
-		_pending_new_chapter = ch
-		_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": ch})
-		_confirm_backdrop.visible = true
-		UiTheme.pop_in(_confirm_backdrop.get_node("Center/Card") as Control)
-	)
-	btns.add_child(btn_new)
-
-	var btn_start: Button = Button.new()
-	UiTheme.style_button(btn_start, btn_col, Color("#ffffff"), 20, btn_border, 2, 16, 14, 6)
-	btn_start.visible = not has_save
-	btn_start.pressed.connect(func() -> void: _launch_chapter(ch, true))
-	btns.add_child(btn_start)
-
-	return {"card": card, "tile": tile, "pic": pic, "up": float(look[2]), "small": sm, "title": ti, "cont": btn_cont, "new": btn_new, "start": btn_start}
-
-
-func _build_language_bar(parent: VBoxContainer) -> void:
-	var cc: CenterContainer = CenterContainer.new()
-	parent.add_child(cc)
-
-	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	cc.add_child(row)
-
-	_lang_btns.clear()
-	for code in I18n.LANGS:
-		var lb: Button = Button.new()
-		lb.text = str(I18n.LANG_LABELS[code])
-		lb.custom_minimum_size = Vector2(78, 38)
-		lb.pressed.connect(func() -> void:
-			I18n.set_lang(code)
-			SynthAudio.play_sfx("tap")
-		)
-		row.add_child(lb)
-		_lang_btns.append(lb)
-
-
-func _build_confirm_modal(cl: Control) -> void:
-	_confirm_backdrop = ColorRect.new()
-	_confirm_backdrop.color = Color(0.18, 0.12, 0.16, 0.50)
-	_confirm_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_confirm_backdrop.visible = false
-	_confirm_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	_confirm_backdrop.gui_input.connect(func(e: InputEvent) -> void:      # anywhere outside the card means no
-		if e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			pilot_back()
-	)
-	cl.add_child(_confirm_backdrop)
-
-	var cc: CenterContainer = CenterContainer.new()
-	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cc.name = "Center"
-	_confirm_backdrop.add_child(cc)
-
-	var card: PanelContainer = PanelContainer.new()
-	card.name = "Card"
-	card.custom_minimum_size = Vector2(340, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.paper(28, 22, 18, 7))
-	cc.add_child(card)
-
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 12)
-	card.add_child(v)
-
-	_confirm_title = Label.new()
-	_confirm_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_confirm_title, UiTheme.COL_COCOA, 24)
-	v.add_child(_confirm_title)
-
-	_confirm_body = Label.new()
-	_confirm_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_confirm_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_confirm_body.custom_minimum_size = Vector2(300, 0)
-	UiTheme.style_label(_confirm_body, UiTheme.COL_COCOA_SOFT, 17)
-	v.add_child(_confirm_body)
-
-	var btns: HBoxContainer = HBoxContainer.new()
-	btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	btns.add_theme_constant_override("separation", 10)
-	v.add_child(btns)
-
-	_confirm_yes = Button.new()
-	_confirm_yes.custom_minimum_size = Vector2(138, 46)
-	UiTheme.style_button(_confirm_yes, UiTheme.COL_CORAL, Color("#ffffff"), 20, UiTheme.COL_CORAL_DARK, 2, 16)
-	_confirm_yes.pressed.connect(func() -> void:
-		_confirm_backdrop.visible = false
-		_launch_chapter(_pending_new_chapter, true)
-	)
-	btns.add_child(_confirm_yes)
-
-	_confirm_no = Button.new()
-	_confirm_no.custom_minimum_size = Vector2(106, 46)
-	UiTheme.style_button(_confirm_no, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 20, Color("#e8d4bc"), 2, 16)
-	_confirm_no.pressed.connect(func() -> void:
-		SynthAudio.play_sfx("tap")
-		_confirm_backdrop.visible = false
-	)
-	btns.add_child(_confirm_no)
-
-
-func _launch_chapter(ch: int, is_new_game: bool) -> void:
-	if _launching:
-		return
-	_launching = true
-	SynthAudio.play_sfx("ok")
-	if is_new_game:
-		GameState.reset_chapter(ch)
-	else:
-		GameState.load_game(ch)
-	get_tree().change_scene_to_file("res://scenes/world_scene.tscn")
-
-
-func _on_layout_changed(info: Dictionary) -> void:
-	var ins: Dictionary = info.get("safe_insets", {}) as Dictionary
-	var is_portrait: bool = bool(info.get("is_portrait", true))
-	var sz: Vector2 = info.get("size", Vector2(720, 1280)) as Vector2
-
-	_safe_margin.add_theme_constant_override("margin_left", int(maxf(14.0, float(ins.get("left", 0.0)) + 14.0)))
-	_safe_margin.add_theme_constant_override("margin_right", int(maxf(14.0, float(ins.get("right", 0.0)) + 14.0)))
-	_safe_margin.add_theme_constant_override("margin_top", int(maxf(14.0, float(ins.get("top", 0.0)) + 14.0)))
-	_safe_margin.add_theme_constant_override("margin_bottom", int(maxf(16.0, float(ins.get("bottom", 0.0)) + 16.0)))
-
-	# Switch between Portrait (vertical stack) and Landscape (2-column side-by-side) like HTML .lying #title
-	_is_portrait_mode = is_portrait
-	_main_split.vertical = is_portrait
-	_mid_sp.visible = is_portrait
-	_right_col.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if is_portrait else Control.SIZE_SHRINK_END
-
-	# the name takes what is left of the width beside the chapters, or the whole of it above them
-	var l: float = maxf(14.0, float(ins.get("left", 0.0)) + 14.0) + maxf(14.0, float(ins.get("right", 0.0)) + 14.0)
-	_title_room = sz.x - l - 20.0 if is_portrait else sz.x - l - 364.0 - 60.0
-	_title_high = 104.0 if is_portrait and sz.y > 760.0 else 84.0
-	_card_wide = minf(sz.x - l, 460.0) if is_portrait else 364.0
-	_slim = sz.y < (720.0 if is_portrait else 470.0)
-	_right_col.add_theme_constant_override("separation", 5 if _slim else 8)
-	_size_logo()
-	_fit_cards()
-
-
-var _title_room: float = 360.0
-var _title_high: float = 100.0
-
-
-var _card_wide: float = 364.0
-
-
-## the names of the chapters fit beside their buttons in any language, on the narrowest phone
-func _fit_cards() -> void:
-	var side: float = 42.0 if _slim else 52.0
-	for ch in _ch_cards:
-		var card: Control = _ch_cards[ch]["card"] as Control
-		card.custom_minimum_size.x = _card_wide
-		card.add_theme_stylebox_override("panel", UiTheme.paper(18, 8, 5, 3) if _slim else UiTheme.paper(22, 9, 8, 4))
-		var pic: Control = _ch_cards[ch]["pic"] as Control
-		(_ch_cards[ch]["tile"] as Control).custom_minimum_size = Vector2(56.0, side)
-		pic.size = Vector2.ONE * (60.0 if _slim else 82.0)
-		pic.position = Vector2(-2.0, -15.0 + (float(_ch_cards[ch]["up"]) + 26.0) * 0.7) if _slim else Vector2(-13.0, float(_ch_cards[ch]["up"]))
-		(_ch_cards[ch]["cont"] as Control).custom_minimum_size = Vector2(104.0, side - (4.0 if _slim else 10.0))
-		(_ch_cards[ch]["start"] as Control).custom_minimum_size = Vector2(96.0, side - (4.0 if _slim else 10.0))
-		var btns: Control = (_ch_cards[ch]["start"] as Control).get_parent() as Control
-		UiTheme.fit_text(_ch_cards[ch]["title"] as Label, 17, _card_wide - 56.0 - 22.0 - 20.0 - btns.get_combined_minimum_size().x)
-
-
-func _size_logo() -> void:
-	var w: float = UiTheme.get_font().get_string_size(_title_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x + 24.0
-	_title_lbl.px = int(minf(_title_high, _title_room / w * 100.0))
-	_sub_lbl.add_theme_font_size_override("font_size", clampi(int(float(_title_lbl.px) * 0.27), 17, 27))
-
-
-func _refresh_labels() -> void:
-	_title_lbl.text = I18n.t("Marina")
-	_sub_lbl.text = I18n.t("Está de Férias")
-	_size_logo()
 	(_btn_sound.get_node("Icon") as UiIcon).kind = "sound" if SynthAudio.enabled else "mute"
 
-	for ch: int in CHAPTERS:
-		var refs: Dictionary = _ch_cards.get(ch, {}) as Dictionary
-		if refs.is_empty():
-			continue
-		(refs["small"] as Label).text = I18n.tf("Capítulo {n}", {"n": ch})
-		(refs["title"] as Label).text = I18n.t(str(CHAPTERS[ch][0]))
-		(refs["cont"] as Button).text = I18n.t("Continuar")
-		(refs["new"] as Button).tooltip_text = I18n.t("Novo jogo")
-		(refs["start"] as Button).text = I18n.t("Começar")
-	_fit_cards()
 
-	_confirm_title.text = I18n.t("Começar de novo?")
-	_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": _pending_new_chapter})
-	_confirm_yes.text = I18n.t("Sim, de novo")
-	_confirm_no.text = I18n.t("Não")
+func _measure() -> void:
+	var sz: Vector2 = get_viewport_rect().size
+	var ins: Dictionary = PaceManager.layout_info.get("safe_insets", {}) as Dictionary
+	var l: float = float(ins.get("left", 0.0)) + 12.0
+	var r: float = sz.x - float(ins.get("right", 0.0)) - 12.0
+	var t: float = float(ins.get("top", 0.0)) + 10.0
+	var b: float = sz.y - float(ins.get("bottom", 0.0)) - 14.0
+	_lying = sz.x > sz.y * 1.05
+	if _lying:
+		var room: Vector2 = Vector2((r - l - 2.0 * 62.0) * 0.5 - OVER.x, b - t - TAB - OVER.y)
+		_page = Vector2(minf(minf(room.x, 540.0), room.y * 1.08), 0.0)
+		_page.y = minf(room.y, _page.x * 1.32)
+		_top = t + TAB + (b - t - TAB - OVER.y - _page.y) * 0.5
+	else:
+		var room: Vector2 = Vector2(r - l - OVER.x * 2.0, b - t - 50.0 - TAB - OVER.y)
+		_page = Vector2(minf(room.x, 620.0), 0.0)
+		_page.y = minf(room.y, _page.x * 2.0)
+		_top = t + 50.0 + TAB + (room.y - _page.y) * 0.5
+	_btn_lang.position = Vector2(l, t)
+	_btn_lang.size = Vector2(52, 44)
+	_btn_sound.position = Vector2(r - 44.0, t)
+	var gap: float = 5.0
+	var w: float = minf(48.0, (_page.x - 30.0) / float(LAST + 1) - gap)
+	for n in _tabs.size():
+		_tabs[n].position = Vector2(15.0 + float(n) * (w + gap), -TAB)
+		_tabs[n].size = Vector2(w, TAB)
+	_prev.position = Vector2(-_page.x + 12.0 if _lying else 12.0, _page.y - 54.0)
+	_next.position = Vector2(_page.x - 54.0, _page.y - 54.0)
+	_shade.position = Vector2(-_page.x if _lying else 0.0, 0.0)
+	_shade.size = Vector2(_page.x * (2.0 if _lying else 1.0), _page.y)
+	_shade.clip_contents = true
+	_place()
+	var photo: Texture2D = _picture_of_table(sz.x > sz.y)
+	_photo.texture = photo
+	var m: ShaderMaterial = _photo.material as ShaderMaterial
+	var a: float = sz.x / maxf(1.0, sz.y)
+	var p: float = float(photo.get_width()) / float(photo.get_height()) if photo != null else a
+	m.set_shader_parameter("crop", Vector2(1.0, p / a) if a > p else Vector2(a / p, 1.0))
+	m.set_shader_parameter("wide", a)
 
+
+func _picture_of_table(wide: bool) -> Texture2D:
+	var path: String = "res://art/tex/mesa_%s.webp" % ("l" if wide else "p")
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+## the book slides from the middle to the side as it opens, when there is room for two pages
+func _place() -> void:
+	var sz: Vector2 = get_viewport_rect().size
+	var x: float = sz.x * 0.5
+	x += lerpf(-_page.x * 0.5, 0.0, _open) if _lying else -_page.x * 0.5
+	_book.position = Vector2(roundf(x), roundf(_top))
+	_boards.queue_redraw()
+
+
+# ---------- the pages ----------
+func _song_of(n: int) -> String:
+	return ["title", "vila", "feira", "dauphine", "pelourinho", "praca", "title"][n]
+
+
+func _art_of(n: int) -> String:
+	return COVER_ART if n == 0 else (LAST_ART if n == LAST else str(CHAPTERS[n][1]))
+
+
+## the book as it is now, without turning anything
+func _show_now() -> void:
+	for c: Node in _pages.get_children():
+		_pages.remove_child(c)
+		c.queue_free()
+	_right = _make("cover" if _at == 0 else ("text" if _lying else "whole"), _at)
+	_pages.add_child(_right)
+	_left = null
+	if _lying and _at > 0:
+		_left = _make("art", _at)
+		_left.position.x = -_page.x
+		_pages.add_child(_left)
+	_refresh_edges(true)
+	_btn_lang.text = str(I18n.lang).to_upper()
 	for i in I18n.LANGS.size():
-		var code: String = I18n.LANGS[i]
-		var active: bool = I18n.lang == code
-		UiTheme.style_button(_lang_btns[i], UiTheme.COL_GOLD if active else Color(1.0, 0.99, 0.96, 0.92), UiTheme.COL_COCOA, 18, UiTheme.COL_GOLD_DARK if active else Color("#e8d4bc"), 2, 14, 12, 6)
+		var on: bool = I18n.lang == I18n.LANGS[i]
+		UiTheme.style_button(_lang_btns[i], UiTheme.COL_GOLD if on else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 25, UiTheme.COL_GOLD_DARK if on else Color("#e8d4bc"), 2, 19, 12, 4)
+	_rest_studios()
+	_look_ahead()
+
+
+func _refresh_edges(at_once: bool = false) -> void:
+	for n in _tabs.size():
+		_tabs[n].set_open(n == _at, at_once)
+	_prev.visible = _at > 0
+	_next.visible = _at > 0 and _at < LAST
+	_boards.queue_redraw()
+
+
+## kind: cover, whole (picture and words), art (only the picture), text (only the words)
+func _make(kind: String, n: int) -> Control:
+	var c: Control = _layer_free()
+	c.size = _page
+	c.set_meta("kind", kind)
+	c.set_meta("buttons", [])
+	if kind == "cover":
+		_make_cover(c)
+		return c
+	c.draw.connect(_draw_paper.bind(c, kind == "art"))
+	var pad: float = 13.0
+	match kind:
+		"art":
+			_add_picture(c, n, Rect2(pad, pad, _page.x - pad * 2.0, _page.y - pad * 2.0))
+			_add_stamp(c, n, Vector2(_page.x - pad - 18.0, pad + 16.0))
+		"text":
+			_add_words(c, n, Rect2(20.0, 14.0, _page.x - 38.0, _page.y - 24.0))
+		"whole":
+			var words: Control = _add_words(c, n, Rect2(18.0, 0.0, _page.x - 36.0, 0.0))
+			var h: float = _height_of(words)
+			var art: float = clampf(_page.y - h - pad - 22.0, 120.0, _page.x * 1.36)
+			var spare: float = maxf(0.0, _page.y - h - pad - art - 20.0)
+			_add_picture(c, n, Rect2(pad, pad, _page.x - pad * 2.0, art))
+			_add_stamp(c, n, Vector2(_page.x - pad - 18.0, pad + 16.0))
+			words.position = Vector2(18.0, pad + art + 10.0 + spare * 0.5)
+			words.size = Vector2(_page.x - 36.0, h)
+	return c
+
+
+func _layer_free() -> Control:
+	var c: Control = Control.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## a label that knows its height before it is on the screen: how much is left for the picture depends on it
+func _label(text: String, px: int, col: Color, wide: float, least: int = 0, lead: int = 0) -> Label:
+	var l: Label = Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTheme.style_label(l, col, px)
+	if least > 0:
+		UiTheme.fit_text(l, px, wide, least)
+		px = l.get_theme_font_size("font_size")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_constant_override("line_spacing", lead)
+	var f: Font = UiTheme.get_font()
+	var one: float = f.get_height(px)
+	var all: float = f.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, wide, px, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
+	var rows: int = maxi(1, roundi(all / one))
+	l.custom_minimum_size = Vector2(wide, ceilf(float(rows) * one + float(rows - 1) * float(lead)))
+	return l
+
+
+func _add_words(c: Control, n: int, r: Rect2) -> Control:
+	var v: VBoxContainer = VBoxContainer.new()
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.position = r.position
+	c.add_child(v)
+	var low: bool = _lying and _page.y < 330.0
+	var big: bool = _page.y > (400.0 if _lying else 690.0)
+	v.add_theme_constant_override("separation", 5 if low else 8)
+	var wide: float = r.size.x
+	if n == LAST:
+		_add_names(c, v, wide, low)
+	else:
+		var col: Color = Color(str(CHAPTERS[n][2]))
+		v.add_child(_label(I18n.tf("Capítulo {n}", {"n": n}), 17 if big else 15, col, wide))
+		v.add_child(_label(I18n.t(str(CHAPTERS[n][0])), 27 if low else (33 if big else 30), UiTheme.COL_COCOA, wide, 24))
+		v.add_child(_label(I18n.t(str(CHAPTERS[n][3])), 16 if low else (20 if big else 18), UiTheme.COL_COCOA_SOFT, wide, 0, 1 if low else 3))
+		var seen: Dictionary = GameState.peek(n)
+		if not seen.is_empty():
+			v.add_child(_stars(int(seen["eggs"])))
+		v.add_child(_gap(2.0 if low else 6.0))
+		v.add_child(_play_row(c, n, not seen.is_empty(), col))
+	v.add_child(_gap(4.0 if low else (22.0 if _lying else 14.0)))
+	if r.size.y > 0.0:
+		v.size = r.size
+	return v
+
+
+## a column that is not on the screen yet says it has no height: this adds up what is in it
+static func _height_of(v: Control) -> float:
+	var h: float = 0.0
+	for c: Node in v.get_children():
+		h += maxf((c as Control).custom_minimum_size.y, (c as Control).get_combined_minimum_size().y)
+	return h + float(maxi(0, v.get_child_count() - 1)) * float(v.get_theme_constant("separation"))
+
+
+func _gap(h: float) -> Control:
+	var g: Control = _layer_free()
+	g.custom_minimum_size.y = h
+	return g
+
+
+func _stars(found: int) -> Control:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 2)
+	h.custom_minimum_size.y = 19.0
+	for k in GameState.TOTAL_EGGS:
+		h.add_child(UiIcon.make("star", 19.0, UiTheme.COL_GOLD if k < found else Color("#eadfcf")))
+	return h
+
+
+func _play_row(page: Control, n: int, saved: bool, col: Color) -> Control:
+	var h: HBoxContainer = HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_theme_constant_override("separation", 10)
+	h.custom_minimum_size.y = 52.0
+	var b: Button = Button.new()
+	b.text = I18n.t("Continuar" if saved else "Começar")
+	b.custom_minimum_size = Vector2(178, 52)
+	UiTheme.style_button(b, col, Color.WHITE, 26, col.darkened(0.2), 2, 20, 18, 5)
+	b.pressed.connect(func() -> void: _launch(n, not saved))
+	h.add_child(b)
+	var mine: Array = page.get_meta("buttons") as Array
+	mine.append(b)
+	if saved:
+		var again: Button = UiIcon.button("restart", 48.0, UiTheme.COL_CREAM_SOFT)
+		again.tooltip_text = I18n.t("Novo jogo")
+		again.pressed.connect(func() -> void:
+			_question(I18n.t("Começar de novo?"), I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": n}), I18n.t("Sim, de novo"), I18n.t("Não"), func() -> void: _launch(n, true)))
+		h.add_child(again)
+		mine.append(again)
+	return h
+
+
+## who made it, and for whom
+func _add_names(page: Control, v: VBoxContainer, wide: float, low: bool) -> void:
+	v.add_child(_label(I18n.t("Desenvolvido por"), 14, UiTheme.COL_COCOA_SOFT, wide))
+	v.add_child(_label(I18n.t("Frederico Flores e Octávio Flores"), 20 if low else 22, UiTheme.COL_COCOA, wide, 17))
+	v.add_child(_label(I18n.t("como um presente de Natal para"), 14, UiTheme.COL_COCOA_SOFT, wide))
+	v.add_child(_label(I18n.t("Marina Flores"), 30 if low else 34, UiTheme.COL_CORAL, wide))
+	v.add_child(_gap(2.0 if low else 8.0))
+	var row: HBoxContainer = HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.custom_minimum_size.y = 40.0
+	v.add_child(row)
+	var b: Button = Button.new()
+	b.text = SITE_NAME
+	b.custom_minimum_size = Vector2(0, 40)
+	UiTheme.style_button(b, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA_SOFT, 20, Color("#ecdcc6"), 2, 15, 16, 2)
+	if PaceManager.on_tv():                # a television has nowhere to open it
+		b.disabled = true
+	else:
+		b.pressed.connect(func() -> void:
+			_question(I18n.t("Sair do jogo?"), I18n.t("Este botão abre um site na internet. Chame um adulto!"), I18n.t("Abrir o site"), I18n.t("Não"), func() -> void: OS.shell_open(SITE)))
+		(page.get_meta("buttons") as Array).append(b)
+	row.add_child(b)
+	v.add_child(_label("v%s" % str(ProjectSettings.get_setting("application/config/version", "")), 12, Color(UiTheme.COL_COCOA_SOFT, 0.7), wide))
+
+
+func _add_picture(c: Control, n: int, r: Rect2, corner: float = 13.0) -> void:
+	var tr: TextureRect = TextureRect.new()
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.position = r.position
+	tr.size = r.size
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://shaders/ui/picture.gdshader")
+	m.set_shader_parameter("dots", r.size)
+	m.set_shader_parameter("corners", Vector4(corner, corner, corner, corner))
+	tr.material = m
+	tr.texture = _studio_for(_art_of(n), r.size)
+	c.add_child(tr)
+	c.move_child(tr, 0)
+
+
+## the chapter was played to its end
+func _add_stamp(c: Control, n: int, corner: Vector2) -> void:
+	if n < 1 or n > 5 or not bool(GameState.peek(n).get("done", false)):
+		return
+	var s: PanelContainer = PanelContainer.new()
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var col: Color = Color(str(CHAPTERS[n][2]))
+	var sb: StyleBoxFlat = StyleBoxFlat.new()
+	sb.bg_color = Color(1.0, 0.99, 0.95, 0.88)
+	sb.set_corner_radius_all(9)
+	sb.set_border_width_all(3)
+	sb.border_color = col
+	sb.set_content_margin_all(5.0)
+	sb.content_margin_left = 11.0
+	sb.content_margin_right = 11.0
+	s.add_theme_stylebox_override("panel", sb)
+	var l: Label = Label.new()
+	l.text = I18n.t("Concluído!")
+	UiTheme.style_label(l, col, 17)
+	s.add_child(l)
+	c.add_child(s)
+	s.size = s.get_combined_minimum_size()
+	s.pivot_offset = s.size * 0.5
+	s.position = corner - Vector2(s.size.x, 0.0)
+	s.rotation = 0.14
+
+
+# ---------- the cover ----------
+func _make_cover(c: Control) -> void:
+	var r: Rect2 = Rect2(Vector2(0.0, -OVER.y), _page + Vector2(OVER.x, OVER.y * 2.0))
+	c.draw.connect(func() -> void:
+		var b: StyleBoxFlat = _side_box(CLOTH, 5.0, 17.0)
+		c.draw_style_box(b, r))
+	var inner: Rect2 = Rect2(17.0, -OVER.y + 9.0, r.size.x - 26.0, r.size.y - 18.0)
+	_add_picture(c, 0, inner, 14.0)
+	var lines: Control = _layer_free()
+	c.add_child(lines)
+	lines.draw.connect(func() -> void:
+		# the back it is bound with, and two threads of gold
+		lines.draw_rect(Rect2(6.0, r.position.y + 5.0, 1.6, r.size.y - 10.0), Color(CLOTH.darkened(0.3), 0.55))
+		lines.draw_rect(Rect2(10.0, r.position.y + 5.0, 2.4, r.size.y - 10.0), Color(CLOTH.darkened(0.34), 0.7))
+		lines.draw_style_box(_frame(Color("#ffd873"), 12.0, 2), inner.grow(-6.0)))
+	var logo: LogoText = LogoText.new()
+	logo.text = I18n.t("Marina")
+	var w: float = UiTheme.get_font().get_string_size(logo.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x + 24.0
+	logo.px = int(minf(inner.size.y * (0.27 if _lying else 0.17), (inner.size.x - 34.0) / w * 100.0))
+	c.add_child(logo)
+	logo.position = Vector2(inner.get_center().x - logo.size.x * 0.5, inner.position.y + (6.0 if _lying else 22.0))
+	var pill: PanelContainer = PanelContainer.new()
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override("panel", UiTheme.paper(20, 18, 2, 4, UiTheme.COL_GOLD))
+	var sub: Label = Label.new()
+	sub.text = I18n.t("Está de Férias")
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var px: int = clampi(int(float(logo.px) * 0.27), 16, 30)
+	UiTheme.style_label(sub, UiTheme.COL_COCOA, px)
+	pill.add_child(sub)
+	c.add_child(pill)
+	pill.size = UiTheme.get_font().get_string_size(sub.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px) + Vector2(38.0, 6.0)
+	pill.pivot_offset = pill.size * 0.5
+	pill.position = Vector2(inner.get_center().x - pill.size.x * 0.5, logo.position.y + logo.size.y + float(logo.px) * 0.02)
+	pill.rotation = -0.04
+	var b: Button = Button.new()
+	b.text = I18n.t("Abrir o livro")
+	b.custom_minimum_size = Vector2(190, 52)
+	UiTheme.style_button(b, UiTheme.COL_CORAL, Color.WHITE, 26, Color.WHITE, 3, 20, 22, 5)
+	b.pressed.connect(func() -> void: turn_to(_best_page()))
+	c.add_child(b)
+	b.size = b.get_combined_minimum_size()
+	b.position = Vector2(inner.get_center().x - b.size.x * 0.5, inner.end.y - b.size.y - (15.0 if _lying else 26.0))
+	c.set_meta("buttons", [b])
+
+
+## the adventure played last, or the first one
+func _best_page() -> int:
+	var best: int = 1
+	var when: int = 0
+	for n: int in CHAPTERS:
+		if GameState.has_save(n):
+			var t: int = int(FileAccess.get_modified_time(GameState.save_path_for(n)))
+			if t > when:
+				when = t
+				best = n
+	return best
+
+
+# ---------- paper, boards, shade ----------
+## round only where the page is free, square where it is sewn
+static func _side_box(col: Color, sewn: float, free: float, left: bool = false) -> StyleBoxFlat:
+	var b: StyleBoxFlat = StyleBoxFlat.new()
+	b.bg_color = col
+	b.corner_radius_top_left = int(free if left else sewn)
+	b.corner_radius_bottom_left = int(free if left else sewn)
+	b.corner_radius_top_right = int(sewn if left else free)
+	b.corner_radius_bottom_right = int(sewn if left else free)
+	b.corner_detail = 10
+	return b
+
+
+static func _frame(col: Color, radius: float, wide: int) -> StyleBoxFlat:
+	var b: StyleBoxFlat = StyleBoxFlat.new()
+	b.draw_center = false
+	b.set_corner_radius_all(int(radius))
+	b.set_border_width_all(wide)
+	b.border_color = col
+	b.corner_detail = 10
+	return b
+
+
+func _draw_paper(c: Control, left: bool) -> void:
+	c.draw_style_box(_side_box(PAPER, 1.0, 15.0, left), Rect2(Vector2.ZERO, _page))
+	# it goes down towards where it is sewn
+	var x0: float = _page.x if left else 0.0
+	var way: float = -1.0 if left else 1.0
+	var dark: Color = Color(0.42, 0.25, 0.20, 0.26)
+	for q: Array in [[0.0, 12.0, dark, Color(dark, 0.10)], [12.0, 46.0, Color(dark, 0.10), Color(dark, 0.0)]]:
+		var a: float = x0 + way * q[0]
+		var b: float = x0 + way * q[1]
+		c.draw_polygon(PackedVector2Array([Vector2(a, 0.0), Vector2(b, 0.0), Vector2(b, _page.y), Vector2(a, _page.y)]), PackedColorArray([q[2], q[3], q[3], q[2]]))
+
+
+func _draw_boards() -> void:
+	var opening: bool = not _turn.is_empty() and (int(_turn["from"]) == 0 or int(_turn["to"]) == 0)
+	var full: Vector2 = _page + Vector2(OVER.x, OVER.y * 2.0)
+	var two: bool = _lying and _at > 0 and not opening
+	# the shade of the whole book on the cloth
+	var s: StyleBoxFlat = _side_box(Color(0.0, 0.0, 0.0, 0.0), 16.0, 18.0)
+	s.shadow_color = Color(0.16, 0.08, 0.10, 0.34)
+	s.shadow_size = 16
+	s.shadow_offset = Vector2(3.0, 9.0)
+	_boards.draw_style_box(s, Rect2(-full.x if two else -10.0, -OVER.y, full.x * 2.0 if two else full.x + 10.0, full.y))
+	var back: Color = CLOTH.darkened(0.1)
+	_boards.draw_style_box(_side_box(back, 4.0, 17.0), Rect2(Vector2(0.0, -OVER.y), full))
+	if two:
+		_boards.draw_style_box(_side_box(back, 4.0, 17.0, true), Rect2(Vector2(-full.x, -OVER.y), full))
+	else:
+		_boards.draw_style_box(_side_box(back.darkened(0.08), 9.0, 2.0), Rect2(Vector2(-10.0, -OVER.y), Vector2(12.0, full.y)))
+	# the pages that are still to come, and those already read, seen from the side
+	var rest: int = LAST - _at
+	for k in range(rest + 1, 0, -1):
+		_boards.draw_style_box(_side_box(PAPER.darkened(0.05 + 0.05 * float(k % 2)), 1.0, 15.0), Rect2(Vector2(0.0, 0.0), _page + Vector2(0.8 * float(k), 0.75 * float(k))))
+	if two:
+		for k in range(_at + 1, 0, -1):
+			_boards.draw_style_box(_side_box(PAPER.darkened(0.05 + 0.05 * float(k % 2)), 1.0, 15.0, true), Rect2(Vector2(-_page.x - 0.8 * float(k), 0.0), _page + Vector2(0.8 * float(k), 0.75 * float(k))))
+
+
+func _draw_shade() -> void:
+	if _turn.is_empty():
+		return
+	for q: Dictionary in _turn["leaves"]:
+		(q["leaf"] as BookLeaf).shade_on(_shade, Vector2(_page.x if _lying else 0.0, 0.0))
+
+
+# ---------- turning ----------
+func turn_to(n: int) -> void:
+	n = clampi(n, 0, LAST)
+	if _launching:
+		return
+	if not _turn.is_empty():
+		_then = n                        # one page at a time
+		return
+	if n == _at:
+		return
+	_begin(n)
+	SynthAudio.play_sfx("page")
+
+
+func _begin(to: int) -> void:
+	var on: bool = to > _at
+	var n: int = 1 if absi(to - _at) < 2 else mini(3, absi(to - _at))
+	_turn = {"from": _at, "to": to, "on": on, "leaves": [], "clock": 0.0, "hand": false}
+	_shield.visible = true
+	_prev.visible = false
+	_next.visible = false
+	var words: String = "cover" if to == 0 else ("text" if _lying else "whole")
+	var new_right: Control = _make(words, to)
+	var new_left: Control = _make("art", to) if _lying and to > 0 else null
+	_turn["new_right"] = new_right
+	_turn["new_left"] = new_left
+	for k in n:
+		var leaf: BookLeaf = BookLeaf.new()
+		_leaves.add_child(leaf)
+		var first: bool = k == 0
+		var last: bool = k == n - 1
+		var front: Control = null
+		var back: Control = null
+		if on:
+			front = _right if first else null
+			back = new_left if last else null
+		else:
+			front = new_right if last else null
+			back = _left if first else null
+		var hard: bool = front != null and str(front.get_meta("kind")) == "cover"
+		_dress(leaf, front, back, hard)
+		leaf.t = 0.0 if on else 1.0
+		(_turn["leaves"] as Array).append({"leaf": leaf, "wait": 0.11 * float(k)})
+	if on:
+		_pages.add_child(new_right)
+		_pages.move_child(new_right, 0)
+	elif new_left != null:
+		new_left.position.x = -_page.x
+		_pages.add_child(new_left)
+		_pages.move_child(new_left, 0)
+	for i in _tabs.size():
+		_tabs[i].set_open(i == to)
+	_layer_leaves()
+	_boards.queue_redraw()
+	_wake_studios()
+
+
+## a cover is wider than a page and carries its own board
+func _dress(leaf: BookLeaf, front: Control, back: Control, hard: bool) -> void:
+	if not hard:
+		leaf.position = Vector2.ZERO
+		leaf.dress(_page, front, back, false, PAPER)
+		return
+	var full: Vector2 = _page + Vector2(OVER.x, OVER.y * 2.0)
+	leaf.position = Vector2(0.0, -OVER.y)
+	var inside: Control = _layer_free()
+	inside.size = full
+	inside.draw.connect(func() -> void: inside.draw_style_box(_side_box(CLOTH.darkened(0.1), 4.0, 17.0, true), Rect2(Vector2.ZERO, full)))
+	leaf.dress(full, front, inside, true, CLOTH.darkened(0.1))
+	front.position = OVER * Vector2(0.0, 1.0)
+	if back != null:
+		if back.get_parent() != null:
+			back.reparent(inside, false)
+		else:
+			inside.add_child(back)
+		back.position = OVER
+
+
+func _finish_turn() -> void:
+	var to: int = _turn["to"]
+	var new_right: Control = _turn["new_right"]
+	var new_left: Control = _turn["new_left"]
+	for q: Array in [[new_right, 0.0], [new_left, -_page.x]]:
+		var c: Control = q[0]
+		if c == null:
+			continue
+		if c.get_parent() != _pages:
+			c.reparent(_pages, false)
+		c.position = Vector2(q[1], 0.0)
+	for c: Node in _pages.get_children():
+		if c != new_right and c != new_left:
+			_pages.remove_child(c)
+			c.queue_free()
+	_right = new_right
+	_left = new_left
+	_at = to
+	_end()
+	_song_at = 0.35
+	_look_ahead()
+
+
+## the finger let it go too soon: everything as it was
+func _give_up_turn() -> void:
+	for q: Array in [[_right, 0.0], [_left, -_page.x]]:
+		var c: Control = q[0]
+		if c == null:
+			continue
+		if c.get_parent() != _pages:
+			c.reparent(_pages, false)
+		c.position = Vector2(q[1], 0.0)
+	for c: Control in [_turn["new_right"], _turn["new_left"]]:
+		if c != null:
+			if c.get_parent() != null:
+				c.get_parent().remove_child(c)
+			c.queue_free()
+	_end()
+
+
+func _end() -> void:
+	for c: Node in _leaves.get_children():
+		_leaves.remove_child(c)
+		c.queue_free()
+	_turn = {}
+	_shield.visible = false
+	_open = 1.0 if _at > 0 else 0.0
+	_place()
+	_refresh_edges()
+	_shade.queue_redraw()
+	_rest_studios()
+	if _then >= 0 and _then != _at:
+		var n: int = _then
+		_then = -1
+		turn_to(n)
+	_then = -1
+
+
+## the screen changed while a page was turning
+func _drop_turn() -> void:
+	if _turn.is_empty():
+		return
+	_at = int(_turn["to"])
+	for c: Control in [_turn["new_right"], _turn["new_left"]]:
+		if c != null and c.get_parent() == null:
+			c.queue_free()
+	for c: Node in _leaves.get_children():
+		_leaves.remove_child(c)
+		c.queue_free()
+	_turn = {}
+	_then = -1
+	_shield.visible = false
+	_open = 1.0 if _at > 0 else 0.0
 
 
 func _process(delta: float) -> void:
-	_orbit_t += delta
-	# Gentle bob on floating logo (like CSS @keyframes float)
-	if _sub_pill != null:
-		_sub_pill.pivot_offset = _sub_pill.size * 0.5
-		_sub_pill.rotation = -0.044 + sin(_orbit_t * 1.1) * 0.012
+	_t += delta
+	RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, _t, 0.0))       # what moves in the pictures reads the time here
+	(_photo.material as ShaderMaterial).set_shader_parameter("now", _t)
+	if _song_at > 0.0 and _turn.is_empty():
+		_song_at -= delta
+		if _song_at <= 0.0:
+			SynthAudio.play_song(_song_of(_at))
+	if not _turn.is_empty() and not bool(_turn["hand"]):
+		_turn["clock"] = float(_turn["clock"]) + minf(delta, 0.09)
+		var all: bool = true
+		for q: Dictionary in _turn["leaves"]:
+			var u: float = clampf((float(_turn["clock"]) - float(q["wait"])) / TURN, 0.0, 1.0)
+			var from: float = float(q.get("start", 0.0 if _turn["on"] else 1.0))
+			var goal: float = float(q.get("goal", 1.0 if _turn["on"] else 0.0))
+			(q["leaf"] as BookLeaf).t = lerpf(from, goal, 1.0 - pow(1.0 - u, 2.2) if q.has("start") else u * u * (3.0 - 2.0 * u))
+			all = all and u >= 1.0
+		_layer_leaves()
+		if all:
+			if bool(_turn.get("undo", false)):
+				_give_up_turn()
+			else:
+				_finish_turn()
+			return
+	if not _turn.is_empty():
+		if int(_turn["from"]) == 0 or int(_turn["to"]) == 0:
+			var lead: float = 0.0
+			for q: Dictionary in _turn["leaves"]:
+				var leaf: BookLeaf = q["leaf"]
+				if leaf.hard:
+					lead = leaf.t
+			_open = lead
+			_place()
+		_shade.queue_redraw()
+		_boards.queue_redraw()
 
-	if _world == null or _world.camera_rig == null:
+
+## of several leaves in the air, the first to leave is on top of where they come from, and below the others where they land
+func _layer_leaves() -> void:
+	var L: Array = _turn["leaves"]
+	if L.size() < 2:
 		return
-	# hello! ... a few steps of a dance ... and back to looking around
-	var t: float = _orbit_t
-	var u: float = fmod(t, 17.0)
-	if _world.marina != null:
-		_world.marina.mode = "wave" if u > 1.0 and u < 3.8 else ("dance" if u > 9.0 and u < 12.2 else "idle")
-		_world.marina.mood = "happy2" if u > 1.0 and u < 4.4 or u > 9.0 and u < 12.6 else "happy"
-	# the pair stands in the free space between the name and the chapters, whatever the screen
-	var cam: DioramaCamera = _world.camera_rig
-	var view: Vector2 = get_viewport().get_visible_rect().size
-	var logo: Rect2 = _logo_wrap.get_global_rect() if _logo_wrap != null else Rect2(0, 0, view.x, view.y * 0.2)
-	var cards: Rect2 = _cards_rect()
-	var free: Rect2 = Rect2(0.0, logo.end.y, view.x, maxf(80.0, cards.position.y - logo.end.y))
-	if cards.position.x > logo.end.x - 20.0:
-		free = Rect2(logo.position.x, logo.end.y, logo.size.x, view.y - logo.end.y - 8.0)
-	var room: float = free.size.y / cam._per
-	var s: float = clampf(room * 0.74 / 58.0, cam.base_scale() * 0.8, cam.base_scale() * 1.42)
-	cam.pose(DUO + Vector3(0.1, 0.573, 0.16), s, free.get_center() + Vector2(-sin(t * 0.21) * 9.0 * s, free.size.y * 0.02 - cos(t * 0.16) * 4.0 * s) , delta)
+	var order: Array = range(L.size())
+	var high: Callable = func(k: int) -> int:
+		var landed: bool = (L[k]["leaf"] as BookLeaf).t > 0.5 if _turn["on"] else (L[k]["leaf"] as BookLeaf).t < 0.5
+		return k if landed else -k
+	order.sort_custom(func(a: int, b: int) -> bool: return high.call(a) < high.call(b))
+	for k in order.size():
+		_leaves.move_child(L[order[k]]["leaf"], k)
 
 
-func _cards_rect() -> Rect2:
-	return _right_col.get_global_rect()
+# ---------- the finger ----------
+func _gui_input(e: InputEvent) -> void:
+	if _launching:
+		return
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var b: InputEventMouseButton = e as InputEventMouseButton
+		if b.pressed:
+			_press = b.position
+			_drag = 0.0
+			_speed = 0.0
+		elif _press != Vector2.INF:
+			var from: Vector2 = _press
+			_press = Vector2.INF
+			if not _turn.is_empty() and bool(_turn["hand"]):
+				_let_go()
+			elif absf(_drag) < 12.0:
+				_tap(from)
+	elif e is InputEventMouseMotion and _press != Vector2.INF:
+		var m: InputEventMouseMotion = e as InputEventMouseMotion
+		_drag = m.position.x - _press.x
+		_speed = lerpf(_speed, m.velocity.x, 0.5)
+		if _turn.is_empty() and absf(_drag) > 14.0 and absf(_drag) > absf(m.position.y - _press.y) * 1.2:
+			var to: int = _at + (1 if _drag < 0.0 else -1)
+			if _at == 0 and to == 1:
+				to = _best_page()
+			if to < 0 or to > LAST:
+				return
+			_begin(to)
+			while (_turn["leaves"] as Array).size() > 1:      # by hand there is only one leaf
+				_only_one_leaf()
+			_turn["hand"] = true
+			_shield.visible = false
+		if not _turn.is_empty() and bool(_turn["hand"]):
+			_follow_finger()
+
+
+## a jump of several pages, but turned by hand: the first and the last leaf become one
+func _only_one_leaf() -> void:
+	var L: Array = _turn["leaves"]
+	var a: BookLeaf = L[0]["leaf"]
+	var z: BookLeaf = L[L.size() - 1]["leaf"]
+	var front: Control = a.front if a.front != null else z.front
+	var back: Control = z.back if z.back != null else a.back
+	var hard: bool = a.hard or z.hard
+	if hard:                             # what is inside the cover is dressed again below
+		var h: BookLeaf = a if a.hard else z
+		front = h.front
+		back = z.back if a.hard else a.back
+	var one: BookLeaf = BookLeaf.new()
+	_leaves.add_child(one)
+	_dress(one, front, back, hard)
+	one.t = 0.0 if _turn["on"] else 1.0
+	for q: Dictionary in L:
+		var leaf: BookLeaf = q["leaf"]
+		_leaves.remove_child(leaf)
+		leaf.queue_free()
+	_turn["leaves"] = [{"leaf": one, "wait": 0.0}]
+
+
+## the free edge of the page goes where the finger goes
+func _follow_finger() -> void:
+	var leaf: BookLeaf = _turn["leaves"][0]["leaf"]
+	var w: float = leaf.page.x
+	var go: float = _drag * 1.75
+	var want: float = clampf(w + go if _turn["on"] else -w + go, -w, w)
+	var a: float = 0.0
+	var b: float = 1.0
+	for _k in 9:                         # the further it has turned, the more to the left its edge is
+		leaf.t = (a + b) * 0.5
+		if leaf.edge() > want:
+			a = leaf.t
+		else:
+			b = leaf.t
+
+
+func _let_go() -> void:
+	var q: Dictionary = _turn["leaves"][0]
+	var leaf: BookLeaf = q["leaf"]
+	var done: float = leaf.t if _turn["on"] else 1.0 - leaf.t
+	var push: float = -_speed if _turn["on"] else _speed
+	var goes: bool = done > 0.34 or push > 420.0
+	_turn["hand"] = false
+	_turn["clock"] = 0.0
+	_turn["undo"] = not goes
+	q["wait"] = 0.0
+	q["start"] = leaf.t
+	q["goal"] = (1.0 if _turn["on"] else 0.0) if goes else (0.0 if _turn["on"] else 1.0)
+	_shield.visible = true
+	if goes:
+		SynthAudio.play_sfx("page")
+
+
+## a touch on the outer side of a page turns it; a touch on the cover opens the book
+func _tap(at: Vector2) -> void:
+	if not _turn.is_empty():
+		return
+	var p: Vector2 = at - _book.position
+	if p.y < -OVER.y or p.y > _page.y + OVER.y:
+		return
+	if _at == 0:
+		if p.x > 0.0 and p.x < _page.x:
+			turn_to(_best_page())
+	elif p.x > _page.x * 0.74 and p.x < _page.x + 20.0:
+		turn_to(mini(LAST, _at + 1))
+	elif p.x < (-_page.x * 0.74 if _lying else _page.x * 0.20) and p.x > (-_page.x if _lying else 0.0) - 20.0:
+		turn_to(maxi(0, _at - 1))
+
+
+# ---------- the pictures ----------
+func _dots() -> float:
+	var win: Vector2 = Vector2(get_window().size)
+	return clampf(win.x / maxf(1.0, get_viewport_rect().size.x), 1.0, 4.0) * (0.7 if PaceManager.is_low_power() else 1.0)
+
+
+func _tune(s: PhotoStudio) -> void:
+	s.msaa_3d = PaceManager.get_subviewport_msaa()
+	s.shadows = not PaceManager.is_low_power()
+
+
+func _art(name_: String) -> StageArt:
+	if not _arts.has(name_):
+		var path: String = "res://art/pages/%s.res" % name_
+		if not ResourceLoader.exists(path):
+			path = "res://art/pages/ferias.res"
+		if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_IN_PROGRESS]:
+			_arts[name_] = ResourceLoader.load_threaded_get(path)
+		else:
+			_arts[name_] = load(path)
+	return _arts[name_] as StageArt
+
+
+## the studio where this picture is being taken: the one that has it already, or the one that has been idle the longest
+func _studio_for(name_: String, dots: Vector2) -> ViewportTexture:
+	var d: Vector2 = (dots * _dots()).floor()
+	var best: Dictionary = {}
+	for q in _pool:
+		if q["art"] == name_ and q["dots"] == d:
+			q["used"] = _t
+			return (q["studio"] as PhotoStudio).get_texture()
+	for q in _pool:
+		if q["art"] != _art_of(_at) and (best.is_empty() or float(q["used"]) < float(best["used"])):
+			best = q
+	if best.is_empty() or _pool.size() < 2:
+		best = {"studio": PhotoStudio.new(), "art": "", "used": _t, "dots": Vector2.ZERO}
+		add_child(best["studio"])
+		_tune(best["studio"])
+		_pool.append(best)
+	var s: PhotoStudio = best["studio"]
+	best["art"] = name_
+	best["used"] = _t
+	best["dots"] = d
+	s.open(Vector2i(d))
+	s.show_page(_art(name_), d)
+	s.render_target_update_mode = _live()
+	return s.get_texture()
+
+
+func _live() -> SubViewport.UpdateMode:
+	return SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+
+
+## only the picture one is looking at is alive
+func _rest_studios() -> void:
+	for q in _pool:
+		(q["studio"] as PhotoStudio).render_target_update_mode = _live() if q["art"] == _art_of(_at) else SubViewport.UPDATE_DISABLED
+
+
+func _wake_studios() -> void:
+	for q in _pool:
+		if q["art"] in [_art_of(int(_turn["from"])), _art_of(int(_turn["to"]))]:
+			(q["studio"] as PhotoStudio).render_target_update_mode = _live()
+
+
+## the pages beside this one, and the place where this chapter goes on, are read before anybody asks for them
+func _look_ahead() -> void:
+	for n: int in [_at + 1, _at - 1]:
+		if n >= 0 and n <= LAST and not _arts.has(_art_of(n)):
+			var path: String = "res://art/pages/%s.res" % _art_of(n)
+			if ResourceLoader.exists(path):
+				ResourceLoader.load_threaded_request(path)
+	for k: String in _arts.keys():
+		if not k in [_art_of(_at), _art_of(mini(LAST, _at + 1)), _art_of(maxi(0, _at - 1)), COVER_ART]:
+			_arts.erase(k)
+
+
+# ---------- into a chapter ----------
+func _launch(n: int, fresh: bool) -> void:
+	if _launching:
+		return
+	_launching = true
+	open_at = n
+	SynthAudio.play_sfx("ok")
+	if fresh:
+		GameState.reset_chapter(n)
+	else:
+		GameState.load_game(n)
+	# one goes into the picture
+	var c: Vector2 = _book.position + (Vector2(-_page.x * 0.5, _page.y * 0.5) if _lying else Vector2(_page.x * 0.5, _page.y * 0.3))
+	_book.pivot_offset = c - _book.position
+	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tw: Tween = create_tween().set_parallel(true)
+	tw.tween_property(_book, "scale", Vector2.ONE * 1.35, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_property(_curtain, "modulate:a", 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_callback(func() -> void: get_tree().change_scene_to_file("res://scenes/world_scene.tscn"))

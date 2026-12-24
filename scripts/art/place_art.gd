@@ -29,6 +29,9 @@ extends Node3D
 var _clouds: MultiMesh
 
 
+var _party: bool = false             ## the school is dressed for the party (chapter 5): the blackboard says why
+
+
 func _ready() -> void:
 	set_process(false)
 	if Engine.is_editor_hint():
@@ -60,7 +63,7 @@ func _write_words() -> void:
 	var inks: PackedColorArray = PackedColorArray()
 	var more: PackedByteArray = PackedByteArray()
 	for w: Dictionary in words:
-		if w["img"] != null:
+		if w["img"] != null or w["t"] == "Feliz aniversário!" and not _party:
 			continue
 		var t: TextMesh = lettering(str(w["t"]), float(w["h"]))
 		st.append_from(t, 0, _on_the_sign(w))
@@ -134,6 +137,10 @@ static func holds(cond: String, flags: Dictionary) -> bool:
 
 
 func apply_flags(flags: Dictionary) -> void:
+	if _party != bool(flags.get("surpresa5", false)):
+		_party = not _party
+		if is_inside_tree():
+			_write_words()
 	for g: String in ["Still", "Movers"]:
 		for n in get_node(g).get_children():
 			if n.has_meta("when"):
@@ -154,6 +161,12 @@ func light_for(flags: Dictionary) -> Dictionary:
 	for f: String in lights:
 		if f != "" and bool(flags.get(f, false)):
 			l = lights[f]
+	# chapter 5: she goes to school in the afternoon, and the sun knows it
+	if city and Ch5Story.all_gone(flags):
+		l = l.duplicate(true)
+		l["sunC"] = [float(l["sunC"][0]) * 1.06, float(l["sunC"][1]) * 0.84, float(l["sunC"][2]) * 0.62]
+		l["sky"] = [float(l["sky"][0]) * 0.96, float(l["sky"][1]) * 0.86, float(l["sky"][2]) * 0.96]
+		l["sun"] = [float(l["sun"][0]) * 1.25, float(l["sun"][1]) * 0.9, float(l["sun"][2]) * 0.74]
 	return l
 
 

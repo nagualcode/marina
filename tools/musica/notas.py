@@ -14,6 +14,7 @@ RATE = 32000             # as the bank itself
 NOTES = {
     'rub': (57, 96, 3, .9, 1.1), 'wood': (45, 87, 3, .3, .4), 'bell': (57, 99, 3, 1.0, 2.4), 'kal': (48, 93, 3, 1.0, 1.3), 'pan': (45, 84, 4, 1.0, 1.7),
     'ep': (48, 90, 3, 1.4, 2.0), 'harp': (54, 86, 4, 1.4, 1.8), 'pno': (48, 84, 4, 1.2, 1.6), 'vibe': (57, 86, 4, 1.4, 2.0), 'wah': (52, 72, 4, .13, .3), 'reed': (52, 80, 4, .5, .7),
+    'sax': (50, 78, 4, .45, .7), 'cbaixo': (31, 50, 4, .5, .9),          # the talk between the instruments, in the square of chapter 5
     'vox': (48, 72, 4, .9, 1.4), 'str': (45, 74, 4, 1.4, 2.1), 'fbass': (28, 50, 4, .3, .45), 'flute': (62, 92, 4, .3, .5),
 }
 HITS = {'kick2': 36, 'snare': 60, 'clap': 60, 'hat': 60, 'ohat': 60, 'prato': 60, 'rim': 60, 'shaker': 60, 'tom': 43, 'conga': 60, 'drip': 79, 'whisper': 60, 'swish': 60}
@@ -42,9 +43,9 @@ if __name__ == '__main__':
     os.makedirs(out, exist_ok=True)
     all_ = {}
     for who, (lo, hi, step, held, ring) in NOTES.items():
-        w = B.CAST[who]
+        w = {'sax': B.GUESTS['tenor'], 'cbaixo': B.CAST['bass']}.get(who) or B.CAST[who]
         for m in range(lo, hi + 1, step):
-            all_['%s_%d' % (who, m)] = finish(B.voice(w, m, held, .55) * B.gain(who, '', m), ring)
+            all_['%s_%d' % (who, m)] = finish(B.voice(w, m, held, .55) * B.gain({'cbaixo': 'bass'}.get(who, who), '', m), ring)
     for who, m in HITS.items():
         all_[who] = finish(B.drum(who, m, 1.6 if who == 'whisper' else .3, .7) * B.gain(who, '', m), 2.0)
     # each player uses the whole of the sixteen bits; how loud it really is goes in a table

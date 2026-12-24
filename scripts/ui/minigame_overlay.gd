@@ -24,7 +24,7 @@ const GAMES: Dictionary = {
 	"dunes": {"title": "Dunas que cantam", "notes": BOX_NOTES, "rounds": [[0, 2, 4], [1, 3, 2, 0], [0, 2, 4, 3, 1]]},
 	"floor": {"title": "Pista da Pirâmide", "notes": [57, 60, 64, 69], "rounds": [[0, 1, 2, 3], [3, 2, 0, 1, 3]], "eye": true},
 	"crank": {"title": "Dar corda na Nave", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2, 3], [0, 1, 2, 3, 2, 3]], "good": "A caixinha cantou!"},
-	"trunk": {"title": "O baú da Vovó Celeste", "notes": [60, 62, 64, 67], "rounds": [[0, 1, 2, 3]], "names": ["Xale", "Cartas", "Fita", "Estojo"], "eye": true},
+	"trunk": {"title": "O baú da Vovó Maria", "notes": [60, 62, 64, 67], "rounds": [[0, 1, 2, 3]], "names": ["Xale", "Cartas", "Fita", "Estojo"], "eye": true},
 	"bochas": {"title": "Bochas na Place Dauphine", "notes": [58, 62, 65], "rounds": [[0, 2, 1], [2, 1, 2, 0]], "names": ["Perto", "Meio", "Alvo"], "eye": true},
 	"bell_chimes": {"title": "Os sinos de Notre-Dame", "notes": [55, 59, 62, 67, 71], "rounds": [[0, 2, 4], [4, 3, 1, 2, 0]], "hear": "O colar canta...", "play": "Toque os sinos igual ao colar", "bad": "Quase! Escute de novo...", "next": "Isso! Tem mais...", "good": "A catedral inteira ouviu!"},
 	"rings": {"title": "Argolas do Carrossel", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2], [2, 0, 3, 1]], "good": "Bravíssimo!", "eye": true},
@@ -36,6 +36,10 @@ const GAMES: Dictionary = {
 	"capoeira": {"title": "Roda de capoeira", "notes": [45, 50, 52, 57], "rounds": [[0, 3, 0], [0, 2, 3, 1], [0, 1, 2, 3, 0]], "names": ["Ginga", "Aú", "Meia-lua", "Esquiva"], "hear": "Olhe o Grilo...", "play": "Responda igualzinho!", "bad": "Caiu rindo! De novo...", "next": "Boa ginga! Mais uma...", "good": "Axé! Que jogo bonito!", "eye": true},
 	# here the silences count too: after each beat, how many eighths until the next one
 	"tambores": {"title": "Aula de tambor", "notes": [43, 62, 55, 67], "rounds": [[0, 0, 1, 1], [0, 2, 0, 2, 1], [0, 3, 1, 0, 3, 1, 1]], "gaps": [[2, 2, 1, 2], [2, 1, 2, 1, 2], [1, 1, 2, 1, 1, 1, 2]], "names": ["Surdo", "Repique", "Timbal", "Caixa"], "hear": "Escute o Mestre Tião...", "play": "Agora é o seu tambor!", "bad": "Virou outro ritmo! Escute de novo...", "next": "Isso! Agora mais gente na ladeira...", "good": "Olha a Marina no Olodum!"},
+	"movel5": {"title": "O móbile da Tereza", "notes": BOX_NOTES, "rounds": [[2, 3, 4], [3, 2, 1], [2, 3, 4, 3, 2, 1]], "hear": "Escute a canção da mamãe...", "play": "Agora é com você, baixinho", "bad": "Quase! O móbile esqueceu de novo...", "next": "Ela parou para ouvir...", "good": "Shhh... Que canção bonita"},
+	"jam": {"title": "Conversa de jazz", "notes": [62, 38, 60, 65, 69], "rounds": [[0, 2, 1], [0, 4, 3, 1], [1, 2, 0, 3, 4]], "names": ["Sax", "Contrabaixo", "Caixa", "Prato", "Escaleta"], "hear": "Escute: um fala, o outro responde...", "play": "Sua vez de responder!", "bad": "Falaram todos juntos! De novo...", "next": "Isso é conversa! Continua...", "good": "Achamos a última nota!"},
+	"ervas": {"title": "As gavetas do Seu Basílio", "notes": [60, 62, 64, 67, 69, 72], "rounds": [[0, 2, 3], [4, 1, 5, 0], [3, 0, 2, 4, 1]], "names": ["Camomila", "Erva-doce", "Melissa", "Hortelã", "Lavanda", "Canela"], "hear": "Siga o nariz do Seu Basílio...", "play": "Abra na mesma ordem!", "bad": "Atchim! Essa não era...", "next": "Hmmm! Agora mais uma receita...", "good": "Que nariz, menina!", "eye": true},
+	"blocos": {"title": "Castelo Impossível", "notes": BOX_NOTES, "rounds": [[0, 3, 1], [2, 4, 0, 3], [1, 0, 4, 2, 3], [4, 2, 1, 3, 0, 2]], "hear": "Olhe a ordem dos blocos...", "play": "Agora empilhe igual!", "bad": "Balançou! Olhe de novo...", "next": "Mais três andares!", "good": "Era só quase impossível!", "eye": true},
 	"luminhos": {"title": "Lanterna de luminhos", "notes": [72, 74, 76, 79, 81], "rounds": []},
 }
 
@@ -332,6 +336,27 @@ func play_tambores() -> bool:
 	return await _start_memory("tambores")
 
 
+# ----------------------------------------------------------------- chapter 5
+## The mobile over the cot, played very softly: the baby is listening.
+func play_movel5() -> bool:
+	return await _start_memory("movel5")
+
+
+## A conversation in jazz: one speaks, another answers.
+func play_jam() -> bool:
+	return await _start_memory("jam")
+
+
+## The drawers of Seu Basílio, each one with its own scent.
+func play_ervas() -> bool:
+	return await _start_memory("ervas")
+
+
+## The Impossible Castle, one brick over the other.
+func play_blocos() -> bool:
+	return await _start_memory("blocos")
+
+
 func _open_set(kind: String) -> void:
 	_active = true
 	_run_token += 1
@@ -428,6 +453,10 @@ const VOICES: Dictionary = {
 	"cocos": [["wood", 0, 0.75], ["tom", 0, 0.5], ["kal", 0, 0.3]],
 	"frutas": [["kal", 0, 0.6], ["pan", 0, 0.35], ["wood", 12, 0.2]],
 	"capoeira": [["kal", 0, 0.9], ["shaker", 0, 0.6], ["clap", 0, 0.3]],
+	"movel5": [["bell", 12, 0.5], ["kal", 0, 0.3], ["vibe", 0, 0.25]],
+	"jam": [[["sax", 0, 1.0]], [["cbaixo", 0, 1.1]], [["snare", 0, 0.7], ["rim", 0, 0.3]], [["prato", 0, 0.55], ["hat", 0, 0.4]], [["reed", 0, 0.95]]],
+	"ervas": [["wood", 0, 0.4], ["vibe", 0, 0.55], ["whisper", 0, 0.35]],
+	"blocos": [["wood", 0, 0.6], ["kal", 0, 0.5], ["rub", 12, 0.25]],
 	"tambores": [[["kick2", 0, 1.0], ["tom", 0, 0.8]], [["snare", 0, 0.45], ["rim", 0, 0.8]], [["tom", 7, 0.9], ["wood", 0, 0.35]], [["snare", 0, 0.8], ["shaker", 0, 0.7]]],
 }
 

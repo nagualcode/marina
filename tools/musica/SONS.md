@@ -4,8 +4,8 @@ Tudo o que se ouve no jogo é tocado com `nostalgia.sf2` (4,2 MB, 114 sons e 2 b
 
 | O que o jogo usa | Onde está | Formato |
 |---|---|---|
-| 35 músicas em volta contínua (55 min, 27 MB) | `audio/musicas/*.ogg` | Ogg Vorbis estéreo, 44,1 kHz, −18 LUFS |
-| 168 notas soltas para a interface e os desafios (2 MB) | `audio/notas.res` | QOA mono, 32 kHz (a taxa do próprio soundfont) |
+| 44 músicas em volta contínua (70 min, 38 MB) | `audio/musicas/*.ogg` | Ogg Vorbis estéreo, 44,1 kHz, −18 LUFS |
+| 181 notas soltas para a interface e os desafios (2 MB) | `audio/notas.res` | QOA mono, 32 kHz (a taxa do próprio soundfont) |
 
 Por que gravar antes: um sintetizador de soundfont calcula dezenas de vozes durante o jogo. A gravação pronta gasta só a leitura do arquivo, cabe reverb e coro sem custo, e a música nunca tropeça quando a imagem fica lenta.
 
@@ -19,6 +19,16 @@ Por que gravar antes: um sintetizador de soundfont calcula dezenas de vozes dura
 
 O gravador deixa todas as músicas com o mesmo volume e a volta sem emenda (o tamanho exato fica escrito no arquivo, em `LOOPLENGTH`).
 
+## A mesa de som
+
+Cada música passa por três etapas dentro do `gravar.py`, para que nenhuma soe mais alta, mais escura ou mais magra do que a outra:
+
+1. **Mesa** (`desk()`): cada músico tem uma janela de volume em relação ao conjunto (melodia, harmonia, baixo, bateria, brilho). Quem está fora da janela sobe ou desce até entrar nela. A bateria de vassourinha do jazz, por exemplo, sumia; o baixo de algumas músicas tapava o piano.
+2. **Cor** (`same_colour()`): o equilíbrio entre graves, médios e agudos é medido em 25 faixas e levado para perto de uma mesma curva. `LEAN` diz quanto cada estilo pode se afastar dela: a pista de dança tem mais grave, o impressionismo menos.
+3. **Volume**: −18 LUFS para todas, com os picos abaixo de −1,5 dB.
+
+`MESA=1 python3 gravar.py …` mostra o que mudou em cada músico e em cada faixa.
+
 Para ouvir um som antes de escolher: `python3 provar.py 75 teste.wav` (número do programa) ou `python3 provar.py trompa teste.wav C3 E3 G3` (músico do `banda.py`).
 
 Notas novas para a interface: mude a lista em `notas.py`, depois `python3 notas.py pasta` e, na raiz do projeto, `godot --headless --path . --script tools/musica/juntar.gd -- pasta`.
@@ -31,17 +41,21 @@ Escolhidos medindo cada amostra do banco: afinação, firmeza do trecho que se r
 
 | Som | Programa | Serve para | Já toca em |
 |---|---|---|---|
-| Trompa | 60 | canto quente, noturno, mistério | Bosque, Jardim, Cais, Alvorada, Mercado, Porto |
-| Pan Flute | 75 | ar, altura, infância | Colina, Torres, Alvorada, Pelourinho, Dunas |
+| Trompa | 60 | canto quente, noturno, mistério | Bosque, Jardim, Alvorada, Montmartre, Mercado, Pelourinho, Porto |
+| Sax tenor | 66 | jazz, conversa, abraço | Farmácia, Praça, Balada, Surpresa, Feira, Cratera |
+| Clarinete | 71 | humor, segredo, colo | Casa, Quarto, canção de ninar |
+| Harpa (calculada) | — | água, luz, impressionismo | todas de Paris |
+| Oboé e violoncelo | 68 e 42 | canto simples, contracanto | Dauphine, Cais, Montmartre, Bagatelle, Alvorada, voo do 14-bis |
+| Pan Flute | 75 | ar, altura, infância | Colina, Dunas (e as flautas do Bosque e do Pelourinho) |
 | Gaita | 22 | rua, sol, saudade | Praia, Festa, Farol da Barra, voo sobre a baía |
-| Corne inglês (Oboé) | 68 | caverna, melancolia | Mina, Torres |
+| Corne inglês (Oboé) | 68 | caverna, melancolia | Mina, Torres, Aeroporto |
 | Flauta | 73 | leveza por cima de tudo | quase todas |
-| Trompete com surdina | 56 | cabaré, madrugada | Montmartre |
+| Trompete com surdina | 56 | cabaré, madrugada, rua molhada | Rua |
 | Pungi | 107 | deserto, encantamento | Deserto |
-| Violino (cordas) | 48 | valsa, voo | Place Dauphine, voo do 14-bis |
+| Violino (cordas) | 48 | valsa, voo, naipe de disco music | Pirâmide, voo sobre a baía |
 | Voz sintética | 53 | sonho, espaço, robô | Cratera, voo da nave, Pirâmide |
 | Onda quadrada | 80 | solo de brinquedo, sequências | capítulo 2 |
-| Metais | 61 | funk, festa | Feira, Pirâmide, Olodum, prova de natação |
+| Metais | 61 | funk, festa | Olodum, prova de natação; como big band, Feira e Surpresa |
 
 **Harmonia**
 
@@ -51,7 +65,7 @@ Escolhidos medindo cada amostra do banco: afinação, firmeza do trecho que se r
 | Piano elétrico | 4 | capítulo 2, momentos de calma |
 | Violão de náilon | 24 | praia, arpejos de harpa |
 | Cravo | 6 | jardim, corte, relógio |
-| Acordeão + Tango Accordion | 21 e 23 | juntos e um pouco desafinados fazem a sanfona de Paris |
+| Acordeão + Tango Accordion | 21 e 23 | juntos e um pouco desafinados fazem uma sanfona de rua (hoje livre: Paris passou para harpa, madeiras e piano) |
 | Órgão de igreja | 19 | Notre-Dame |
 | Órgão de tubos leve | 18 | realejo do carrossel |
 | Coro (Aahs) | 52 | colchão macio, com as cordas (48) por baixo |
@@ -63,6 +77,10 @@ Escolhidos medindo cada amostra do banco: afinação, firmeza do trecho que se r
 **Bateria:** kit 0 para jazz, bossa e valsa; kit 16 (*Powerful*) para funk e pista.
 
 **Bahia:** o banco não tem surdo, mas o tímpano (47) abafado com a mão vira um, e afinado: os três surdos do samba-reggae tocam as notas do baixo da música (`surdo`, no `banda.py`). O repique é o bongô, o timbal é a conga, o agogô (113) faz o ijexá. O triângulo do baião (`tri`: 60 aberto, 72 preso na mão) é calculado, e o pandeiro (`pand`) é a tecla 54 do kit 0. Na partitura do capítulo 4, `olodum()`, `ijexa()`, `baiao()`, `bossa()` e `choro()` já trazem a levada pronta.
+
+**Espaço, anos 80:** a caixa de ritmos da Feira parada e da Cratera é a mesma ideia das máquinas da época: bumbo grave longo (`boom`), palma, sino de vaca (`cow8`) e o disco arranhado (`scratch`), calculados. Na Pirâmide, a pista francesa: bumbo em todos os tempos, um trecho de disco music que se repete com o filtro abrindo (`disco`) e a voz de robô (53).
+
+**Jazz do capítulo 5:** piano, contrabaixo, vassourinha e um convidado por música. Casa é um passeio tranquilo; Farmácia anda em 5/4; Praça é um trio que procura a última nota (`praca0`) e depois a encontra (`praca`); Balada toca nas ruas vazias; Surpresa cita a melodia de 1893 que se canta em aniversários, em domínio público.
 
 **Música de compasso com o jogo:** `SynthAudio.song_clock()` diz em que segundo da música o ouvido está. A prova de natação usa isso: a 100 batidas por minuto, o anel da braçada (1,2 s) fecha no primeiro e no terceiro tempo.
 

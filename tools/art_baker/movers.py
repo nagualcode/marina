@@ -122,7 +122,7 @@ def model(S, names, frames, spr, origin, fps=30, longest=12., keep_still=False, 
         A, ref, grow, worst = tracks(S.shapes, X, on)
         own, B, c, r = bones(S.shapes, X, A, ref, tol)
         P = X.shape[1]
-        tint = np.array([np.ptp(X[on[:, p]][:, p, 14:18], axis=0).max() > .02 for p in range(P)])
+        tint = np.array([np.ptp(X[on[:, p], p, 14:18], axis=0).max() > .02 for p in range(P)])
         calm = np.array([on[:, p].all() and not tint[p] and still_bone(B[own[p]], c[p], r[p]) for p in range(P)])
         if not keep_still:
             rest = np.array([X[0, p] for p in range(P) if calm[p]], np.float32).reshape(-1, 26)

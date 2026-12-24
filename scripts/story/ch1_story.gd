@@ -1,6 +1,6 @@
 class_name Ch1Story
 extends Node
-## Complete async coroutine story engine for Chapter 1 ("O gatinho e o vento") across all 5 locations.
+## Complete async coroutine story engine for Chapter 1 ("A gatinha e o vento") across all 5 locations.
 
 var hud: GameHUD
 var minigames: MinigameOverlay
@@ -139,22 +139,24 @@ func run_opening_if_needed() -> void:
 	busy = true
 	await hud.show_story_page(
 		"Vila Ventania",
-		"Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico. A mamãe dela trabalha num navio de velas, e o seu melhor amigo é um gatinho branco chamado Mingau.",
+		"Na Vila Ventania, onde o vento sopra até dentro dos bolsos, a Marina está passando as férias com o Vovô João, pai da mamãe. E na mala, é claro, veio a sua melhor amiga: uma gatinha branca chamada Safira.",
 		"Continuar",
 		"hill"
 	)
 	await hud.show_story_page(
-		"Cap. 1 — O gatinho e o vento",
-		"Mas hoje de manhã... a caminha do Mingau estava vazia. Só ficou uma trilha de patinhas na janela e um redemoinho de vento que girava, girava, como quem dá risadinha.",
-		"Procurar o Mingau",
+		"Cap. 1 — A gatinha e o vento",
+		"Mas hoje de manhã... a caminha da Safira estava vazia. Só ficou uma trilha de patinhas na janela e um redemoinho de vento que girava, girava, como quem dá risadinha.",
+		"Procurar a Safira",
 		"window"
 	)
 	GameState.set_flag("intro_seen", true)
 	hud.show_toast("Vila Ventania", 3.2)
 	await get_tree().create_timer(0.4).timeout
-	await hud.say("marina", "Mingau? Mingauzinho...?")
+	await hud.say("marina", "Safira? Safirinha...?")
 	await hud.say("marina", "Ele nunca some assim. Nem pra caçar borboleta.")
 	await hud.say("narr", "Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir.")
+	if not (Pilot.by_keys and Pilot.device == "remote"):
+		await hud.say("narr", "Para ver mais de perto ou mais de longe, abra ou feche *dois dedos* na tela.")
 	busy = false
 
 
@@ -176,7 +178,7 @@ func on_arrive(p_key: String, first_visit: bool) -> void:
 			"bosque":
 				await hud.say("marina", "O Bosque dos Sussurros... As folhas parecem conversar baixinho.")
 			"praia":
-				await hud.say("marina", "A praia! O cheiro de mar sempre me lembra a mamãe.")
+				await hud.say("marina", "A praia! Foi aqui que a mamãe aprendeu a nadar, quando era do meu tamanho.")
 			"tunel":
 				await hud.say("marina", "Os luminhos iluminam só um pouquinho em volta de mim... Fica pertinho, lanterna.")
 				await hud.say("marina", "Trilhos... e um trolinho de mina!")
@@ -291,7 +293,7 @@ func interact_hotspot(spot_id: String) -> void:
 		"musicbox":
 			await _talk_musicbox()
 		"porta":
-			await hud.say("marina", "Casa! E o Mingau já está procurando a caminha dele." if GameState.has_flag("final") else "Lá dentro só tem a caminha vazia do Mingau. Ele não está em casa.")
+			await hud.say("marina", "Casa! E a Safira já está procurando a caminha dela." if GameState.has_flag("final") else "Lá dentro só tem a caminha vazia da Safira. Ela não está em casa.")
 		"coop":
 			await _talk_hen()
 		"bridge":
@@ -299,7 +301,7 @@ func interact_hotspot(spot_id: String) -> void:
 		"orange_tree":
 			await _talk_orange_tree()
 		"fonte":
-			await hud.say("marina", "Desejo que o Mingau esteja bem. Pronto. A fonte guarda segredo.")
+			await hud.say("marina", "Desejo que a Safira esteja bem. Pronto. A fonte guarda segredo.")
 		"poco":
 			await _talk_poco()
 		"moinho":
@@ -377,10 +379,10 @@ func _talk_vovo() -> void:
 	if not GameState.has_flag("vovo1"):
 		GameState.set_flag("vovo1", true)
 		await hud.say("vovo", "Bom dia, passarinho! Acordou com o vento, foi?")
-		await hud.say("marina", "Vovô, o Mingau sumiu! A caminha dele está vazia e a janela ficou aberta a noite inteira.")
+		await hud.say("marina", "Vovô, a Safira sumiu! A caminha dela está vazia e a janela ficou aberta a noite inteira.")
 		await hud.say("vovo", "Hmm. Ontem à noite o vento soprou diferente... assobiava feito criança chamando pra brincar.")
 		await hud.say("vovo", "Então pergunte por aí. Nesta vila ninguém espirra sem que alguém diga *saúde*.")
-		await hud.say("vovo", "Ah, e dá uma olhada na *caixinha de música* da sua mãe, ali na janela. O Mingau dormia sempre do ladinho dela.")
+		await hud.say("vovo", "Ah, e dá uma olhada na *caixinha de música* da sua mãe, ali na janela. A Safira dormia sempre do ladinho dela.")
 		await hud.say("narr", "Toque na *Marina* sempre que precisar de uma ideia.")
 		return
 	if GameState.has_flag("ponte_vista") and not GameState.has_flag("ponte_ok") and not GameState.has_flag("cepilho_pediu"):
@@ -407,8 +409,8 @@ func _talk_musicbox() -> void:
 			var first: bool = not GameState.has_flag("caixinha")
 			GameState.set_flag("caixinha", true)
 			if first:
-				await hud.say("marina", "A canção que a mamãe cantava pra gente dormir. Amarelo, verde, azul, verde, amarelo, laranja...")
-				await hud.say("marina", "O Mingau adorava essa música. Ele ronronava no compasso.")
+				await hud.say("marina", "A canção que a mamãe canta pra gente dormir. Amarelo, verde, azul, verde, amarelo, laranja...")
+				await hud.say("marina", "A Safira adorava essa música. Ela ronronava no compasso.")
 			else:
 				await hud.say("marina", "A música tocou inteirinha!")
 	camera.resume_follow()
@@ -419,22 +421,22 @@ func _talk_kids() -> void:
 		GameState.set_flag("kids1", true)
 		await hud.say("tito", "Marina! Você perdeu o melhor da noite!")
 		await hud.say("lia", "Deixa que eu conto! Tinha uma *nuvenzinha* descendo do céu! Pequenininha! Com olhinhos!")
-		await hud.say("tito", "E o Mingau correu atrás dela! Pulou o muro, atravessou a ponte e foi direto pra *praia*!")
+		await hud.say("tito", "E a Safira correu atrás dela! Pulou o muro, atravessou a ponte e foi direto pra *praia*!")
 		await hud.say("lia", "A nuvem dava risadinha. Assim: fufufu.")
 		await hud.say("marina", "Eu acredito! Obrigada, vocês dois!")
 		return
 	if GameState.has_flag("ponte_ok"):
 		await hud.say("lia", "A ponte nova balança quando a gente pula! Não conta pro Mestre Cepilho.")
 		return
-	await hud.say("tito", "O Mingau foi pra praia! Pela ponte! A gente viu com esses olhos aqui.")
+	await hud.say("tito", "A Safira foi pra praia! Pela ponte! A gente viu com esses olhos aqui.")
 
 
 func _talk_broa() -> void:
 	if not GameState.has_flag("broa1"):
 		GameState.set_flag("broa1", true)
 		await hud.say("broa", "Marina, meu bem! Bom dia! Prova esse pão de queijo... ah, não, esse é o meu. Mas tem outro!")
-		await hud.say("marina", "Dona Broa, a senhora viu o Mingau?")
-		await hud.say("broa", "O Mingau? Passou aqui ontem à noite, com o narizinho rosa grudado na vitrine. Depois saiu correndo atrás de... um *sopro*?")
+		await hud.say("marina", "Dona Broa, a senhora viu a Safira?")
+		await hud.say("broa", "A Safira? Passou aqui ontem à noite, com o narizinho rosa grudado na vitrine. Depois saiu correndo atrás de... um *sopro*?")
 	if not GameState.has_flag("receita") and not GameState.has_flag("galinhas"):
 		var go: int = await hud.ask("broa", "Me ajuda, meu bem? Receita é que nem música: se troca a ordem, desanda. Olhe, escute e faça igual!", ["Vamos cozinhar!", "Agora não"])
 		if go == 0:
@@ -623,7 +625,7 @@ func _talk_dog(d: VinylCharacter) -> void:
 
 
 func _talk_poco() -> void:
-	await hud.say("marina", "Mingau? Mingaaau?")
+	await hud.say("marina", "Safira? Safiiira?")
 	await hud.say("narr", "...gaaau... gau... au...")
 	await hud.say("marina", "O poço respondeu!")
 	await _egg("poco")
@@ -647,8 +649,8 @@ func _talk_raposa(r: VinylCharacter) -> void:
 	var n: int = GameState.inc_talk("raposo")
 	if n == 1:
 		await hud.say("raposo", "Ora, ora... uma menina no bosque. Procurando algo branquinho, miador, de coleira azul, talvez?")
-		await hud.say("marina", "Você viu o Mingau?!")
-		await hud.say("raposo", "Raposas veem tudo e contam a metade. A metade que eu conto é esta: o seu gato seguiu um *ventinho filhote* até onde o vento mora.")
+		await hud.say("marina", "Você viu a Safira?!")
+		await hud.say("raposo", "Raposas veem tudo e contam a metade. A metade que eu conto é esta: a sua gata seguiu um *ventinho filhote* até onde o vento mora.")
 		return
 	if GameState.has_item("lanterna"):
 		await hud.say("raposo", "Essa lanterna está com fome de luz. E os luminhos da ilha adoram uma lanterna vazia... Se você conseguir chegar até eles.")
@@ -712,7 +714,7 @@ func _talk_shrine() -> void:
 	var n: int = GameState.inc_talk("shrine")
 	if n == 1:
 		await hud.say("narr", "Marina junta as mãos diante do altarzinho de pedra.")
-		await hud.say("marina", "Que o Mingau esteja bem, quentinho e de barriga cheia.")
+		await hud.say("marina", "Que a Safira esteja bem, quentinha e de barriga cheia.")
 		return
 	await hud.say("marina", "Alguém deixou uma flor fresca aqui. O bosque cuida de quem cuida dele.")
 
@@ -813,7 +815,7 @@ func _talk_elder() -> void:
 		await hud.say("marina", "A árvore mais velha do mundo... e esses pontinhos de luz com carinha!")
 		await hud.say("marina", "São os *luminhos*. Parecem vaga-lumes, mas sorriem. Como eu levaria um pouquinho dessa luz comigo?")
 		return
-	await hud.say("marina", "Luminhos, vocês me emprestam um pouquinho de luz? É pra atravessar o escuro e achar o Mingau.")
+	await hud.say("marina", "Luminhos, vocês me emprestam um pouquinho de luz? É pra atravessar o escuro e achar a Safira.")
 	var won: bool = await minigames.play_luminhos()
 	if won:
 		GameState.take_item("lanterna", 1)
@@ -832,7 +834,7 @@ func _talk_anzol() -> void:
 	if not GameState.has_flag("anzol1"):
 		GameState.set_flag("anzol1", true)
 		await hud.say("anzol", "Ahoy, Marina! Pescando desde a madrugada. Até agora: uma bota, um guarda-chuva e uma ideia.")
-		await hud.say("marina", "Seu Anzol, o senhor viu o Mingau?")
+		await hud.say("marina", "Seu Anzol, o senhor viu a Safira?")
 		await hud.say("anzol", "Os dois entraram no *Túnel da Velha Mina*, ali nas pedras. Ninguém entra lá há anos. É escuro feito barriga de baleia.")
 		await hud.say("anzol", "Do outro lado do morro fica a *Colina dos Ventos*. Dizem que é lá que o vento faz ninho.")
 		return
@@ -848,7 +850,7 @@ func _talk_anzol() -> void:
 func _talk_mare() -> void:
 	if GameState.has_flag("tunel_escuro") and not GameState.has_flag("mare1"):
 		GameState.set_flag("mare1", true)
-		await hud.say("marina", "Dona Maré... o Mingau entrou no túnel da mina. Eu tentei ir atrás, mas é escuro demais. Eu não consegui.")
+		await hud.say("marina", "Dona Maré... a Safira entrou no túnel da mina. Eu tentei ir atrás, mas é escuro demais. Eu não consegui.")
 		await hud.say("mare", "Coragem não é não ter medo, Marina. Coragem é levar uma luzinha junto.")
 		await hud.say("mare", "Tome. Era a lanterna do meu avô, que trabalhou na mina a vida inteira.")
 		await _give("lanterna", 1)
@@ -860,12 +862,12 @@ func _talk_mare() -> void:
 		if not GameState.has_flag("mare0"):
 			GameState.set_flag("mare0", true)
 			await hud.say("mare", "Olá, pequena. O vento me contou que você viria.")
-			await hud.say("mare", "Seu gatinho passou correndo pela praia de madrugada. Tão branquinho que parecia espuma.")
+			await hud.say("mare", "Sua gatinha passou correndo pela praia de madrugada. Tão branquinha que parecia espuma.")
 		else:
 			await hud.say("capitao", "Terra à vista! Craaac!")
 		return
 	if GameState.has_item("lanternaacesa"):
-		await hud.say("mare", "Que luz bonita. Igualzinha à da sua mãe quando ela ria.")
+		await hud.say("mare", "Que luz bonita. Igualzinha à da sua mãe, quando ela era menina e ria nesta praia.")
 		return
 	await hud.say("mare", "A lanterna ainda está com fome de luz? Os luminhos vivem na ilha do lago, no Bosque.")
 
@@ -876,7 +878,7 @@ func _talk_castle() -> void:
 		GameState.set_flag("castelo_lvl", n)
 		props.set_castle_level(n)
 		SynthAudio.play_sfx("build")
-		await hud.say("marina", "Mais uma torre! Um castelo pra quando o Mingau voltar." if n == 1 else "E uma bandeirinha no topo! Ficou lindo.")
+		await hud.say("marina", "Mais uma torre! Um castelo pra quando a Safira voltar." if n == 1 else "E uma bandeirinha no topo! Ficou lindo.")
 		return
 	if n == 3:
 		await hud.say("narr", "Uma onda caprichosa sobe a areia...")
@@ -918,7 +920,7 @@ func _enter_mine() -> void:
 		return
 	if not GameState.has_flag("tunel1"):
 		GameState.set_flag("tunel1", true)
-		await hud.say("marina", "Com os luminhos comigo, o escuro fica pequenininho. Mingau, estou indo!")
+		await hud.say("marina", "Com os luminhos comigo, o escuro fica pequenininho. Safira, estou indo!")
 	if travel_cb.is_valid():
 		await travel_cb.call("tunel", "praia")
 
@@ -1026,15 +1028,15 @@ func _talk_zeca() -> void:
 		GameState.set_flag("zeca1", true)
 		await hud.say("zeca", "Ei! Quem é você? Veio pelo túnel da mina? Corajosa!")
 		await hud.say("zeca", "Eu sou o Zeca. Eu cuido das cabras e as cabras cuidam de mim.")
-		await hud.say("marina", "Eu sou a Marina. Estou procurando o meu gatinho, o Mingau.")
-		await hud.say("zeca", "Um gatinho branco de coleira azul? Passou aqui correndo atrás do *Sopro*!")
+		await hud.say("marina", "Eu sou a Marina. Estou procurando a minha gatinha, a Safira.")
+		await hud.say("zeca", "Uma gatinha branca de coleira azul? Passou aqui correndo atrás do *Sopro*!")
 		await hud.say("zeca", "É um ventinho filhote. Brincalhão, mas não faz por mal. Ele mora no *Pico do Vento*, do outro lado da ponte de cordas.")
 		await hud.say("zeca", "Cuidado na ponte: quando vier a rajada, segure firme e espere passar.")
 		return
 	if not GameState.has_flag("zeca2"):
 		GameState.set_flag("zeca2", true)
 		await hud.say("zeca", "Lá no Pico tem os *sinos de vento*. Diz a lenda que quem toca a canção certa acalma até tempestade.")
-		await hud.say("zeca", "Tinha uma moça que vinha tocar os sinos, faz tempo. De vestido vermelho, que nem o seu. Cantava sempre a mesma canção...")
+		await hud.say("zeca", "O meu avô conta que uma menina vinha tocar os sinos, faz tempo. De vestido vermelho, que nem o seu. Cantava sempre a mesma canção...")
 		await hud.say("marina", "A mamãe...")
 		return
 	if GameState.has_flag("final_pico"):
@@ -1058,7 +1060,7 @@ func _talk_mingau() -> void:
 		return
 	SynthAudio.play_sfx("meow")
 	await hud.say("mingau", "Miau! Miaaau!")
-	await hud.say("marina", "Calma, Mingau! Eu vou dar um jeito!")
+	await hud.say("marina", "Calma, Safira! Eu vou dar um jeito!")
 
 
 func _talk_sopro() -> void:
@@ -1066,7 +1068,7 @@ func _talk_sopro() -> void:
 		return
 	SynthAudio.play_sfx("wind")
 	await hud.say("sopro", "Fufufu!")
-	await hud.say("marina", "Sopro, por favor, para de rodopiar! O Mingau está com medo!")
+	await hud.say("marina", "Sopro, por favor, para de rodopiar! A Safira está com medo!")
 
 
 func _arrive_pico() -> void:
@@ -1074,13 +1076,13 @@ func _arrive_pico() -> void:
 	var m: VinylCharacter = npcs.get("mingau", null) as VinylCharacter
 	camera.focus_on(Vector3(22.2, 2.2, 6.8), 16.0)
 	SynthAudio.play_sfx("meow")
-	await hud.say("marina", "MINGAU!")
+	await hud.say("marina", "SAFIRA!")
 	await hud.say("mingau", "Miaaau!")
 	await hud.say("marina", "Ele está lá no alto da pedra, todo arrepiado com o vento!")
 	SynthAudio.play_sfx("wind")
 	await hud.say("sopro", "Fufufu!")
-	await hud.say("marina", "Você é o Sopro! Foi você que trouxe o Mingau até aqui?")
-	await hud.say("narr", "Quanto mais o Sopro se agita, mais o vento sopra. E mais o Mingau se encolhe lá em cima.")
+	await hud.say("marina", "Você é o Sopro! Foi você que trouxe a Safira até aqui?")
+	await hud.say("narr", "Quanto mais o Sopro se agita, mais o vento sopra. E mais a Safira se encolhe lá em cima.")
 	await hud.say("marina", "Os sinos de vento... a canção que acalma até tempestade...")
 	if m != null:
 		m.mode = "scared"
@@ -1092,7 +1094,7 @@ func _talk_chimes() -> void:
 		await hud.say("marina", "Os sinos agora tocam sozinhos, bem baixinho, com o vento calmo.")
 		return
 	if not GameState.has_flag("caixinha"):
-		await hud.say("marina", "Cinco sinos, cinco cores... A canção que a mamãe cantava é a da caixinha de música!")
+		await hud.say("marina", "Cinco sinos, cinco cores... A canção que a mamãe canta é a da caixinha de música!")
 		await hud.say("marina", "Mas eu não lembro direito como era. Preciso ouvir de novo, lá em casa, na janela.")
 		return
 	await hud.say("marina", "A canção da caixinha... Amarelo... depois verde... Vou tentar!")
@@ -1122,7 +1124,7 @@ func _finale() -> void:
 		await tw_m.finished
 	marina.mode = "hug"
 	SynthAudio.play_sfx("item")
-	await hud.say("marina", "Mingau! Meu Mingauzinho!")
+	await hud.say("marina", "Safira! Minha Safirinha!")
 	await hud.say("mingau", "Miau... (prrrrr)")
 	marina.mode = "idle"
 	if s != null:
@@ -1163,7 +1165,7 @@ func _finale() -> void:
 			m.target_yaw = 0.0
 			m.scale = Vector3.ONE
 		camera.focus_on(s.position + Vector3(0.0, 1.5, 0.0), 19.0)
-		await hud.say("marina", "Segura firme, Mingau!")
+		await hud.say("marina", "Segura firme, Safira!")
 		SynthAudio.play_sfx("wind")
 		var from: Vector3 = s.position
 		var tw_fly: Tween = create_tween()
@@ -1198,7 +1200,7 @@ func _talk_end_vila(nid: String) -> void:
 		"prego":
 			await hud.say("prego", "Uma nuvem que carrega gente! Preciso inventar uma dessas.")
 		"cepilho":
-			await hud.say("cepilho", "Vou fazer um banquinho pro Mingau. Com almofada!")
+			await hud.say("cepilho", "Vou fazer um banquinho pra Safira. Com almofada!")
 		"flor":
 			await hud.say("flor", "A Laranjona mandou dizer que está orgulhosa de você.")
 		"mochibu":
@@ -1227,11 +1229,11 @@ func _homecoming() -> void:
 		await _walk_char(mb, Vector3(13.95, 0.0, 13.45), 2.5)
 	await hud.say("mochibu", "Oinc! Correio! Carta pra Marina! Chegou com o vento, agorinha mesmo!")
 	await _give("carta", 1)
-	await hud.say("narr", "\"Minha Marina, o vento daqui me contou que você ficou corajosa. Sinto saudade do seu riso e do ronronar do Mingau.\"")
-	await hud.say("narr", "\"Quando as pipas do outono voarem, procure o *Porto das Nuvens*. Estarei esperando. — Mamãe\"")
-	await hud.say("marina", "O Porto das Nuvens...")
+	await hud.say("narr", "\"Minha Marina, o vento daqui me contou que você ficou corajosa. Sinto saudade do seu riso e do ronronar da Safira.\"")
+	await hud.say("narr", "\"E tenho uma novidade: a sua irmãzinha *Tereza* aprendeu a rir. Traga muitas histórias, que ela já está esperando. — Mamãe Lise\"")
+	await hud.say("marina", "A Tereza aprendeu a rir!")
 	await hud.say("sopro", "Fufu!")
-	await hud.say("marina", "Vovô... acho que eu vou precisar de uma mochila maior.")
+	await hud.say("marina", "Vovô... pra caber tanta história, acho que eu vou precisar de uma mochila maior.")
 	await hud.say("vovo", "Ha! Mochila, sanduíche e meia de dormir. O resto, a coragem leva.")
 	GameState.set_flag("cap1", true)
 	camera.resume_follow()

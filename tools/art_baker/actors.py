@@ -73,6 +73,18 @@ for n, at, c in [('otto', 'barra', dict(FOLK4, photo=M('photo', 4))), ('dani', '
                  ('tiao', 'pelourinho', DRUM), ('nina', 'pelourinho', DRUM), ('dudu', 'pelourinho', DRUM), ('caco', 'pelourinho', DRUM), ('andorinha', 'pelourinho', dict(FOLK4, play=M('play', 3))), ('grilo', 'pelourinho', GINGA), ('pitanga', 'pelourinho', GINGA),
                  ('nara', 'porto', FOLK4), ('iara', 'porto', dict(FOLK4, swim=M('swim', 2.6), float=M('float', 3), lift=M('lift', 4))), ('kaue', 'porto', dict(FOLK4, swim=M('swim', 2.6), float=M('float', 3), lift=M('lift', 4))), ('rosa4', 'aeroporto', FOLK4), ('bia', 'mercado', dict(idle=FOLK['idle'], walk=WALK, wave=FOLK['wave'])), ('raul', 'mercado', dict(idle=FOLK['idle'], walk=WALK, wave=FOLK['wave']))]:
     CAST[n] = dict(ch=4, at=at, look=n, clips=c, face='folk')
+# chapter 5: at home, in the street, at school. A trio, five friends, a baby who cries, laughs and crawls; and the kitten dressed for a party
+HER5 = {k: HER[k] for k in ('idle', 'walk', 'run', 'wave', 'sit', 'work', 'dance', 'hug', 'scared', 'lift', 'hold', 'push', 'play', 'listen')}
+CAST.update(marina8=dict(ch=5, at='casa', look='marina8', clips=HER5, face='folk'), marina9=dict(ch=5, at='casa', look='marina9', clips={k: HER5[k] for k in ('idle', 'walk', 'run', 'wave', 'hug', 'scared', 'lift', 'hold', 'dance')}, face='folk'),
+            marina10=dict(ch=5, at='casa', look='marina10', clips=dict({k: HER5[k] for k in ('idle', 'walk', 'run', 'wave', 'hug', 'scared', 'lift', 'hold', 'dance', 'listen')}, sopra=M('sopra', 3, spring=1)), face='folk'),
+            pombo5=dict(ch=5, at='praca', id='pombo5', clips=dict(idle=C(4, set=dict(blinkK=None)), livre=M('livre', 4), dance=M('dance', 2), talk=C(4, set=dict(talk=1, talkK=None, blinkK=None)))),
+            tereza=dict(ch=5, at='casa', id='tereza', clips=dict(idle=C(8, set=dict(blinkK=None)), walk=C(2.5, 60, v=.55, set=dict(blinkK=None)), cry=M('cry', 2.4), laugh=M('laugh', 1.7), sleep=M('sleep', 6), talk=C(4, set=dict(talk=1, talkK=None, blinkK=None)))),
+            safira=dict(ch=5, at='casa', fn='PPL.cat', clips=dict(idle=C(8, set=dict(laco='#ff5f7e')), walk=C(2, 60, v=1.6, set=dict(laco='#ff5f7e')), sleep=M('sleep', 6, laco='#ff5f7e'), stand=M('stand', 6, laco='#ff5f7e')), face='cat'))
+FOLK5 = dict(FOLK4, chiu=M('chiu', 3))
+KID5 = dict({k: FOLK5[k] for k in ('idle', 'walk', 'wave', 'dance', 'hug', 'chiu')}, lift=M('lift', 4))
+for n, c in [('dade', dict(FOLK5, piano=M('piano', 4), hold=M('hold', 4))), ('lise', dict(FOLK5, hold=M('hold', 4))), ('basilio', dict(FOLK5, sit=FOLK['sit'])), ('cida', FOLK5), ('nestor', FOLK5), ('milton', FOLK5), ('luisa', FOLK5),
+             ('lola', dict(FOLK5, solo=M('solo', 3))), ('dodo', dict(FOLK5, baixo=M('baixo', 3))), ('nico', dict(FOLK5, drum=M('drum', 2))), ('bel', KID5), ('alice', KID5), ('cecilia', KID5), ('yumi', KID5), ('dora', KID5)]:
+    CAST[n] = dict(ch=5, at='casa', look=n, clips=c, face='folk')
 for n, at in [('celeste', 'sotao'), ('celestinha', 'sotao'), ('santos0', 'sotao'), ('danca1', 'sotao'), ('danca2', 'sotao'), ('danca3', 'sotao'), ('margot', 'dauphine'), ('gaspard', 'dauphine'), ('anatole', 'dauphine'), ('aristides', 'dauphine'), ('dama1', 'dauphine'), ('senhor1', 'dauphine'),
               ('odette', 'cais'), ('maurice', 'cais'), ('loire', 'cais'), ('jeanne', 'cais'), ('senhor2', 'cais'), ('dama2', 'cais'), ('violeta', 'notredame'), ('anselmo', 'notredame'), ('guarda', 'notredame'), ('felix', 'marte'), ('hipolito', 'marte'), ('lulu', 'marte'), ('pipo', 'marte'),
               ('berta', 'montmartre'), ('claude', 'montmartre'), ('mimi', 'montmartre'), ('santos', 'bagatelle'), ('chapin', 'bagatelle')]:

@@ -16,6 +16,7 @@ const SONGS: Dictionary = {
 	"cratera": [9, false], "feira0": [4, true], "feira": [4, true], "jardim": [2, true], "deserto": [4, false], "piramide0": [9, true], "piramide": [9, true], "voo": [0, false],
 	"sotao": [2, false], "dauphine": [5, false], "cais": [9, false], "notredame": [2, true], "torres": [4, false], "marte": [0, false], "montmartre": [0, true], "bagatelle": [7, false], "aurora": [2, false], "voo3": [2, false],
 	"barra": [2, false], "mercado": [7, false], "pelourinho": [4, true], "olodum": [9, true], "porto": [10, false], "prova": [2, false], "dunas": [9, false], "aeroporto": [0, false], "noite": [0, false], "voo4": [2, false],
+	"casa": [5, false], "quarto": [10, false], "rua": [0, false], "farmacia": [7, true], "praca0": [2, true], "praca": [2, true], "balada": [3, false], "surpresa": [10, false], "ninar": [0, false],
 }
 const JOY: Array[int] = [0, 2, 4, 7, 9]
 const BLUE: Array[int] = [0, 3, 5, 7, 10]
@@ -216,6 +217,18 @@ func hush(duck: bool) -> void:
 		_fade(_deck, 0.0, 1.6)
 
 
+## the needle lifted from the record, and put back in the same groove (the dance of the statues)
+func freeze_song(on: bool) -> void:
+	if _headless or _asked != "":
+		return
+	var d: AudioStreamPlayer = _decks[_deck]
+	if on:
+		_fade(_deck, QUIET, 0.07).tween_callback(func() -> void: d.stream_paused = true)
+	else:
+		d.stream_paused = not enabled
+		_fade(_deck, 0.0, 0.12)
+
+
 # ---------- single notes ----------
 func _notes() -> NoteBank:
 	if _bank == null:
@@ -285,6 +298,9 @@ func play_sfx(what: String, n: int = 0) -> void:
 		"tap":
 			_mallet(1, 1, 0.8)
 			_wood(1, 1, 0.2)
+		"page":
+			play_note("swish", 60, 0.5)
+			_run(_wood, [[1, 0, 0.16]], 0.0, 0.42)
 		"tick":
 			_wood(5, 1, 0.4)
 		"pop":

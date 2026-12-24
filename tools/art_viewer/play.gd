@@ -71,7 +71,7 @@ func _run() -> void:
 		if what == "map":
 			w.region_map.open_preview(GameState.place)
 		elif what.begins_with("card:"):
-			w.hud.show_story_page("Vila Ventania", "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, mora a Marina com o Vovô Tonico. A mamãe dela trabalha num navio de velas, e o seu melhor amigo é um gatinho branco chamado Mingau.", "Continuar", what.trim_prefix("card:"))
+			w.hud.show_story_page("Vila Ventania", "Na Vila Ventania, onde o vento sopra até dentro dos bolsos, a Marina está passando as férias com o Vovô João, pai da mamãe. E na mala, é claro, veio a sua melhor amiga: uma gatinha branca chamada Safira.", "Continuar", what.trim_prefix("card:"))
 		elif what.begins_with("game:"):
 			w.minigames.call("play_" + what.trim_prefix("game:"))
 		elif what.begins_with("games:"):

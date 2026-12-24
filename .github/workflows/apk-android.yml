@@ -12,6 +12,10 @@ on:
         description: "Abrir também num emulador de Android TV"
         type: boolean
         default: false
+      loja:
+        description: "Compilar também o pacote da Google Play (.aab)"
+        type: boolean
+        default: false
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -137,6 +141,26 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           path: ${{ env.APK }}
+          archive: false
+
+      # O pacote da loja: no botão "Run workflow", com [loja] na mensagem do commit, ou sempre que a sua chave estiver nos segredos.
+      # A primeira chave que a Google Play recebe fica sendo a chave de envio: só mande para lá o pacote assinado com a SUA.
+      - name: Compila o pacote da Google Play
+        if: inputs.loja || contains(github.event.head_commit.message, '[loja]') || env.ASSINATURA == 'com a sua chave'
+        run: |
+          versao="$(grep -m1 'version/name' export_presets.cfg | cut -d'"' -f2)"
+          nome="marina-v${versao}-play"
+          if [ "$ASSINATURA" != "com a sua chave" ]; then nome="$nome-CHAVE-DE-TESTE"; fi
+          ~/godot/godot --headless --path . --export-release "Android Play AAB" "builds/$nome.aab"
+          test -s "builds/$nome.aab"
+          python3 tools/ci/pacote.py "builds/$nome.aab" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "AAB=builds/$nome.aab" >> "$GITHUB_ENV"
+
+      - name: Guarda o pacote da Google Play
+        if: env.AAB != ''
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ env.AAB }}
           archive: false
 
       # ---------- o jogo aberto num Android de verdade ----------

@@ -133,6 +133,15 @@ func zoom_at(screen_pos: Vector2, factor: float, moved: Vector2 = Vector2.ZERO) 
 	_limit()
 
 
+## keys: closer or further, and she stays in the middle
+func zoom_step(factor: float) -> void:
+	var r: Vector2 = _range()
+	var s1: float = clampf(_s * factor, r.x, r.y)
+	zoom_user = clampf(zoom_user * s1 / _s, 0.34, 2.1)
+	_s = s1
+	_limit()
+
+
 func zoom_by(factor: float) -> void:
 	zoom_at(get_viewport().get_visible_rect().size * 0.5, 1.0 / maxf(0.01, factor))
 

@@ -69,7 +69,7 @@ func play_opening() -> void:
 	])
 	GameState.set_flag("intro2", true)
 	await _say("mingau", "Ei! Eu... eu consigo falar! No sonho eu falo!")
-	await _say("marina", "Mingau?! Você falou mesmo! E olha a nossa caixinha — virou nave!")
+	await _say("marina", "Safira?! Você falou mesmo! E olha a nossa caixinha — virou nave!")
 	await _say("mingau", "E soltou quatro peças no pouso! Vamos olhar a nave de perto.")
 	busy = false
 
@@ -125,8 +125,8 @@ func _talk_npc(id: String) -> void:
 				await _say("marina", "Você viu pra onde foram?")
 				await _say("bolinha", "Lá na Feira Funk o Parafuso conserta tudo! Segue pela trilha a leste.")
 			else:
-				await _say("bolinha", "A Feira Funk fica logo ali à direita! Leva o Mingau, eles adoram gatos falantes.")
-				_egg("bolinha_amigo", "Bolinha virou fã número 1 do Mingau!")
+				await _say("bolinha", "A Feira Funk fica logo ali à direita! Leva a Safira, eles adoram gatos falantes.")
+				_egg("bolinha_amigo", "Bolinha virou fã número 1 da Safira!")
 
 		"tumtum":
 			if not GameState.has_flag("groove"):
@@ -179,8 +179,8 @@ func _talk_npc(id: String) -> void:
 				_egg("danca_vo", "Passinho aprovado pela Vó Disco!")
 
 		"tuti":
-			await _say("tuti", "Eu coleciono ecos de músicas de outros planetas. O seu gato tem voz de jazz!")
-			_egg("tuti_jazz", "Mingau recebeu elogio musical de Tuti!")
+			await _say("tuti", "Eu coleciono ecos de músicas de outros planetas. A sua gata tem voz de jazz!")
+			_egg("tuti_jazz", "Safira recebeu elogio musical de Tuti!")
 
 		"calmo":
 			if GameState.has_flag("mola_ok"):
@@ -248,7 +248,7 @@ func _talk_npc(id: String) -> void:
 
 		"mingau":
 			await _say("mingau", "Miau! Quer dizer... falar no sonho é divertido, mas não conta pra ninguém quando a gente acordar!")
-			_egg("mingau_falante", "Segredo entre Marina e Mingau!")
+			_egg("mingau_falante", "Segredo entre Marina e Safira!")
 
 
 func _touch_prop(id: String) -> void:
@@ -275,7 +275,7 @@ func _touch_prop(id: String) -> void:
 			if total < 4:
 				await _say("marina", I18n.t("Faltam peças pra nave voar (%d/4 instaladas): manivela, mola, cilindro e estrela.") % total)
 			else:
-				await _say("marina", "Todas as quatro peças estão no lugar! Vamos dar corda na nave, Mingau!")
+				await _say("marina", "Todas as quatro peças estão no lugar! Vamos dar corda na nave, Safira!")
 				var ok: bool = await minigames.play_crank()
 				if ok:
 					GameState.set_flag("cap2", true)
@@ -336,7 +336,7 @@ func _play_ch2_ending() -> void:
 	SynthAudio.play_song("voo")
 	await _cards([
 		{"art": 2, "title": "Decolagem de madeira", "text": "A caixinha de música girou, tocou sua melodia inteira e subiu em espiral por entre as estrelas."},
-		{"art": 3, "title": "De volta à janela", "text": "Marina acordou com o sol da manhã no rosto, Mingau ronronando no colo... e um grãozinho de areia rosa sobre a caixinha."},
+		{"art": 3, "title": "De volta à janela", "text": "Marina acordou com o sol da manhã no rosto, a Safira ronronando no colo... e um grãozinho de areia rosa sobre a caixinha."},
 	])
 	var mins: int = maxi(1, int(GameState.play_time / 60.0))
 	var choice: int = await hud.show_end_card(

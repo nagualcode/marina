@@ -64,6 +64,12 @@ func register_obstacle_circle(center: Vector2, radius: float) -> void:
 	_crowd.append(Vector3(center.x, center.y, radius))
 
 
+## whatever stood there was taken away (x, z, radius)
+func forget_obstacle_circle(c: Vector3) -> void:
+	_crowd.erase(c)
+	rebuild_nav()
+
+
 func clear_obstacles() -> void:
 	_crowd.clear()
 

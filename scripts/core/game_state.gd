@@ -1,5 +1,5 @@
 extends Node
-## Persistent multi-chapter progress (Chapters 1 to 4), inventory, quest flags, 10 secrets/chapter, and contextual hints.
+## Persistent multi-chapter progress (Chapters 1 to 5), inventory, quest flags, 10 secrets/chapter, and contextual hints.
 
 signal inventory_changed()
 signal flag_changed(key: String, value: Variant)
@@ -8,6 +8,7 @@ signal egg_found(egg_id: String, total: int)
 
 const SAVE_PATH: String = "user://marina_cap1_v2.save"
 const TOTAL_EGGS: int = 10
+const CHAPTERS: int = 5
 
 const ITEM_ORDER: Array[String] = [
 	# Chapter 1
@@ -22,6 +23,8 @@ const ITEM_ORDER: Array[String] = [
 	"cartela", "agua", "banana", "dende", "acaraje", "lente", "fita", "oculos",
 	"medalha", "baquetas", "verso", "passagem",
 	"pic_coco", "pic_manga", "pic_caja", "pic_umbu", "pic_mangaba", "pic_cacau",
+	# Chapter 5
+	"listinha", "pipoca", "palheta", "chocalho", "cha", "mochila", "coroa", "aviaozinho",
 ]
 
 const ITEMS: Dictionary = {
@@ -36,7 +39,7 @@ const ITEMS: Dictionary = {
 	"lanternaacesa": {"name": "Lanterna de luminhos", "desc": "Cinco luminhos dançam aqui dentro. Ela faz tlim-tlim quando eu ando.", "color": "#ffe47a"},
 	"concha": {"name": "Concha cantante", "desc": "Se eu encosto no ouvido, ouço o mar... e alguém cantarolando bem longe.", "color": "#ff9ec2"},
 	"penaazul": {"name": "Pena do Vento", "desc": "O presente do Sopro. Leve como um assobio. Quando eu seguro, sinto um ventinho na mão.", "color": "#7fd8ff"},
-	"carta": {"name": "Carta da mamãe", "desc": "\"Quando as pipas do outono voarem, procure o Porto das Nuvens. Estarei esperando.\" Eu já sei de cor.", "color": "#ff8f9c"},
+	"carta": {"name": "Carta da mamãe", "desc": "\"A sua irmãzinha Tereza aprendeu a rir. Traga muitas histórias, que ela já está esperando.\" Eu já sei de cor.", "color": "#ff8f9c"},
 	# ---- Chapter 2: O sonho das estrelas ----
 	"frutabolha": {"name": "Frutas-bolha", "desc": "Uma fruta que flutua. Se eu soltar, ela sobe! O Seu Parafuso quer três, a Pernalta quer uma.", "color": "#8ef0ff"},
 	"disco": {"name": "Disquinho do Groove", "desc": "O groove da banda do Tum-Tum, gravado num disquinho. Onde toca, abre porta e acende luz.", "color": "#ff7ff0"},
@@ -48,7 +51,7 @@ const ITEMS: Dictionary = {
 	# ---- Chapter 3: O colar do tempo (Paris 1906) ----
 	"colar": {"name": "Colar da vovó", "desc": "Um colar antigo com um relojinho gravado atrás. Ainda falta a pedrinha azul.", "color": "#e8b44a"},
 	"croissant": {"name": "Croissant", "desc": "Quentinho e folhado, direto do Café Margot.", "color": "#e6a44e"},
-	"sardinha": {"name": "Sardinha", "desc": "Fresquinha do Sena. O Mingau já está olhando com cara de quem negocia.", "color": "#7fb0d6"},
+	"sardinha": {"name": "Sardinha", "desc": "Fresquinha do Sena. Tem uma gaivota me seguindo, com cara de quem negocia.", "color": "#7fb0d6"},
 	"chapeu": {"name": "Chapéu amassado", "desc": "Um chapéu panamá amassado com charme. É do inventor que voa!", "color": "#f2e2be"},
 	"encomenda": {"name": "Encomenda", "desc": "Um pacotinho amarrado com barbante do relojoeiro Maurice.", "color": "#d4a674"},
 	"foto": {"name": "Foto antiga", "desc": "Uma foto da Exposição de 1900: uma menina de fita verde com o colar brilhando.", "color": "#e8d8be"},
@@ -77,7 +80,16 @@ const ITEMS: Dictionary = {
 	"medalha": {"name": "Medalha", "desc": "Metade minha, metade da Iara. Brilha igual dos dois lados.", "color": "#ffc93a"},
 	"baquetas": {"name": "Baquetas", "desc": "\"Quando a saudade bater, bata de volta\", disse o Mestre Tião.", "color": "#e0b878"},
 	"verso": {"name": "Verso do caminho", "desc": "Se o coqueiro se curva, eu me curvo também; se há três fitas na estaca, é ali que convém; se o bem-te-vi canta, eu vou com o cantar; e o bambu faz um túnel pra gente passar.", "color": "#fff0cc"},
-	"passagem": {"name": "Passagens", "desc": "Três assentos e uma caixinha de gato, janela.", "color": "#4fc3e8"},
+	"passagem": {"name": "Passagens", "desc": "Três assentos, um deles na janela. O meu!", "color": "#4fc3e8"},
+	# ---- Chapter 5: O dia dos cochichos ----
+	"listinha": {"name": "Listinha da mamãe", "desc": "Camomila, bem fraquinha, como a pediatra ensinou. E embaixo, riscado três vezes: \"não contar para a Mar...\"", "color": "#fff0cc"},
+	"pipoca": {"name": "Pipoca confusa", "desc": "Metade doce, metade salgada. Os pombos aprovam.", "color": "#fff2c8"},
+	"palheta": {"name": "Palheta do sax", "desc": "Uma lasquinha de madeira que guarda uma voz inteira. Um pouquinho mordida.", "color": "#e8c48a"},
+	"chocalho": {"name": "Chocalho", "desc": "De arroz e de ritmo. O Nico mandou para a baterista mais nova do bairro.", "color": "#4fc3e8"},
+	"cha": {"name": "Chá de camomila", "desc": "Três florzinhas numa xícara grande. Cheira a colo.", "color": "#ffe27a"},
+	"mochila": {"name": "Mochila", "desc": "Caderno, estojo, lanche. E um bilhete da mamãe: \"Boa... quinta-feira!\"", "color": "#ff7a5a"},
+	"coroa": {"name": "Coroa de papel", "desc": "De papel de pão e de verdade. A Cecília fez torta para o lado certo.", "color": "#ffd23f"},
+	"aviaozinho": {"name": "Aviãozinho de bambu", "desc": "\"Para a menina que sabia o caminho de casa. Parabéns, com um pouco de atraso. S. D.\"", "color": "#e8d8be"},
 }
 
 var chapter: int = 1
@@ -104,6 +116,8 @@ static func save_path_for(ch: int) -> String:
 			return "user://marina_cap3_v1.save"
 		4:
 			return "user://marina_cap4_v1.save"
+		5:
+			return "user://marina_cap5_v1.save"
 		_:
 			return SAVE_PATH
 
@@ -116,6 +130,8 @@ static func start_place_for(ch: int) -> String:
 			return "sotao"
 		4:
 			return "barra"
+		5:
+			return "casa"
 		_:
 			return "vila"
 
@@ -128,6 +144,8 @@ static func start_pos_for(ch: int) -> Vector3:
 			return Vector3(6.6, 0.0, 6.6)
 		4:
 			return Vector3(13.2, 0.0, 12.0)
+		5:
+			return Vector3(8.2, 0.0, 4.6)
 		_:
 			return Vector3(7.6, 0.0, 5.3)
 
@@ -243,6 +261,13 @@ func get_music_for_place(place_key: String) -> String:
 			return "olodum" if has_flag("festa") else "pelourinho"
 		"raia":
 			return "prova"
+		"rua", "praca":
+			if Ch5Story.all_gone(flags):
+				return "balada"
+			if place_key == "praca":
+				return "praca" if has_flag("jam5") else "praca0"
+		"escola":
+			return "surpresa" if has_flag("surpresa5") else ""        # the lights are off, and everybody holds their breath
 	return place_key
 
 
@@ -289,6 +314,8 @@ func ch4_stamps() -> int:
 
 
 func get_hint() -> String:
+	if chapter == 5:
+		return _get_hint_ch5()
 	if chapter == 4:
 		return _get_hint_ch4()
 	if chapter == 2:
@@ -298,24 +325,60 @@ func get_hint() -> String:
 	return _get_hint_ch1()
 
 
+func _get_hint_ch5() -> String:
+	if has_flag("cap5"):
+		return "Que dia! Ainda tem gente para abraçar e cochicho para descobrir."
+	if has_flag("presente5"):
+		return "O Tio Otto está com a câmera na mão. Acho que é a hora da foto!"
+	if has_flag("velas5"):
+		return "Os presentes estão ao lado do palco. Tem um com um selo muito antigo..."
+	if has_flag("estatuas5"):
+		return "As velas estão acesas! O bolo está no meio do salão."
+	if has_flag("surpresa5"):
+		return "O Nico, lá no palco, vai puxar a dança das estátuas!"
+	if has_flag("uniforme5"):
+		return "A escola fica do outro lado da praça. Será que ninguém lembrou mesmo?"
+	if has_flag("arruma5"):
+		return "Cada brinquedo tem a sua casa: o berço, a estante, a caixa, o cesto, a casinha..." if place == "quarto" else "O quarto está esperando a arrumação!"
+	if has_flag("cha5"):
+		return "O Castelo Impossível está esperando no tapete do quarto!"
+	if has_item("cha"):
+		return "A mamãe está esperando o chá em casa. A Tereza também!"
+	if has_flag("volta5"):
+		return "O Seu Basílio voltou para a farmácia. É aquela da cruz verde!"
+	if has_flag("lola5"):
+		if has_item("palheta"):
+			return "A palheta! A Lola, do sax, vai adorar... mesmo mordida."
+		if has_item("pipoca"):
+			return "Pipoca confusa para um pombo de colete. Ele está perto da fonte."
+		return "O pombo de colete está com a palheta. Do que será que um pombo gosta? O Seu Milton deve saber."
+	if has_flag("farm5"):
+		return "O Seu Basílio está na praça, no fim da rua, ouvindo o trio."
+	if has_flag("lista5"):
+		return "A farmácia é a da cruz verde. Para atravessar, é só apertar o botão do semáforo."
+	if has_flag("berco5"):
+		return "A Tereza está no berço, no quarto. A mamãe quer que eu toque o móbile."
+	return "A mamãe está com a Tereza no colo. O que será que ela tem?"
+
+
 func _get_hint_ch1() -> String:
 	var n_orange: int = item_count("laranja")
 	if has_flag("final"):
-		return "O Porto das Nuvens... Será que a mamãe sabe que o Mingau voltou?"
+		return "Será que a mamãe já sabe que a Safira voltou? Vou guardar esta história para a Tereza."
 	if place == "colina" or place == "tunel":
 		if place == "tunel":
 			return "Os trilhos agora vão pra saída do morro. Vamos de trolinho!" if has_flag("desvio") else "O trolinho anda nos trilhos... mas pra que lado fica a saída do morro?"
 		if not has_flag("zeca1"):
-			return "Aquele menino com as cabras deve saber do Mingau!"
+			return "Aquele menino com as cabras deve saber da Safira!"
 		if not has_flag("pico"):
-			return "O Mingau está no Pico do Vento, do outro lado da ponte de cordas."
+			return "A Safira está no Pico do Vento, do outro lado da ponte de cordas."
 		if not has_flag("caixinha"):
 			return "A canção dos sinos... é a canção da caixinha de música da mamãe! Preciso ouvi-la de novo, lá em casa, na janela."
 		return "A música da caixinha: amarelo, verde, azul, verde, amarelo, laranja!"
 	if not has_flag("vovo1"):
 		return "O Vovô está no banco lá fora. Ele sempre sabe por onde começar."
 	if not has_flag("kids1") and not has_flag("ponte_vista"):
-		return "Alguém na vila deve ter visto o Mingau... O Tito e a Lia vivem soltando pipa lá no alto do moinho!"
+		return "Alguém na vila deve ter visto a Safira... O Tito e a Lia vivem soltando pipa lá no alto do moinho!"
 	if not has_flag("ponte_ok"):
 		if not has_flag("ponte_vista"):
 			return "A praia fica do outro lado do rio, descendo pela ponte."
@@ -335,11 +398,11 @@ func _get_hint_ch1() -> String:
 			return "Laranjas... O pomar da Dona Flor fica perto do rio. Melhor pedir antes de pegar."
 		return "A Dona Flor deixou: é só chacoalhar a Dona Laranjona, a laranjeira grande!"
 	if not has_flag("anzol1"):
-		return "A ponte está pronta! Na praia, alguém deve ter visto o Mingau."
+		return "A ponte está pronta! Na praia, alguém deve ter visto a Safira."
 	if has_item("lanternaacesa"):
 		return "Com a lanterna acesa, o túnel da mina não me assusta mais. Quase."
 	if not has_flag("tunel_escuro"):
-		return "O Seu Anzol disse que o Mingau entrou no Túnel da Velha Mina, nas pedras da praia."
+		return "O Seu Anzol disse que a Safira entrou no Túnel da Velha Mina, nas pedras da praia."
 	if not has_flag("mare1"):
 		return "O túnel é escuro demais... A Dona Maré, do farol, cuida de luzes a vida inteira."
 	if not has_flag("ilha_vista"):
@@ -476,6 +539,23 @@ func has_save(ch: int = -1) -> bool:
 	return FileAccess.file_exists(p)
 
 
+## a look at what is saved of a chapter, without opening it: {} when it was never played
+static func peek(ch: int) -> Dictionary:
+	var path: String = save_path_for(ch)
+	if not FileAccess.file_exists(path):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (d is Dictionary):
+		return {}
+	var f: Variant = (d as Dictionary).get("flags", {})
+	var e: Variant = (d as Dictionary).get("eggs", {})
+	return {
+		"eggs": (e as Dictionary).size() if e is Dictionary else 0,
+		"done": f is Dictionary and bool((f as Dictionary).get("cap%d" % ch, false)),
+		"place": str((d as Dictionary).get("place", start_place_for(ch))),
+	}
+
+
 func save_game() -> void:
 	if not persistence_enabled:
 		return
@@ -514,7 +594,7 @@ func save_game() -> void:
 
 
 func load_game(ch: int = -1) -> bool:
-	var target: int = chapter if ch < 0 else clampi(ch, 1, 4)
+	var target: int = chapter if ch < 0 else clampi(ch, 1, CHAPTERS)
 	var path: String = save_path_for(target)
 	if target == 1 and not FileAccess.file_exists(path) and FileAccess.file_exists("user://marina_cap1_v1.save"):
 		path = "user://marina_cap1_v1.save"
@@ -529,7 +609,7 @@ func load_game(ch: int = -1) -> bool:
 	if not (parsed is Dictionary):
 		return false
 	var d: Dictionary = parsed as Dictionary
-	chapter = clampi(int(d.get("ch", target)), 1, 4)
+	chapter = clampi(int(d.get("ch", target)), 1, CHAPTERS)
 	var def_place: String = start_place_for(chapter)
 	place = str(d.get("place", def_place))
 	entry_key = str(d.get("entry", "start"))
@@ -564,7 +644,7 @@ func load_game(ch: int = -1) -> bool:
 
 
 func reset_chapter(ch: int = -1) -> void:
-	chapter = clampi(chapter if ch < 0 else ch, 1, 4)
+	chapter = clampi(chapter if ch < 0 else ch, 1, CHAPTERS)
 	place = start_place_for(chapter)
 	entry_key = "start"
 	player_pos = start_pos_for(chapter)

@@ -265,6 +265,7 @@ func _refresh() -> void:
 	var d: Dictionary = Ch1Places.get_chapter_map(GameState.chapter)
 	var space: bool = bool(d.get("space", GameState.chapter == 2))
 	var paris: bool = GameState.chapter == 3
+	var town: bool = GameState.chapter == 5
 	var ink: Color = Color("#fff4ff") if space else UiTheme.COL_COCOA
 	for q: Label in [_title, _secrets, _hint]:
 		q.add_theme_color_override("font_color", ink)
@@ -273,11 +274,11 @@ func _refresh() -> void:
 	_secrets_icon.ink = UiTheme.COL_GOLD if space else UiTheme.COL_GOLD_DARK
 	_hint.text = I18n.t("Toque num lugar que você já visitou para ir até lá.")
 	var m: ShaderMaterial = _sheet.material as ShaderMaterial
-	m.set_shader_parameter("kind", 1 if space else (2 if paris else 0))
+	m.set_shader_parameter("kind", 1 if space else (2 if paris or town else 0))
 	m.set_shader_parameter("dots", _size)
 	var warm: bool = GameState.chapter == 4        # a warmer sea
-	m.set_shader_parameter("col_a", Color("#2a1f5c") if space else (Color("#f6e8cc") if paris else (Color("#a6ebe6") if warm else Color("#c4ebf5"))))
-	m.set_shader_parameter("col_b", Color("#54307c") if space else (Color("#e6cb9c") if paris else (Color("#43bccb") if warm else Color("#79c4e6"))))
+	m.set_shader_parameter("col_a", Color("#2a1f5c") if space else (Color("#dff0c4") if town else Color("#f6e8cc") if paris else (Color("#a6ebe6") if warm else Color("#c4ebf5"))))
+	m.set_shader_parameter("col_b", Color("#54307c") if space else (Color("#a9d48c") if town else Color("#e6cb9c") if paris else (Color("#43bccb") if warm else Color("#79c4e6"))))
 	m.set_shader_parameter("col_c", Color("#a8407e"))
 	_place_words()
 	_art.queue_redraw()
@@ -314,6 +315,8 @@ func _draw_art() -> void:
 		_paint_paris()
 	elif GameState.chapter == 4:
 		_paint_bahia(d)
+	elif GameState.chapter == 5:
+		_paint_bairro(d)
 	else:
 		for pk: String in d["keys"]:
 			_paint_land(pk, d, space)
@@ -498,6 +501,50 @@ func _river(from: Array, wide: float, col: Color, dashes: bool = false) -> void:
 	_art.draw_polyline(out, col, wide, true)
 	for e: Vector2 in [out[0], out[out.size() - 1]]:
 		_art.draw_circle(e, wide * 0.5, col, true, -1.0, true)
+
+
+## a neighbourhood seen from a balloon: blocks of little roofs, streets with room for trees, and the ground of each place
+func _paint_bairro(d: Dictionary) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 505
+	var s: float = clampf(minf(_size.x, _size.y) / 5.4, 52.0, 96.0)
+	var clip: Rect2 = Rect2(Vector2(10, 10), _size - Vector2(20, 20))
+	var roofs: Array = [Color("#f2a07a"), Color("#e8806a"), Color("#f6c98a"), Color("#9fc8e0"), Color("#b9a8dc"), Color("#f2b8c4")]
+	var row: int = 0
+	var y: float = 6.0
+	while y < _size.y:
+		var x: float = -s * (0.2 + 0.5 * (row % 2))
+		while x < _size.x:
+			var b: Rect2 = Rect2(x, y, s * 1.34, s * 0.78).intersection(clip)
+			if b.size.x > 14.0 and b.size.y > 14.0:
+				_art.draw_style_box(UiTheme.box(Color("#eef4d8"), 9), b)
+				var n: int = maxi(1, int(b.size.x / (s * 0.3)))
+				for k in n:
+					for j in maxi(1, int(b.size.y / (s * 0.36))):
+						var c: Vector2 = b.position + Vector2((k + 0.5) * b.size.x / n, (j + 0.5) * s * 0.37)
+						if not b.grow(-4.0).has_point(c + Vector2(0, s * 0.1)):
+							continue
+						if rng.randf() < 0.3:
+							_art.draw_circle(c + Vector2(0, 2.0), s * 0.085, Color("#7fb45c", 0.7), true, -1.0, true)
+							_art.draw_circle(c, s * 0.085, Color("#f0b0d0") if rng.randf() < 0.45 else Color("#a4d67a"), true, -1.0, true)
+						else:
+							var w: float = s * rng.randf_range(0.19, 0.24)
+							var col: Color = (roofs[rng.randi() % roofs.size()] as Color).lerp(Color("#fff6e2"), 0.42)
+							_art.draw_rect(Rect2(c - Vector2(w, w * 0.8) * 0.5 + Vector2(0, 2), Vector2(w, w * 0.8)), Color(0.45, 0.42, 0.3, 0.16))
+							_art.draw_rect(Rect2(c - Vector2(w, w * 0.8) * 0.5, Vector2(w, w * 0.8)), col)
+							_art.draw_rect(Rect2(c - Vector2(w, w * 0.8) * 0.5, Vector2(w, w * 0.4)), col.lightened(0.18))
+			x += s * 1.52
+		y += s * 0.96
+		row += 1
+	for pk: String in d["keys"]:
+		var c: Vector2 = _spots[pk]
+		var r: float = _land_radius(pk, d)
+		var col: Color = Color(str((d["colors"] as Dictionary)[pk]))
+		var t: float = c.x * 0.021 + 1.0
+		_shape(_art, _blob(c + Vector2(0, 4), r * 1.07, 1.26, t), Color(0.35, 0.42, 0.22, 0.24))
+		_shape(_art, _blob(c, r * 1.07, 1.26, t), Color("#fffaf0"))
+		_shape(_art, _blob(c, r * 0.96, 1.26, t), col)
+		_shape(_art, _blob(c + Vector2(-r * 0.05, -r * 0.08), r * 0.74, 1.28, t + 0.2), col.lightened(0.16))
 
 
 func _paint_paris() -> void:

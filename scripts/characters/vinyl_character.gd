@@ -6,7 +6,7 @@ extends Node3D
 ## who speaks: the name under the words
 const LOOKS: Dictionary = {
 	"marina": {"name": "Marina"},
-	"vovo": {"name": "Vovô"},
+	"vovo": {"name": "Vovô João"},
 	"tito": {"name": "Tito"},
 	"lia": {"name": "Lia"},
 	"broa": {"name": "Dona Broa"},
@@ -19,7 +19,7 @@ const LOOKS: Dictionary = {
 	"mochibu": {"name": "Mochibu"},
 	"raposo": {"name": "Raposo"},
 	"tartaruga": {"name": "Dona Tartaruga"},
-	"mingau": {"name": "Mingau"},
+	"mingau": {"name": "Safira"},
 	"sopro": {"name": "Sopro"},
 	"capitao": {"name": "Capitão"},
 	"bolinha": {"name": "Bolinha"},
@@ -35,7 +35,7 @@ const LOOKS: Dictionary = {
 	"duna": {"name": "Vó Duna"},
 	"lux": {"name": "DJ Lux"},
 	"volt": {"name": "DJ Volt"},
-	"celeste": {"name": "Vovó Celeste"},
+	"celeste": {"name": "Vovó Maria"},
 	"gaspard": {"name": "Gaspard"},
 	"margot": {"name": "Margot"},
 	"anatole": {"name": "Anatole"},
@@ -88,6 +88,25 @@ const LOOKS: Dictionary = {
 	"bemtevi": {"name": "Bem-te-vi"},
 	"bia": {"name": "Bia"},
 	"raul": {"name": "Seu Raul"},
+	# chapter 5
+	"dade": {"name": "Papai Dade"},
+	"lise": {"name": "Mamãe Lise"},
+	"tereza": {"name": "Tereza"},
+	"safira": {"name": "Safira"},
+	"basilio": {"name": "Seu Basílio"},
+	"cida": {"name": "Dona Cida"},
+	"nestor": {"name": "Nestor"},
+	"lola": {"name": "Lola"},
+	"dodo": {"name": "Seu Dodô"},
+	"nico": {"name": "Nico"},
+	"milton": {"name": "Seu Milton"},
+	"luisa": {"name": "Professora Luísa"},
+	"bel": {"name": "Bel"},
+	"alice": {"name": "Alice"},
+	"cecilia": {"name": "Cecília"},
+	"yumi": {"name": "Yumi"},
+	"dora": {"name": "Dora"},
+	"pombo5": {"name": "Pombo de colete"},
 }
 
 const SPEAKER_COLORS: Dictionary = {
@@ -173,6 +192,24 @@ const SPEAKER_COLORS: Dictionary = {
 	"caramelo": Color("#b8742c"),
 	"pingo": Color("#3f8a72"),
 	"bemtevi": Color("#b88a14"),
+	"dade": Color("#3f6f9f"),
+	"lise": Color("#7a64c8"),
+	"tereza": Color("#d08a1a"),
+	"safira": Color("#6495ed"),
+	"pombo5": Color("#c9414f"),
+	"basilio": Color("#2f8a5a"),
+	"cida": Color("#d0622c"),
+	"nestor": Color("#3a8a56"),
+	"lola": Color("#d0443a"),
+	"dodo": Color("#7a4a34"),
+	"nico": Color("#c9801c"),
+	"milton": Color("#c0483a"),
+	"luisa": Color("#2a7f8a"),
+	"bel": Color("#d04f8a"),
+	"alice": Color("#3f8fc8"),
+	"cecilia": Color("#3f8a58"),
+	"yumi": Color("#d8506a"),
+	"dora": Color("#7a5ac8"),
 	"bia": Color("#e0607a"),
 	"raul": Color("#3f8f7a"),
 }
@@ -214,6 +251,8 @@ var _body: MeshInstance3D
 var _mats: Array[ShaderMaterial] = []
 var _clip: String = ""
 var _clip_t0: float = 0.0
+var statue: bool = false                 ## holding still, whatever happens
+var _statue_at: float = 0.0
 var _clip_rate: float = 1.0
 var _face_key: String = ""
 var _lift_item_node: Node3D
@@ -266,6 +305,10 @@ static func marina_look() -> String:
 			if GameState.has_flag("maio"):
 				return "marina6"
 			return "marina7" if GameState.has_flag("medalha") else "marina5"
+		5:
+			if GameState.has_flag("coroa5"):
+				return "marina10"
+			return "marina9" if GameState.has_flag("uniforme5") else "marina8"
 	return "marina"
 
 
@@ -409,6 +452,23 @@ func _dress_state(m: ArrayMesh) -> void:
 		_mats.append(mat)
 
 
+## a statue: whatever the pose was doing, it stays there until let go
+func hold_still(on: bool) -> void:
+	if on == statue or _art == null:
+		return
+	statue = on
+	if _art.clips.is_empty() or not _art.clips.has(_clip):
+		return
+	var c: Array = _art.clips[_clip]
+	var now: float = ArtStage.now
+	if on:
+		_statue_at = (now - _clip_t0) * _clip_rate
+		_tell("clip_a", Vector4(float(c[0]), float(c[1]), 0.0001, now - _statue_at / 0.0001))
+	else:
+		_clip_t0 = now - _statue_at / maxf(0.001, _clip_rate)
+		_tell("clip_a", Vector4(float(c[0]), float(c[1]), _clip_rate, _clip_t0))
+
+
 ## steps keep time with the ground: the film of the walk runs as fast as she goes
 func _keep_step() -> void:
 	var c: Array = _art.clips.get(_clip, [])
@@ -519,6 +579,8 @@ func _process(delta: float) -> void:
 		_speed = lerpf(_speed, minf(v, 8.0), minf(1.0, delta * 9.0))
 	_last_pos = global_position
 	rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, delta * (14.0 if is_moving else 10.0)))
+	if statue:
+		return
 	_play(_pose_wanted())
 	if is_moving:
 		_keep_step()

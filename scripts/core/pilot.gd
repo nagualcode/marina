@@ -3,15 +3,19 @@ extends Node
 ##
 ## It knows which hand is playing (on the glass, or on the keys), leads Marina with the arrows, and moves a golden ring
 ## between the things that can be chosen on whatever is open. The actions are in the Input Map of the project:
-## go_left/right/up/down, act (the main key), back (the clever one: opens the menu, closes, gives up), open_map, open_bag.
+## go_left/right/up/down, act (the main key), back (the clever one: opens the menu, closes, gives up), open_map, open_bag,
+## zoom_in/zoom_out (closer and further; a remote control has neither).
 ##
 ## Whoever has something to choose joins the group "pilot" and answers:
 ##   pilot_level() -> int                    0 while it is closed; the highest of all gets the keys
 ##   pilot_choices() -> Array[Dictionary]    where the ring may go: id, rect (on the screen), press (Callable),
-##                                           main (where it starts), dim (seen, but it is not the time to press it)
+##                                           main (where it starts), dim (seen, but it is not the time to press it),
+##                                           row (left and right never leave it)
 ##   pilot_back()                            the key that goes back
 ##   pilot_act() -> bool                     (optional) something the main key does before pressing what is in the ring
 ##   pilot_key(action)                       (optional) open_map, open_bag
+##   pilot_turn(way)                         (optional) the two buttons on the shoulders of a joystick, + and -: turn the page
+##   pilot_side(way) -> bool                 (optional) an arrow that has nowhere to go: true when the screen used it
 
 signal hand_changed(by_keys: bool)
 
@@ -27,12 +31,13 @@ const WORDS: Dictionary = {
 	"Toque na *Marina* sempre que precisar de uma ideia.": "Sempre que precisar de uma ideia, aperte *{act}* longe das estrelinhas.",
 	"Toque num lugar que você já visitou para ir até lá.": "Escolha com as setas um lugar que você já visitou.",
 	"Toque nos luminhos, bem de levinho": "Escolha um luminho, bem de levinho",
+	"Para ver mais de perto ou mais de longe, abra ou feche *dois dedos* na tela.": "Para ver mais de perto ou mais de longe, use *{in}* e *{out}*.",
 }
 
-## what the two keys are called on each thing one can hold: {act} and {back} in the words
+## what the keys are called on each thing one can hold: {act}, {back}, {in} and {out} in the words
 const NAMES: Dictionary = {
-	"keyboard": {"pt": ["Espaço", "Esc"], "en": ["Space", "Esc"], "fr": ["Espace", "Échap"], "ja": ["スペース", "Esc"]},
-	"joystick": {"pt": ["A", "B"], "en": ["A", "B"], "fr": ["A", "B"], "ja": ["A", "B"]},
+	"keyboard": {"pt": ["Espaço", "Esc", "+", "−"], "en": ["Space", "Esc", "+", "−"], "fr": ["Espace", "Échap", "+", "−"], "ja": ["スペース", "Esc", "+", "−"]},
+	"joystick": {"pt": ["A", "B", "R", "L"], "en": ["A", "B", "R", "L"], "fr": ["A", "B", "R", "L"], "ja": ["A", "B", "R", "L"]},
 	"remote": {"pt": ["OK", "Voltar"], "en": ["OK", "Back"], "fr": ["OK", "Retour"], "ja": ["OK", "もどる"]},
 }
 
@@ -111,6 +116,11 @@ func _input(event: InputEvent) -> void:
 		_find_screen()
 		if _screen != null and _screen.has_method("pilot_key"):
 			_screen.call("pilot_key", "open_map" if event.is_action("open_map") else "open_bag")
+	elif event.is_action("zoom_in") or event.is_action("zoom_out"):
+		by_keys = true
+		_find_screen()
+		if _screen != null and _screen.has_method("pilot_turn"):
+			_screen.call("pilot_turn", 1 if event.is_action("zoom_in") else -1)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -237,6 +247,8 @@ func _step(way: Vector2i) -> void:
 	for c: Dictionary in L:
 		if str(c["id"]) == str(_chosen["id"]):
 			continue
+		if way.x != 0 and str(c.get("row", "")) != str(_chosen.get("row", "")):
+			continue
 		var b: Rect2 = c["rect"]
 		var ahead: float = (b.get_center() - a.get_center()).dot(d)
 		if ahead < 5.0:
@@ -257,10 +269,16 @@ func _step(way: Vector2i) -> void:
 			bs = s
 			best = c
 	if best.is_empty():
-		_nudge = d * 5.0
+		if not (_screen.has_method("pilot_side") and bool(_screen.call("pilot_side", way))):
+			_nudge = d * 5.0
 		return
 	_chosen = best
 	SynthAudio.play_sfx("tick")
+
+
+## in which of the rows of the screen the ring is
+func row() -> String:
+	return str(_chosen.get("row", "")) if not _chosen.is_empty() else ""
 
 
 ## a screen may ask for the ring to start somewhere
@@ -355,4 +373,4 @@ func words(key: String) -> String:
 ## the names of the keys, on the thing that is in the hand
 func fill(text: String, lang: String) -> String:
 	var n: Array = (NAMES[device] as Dictionary).get(lang, NAMES[device]["pt"])
-	return text.replace("{act}", str(n[0])).replace("{back}", str(n[1]))
+	return text.replace("{act}", str(n[0])).replace("{back}", str(n[1])).replace("{in}", str(n[2 % n.size()])).replace("{out}", str(n[3 % n.size()]))

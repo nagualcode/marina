@@ -38,7 +38,29 @@ TOYS = {
     'jangada': "w.BAHIA.saveiro(p,t,{c:'#2f7fa8'});",
     'aviao': "w.BAHIA.aviao(p,{t:t,spin:20,gear:0});",
     'coracao': "p.push().basis(0,-1,0,0,0,1,1,0,0).c('#ff5f7e',.85,.15).geo('heart',0,0,-.045,.13,.13,.09).pop();",
+    # chapter 5: a castle that goes up and comes down, the toys of the room, a cake, a drum kit, the notes on the doors and the cars
+    'castelo5': "w.URB.castelo(p,9);",
+    'tombado5': "w.URB.tombado(p);",
+    'bolo5a': "w.URB.bolo(p,1,t);",
+    'bolo5b': "w.URB.bolo(p,0,t);",
+    'bateria5': "w.URB.bateria(p);",
+    'volto5': "p.pat(2).c('#b5733f',.45); for(const s of [-1,1]) p.cap(.0,s*.2,0,.02,s*.17,.62,.022).cap(-.2,s*.2,0,-.0,s*.17,.6,.018); p.push().at(.012,0,.34).ry(.03).c('#c98a55',.5).box(0,0,-.24,.045,.42,.5,.02).pat(0).c('#fffaf0',.4).box(.02,0,-.21,.02,.35,.43,.012); p.push().at(.034,0,.075).ry(Math.PI/2).c('#ff8fa8',.5).tor(0,0,0,.1,.018).c('#5a3a4a',.5).cap(0,0,.005,-.066,0,.005,.011).cap(0,0,.005,0,.045,.005,.012).pop(); p.c('#ff5f7e',.7,.08).push().at(.03,0,-.12).basis(0,-1,0,0,0,1,1,0,0).geo('heart',0,0,-.008,.055,.055,.02).pop().pop(); p.c('#ff5f7e',.5).tor(.0,0,.62,.03,.01);",
+    'carro5a': "w.URB.auto(p,'#4f9fe0','carro',t);",
+    'carro5b': "w.URB.auto(p,'#ff7a5a','carro',t);",
+    'carro5c': "w.URB.auto(p,'#fff0c8','carro',t);",
+    'van5': "w.URB.auto(p,'#b98bdc','van',t);",
+    'taxi5': "w.URB.auto(p,'#ffcf3a','taxi',t);",
+    'onibus5': "const L=p.label; p.label=function(){ return this; }; w.URB.auto(p,'#ffb52a','onibus',t); p.label=L;",
+    'item_br_urso': "w.URB.TOY.urso(p);",
+    'item_br_bola': "w.URB.TOY.bola(p);",
+    'item_br_livro': "w.URB.TOY.livro(p);",
+    'item_br_boneca': "w.URB.TOY.boneca(p);",
+    'item_br_dino': "w.URB.TOY.dino(p);",
+    'item_br_meia': "w.URB.TOY.meia(p);",
+    'item_br_carro': "w.URB.TOY.carro(p);",
+    'item_br_pandeiro': "w.URB.TOY.pandeiro(p);",
 }
+FIVE = ['castelo5', 'tombado5', 'bolo5a', 'bolo5b', 'bateria5', 'volto5', 'carro5a', 'carro5b', 'carro5c', 'van5', 'taxi5', 'onibus5'] + ['item_br_' + k for k in ('urso', 'bola', 'livro', 'boneca', 'dino', 'meia', 'carro', 'pandeiro')]
 
 
 LIVING = {'baleia': (2, 'deserto')}
@@ -56,8 +78,10 @@ def main(page, only):
         print('%-16s %s verts %d' % (name, st, sum(s.n for _, s in m['surfaces'])))
     S.state(1, {'intro': 1})
     S.go('vila')
-    if not only or 'toys' in only:
+    if not only or 'toys' in only or any(k in TOYS or k == 'cinco' for k in only):
         for k, code in TOYS.items():
+            if only and 'toys' not in only and k not in only and not ('cinco' in only and k in FIVE):
+                continue
             if k in LIVING:
                 S.state(LIVING[k][0], {'intro': 1})
                 S.go(LIVING[k][1])
@@ -65,7 +89,7 @@ def main(page, only):
             if k in LIVING:
                 S.state(1, {'intro': 1})
                 S.go('vila')
-    for ch in (1, 2, 3, 4):
+    for ch in (1, 2, 3, 4, 5):
         S.state(ch, {'intro': 1})
         for k in S.js('Object.keys(__G.STORY.ITEMS)'):
             if not only or 'items' in only or 'item_' + k in only:

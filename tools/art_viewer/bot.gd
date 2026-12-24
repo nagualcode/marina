@@ -120,6 +120,9 @@ func _process(delta: float) -> void:
 	if w.race != null and w.race.on:
 		_race()
 		return
+	if w.story5 != null and w.story5._statues != null and w.story5._statues.on:
+		_statues()
+		return
 	if hud._story_backdrop.visible and hud._story_btns.get_child_count() > 0:
 		quiet = 0.0
 		if stuck > 1.0:
@@ -171,7 +174,7 @@ func _act() -> void:
 	var L: Array[Dictionary] = []
 	for nid: String in w.npcs:
 		var b: VinylCharacter = w.npcs[nid] as VinylCharacter
-		if is_instance_valid(b) and b.visible and nid != "marina" and (nid != "mingau" or hand == "" or GameState.chapter == 1):     # he is always at her heels: with keys only by chance
+		if is_instance_valid(b) and b.visible and nid != "marina" and (nid != "mingau" or hand == "" or GameState.chapter == 1) and (nid != "dade" or hand == "" or not Ch5Story.with_papai(GameState.flags)):     # he is always at her heels: with keys only by chance
 			L.append({"key": "n:" + nid, "t": {"npc": nid, "body": b}, "star": b._indicator_node != null and b._indicator_node.visible})
 	for s: Dictionary in w._spots:
 		if w._spot_on(str(s["id"])):
@@ -270,6 +273,27 @@ func _race() -> void:
 		_stroke_at(r.camera.to_screen(Vector3(r._x, SwimRace.SEA, r._z)))
 
 
+## the party game: a step now and then while there is music, and quite still when there is none
+func _statues() -> void:
+	quiet = 0.0
+	stuck = 0.0
+	_let_go()
+	goal = {}
+	var d: StatueDance = w.story5._statues
+	if not told.has("estátuas"):
+		told["estátuas"] = true
+		_say("dança das estátuas: começou")
+	if d._playing and clock - pull_t > 0.3:
+		pull_t = clock
+		if hand != "":
+			_tap(KEY_ENTER)
+		else:
+			var e: InputEventMouseButton = InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = true
+			d._gui_input(e)
+
+
 func _stroke_at(p: Vector2) -> void:
 	if hand != "":
 		_tap(KEY_ENTER)
@@ -336,6 +360,9 @@ func _by_keys(delta: float) -> void:
 		return
 	if w.race != null and w.race.on:
 		_race()
+		return
+	if w.story5 != null and w.story5._statues != null and w.story5._statues.on:
+		_statues()
 		return
 	if hud._story_backdrop.visible and hud._story_btns.get_child_count() > 0:
 		if stuck > 1.0:

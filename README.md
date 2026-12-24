@@ -2,21 +2,24 @@
 
 Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimsonoro.com). Feita em Godot 4.8 (GL Compatibility / GLES3), a partir do protótipo HTML. Android primeiro (celular, tablet e Android TV), pronta para iOS, Steam e consoles.
 
-- **4 capítulos, 25 lugares**: *O gatinho e o vento*, *O sonho das estrelas*, *O colar do tempo* (Paris, 1906) e *O mar da Bahia* (Salvador)
-- **115 personagens, bichos e figurinos** animados, com expressões e fala
-- **22 desafios** de memória musical e visual, uma prova de natação no ritmo da música, 40 segredos, mapas com viagem rápida
-- **35 músicas** tocadas com o soundfont `nostalgia.sf2`, e efeitos sempre no tom da música que está tocando
+- **5 capítulos, 31 lugares**: *A gatinha e o vento*, *O sonho das estrelas*, *O colar do tempo* (Paris, 1906), *O mar da Bahia* (Salvador) e *O dia dos cochichos* (o bairro da Marina)
+- **Menu em forma de livro**: cada capítulo é uma página, com marcadores para ir direto a qualquer uma
+- **135 personagens, bichos e figurinos** animados, com expressões e fala
+- **26 desafios** de memória musical e visual, uma prova de natação no ritmo da música, uma dança das estátuas, 50 segredos, mapas com viagem rápida
+- **44 músicas** tocadas com o soundfont `nostalgia.sf2`, e efeitos sempre no tom da música que está tocando
 - **4 idiomas** completos (PT, EN, FR, JA)
 - **Qualidade automática**: o jogo mede os quadros e escolhe sozinho o que o aparelho aguenta
 
 ## Controles
 
-| | Andar | Interagir | Menu / voltar | Mapa | Mochila |
-|---|---|---|---|---|---|
-| **Toque / mouse** | tocar no chão ou segurar o dedo | tocar na pessoa ou na coisa | botão ☰ | botão do mapa | tocar no item |
-| **Teclado** | setas ou WASD | Espaço ou Enter | Esc ou Backspace | M | Tab ou I |
-| **Joystick** | d-pad ou analógico esquerdo | A | B, Start ou Select | Y | X |
-| **Controle de TV** | setas | OK | Voltar ou Menu | pelo menu | pelo menu |
+| | Andar | Interagir | Menu / voltar | Mapa | Mochila | Zoom |
+|---|---|---|---|---|---|---|
+| **Toque / mouse** | tocar no chão ou segurar o dedo | tocar na pessoa ou na coisa | botão ☰ | botão do mapa | tocar no item | pinça ou roda do mouse |
+| **Teclado** | setas ou WASD | Espaço ou Enter | Esc ou Backspace | M | Tab ou I | + e − |
+| **Joystick** | d-pad ou analógico esquerdo | A | B, Start ou Select | Y | X | ombros e gatilhos (ou analógico direito) |
+| **Controle de TV** | setas | OK | Voltar ou Menu | pelo menu | pelo menu | não tem |
+
+- O zoom volta ao normal quando a Marina muda de lugar.
 
 - Andando com teclas, uma **estrelinha** aparece sobre a pessoa ou a coisa que está ao alcance. Com toque ou mouse ela não aparece por aproximação.
 - Em menus, mapa, diálogos e desafios, as setas movem um **anel dourado**. O botão de voltar fecha, recusa ou abre o menu, conforme o momento.
@@ -70,7 +73,7 @@ O guia dos sons, com o que combina com cada coisa e o passo a passo de uma músi
 # suíte automática
 godot --headless --path . --script res://tests/run_tests.gd
 
-# um robô joga o capítulo inteiro (ch=1..4); hand=keys usa só o teclado, hand=remote só as setas de um controle
+# um robô joga o capítulo inteiro (ch=1..5); hand=keys usa só o teclado, hand=remote só as setas de um controle
 godot --headless --fixed-fps 30 --path . res://tools/art_viewer/bot.tscn -- ch=1 most=9000 hand=remote
 
 # fotografa todas as telas (Xvfb + Mesa), em qualquer tamanho e língua
@@ -120,8 +123,8 @@ godot --headless --path . --export-release "Android Play AAB" builds/marina-play
 - `scripts/art/`: lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
 - `scripts/core/`: `game_state.gd`, `i18n.gd`, `pace_manager.gd` (qualidade adaptativa e medidas da tela), `pilot.gd` (controles)
 - `scripts/world/`: `world_scene.gd`, a janela do mundo com a lente de miniatura, câmera, elenco e objetos de cada lugar, efeitos
-- `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`, `ch4_story.gd` (a prova de natação está em `scripts/world/swim_race.gd`)
-- `scripts/ui/`: interface, mapa, desafios, abertura
+- `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`, `ch4_story.gd` (a prova de natação está em `scripts/world/swim_race.gd`), `ch5_story.gd` (a dança das estátuas está em `scripts/world/statue_dance.gd`)
+- `scripts/ui/`: interface, mapa, desafios, o livro da abertura
 - `scripts/audio/`: `synth_audio.gd` (músicas, efeitos e notas), `note_bank.gd`
 - `scripts/characters/`, `scripts/data/`, `scripts/proc3d/`
 - `audio/`: músicas e notas gravadas

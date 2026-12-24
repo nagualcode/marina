@@ -15,10 +15,11 @@ signal _story_btn_picked(idx: int)
 ## the story asks for its pages by these names; here is which picture each one is
 const PAGES: Dictionary = {
 	"hill": "colina", "window": "janela", "end": "sono",
-	"1:end": "sono", "2:end": "manha", "3:end": "ferias", "4:end": "voo4",
+	"1:end": "sono", "2:end": "manha", "3:end": "ferias", "4:end": "voo4", "5:end": "foto5",
 	"2:0": "sono", "2:1": "voo", "2:2": "voo", "2:3": "manha",
-	"3:0": "chuva", "3:1": "escada", "3:2": "aurora", "3:3": "vortice",
+	"3:0": "chuva", "3:1": "escada", "3:2": "aurora", "3:3": "vortice", "3:4": "conta", "3:5": "abraco",
 	"4:0": "convite", "4:1": "chegada4", "4:2": "noite4", "4:3": "podio4", "4:4": "festa4", "4:5": "mapa4", "4:6": "fita4", "4:7": "voo4",
+	"5:0": "casa5", "5:1": "choro5", "5:2": "cha5", "5:3": "torre5", "5:4": "caminho5", "5:5": "surpresa5", "5:6": "bolo5", "5:7": "foto5",
 }
 const EDGE: float = 10.0
 
@@ -727,8 +728,12 @@ func show_toast(text_key: String, dur: float = 3.2) -> void:
 	if _toast_label.autowrap_mode != TextServer.AUTOWRAP_OFF:
 		_toast_label.custom_minimum_size.x = room
 		_toast_label.size.x = room
+	_toast_small.custom_minimum_size.x = 0.0
 	if title != "":
 		UiTheme.fit_text(_toast_small, 13, room, 9)
+		if _toast_small.autowrap_mode != TextServer.AUTOWRAP_OFF:
+			_toast_small.custom_minimum_size.x = room
+			_toast_small.size.x = room
 	var fresh: bool = not _toast_panel.visible
 	if _toast_fall != null:
 		_toast_fall.kill()                    # the one before may still be falling into place
@@ -858,7 +863,7 @@ func show_story_cards(cards: Array[Dictionary]) -> void:
 		await show_story_page(str(c.get("title", "")), str(c.get("text", "")), "Começar" if last else "Continuar", "%d:%d" % [GameState.chapter, int(c.get("art", i))], not last)
 
 
-func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: String = "Fim do Capítulo 1", body_key: String = "O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.", explore_key: String = "Passear pela vila") -> int:
+func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: String = "Fim do Capítulo 1", body_key: String = "A Safira voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou uma história para contar à irmãzinha. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.", explore_key: String = "Passear pela vila") -> int:
 	_story_title.text = I18n.t(title_key)
 	_story_body.text = I18n.t(body_key)
 	_story_meta.text = "%d %s  •  %d/%d (%s)" % [minutes, I18n.t("min de aventura"), eggs_found, eggs_total, I18n.t("de 10 segredos")]

@@ -1,5 +1,5 @@
 class_name Ch1Places
-## Every place of the four chapters: names, ways in and out, what can be used and from where.
+## Every place of the five chapters: names, ways in and out, what can be used and from where.
 ## Where things stand comes from the web version, like the art (tools/art_baker), so that a tap finds what the eye sees.
 ## Exits with a "road" (which way it leaves, where the land ends, across which line) go on past the edge of the screen.
 
@@ -9,6 +9,7 @@ const ALL_KEYS: Array[String] = [
 	"cratera", "feira", "jardim", "deserto", "piramide",
 	"sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle",
 	"barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto",
+	"casa", "quarto", "rua", "farmacia", "praca", "escola",
 ]
 const MAP_LINKS: Array = [
 	["vila", "bosque"],
@@ -97,6 +98,22 @@ const CHAPTER_MAPS: Dictionary = {
 		},
 		"colors": {"barra": "#8fd45c", "mercado": "#e8cfa8", "pelourinho": "#f0b890", "porto": "#ffe2a0", "dunas": "#fff2d8", "aeroporto": "#a9d47c"},
 	},
+	5: {
+		"title": "Mapa do bairro",
+		"bg": Color("#cfe9c4"),
+		"keys": ["casa", "quarto", "rua", "farmacia", "praca", "escola"],
+		"links": [["quarto", "casa"], ["casa", "rua"], ["rua", "farmacia"], ["rua", "praca"], ["praca", "escola"]],
+		"spots": {
+			"casa": Vector2(0.27, 0.79), "quarto": Vector2(0.24, 0.57), "rua": Vector2(0.56, 0.62),
+			"farmacia": Vector2(0.40, 0.37), "praca": Vector2(0.78, 0.43), "escola": Vector2(0.66, 0.20),
+		},
+		"wide": {
+			"casa": Vector2(0.26, 0.79), "quarto": Vector2(0.13, 0.52), "rua": Vector2(0.46, 0.62),
+			"farmacia": Vector2(0.34, 0.37), "praca": Vector2(0.72, 0.70), "escola": Vector2(0.84, 0.38),
+		},
+		"sizes": {"casa": 1.1, "quarto": 0.9, "rua": 1.05, "farmacia": 0.95, "praca": 1.05, "escola": 1.05},
+		"colors": {"casa": "#ffd9a8", "quarto": "#c9ddf6", "rua": "#e2d6c4", "farmacia": "#bfe6d0", "praca": "#9ad468", "escola": "#ffe7a8"},
+	},
 }
 
 const SUBTITLES: Dictionary = {
@@ -129,6 +146,13 @@ const SUBTITLES: Dictionary = {
 	"raia": "coração, fôlego e braçada",
 	"dunas": "areia branca, água escura",
 	"aeroporto": "no fim do túnel de bambu",
+	# Chapter 5
+	"casa": "um piano, uma cozinha e muito cochicho",
+	"quarto": "duas camas e mil brinquedos",
+	"rua": "vitrines, faixa de pedestres e pão quente",
+	"farmacia": "cem gavetas e um relógio calmo",
+	"praca": "ipês, pombos e um trio de jazz",
+	"escola": "que silêncio esquisito...",
 }
 
 
@@ -597,6 +621,140 @@ const PLACES: Dictionary = {
 			{"id": "terminal", "pos": Vector3(16.1, 0.7, 4.7), "r": 58.0, "stand": Vector3(16.1, 0.0, 6.5)},
 			{"id": "malas", "pos": Vector3(20.2, 0.4, 8.5), "r": 46.0, "stand": Vector3(19.8, 0.0, 9.5)},
 			{"id": "aviao", "pos": Vector3(25.6, 0.9, 9.0), "r": 84.0, "stand": Vector3(23.4, 0.0, 9.1)},
+		],
+	},
+	# ---------- chapter 5 ----------
+	"casa": {
+		"key": "casa", "name": "Casa da Marina", "biome": "casa5", "music": "casa",
+		"W": 15, "H": 12, "cave": false, "sky": false, "space": false, "city": false,
+		"entries": {
+			"start": Vector3(8.2, 0.0, 4.6),
+			"rua": Vector3(2.9, 0.0, 9.7),
+			"quarto": Vector3(6.65, 0.0, 2.9),
+			"mapa": Vector3(8.2, 0.0, 4.6),
+			"tapete": Vector3(7.7, 0.0, 7.2),
+		},
+		"exits": [
+			{"id": "exit_rua", "pos": Vector3(1.6, 0.0, 9.7), "to": "rua", "entry": "casa", "label": "Rua das Flores Miúdas"},
+			{"id": "exit_quarto", "pos": Vector3(6.65, 0.0, 1.7), "to": "quarto", "entry": "casa", "label": "Quarto das meninas"},
+		],
+		"spots": [
+			{"id": "piano", "pos": Vector3(4.4, 0.95, 3.4), "r": 52.0, "stand": Vector3(4.6, 0.0, 4.8)},
+			{"id": "estante", "pos": Vector3(8.75, 1.2, 1.4), "r": 44.0, "stand": Vector3(8.75, 0.0, 2.2)},
+			{"id": "chaleira", "pos": Vector3(12.3, 1.0, 1.3), "r": 36.0, "stand": Vector3(12.0, 0.0, 2.4)},
+			{"id": "geladeira", "pos": Vector3(13.5, 1.2, 1.5), "r": 34.0, "stand": Vector3(13.2, 0.0, 2.4)},
+			{"id": "cafe", "pos": Vector3(11.3, 0.7, 5.0), "r": 42.0, "stand": Vector3(9.7, 0.0, 5.7)},
+			{"id": "telefone", "pos": Vector3(1.5, 0.7, 8.0), "r": 34.0, "stand": Vector3(2.3, 0.0, 8.1)},
+			{"id": "sofa", "pos": Vector3(1.7, 0.5, 6.3), "r": 40.0, "stand": Vector3(2.7, 0.0, 6.3)},
+		],
+	},
+	"quarto": {
+		"key": "quarto", "name": "Quarto das meninas", "biome": "quarto5", "music": "quarto",
+		"W": 14, "H": 11, "cave": false, "sky": false, "space": false, "city": false,
+		"entries": {
+			"casa": Vector3(2.9, 0.0, 8.8),
+			"mapa": Vector3(6.7, 0.0, 7.9),
+			"start": Vector3(6.7, 0.0, 7.9),
+		},
+		"exits": [
+			{"id": "exit_casa", "pos": Vector3(1.6, 0.0, 8.8), "to": "casa", "entry": "quarto", "label": "Casa da Marina"},
+		],
+		"spots": [
+			{"id": "berco", "pos": Vector3(2.75, 0.9, 2.0), "r": 48.0, "stand": Vector3(2.9, 0.0, 3.1)},
+			{"id": "casinha", "pos": Vector3(5.05, 0.6, 1.6), "r": 34.0, "stand": Vector3(5.1, 0.0, 2.5)},
+			{"id": "roupeiro", "pos": Vector3(7.35, 1.1, 1.5), "r": 42.0, "stand": Vector3(7.4, 0.0, 2.4)},
+			{"id": "cama", "pos": Vector3(10.7, 0.6, 2.5), "r": 46.0, "stand": Vector3(9.5, 0.0, 3.2)},
+			{"id": "livros", "pos": Vector3(1.4, 0.8, 4.75), "r": 42.0, "stand": Vector3(2.3, 0.0, 4.75)},
+			{"id": "mesinha", "pos": Vector3(1.5, 0.8, 6.9), "r": 34.0, "stand": Vector3(2.8, 0.0, 7.4)},
+			{"id": "caixa", "pos": Vector3(10.7, 0.5, 5.6), "r": 44.0, "stand": Vector3(10.6, 0.0, 6.7)},
+			{"id": "cesto", "pos": Vector3(4.1, 0.4, 8.3), "r": 38.0, "stand": Vector3(5.0, 0.0, 8.0)},
+			{"id": "castelo5", "pos": Vector3(6.7, 0.7, 5.7), "r": 44.0, "stand": Vector3(6.7, 0.0, 7.1)},
+		],
+	},
+	"rua": {
+		"key": "rua", "name": "Rua das Flores Miúdas", "biome": "rua5", "music": "rua",
+		"W": 28, "H": 20, "cave": false, "sky": false, "space": false, "city": true,
+		"entries": {
+			"casa": Vector3(4.4, 0.0, 14.1),
+			"farmacia": Vector3(13.55, 0.0, 4.2),
+			"praca": Vector3(25.4, 0.0, 4.8),
+			"mapa": Vector3(9.6, 0.0, 13.9),
+			"start": Vector3(4.4, 0.0, 14.1),
+		},
+		"exits": [
+			{"id": "exit_casa", "pos": Vector3(2.95, 0.0, 14.1), "to": "casa", "entry": "rua", "label": "Casa da Marina"},
+			{"id": "exit_farmacia", "pos": Vector3(13.55, 0.0, 2.95), "to": "farmacia", "entry": "rua", "label": "Farmácia do Seu Basílio"},
+			{"id": "exit_praca", "pos": Vector3(27.1, 0.0, 4.8), "to": "praca", "entry": "rua", "label": "Praça do Ipê", "road": Vector4(1.0, 0.0, 28.0, 4.8)},
+		],
+		"spots": [
+			{"id": "semaforo", "pos": Vector3(11.6, 1.0, 11.85), "r": 44.0, "stand": Vector3(11.4, 0.0, 12.7)},
+			{"id": "semaforo2", "pos": Vector3(15.0, 1.0, 6.65), "r": 44.0, "stand": Vector3(14.9, 0.0, 5.8)},
+			{"id": "vit_pao", "pos": Vector3(4.6, 0.8, 2.6), "r": 38.0, "stand": Vector3(4.8, 0.0, 3.7)},
+			{"id": "vit_livros", "pos": Vector3(8.2, 0.8, 2.6), "r": 34.0, "stand": Vector3(8.0, 0.0, 4.2)},
+			{"id": "vit_discos", "pos": Vector3(16.2, 0.8, 2.6), "r": 38.0, "stand": Vector3(16.0, 0.0, 4.2)},
+			{"id": "vit_brinquedos", "pos": Vector3(19.0, 0.8, 2.6), "r": 38.0, "stand": Vector3(19.0, 0.0, 3.8)},
+			{"id": "orelhao", "pos": Vector3(8.6, 1.2, 12.3), "r": 36.0, "stand": Vector3(8.8, 0.0, 13.1)},
+			{"id": "correio", "pos": Vector3(10.2, 0.6, 12.2), "r": 30.0, "stand": Vector3(10.2, 0.0, 13.0)},
+			{"id": "jornais", "pos": Vector3(23.4, 0.9, 13.7), "r": 48.0, "stand": Vector3(23.4, 0.0, 15.1)},
+			{"id": "ponto", "pos": Vector3(18.0, 0.9, 12.5), "r": 44.0, "stand": Vector3(17.8, 0.0, 13.5)},
+		],
+	},
+	"farmacia": {
+		"key": "farmacia", "name": "Farmácia do Seu Basílio", "biome": "botica5", "music": "farmacia",
+		"W": 12, "H": 10, "cave": false, "sky": false, "space": false, "city": false,
+		"entries": {
+			"rua": Vector3(2.9, 0.0, 7.2),
+			"mapa": Vector3(5.4, 0.0, 6.6),
+			"start": Vector3(5.4, 0.0, 6.6),
+		},
+		"exits": [
+			{"id": "exit_rua", "pos": Vector3(1.6, 0.0, 7.2), "to": "rua", "entry": "farmacia", "label": "Rua das Flores Miúdas"},
+		],
+		"spots": [
+			{"id": "gavetas", "pos": Vector3(3.3, 1.5, 1.4), "r": 56.0, "stand": Vector3(3.3, 0.0, 4.6)},
+			{"id": "potes", "pos": Vector3(6.95, 1.6, 1.4), "r": 48.0, "stand": Vector3(7.0, 0.0, 4.6)},
+			{"id": "balancona", "pos": Vector3(9.9, 1.1, 1.85), "r": 44.0, "stand": Vector3(9.7, 0.0, 3.0)},
+		],
+	},
+	"praca": {
+		"key": "praca", "name": "Praça do Ipê", "biome": "praca5", "music": "praca",
+		"W": 26, "H": 24, "cave": false, "sky": false, "space": false, "city": true,
+		"entries": {
+			"rua": Vector3(2.8, 0.0, 4.6),
+			"escola": Vector3(12.9, 0.0, 4.0),
+			"mapa": Vector3(13.0, 0.0, 10.6),
+			"start": Vector3(2.8, 0.0, 4.6),
+		},
+		"exits": [
+			{"id": "exit_rua", "pos": Vector3(0.9, 0.0, 4.6), "to": "rua", "entry": "praca", "label": "Rua das Flores Miúdas", "road": Vector4(-1.0, 0.0, 0.0, 4.6)},
+			{"id": "exit_escola", "pos": Vector3(12.9, 0.0, 2.6), "to": "escola", "entry": "praca", "label": "Escola"},
+		],
+		"spots": [
+			{"id": "fonte5", "pos": Vector3(13.0, 0.7, 13.2), "r": 50.0, "stand": Vector3(13.0, 0.0, 14.7)},
+			{"id": "balanco", "pos": Vector3(20.8, 0.8, 16.2), "r": 52.0, "stand": Vector3(20.5, 0.0, 17.4)},
+			{"id": "escorrega", "pos": Vector3(18.2, 0.8, 18.3), "r": 48.0, "stand": Vector3(17.9, 0.0, 19.3)},
+			{"id": "gira", "pos": Vector3(21.8, 0.4, 19.6), "r": 44.0, "stand": Vector3(20.5, 0.0, 20.2)},
+			{"id": "bandeira", "pos": Vector3(8.2, 1.6, 2.1), "r": 34.0, "stand": Vector3(8.6, 0.0, 3.4)},
+		],
+	},
+	"escola": {
+		"key": "escola", "name": "Escola", "biome": "escola5", "music": "surpresa",
+		"W": 17, "H": 14, "cave": false, "sky": false, "space": false, "city": false,
+		"entries": {
+			"praca": Vector3(2.9, 0.0, 11.2),
+			"mapa": Vector3(8.6, 0.0, 10.4),
+			"start": Vector3(2.9, 0.0, 11.2),
+			"bolo": Vector3(8.6, 0.0, 8.0),
+		},
+		"exits": [
+			{"id": "exit_praca", "pos": Vector3(1.6, 0.0, 11.2), "to": "praca", "entry": "escola", "label": "Praça do Ipê"},
+		],
+		"spots": [
+			{"id": "escaninhos", "pos": Vector3(1.35, 0.8, 6.6), "r": 52.0, "stand": Vector3(2.4, 0.0, 6.6)},
+			{"id": "lousa", "pos": Vector3(3.1, 1.6, 1.2), "r": 52.0, "stand": Vector3(3.2, 0.0, 2.5)},
+			{"id": "bolo5", "pos": Vector3(8.6, 0.9, 6.5), "r": 50.0, "stand": Vector3(8.6, 0.0, 7.8)},
+			{"id": "presentes", "pos": Vector3(13.7, 0.5, 3.2), "r": 46.0, "stand": Vector3(13.2, 0.0, 4.4)},
+			{"id": "doces", "pos": Vector3(4.6, 0.55, 8.6), "r": 38.0, "stand": Vector3(5.5, 0.0, 9.1)},
 		],
 	},
 }

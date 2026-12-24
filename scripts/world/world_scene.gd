@@ -1,7 +1,7 @@
 class_name WorldScene
 extends Node3D
 ## The adventure: one place at a time, alive. The stage lights it, the cast lives in it, Marina walks where the finger
-## says, the camera and the lens look on, and the stories of the four chapters are told over it.
+## says, the camera and the lens look on, and the stories of the five chapters are told over it.
 
 const WALK: float = 2.5
 const RUN: float = 4.4
@@ -21,6 +21,7 @@ var story: Ch1Story
 var story2: Ch2Story
 var story3: Ch3Story
 var story4: Ch4Story
+var story5: Ch5Story
 var race: SwimRace                      ## the sea of chapter 4, when she swims
 
 var marina: VinylCharacter
@@ -193,16 +194,21 @@ func _setup_ui_and_story() -> void:
 	story2.name = "Ch2Story"
 	story3 = Ch3Story.new()
 	story3.name = "Ch3Story"
+	story3.cast = cast
 	story4 = Ch4Story.new()
 	story4.name = "Ch4Story"
 	story4.cast = cast
 	story4.race = race
+	story5 = Ch5Story.new()
+	story5.name = "Ch5Story"
+	story5.cast = cast
+	story5.world = self
 	race.hud = hud
 	race.marina = marina
 	race.camera = camera_rig
 	race.fx = fx
 	race.terrain = terrain
-	for s: Node in [story, story2, story3, story4]:
+	for s: Node in [story, story2, story3, story4, story5]:
 		s.set("hud", hud)
 		s.set("minigames", minigames)
 		s.set("marina", marina)
@@ -228,7 +234,7 @@ func _setup_ui_and_story() -> void:
 			region_map.open(current_place)
 	)
 	region_map.travel_requested.connect(func(pk: String) -> void:
-		if not _is_story_busy() and not _transitioning:
+		if not _is_story_busy() and not _transitioning and (GameState.chapter != 5 or not story5.stay_here(pk)):
 			load_place(pk, "mapa")
 	)
 	hud.restart_requested.connect(func() -> void:
@@ -241,7 +247,7 @@ func _setup_ui_and_story() -> void:
 
 
 func _is_story_busy() -> bool:
-	return story != null and (story.busy or story2.busy or story3.busy or story4.busy)
+	return story != null and (story.busy or story2.busy or story3.busy or story4.busy or story5.busy)
 
 
 func _notification(what: int) -> void:
@@ -255,7 +261,7 @@ func _begin_play() -> void:
 	var default_place: String = GameState.start_place_for(GameState.chapter)
 	var start_place: String = GameState.place if Ch1Places.has_place(GameState.place) else default_place
 	var start_entry: String = GameState.entry_key
-	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1") or GameState.has_flag("intro2") or GameState.has_flag("intro3") or GameState.has_flag("intro4")
+	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1") or GameState.has_flag("intro2") or GameState.has_flag("intro3") or GameState.has_flag("intro4") or GameState.has_flag("intro5")
 	var override_pos: Variant = GameState.player_pos if use_saved_pos else null
 	_build_place_contents(start_place, start_entry, override_pos)
 	SynthAudio.play_song(GameState.get_music_for_place(start_place))
@@ -274,6 +280,11 @@ func _begin_play() -> void:
 			story4.play_opening()
 		else:
 			story4.on_arrive(start_place)
+	elif GameState.chapter == 5:
+		if not GameState.has_flag("intro5") and start_place == "casa":
+			story5.play_opening()
+		else:
+			story5.on_arrive(start_place)
 	else:
 		if not GameState.has_flag("intro_seen") and not GameState.has_flag("vovo1") and start_place == "vila":
 			story.run_opening_if_needed()
@@ -294,7 +305,7 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	if place_key != current_place:          # it is read while the colour comes in
 		ResourceLoader.load_threaded_request(art)
 	_walk_out(place_key)
-	var fade_col: Color = Color("#160f22") if place_key in ["tunel", "cratera", "feira", "jardim", "deserto", "piramide"] else (Color("#2a1c22") if place_key in ["sotao", "montmartre"] else Color("#fff4dc"))
+	var fade_col: Color = Color("#160f22") if place_key in ["tunel", "cratera", "feira", "jardim", "deserto", "piramide"] else (Color("#2a1c22") if place_key in ["sotao", "montmartre"] or place_key == "escola" and not GameState.has_flag("surpresa5") else Color("#fff4dc"))
 	if hud != null:
 		await hud.fade_to_color(fade_col, 0.3)
 	if not is_inside_tree():
@@ -325,6 +336,8 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 			await story3.on_arrive(place_key)
 		elif GameState.chapter == 4 and story4 != null:
 			await story4.on_arrive(place_key)
+		elif GameState.chapter == 5 and story5 != null:
+			await story5.on_arrive(place_key)
 		elif story != null:
 			await story.on_arrive(place_key, first_visit)
 
@@ -413,6 +426,7 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 		story2.setup_scene_refs(place_key, npcs)
 		story3.setup_scene_refs(place_key, npcs)
 		story4.setup_scene_refs(place_key, npcs)
+		story5.setup_scene_refs(place_key, npcs)
 
 	var art: PlaceArt = stage.place
 	camera_rig.bounds = art.bounds
@@ -423,6 +437,60 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 	camera_rig.set_zoom_distance(19.0, true)
 	_pending = {}
 	_still_t = 0.0
+
+
+## the same place a moment later (chapter 5): whoever left is gone, whoever was away has come, and she is still where she was
+func next_moment() -> void:
+	await hud.fade_to_color(Color("#fff4dc"), 0.22)
+	if not is_inside_tree():
+		return
+	_stop_walking()
+	_pending = {}
+	_spots.assign(_place_data.get("spots", []))
+	terrain.clear_obstacles()
+	props.build_place(current_place, terrain, GameState.flags)
+	_light_up()
+	marina.hide_lift_item()
+	marina.wear(VinylCharacter.marina_look())
+	marina.mode = "idle"
+	cast.populate(current_place, GameState.flags)
+	story5.setup_scene_refs(current_place, npcs)
+	if not terrain.is_walkable(marina.position):
+		var p: Vector3 = terrain.nearest_walkable(marina.position)
+		marina.position = Vector3(p.x, terrain.get_ground_y(p.x, p.z), p.z)
+	SynthAudio.play_song(GameState.get_music_for_place(current_place))
+	GameState.flush_save()
+	await get_tree().process_frame
+	VinylCharacter.tidy_shelf()
+	await hud.fade_from_color(0.3)
+
+
+## one more thing to touch, that is not in the art of the place
+func put_spot(id: String, at: Vector3, r: float) -> void:
+	drop_spot(id)
+	_spots.append({"id": id, "pos": at, "r": r})
+
+
+func drop_spot(id: String) -> void:
+	for k in range(_spots.size() - 1, -1, -1):
+		if str(_spots[k]["id"]) == id:
+			_spots.remove_at(k)
+
+
+## the green man waits until everybody is on the other side
+var _road_t: float = 0.0
+
+func _green_man(delta: float) -> void:
+	if not GameState.has_flag("verde5"):
+		_road_t = 0.0
+		return
+	var on_it: bool = false
+	for v: VinylCharacter in [marina, npcs.get("dade", null)]:
+		if is_instance_valid(v) and v.position.x > 11.5 and v.position.x < 15.1 and v.position.z > 6.3 and v.position.z < 12.1:
+			on_it = true
+	_road_t = 0.0 if on_it else _road_t + delta
+	if _road_t > (6.0 if marina.position.z < 6.4 else 14.0):
+		story5.crossing_over()
 
 
 # ---------- fingers ----------
@@ -497,7 +565,7 @@ func _sense(delta: float) -> void:
 		if d > _reach(id) + AT_HAND:
 			continue
 		var s: float = d - _reach(id) - 0.6 * face.dot(to / maxf(0.01, d))
-		if id == "mingau" and GameState.chapter > 1:
+		if (id == "mingau" and GameState.chapter > 1) or (id == "dade" and Ch5Story.with_papai(GameState.flags)):
 			# he is always at her heels: only when she turns to him and there is nothing else
 			if _keys_still < 0.2 or face.dot(to / maxf(0.01, d)) < 0.55:
 				continue
@@ -612,6 +680,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 			camera_rig.zoom_at(mb.position, 1.13 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 0.885)
+	elif event is InputEventMagnifyGesture:           # two fingers on the pad of a laptop
+		camera_rig.zoom_at((event as InputEventMagnifyGesture).position, (event as InputEventMagnifyGesture).factor)
 
 
 ## a finger that stays down leads the way: she keeps walking towards it
@@ -686,6 +756,7 @@ const ON_SIGNS: Dictionary = {
 	"piramide": "Pirâmide", "deserto": "Deserto", "bagatelle": "Bagatelle", "marte": "Champ de Mars",
 	"cais": "Cais do Relógio", "notredame": "Notre-Dame",
 	"barra": "Barra|Farol da Barra", "mercado": "Mercado|Elevador", "porto": "Porto da Barra", "pelourinho": "Pelourinho",
+	"praca": "Praça", "rua": "Rua", "escola": "Escola",
 }
 
 ## which way each exit leaves, and where its sign stands
@@ -875,6 +946,7 @@ const KNOWN: Dictionary = {
 	2: ["bolinha", "tumtum", "grave", "parafuso", "quitute", "vodisco", "tuti", "calmo", "bebe", "pernalta", "duna", "lux", "volt", "mingau"],
 	3: ["celeste", "gaspard", "margot", "anatole", "aristides", "odette", "maurice", "loire", "jeanne", "anselmo", "violeta", "filomena", "felix", "hipolito", "berta", "claude", "mimi", "santos", "chapin", "cuigno", "mingau"],
 	4: ["otto", "dani", "nono", "mico", "zefa", "bento", "valdir", "juca", "jacira", "andorinha", "grilo", "pitanga", "tiao", "nina", "dudu", "caco", "nara", "iara", "kaue", "rosa4", "caramelo", "pingo", "mingau"],
+	5: ["dade", "lise", "tereza", "vovo", "celeste", "otto", "dani", "basilio", "cida", "nestor", "mochibu", "lola", "dodo", "nico", "milton", "pombo5", "bel", "alice", "cecilia", "yumi", "dora", "luisa", "mingau"],
 }
 
 
@@ -899,6 +971,8 @@ func _dispatch_npc(nid: String) -> void:
 		story2.interact("npc", nid)
 	elif GameState.chapter == 3:
 		story3.interact("npc", nid)
+	elif GameState.chapter == 5:
+		story5.interact("npc", nid)
 	else:
 		story4.interact("npc", nid)
 
@@ -914,6 +988,8 @@ func _dispatch_hotspot(hid: String) -> void:
 			story2.interact("prop", hid)
 		3:
 			story3.interact("prop", hid)
+		5:
+			story5.interact("prop", hid)
 		_:
 			story4.interact("prop", hid)
 
@@ -921,7 +997,7 @@ func _dispatch_hotspot(hid: String) -> void:
 func _dispatch_exit(ex: Dictionary) -> void:
 	if GameState.chapter == 1:
 		story.interact_exit(ex)
-	elif GameState.chapter != 4 or not story4.leave_by(ex):
+	elif (GameState.chapter != 4 or not story4.leave_by(ex)) and (GameState.chapter != 5 or not story5.leave_by(ex)):
 		load_place(str(ex["to"]), str(ex.get("entry", "mapa")))
 
 
@@ -963,6 +1039,8 @@ func _process(delta: float) -> void:
 	_faces()
 	if current_place == "colina":
 		_gusts(delta)
+	elif current_place == "rua":
+		_green_man(delta)
 	var walking_out: bool = _transitioning and not _walk_path.is_empty()
 	if not walking_out and (_transitioning or _held_by_gust or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy()):
 		if marina.is_moving and not _is_story_busy():
@@ -983,6 +1061,9 @@ func _process(delta: float) -> void:
 	_walk(delta)
 	_hints(delta)
 	_sense(delta)
+	var closer: float = Input.get_axis("zoom_out", "zoom_in")
+	if absf(closer) > 0.05:
+		camera_rig.zoom_step(exp(closer * delta * 1.5))
 
 
 func _walk(delta: float) -> void:
@@ -1072,7 +1153,7 @@ const SLIDES: PackedFloat32Array = [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]
 func _around_people(m: Vector3, to: Vector3) -> Vector3:
 	for id: String in npcs:
 		var v: VinylCharacter = npcs[id] as VinylCharacter
-		if not is_instance_valid(v) or not v.visible or v == marina or id == "mingau" or v.position.y > 1.2:
+		if not is_instance_valid(v) or not v.visible or v == marina or id == "mingau" or id == "dade" and Ch5Story.with_papai(GameState.flags) or v.position.y > 1.2:
 			continue
 		var a: Vector2 = Vector2(to.x - v.position.x, to.z - v.position.z)
 		var l: float = a.length()

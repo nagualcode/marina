@@ -7,6 +7,8 @@ const OUT: String = "res://tools/art_baker/out/photos/"
 const SIDE: float = 640.0
 const SPIN: Dictionary = {"machadinha": -1.15, "pena": -1.0, "penaazul": -1.0, "toras": 0.5, "manivela": -0.9}
 
+const BIGGER: Dictionary = {"casa": 1.3, "quarto": 1.4, "rua": 1.15, "farmacia": 1.4, "praca": 1.25, "escola": 1.35}     ## small models of small places
+
 var _studio: PhotoStudio
 
 
@@ -23,14 +25,14 @@ func _ready() -> void:
 	var faces: bool = OS.get_cmdline_user_args().has("faces")
 	var some: PackedStringArray = OS.get_cmdline_user_args()              # only these: item_fita face_marina5
 	for f in DirAccess.get_files_at("res://art/toys") if not faces else PackedStringArray():
-		if f.begins_with("item_") and f.ends_with(".res"):
+		if f.begins_with("item_") and f.ends_with(".res") and not f.begins_with("item_br_"):     # the toys never go in the bag
 			var what: String = f.trim_suffix(".res")
 			if not some.is_empty() and not some.has(what):
 				continue
 			var n: MeshInstance3D = ToyModels.toy(what)
 			n.rotation.y = -(PI * 0.25 + float(SPIN.get(what.trim_prefix("item_"), 0.0)))
 			_studio.show_thing(n, 0.6)
-			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.28, SIDE * 0.5, SIDE * 0.5125, 0.42)
+			_studio.frame(Vector2(SIDE, SIDE), SIDE * (1.28 if what != "item_chocalho" else 1.08), SIDE * 0.5, SIDE * (0.5125 if what != "item_chocalho" else 0.55), 0.42)
 			await _shoot(what)
 	for f in DirAccess.get_files_at(SRC) if not faces else PackedStringArray():
 		if f.begins_with("page_mini_") and f.ends_with(".json") and (some.is_empty() or some.has(f.trim_prefix("page_").trim_suffix(".json"))):
@@ -40,9 +42,10 @@ func _ready() -> void:
 			n.custom_aabb = _box(j["model"])
 			n.rotation.y = PI * 0.25
 			_studio.show_thing(n, 1.5, Vector3(0.0, 0.5, 0.0))
-			_studio.frame(Vector2(SIDE, SIDE), SIDE * 0.44, SIDE * 0.5, SIDE * 0.72, 0.42, 10.0)
+			var big: float = float(BIGGER.get(f.trim_prefix("page_mini_").trim_suffix(".json"), 1.0))
+			_studio.frame(Vector2(SIDE, SIDE), SIDE * 0.44 * big, SIDE * 0.5, SIDE * (0.72 + 0.10 * (big - 1.0)), 0.42, 10.0)
 			await _shoot(f.trim_prefix("page_").trim_suffix(".json"))
-	for who: String in ["marina", "marina2", "marina3", "marina4", "marina5", "marina6", "marina7"]:
+	for who: String in ["marina", "marina2", "marina3", "marina4", "marina5", "marina6", "marina7", "marina8", "marina9", "marina10"]:
 		if not some.is_empty() and not faces and not some.has("face_" + who):
 			continue
 		clock.time = 1.2                   # the moment when she looks at us with her eyes open
@@ -51,7 +54,9 @@ func _ready() -> void:
 		c.setup(who, 1.0)
 		c.mood = "happy"
 		_studio.show_person(c, "marina", Vector2(SIDE, SIDE))
-		if who in ["marina4", "marina6"]:                 # room for the beret and for the cap
+		if who == "marina10":                             # room for the crown
+			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.06, SIDE * 0.5, SIDE * 1.37, 0.12)
+		elif who in ["marina4", "marina6"]:               # for the beret and for the cap
 			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.24, SIDE * 0.5, SIDE * 1.5, 0.12)
 		elif who in ["marina5", "marina7"]:               # and for the wide straw hat
 			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.12, SIDE * 0.5, SIDE * 1.39, 0.12)
