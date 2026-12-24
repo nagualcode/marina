@@ -80,13 +80,21 @@ def petal(col, s, turn):
     return cv2.resize(a, (n, n), interpolation=cv2.INTER_AREA)
 
 
-for name, (w, h), things, seed in (('mesa_l', (1200, 556), WIDE, 4), ('mesa_p', (556, 1200), TALL, 9)):
-    c, r = cloth(w, h, seed), np.random.default_rng(seed + 1)
-    for k in range(34):
-        c = put(c, petal(PETALS[k % 5], r.uniform(5, 9), int(r.uniform(0, 360))), r.uniform(0, w), r.uniform(0, h), 2.5)
+def lay(w, h, things, seed, many=34, k=1.0):
+    """the cloth with everything on it, as floats; k: how much bigger than in the game"""
+    c, r = cloth(int(round(w / k)), int(round(h / k)), seed), np.random.default_rng(seed + 1)
+    if k != 1.0:
+        c = cv2.resize(c, (w, h), interpolation=cv2.INTER_CUBIC)
+    for q in range(many):
+        c = put(c, petal(PETALS[q % 5], r.uniform(5, 9) * k, int(r.uniform(0, 360))), r.uniform(0, w), r.uniform(0, h), 2.5 * k)
     for what, x, y, size, turn in things:
         c = put(c, thing(what, size, turn), x, y, size * .07)
-    c = np.clip(c + .5, 0, 255).astype(np.uint8)[..., ::-1]
-    path = os.path.join(OUT, name + '.webp')
-    cv2.imwrite(path, c, [cv2.IMWRITE_WEBP_QUALITY, 86])
-    print(name, w, h, os.path.getsize(path) // 1024, 'KB')
+    return c
+
+
+if __name__ == '__main__':
+    for name, (w, h), things, seed in (('mesa_l', (1200, 556), WIDE, 4), ('mesa_p', (556, 1200), TALL, 9)):
+        c = np.clip(lay(w, h, things, seed) + .5, 0, 255).astype(np.uint8)[..., ::-1]
+        path = os.path.join(OUT, name + '.webp')
+        cv2.imwrite(path, c, [cv2.IMWRITE_WEBP_QUALITY, 86])
+        print(name, w, h, os.path.getsize(path) // 1024, 'KB')

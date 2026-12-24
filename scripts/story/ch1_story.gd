@@ -153,7 +153,7 @@ func run_opening_if_needed() -> void:
 	hud.show_toast("Vila Ventania", 3.2)
 	await get_tree().create_timer(0.4).timeout
 	await hud.say("marina", "Safira? Safirinha...?")
-	await hud.say("marina", "Ele nunca some assim. Nem pra caçar borboleta.")
+	await hud.say("marina", "Ela nunca some assim. Nem pra caçar borboleta.")
 	await hud.say("narr", "Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir.")
 	if not (Pilot.by_keys and Pilot.device == "remote"):
 		await hud.say("narr", "Para ver mais de perto ou mais de longe, abra ou feche *dois dedos* na tela.")
@@ -1078,7 +1078,7 @@ func _arrive_pico() -> void:
 	SynthAudio.play_sfx("meow")
 	await hud.say("marina", "SAFIRA!")
 	await hud.say("mingau", "Miaaau!")
-	await hud.say("marina", "Ele está lá no alto da pedra, todo arrepiado com o vento!")
+	await hud.say("marina", "Ela está lá no alto da pedra, toda arrepiada com o vento!")
 	SynthAudio.play_sfx("wind")
 	await hud.say("sopro", "Fufufu!")
 	await hud.say("marina", "Você é o Sopro! Foi você que trouxe a Safira até aqui?")

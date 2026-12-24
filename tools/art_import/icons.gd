@@ -1,5 +1,6 @@
 extends Node
-## Photographs what the icon of the app and the banner of Android TV are made of; tools/art_baker/icons.py puts them together.
+## Photographs what the icon of the app is made of; tools/art_baker/icons.py puts it together (the banner of Android TV
+## comes from tools/loja/arte.tscn).
 ## xvfb-run godot --rendering-driver opengl3 --resolution 1280x720 --path . res://tools/art_import/icons.tscn && python3 tools/art_baker/icons.py
 
 const OUT: String = "res://tools/art_baker/out/icons/"
@@ -24,8 +25,6 @@ func _run() -> void:
 	I18n.set_lang("pt")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	var only: PackedStringArray = OS.get_cmdline_user_args()
-	if only.is_empty() or only.has("banner"):
-		await _banner()
 	if only.is_empty() or only.has("fundo"):
 		await _background()
 	if only.is_empty() or only.has("gente"):
@@ -79,33 +78,4 @@ func _background() -> void:
 		get_viewport().get_texture().get_image().save_png(OUT + "fundo%d.png" % k)
 	print("foto fundo")
 	w.queue_free()
-	await _wait(2)
-
-
-## the title without its buttons: the name on the left, the two of them on the right
-func _banner() -> void:
-	var t: Node = (load("res://scenes/title_screen.tscn") as PackedScene).instantiate()
-	add_child(t)
-	await _wait(6)
-	(t.get("_right_col") as Control).visible = false
-	(t.get("_btn_sound") as Control).visible = false
-	t.set_process(false)
-	var w: WorldScene = t.get("_world")
-	var at: Vector2 = get_viewport().get_visible_rect().size
-	for id: String in w.npcs:
-		(w.npcs[id] as Node3D).visible = false         # nobody behind the name
-	w.marina.mode = "wave"
-	w.marina.mood = "happy2"
-	w.camera_rig.pose(Vector3(13.7, 0.6, 11.9), w.camera_rig.base_scale() * 2.25, at * Vector2(0.77, 0.54))
-	var logo: Control = t.get("_logo_wrap")
-	(t.get("_title_lbl") as LogoText).px = 118
-	(t.get("_sub_lbl") as Label).add_theme_font_size_override("font_size", 33)
-	await _wait(2)
-	logo.top_level = true
-	logo.reset_size()
-	logo.position = Vector2(at.x * 0.27 - logo.size.x * 0.5, at.y * 0.47 - logo.size.y * 0.5)
-	await _wait(14)
-	get_viewport().get_texture().get_image().save_png(OUT + "banner.png")
-	print("foto banner")
-	t.queue_free()
 	await _wait(2)

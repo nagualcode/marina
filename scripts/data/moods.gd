@@ -26,7 +26,7 @@ const LINES: Dictionary = {
 	"As galinhas fogem toda vez que eu chego perto!": "sad",
 	"Calma, Safira! Eu vou dar um jeito!": "sad",
 	"Dona Maré... a Safira entrou no túnel da mina. Eu tentei ir atrás, mas é escuro demais. Eu não consegui.": "sad",
-	"Ele nunca some assim. Nem pra caçar borboleta.": "sad",
+	"Ela nunca some assim. Nem pra caçar borboleta.": "sad",
 	"Mas eu não lembro direito como era. Preciso ouvir de novo, lá em casa, na janela.": "sad",
 	"Mas não dá pra cortar com as mãos... Preciso de uma ferramenta.": "sad",
 	"Safira? Safirinha...?": "sad",

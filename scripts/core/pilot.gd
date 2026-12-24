@@ -239,6 +239,8 @@ func _step(way: Vector2i) -> void:
 	var L: Array = _choices()
 	_settle(L)
 	if _chosen.is_empty():
+		if L.is_empty() and _screen != null and _screen.has_method("pilot_side"):
+			_screen.call("pilot_side", way)          # nothing to choose for a moment (a page is in the air): the screen takes note
 		return
 	var a: Rect2 = _chosen["rect"]
 	var d: Vector2 = Vector2(way)

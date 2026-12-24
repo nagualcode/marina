@@ -99,6 +99,7 @@ func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
 	if _studio != null:
 		_studio.msaa_3d = PaceManager.get_subviewport_msaa()
 		_studio.shadows = not PaceManager.is_low_power()
+		_on_layout_changed(PaceManager.layout_info)          # other dots, other measures: the names stay under their pieces
 
 
 func _build_ui() -> void:
@@ -196,6 +197,8 @@ func _on_layout_changed(_info: Dictionary) -> void:
 	_btn_replay.reset_size()
 	_btn_replay.position = Vector2(sz.x - right - _btn_replay.size.x - 16.0, sz.y - low - 72.0) if lying else Vector2((sz.x - _btn_replay.size.x) * 0.5, sz.y - low - 92.0)
 	_place_head()
+	# a picture of another size is empty until it is taken again
+	_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
 
 
 ## what is left for the set between the words, the beads and the button, in points
@@ -386,7 +389,6 @@ func _open_set(kind: String) -> void:
 	_studio.show_set(_art, _view(), place, _area())
 	_on_layout_changed(PaceManager.layout_info)
 	_backdrop.visible = true
-	_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
 	_picture.pivot_offset = _view() * Vector2(0.5, 0.62)
 	_picture.scale = Vector2(0.9, 0.9)
 	_picture.modulate.a = 0.0

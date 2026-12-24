@@ -78,7 +78,7 @@ sleep 2
 # o livro abre onde se jogou por último; a seta para a direita vira as páginas
 tecla 23
 sleep 5
-PAUSA=4 tecla 22 22 22 22
+PAUSA=8 tecla 22 22 22 22
 sleep 4
 foto 9-pagina-do-capitulo-5
 tecla 23

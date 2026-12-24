@@ -118,6 +118,15 @@ godot --headless --path . --export-release "Android (celular e TV)" builds/marin
 godot --headless --path . --export-release "Android Play AAB" builds/marina-play-release.aab
 ```
 
+O pacote também sai do GitHub Actions: no botão *Run workflow* (opção da Google Play), com `[loja]` na mensagem do commit, ou sempre que a sua chave estiver nos segredos. Sem a sua chave ele se chama `...-CHAVE-DE-TESTE.aab`: serve para conferir o tamanho, não para enviar.
+
+### Imagens e vídeos da loja
+`tools/loja/` faz o material da Google Play nas quatro línguas: fotos do jogo com legenda, imagem de destaque, faixa da TV, ícone e vídeos. O resultado fica em `tools/loja/pronto/`, fora do repositório.
+```bash
+tools/loja/vitrine.sh 1080x1920 out=/tmp/loja/cel langs=pt,en,fr,ja     # as fotos (tab: 2560x1440, tv: 1920x1080 keys=remote)
+python3 tools/loja/moldura.py /tmp/loja tools/loja/pronto                # as legendas e as molduras
+```
+
 ## Estrutura
 - `art/`: a arte pronta, em recursos nativos do Godot
 - `scripts/art/`: lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios

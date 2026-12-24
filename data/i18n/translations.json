@@ -64,11 +64,6 @@
     "Touche un lieu déjà visité pour y aller.",
     "行ったことのある場所をタップすると移動できます。"
   ],
-  "Ele nunca some assim. Nem pra caçar borboleta.": [
-    "He never disappears like this. Not even to chase butterflies.",
-    "Il ne disparaît jamais comme ça. Même pas pour chasser les papillons.",
-    "こんなふうにいなくなるなんて。ちょうちょを追いかける時だってないのに。"
-  ],
   "Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir.": [
     "Tap the ground to make Marina walk. Tap people and things to interact.",
     "Touche le sol pour faire marcher Marina. Touche les gens et les objets pour interagir.",
@@ -613,11 +608,6 @@
     "Meooow!",
     "Miaaaou !",
     "ニャアア！"
-  ],
-  "Ele está lá no alto da pedra, todo arrepiado com o vento!": [
-    "He's up there on the rock, his fur all on end from the wind!",
-    "Il est là-haut sur le rocher, le poil tout hérissé par le vent !",
-    "岩の上にいる。風で毛が逆立ってる！"
   ],
   "Os sinos de vento... a canção que acalma até tempestade...": [
     "The wind chimes... the song that calms even a storm...",
@@ -9033,5 +9023,15 @@
     "two beds and a thousand toys",
     "deux lits et mille jouets",
     "ベッドふたつ、おもちゃ千こ"
+  ],
+  "Ela nunca some assim. Nem pra caçar borboleta.": [
+    "She never disappears like this. Not even to chase butterflies.",
+    "Elle ne disparaît jamais comme ça. Même pas pour chasser les papillons.",
+    "こんなふうにいなくなるなんて。ちょうちょを追いかける時だってないのに。"
+  ],
+  "Ela está lá no alto da pedra, toda arrepiada com o vento!": [
+    "She's up there on the rock, her fur all on end from the wind!",
+    "Elle est là-haut sur le rocher, le poil tout hérissé par le vent !",
+    "岩の上にいる。風で毛が逆立ってる！"
   ]
 }

@@ -412,6 +412,20 @@ func _zoom(w: WorldScene, gs: Node) -> void:
 	w._build_place_contents("bosque", "mapa")
 	await tree.process_frame
 	_assert(is_equal_approx(r.zoom_user, 1.0), "Another place is seen from the usual distance")
+	# the quality may change in the middle of a challenge: the picture and the names under its pieces keep together
+	var mg: MinigameOverlay = w.minigames
+	var pace: Node = root.get_node("PaceManager")
+	var was: int = int(pace.get("tier"))
+	pace.call("set_tier", 1)
+	mg._start_memory("jam")
+	await tree.process_frame
+	var before: Vector2 = mg._studio.spot(4) / mg._dots()
+	pace.call("set_tier", 4)
+	await tree.process_frame
+	_assert(before.distance_to(mg._studio.spot(4) / mg._dots()) < 1.5 and Vector2(mg._studio.size).distance_to(mg._view() * mg._dots()) < 2.5, "A challenge keeps its measures when the quality changes")
+	mg._finish(false)
+	pace.call("set_tier", was)
+	await tree.process_frame
 	# Safira stays at home when Marina goes to Paris and to Bahia
 	for q: Array in [[1, "vila", true], [2, "cratera", true], [3, "dauphine", false], [4, "barra", false], [5, "casa", true]]:
 		gs.call("reset_chapter", q[0])
@@ -716,6 +730,16 @@ func _book(t: Node) -> void:
 	for _k in 34:
 		t.call("_process", 0.08)
 	_assert(int(t.get("_at")) == 4, "Arrows pressed in a hurry turn one page after the other")
+	# the same with the keys themselves, while the page is in the air
+	var pilot: Node = root.get_node("Pilot")
+	pilot.set("by_keys", true)
+	t.call("turn_to", 2)
+	t.call("_process", 0.08)
+	pilot.call("_go", Vector2i.LEFT)
+	for _k in 40:
+		t.call("_process", 0.08)
+	_assert(int(t.get("_at")) == 1, "An arrow pressed while a page is in the air is not lost")
+	pilot.set("by_keys", false)
 	t.call("pilot_back")
 	for _k in 16:
 		t.call("_process", 0.08)

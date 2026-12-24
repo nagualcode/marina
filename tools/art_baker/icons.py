@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puts the icon of the app and the banner of Android TV together from what tools/art_import/icons.tscn photographed.
+"""Puts the icon of the app and the banner of Android TV together from what tools/art_import/icons.tscn and tools/loja/arte.tscn photographed.
 python3 tools/art_baker/icons.py   ->  assets/icons/{icon,adaptive_fg,adaptive_bg}.png and tools/ci/tv/banner_*.png"""
 import os
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
@@ -55,6 +55,8 @@ back = backdrop()
 # the plain icon: a card with round corners
 icon = back.copy()
 crowd(icon, 1.04, BIG * .5, BIG * 1.03)
+os.makedirs(os.path.join(HERE, '..', 'loja', 'pronto'), exist_ok=True)
+icon.resize((512, 512), Image.LANCZOS).save(os.path.join(HERE, '..', 'loja', 'pronto', 'icone-512.png'))     # the store cuts the corners itself
 rim = Image.new('L', (BIG, BIG), 0)
 ImageDraw.Draw(rim).rounded_rectangle((0, 0, BIG - 1, BIG - 1), BIG * .22, fill=255)
 icon.putalpha(ImageChops.multiply(icon.getchannel('A'), rim))
@@ -65,8 +67,8 @@ fg = Image.new('RGBA', (BIG, BIG), (0, 0, 0, 0))
 crowd(fg, .76, BIG * .5, BIG * .9)
 # (the straight cut at the waist falls outside of any shape Android gives it)
 fg.resize((432, 432), Image.LANCZOS).save(os.path.join(OUT, 'adaptive_fg.png'))
-# the banner of the television: 320 x 180, and twice as large for sharper ones
-b = load('banner').convert('RGB')
+# the banner of the television (tools/loja/arte.tscn -- out=tools/art_baker/out/icons): 320 x 180, and twice as large for sharper ones
+b = load('tv_pt').convert('RGB')
 for w, h in ((320, 180), (640, 360)):
     b.resize((w, h), Image.LANCZOS).save(os.path.join(HERE, '..', 'ci', 'tv', 'banner_%dx%d.png' % (w, h)))
 print('icon, adaptive_fg, adaptive_bg, banner')
