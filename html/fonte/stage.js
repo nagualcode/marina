@@ -16,11 +16,11 @@ const MUI=(()=>{
     const bw=list.length*25*U+10*U, p=Object.assign({},o,{x:a.W/2-bw/2,room:a.W-a.m-150-bw}), q=fit(c,g,text,p), y=cap(c,g,text,p); beads(c,g,list,y-q.h/2,Object.assign({},b,{x0:p.x+q.w/2+20*U})); return y; }
   function disc(c,x,y,r,col){ c.save(); c.shadowColor='rgba(20,10,30,.4)'; c.shadowBlur=12; c.shadowOffsetY=3; c.fillStyle=col||'#fffdf8'; c.beginPath(); c.arc(x,y,r,0,TAU); c.fill(); c.restore(); }
   // the way out, always in the same corner
-  function close(c,g){ const a=area(g), U=a.U, x=a.r-34*U, y=a.t+34*U, s=6*U; disc(c,x,y,20*U); c.save(); c.strokeStyle=INK; c.lineWidth=3.6*U; c.lineCap='round'; c.beginPath(); c.moveTo(x-s,y-s); c.lineTo(x+s,y+s); c.moveTo(x+s,y-s); c.lineTo(x-s,y+s); c.stroke(); c.restore(); return [x,y,30*U]; }
+  function close(c,g){ const a=area(g), U=a.U, x=a.r-34*U, y=a.t+34*U, s=6*U; api.door=[x,y,30*U,g.t]; disc(c,x,y,20*U); c.save(); c.strokeStyle=INK; c.lineWidth=3.6*U; c.lineCap='round'; c.beginPath(); c.moveTo(x-s,y-s); c.lineTo(x+s,y+s); c.moveTo(x+s,y-s); c.lineTo(x-s,y+s); c.stroke(); c.restore(); return [x,y,30*U]; }
   // hear it (or see it) again: an ear made of a note and two waves
   function again(c,g,on,o){ const a=area(g), U=a.U, x=a.r-44*U, y=a.b-46*U, r=28*U; disc(c,x,y,r,on?'#ff5f7e':'#fffdf8'); c.save(); c.translate(x,y); c.scale(U,U); c.strokeStyle=c.fillStyle=on?'#fffdf8':INK; c.lineWidth=3.2; c.lineCap='round'; c.lineJoin='round'; if(o&&o.eye){ c.beginPath(); c.moveTo(-14,0); c.quadraticCurveTo(0,-13,14,0); c.quadraticCurveTo(0,13,-14,0); c.stroke(); c.beginPath(); c.arc(0,0,4.6,0,TAU); c.fill(); } else { c.beginPath(); c.ellipse(-6.6,7,4.6,3.6,-.4,0,TAU); c.fill(); c.beginPath(); c.moveTo(-2.6,6.4); c.lineTo(-2.6,-9); c.lineTo(4,-7); c.stroke(); for(const q of [7,12]){ c.beginPath(); c.arc(1,2,q,-.62,.62); c.stroke(); } } c.restore(); return [x,y,r+12*U]; }
   const inside=(q,x,y)=>q&&Math.hypot(x-q[0],y-q[1])<q[2];
-  return {area,cap,beads,head,close,again,disc,inside,wrap,INK,FNT};
+  const api={area,cap,beads,head,close,again,disc,inside,wrap,INK,FNT,door:null}; return api;
 })();
 const STAGE=(()=>{
   const Q=Math.SQRT1_2; let S=null;

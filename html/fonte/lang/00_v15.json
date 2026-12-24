@@ -59,11 +59,6 @@
 "Commencer",
 "スタート"
 ],
-"O gatinho e o vento": [
-"The kitten and the wind",
-"Le chaton et le vent",
-"子ねこと風"
-],
 "O sonho das estrelas": [
 "The dream of the stars",
 "Le rêve des étoiles",
@@ -89,31 +84,6 @@
 "Touche un lieu déjà visité pour y aller.",
 "行ったことのある場所をタップすると移動できます。"
 ],
-"Na <b>Vila Ventania</b>, onde o vento sopra até dentro dos bolsos, mora a <b>Marina</b> com o Vovô Tonico.<br><br>A mamãe dela trabalha num navio de velas, longe, muito longe. Para a Marina não se sentir sozinha, deixou com ela um presente: o <b>Mingau</b>, um gatinho branco feito nuvem.": [
-"In <b>Windy Village</b>, where the wind blows even into your pockets, lives <b>Marina</b> with Grandpa Tonico.<br><br>Her mum works on a sailing ship, far, far away. So Marina wouldn't feel lonely, she left her a present: <b>Mingau</b>, a kitten as white as a cloud.",
-"Au <b>Village des Vents</b>, où le vent souffle jusque dans les poches, <b>Marina</b> vit avec Papi Tonico.<br><br>Sa maman travaille sur un grand voilier, loin, très loin. Pour que Marina ne se sente pas seule, elle lui a laissé un cadeau : <b>Mingau</b>, un chaton blanc comme un nuage.",
-"ポケットの中まで風が吹く<b>かぜの村</b>に、<b>マリーナ</b>はトニコおじいちゃんと暮らしています。<br><br>お母さんは帆船で働いていて、ずっと遠くにいます。マリーナがさびしくないように、贈り物をくれました。雲のように白い子ねこ、<b>ミンガウ</b>です。"
-],
-"Mas hoje de manhã... a caminha do Mingau estava vazia.<br><br>Só ficou uma trilha de patinhas na janela e um redemoinho de vento que girava, girava, como quem dá risadinha.": [
-"But this morning... Mingau's little bed was empty.<br><br>All that was left was a trail of paw prints on the windowsill and a whirl of wind spinning round and round, as if giggling.",
-"Mais ce matin... le petit lit de Mingau était vide.<br><br>Il ne restait qu'une piste de petites pattes à la fenêtre et un tourbillon de vent qui tournait, tournait, comme s'il riait.",
-"でも今朝……ミンガウの寝床は空っぽでした。<br><br>残っていたのは、窓辺の小さな足あとと、くすくす笑うようにくるくる回るつむじ風だけ。"
-],
-"Procurar o Mingau": [
-"Look for Mingau",
-"Chercher Mingau",
-"ミンガウをさがす"
-],
-"Mingau? Mingauzinho...?": [
-"Mingau? Little Mingau...?",
-"Mingau ? Mon petit Mingau... ?",
-"ミンガウ？ ミンガウちゃん……？"
-],
-"Ele nunca some assim. Nem pra caçar borboleta.": [
-"He never disappears like this. Not even to chase butterflies.",
-"Il ne disparaît jamais comme ça. Même pas pour chasser les papillons.",
-"こんなふうにいなくなるなんて。ちょうちょを追いかける時だってないのに。"
-],
 "Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir.": [
 "Tap the ground to make Marina walk. Tap people and things to interact.",
 "Touche le sol pour faire marcher Marina. Touche les gens et les objets pour interagir.",
@@ -124,30 +94,15 @@
 "Bonjour, mon petit oiseau ! C'est le vent qui t'a réveillée ?",
 "おはよう、小鳥ちゃん！ 風で目が覚めたのかい？"
 ],
-"Vovô, o Mingau sumiu! A caminha dele está vazia e a janela ficou aberta a noite inteira.": [
-"Grandpa, Mingau is gone! His bed is empty and the window was open all night.",
-"Papi, Mingau a disparu ! Son lit est vide et la fenêtre est restée ouverte toute la nuit.",
-"おじいちゃん、ミンガウがいないの！ 寝床は空っぽで、窓が一晩中あいてたの。"
-],
 "Hmm. Ontem à noite o vento soprou diferente... assobiava feito criança chamando pra brincar.": [
 "Hmm. Last night the wind blew differently... it whistled like a child calling someone to play.",
 "Hmm. Hier soir, le vent soufflait autrement... il sifflait comme un enfant qui appelle pour jouer.",
 "ふむ。ゆうべの風はちがっていた……遊ぼうと呼ぶ子どもみたいに口笛を吹いていたよ。"
 ],
-"Gato que segue o vento sempre volta. Mas eu te conheço: você não vai sossegar.": [
-"A cat that follows the wind always comes back. But I know you: you won't rest.",
-"Un chat qui suit le vent revient toujours. Mais je te connais : tu ne tiendras pas en place.",
-"風を追うねこは必ず帰ってくる。でもおまえのことだ、じっとしていられないだろう。"
-],
 "Então pergunte por aí. Nesta vila ninguém espirra sem que alguém diga *saúde*.": [
 "So go and ask around. In this village nobody sneezes without someone saying *bless you*.",
 "Alors va poser des questions. Dans ce village, personne n'éternue sans qu'on lui dise *à tes souhaits*.",
 "それなら聞いて回ってごらん。この村じゃ、くしゃみをすれば必ず誰かが*お大事に*と言うからね。"
-],
-"Ah, e dá uma olhada na *caixinha de música* da sua mãe, ali na janela. O Mingau dormia sempre do ladinho dela.": [
-"Oh, and take a look at your mum's *music box*, there by the window. Mingau always slept right beside it.",
-"Ah, et jette un œil à la *boîte à musique* de ta maman, près de la fenêtre. Mingau dormait toujours juste à côté.",
-"そうだ、窓辺にあるお母さんの*オルゴール*も見てごらん。ミンガウはいつもそのそばで寝ていた。"
 ],
 "E quando ficar sem ideia, pare e pense um pouquinho. A resposta costuma estar mais perto do que parece.": [
 "And when you run out of ideas, stop and think a little. The answer is usually closer than it seems.",
@@ -184,11 +139,6 @@
 "Laisse-moi raconter ! Un *petit nuage* descendait du ciel ! Tout petit ! Avec des petits yeux !",
 "ぼくに話させて！ *小さな雲*が空からおりてきたんだ！ ちっちゃくて、目があった！"
 ],
-"E o Mingau correu atrás dela! Pulou o muro, atravessou a ponte e foi direto pra *praia*!": [
-"And Mingau ran after it! He jumped the wall, crossed the bridge and went straight to the *beach*!",
-"Et Mingau a couru après ! Il a sauté le mur, traversé le pont et filé droit vers la *plage* !",
-"ミンガウが追いかけたの！ 塀をとびこえて、橋を渡って、まっすぐ*浜辺*へ！"
-],
 "A nuvem dava risadinha. Assim: fufufu.": [
 "The cloud was giggling. Like this: fufufu.",
 "Le nuage riait. Comme ça : foufoufou.",
@@ -213,21 +163,6 @@
 "Marina, sweetheart! Good morning! Try this cheese bread... oh, no, that one's mine. But there's another!",
 "Marina, ma chérie ! Bonjour ! Goûte ce pain au fromage... ah non, celui-là c'est le mien. Mais il y en a un autre !",
 "マリーナちゃん！ おはよう！ このチーズパンをどうぞ……あら、それは私の。でももう一つあるわ！"
-],
-"Dona Broa, a senhora viu o Mingau?": [
-"Mrs. Broa, have you seen Mingau?",
-"Madame Broa, vous avez vu Mingau ?",
-"ブロアおばさん、ミンガウを見なかった？"
-],
-"O Mingau? Passou aqui ontem à noite, com o narizinho rosa grudado na vitrine. Depois saiu correndo atrás de... um *sopro*?": [
-"Mingau? He came by last night, his pink nose pressed to the window. Then he ran off after... a *puff of air*?",
-"Mingau ? Il est passé hier soir, son petit nez rose collé à la vitrine. Puis il a filé après... un *souffle* ?",
-"ミンガウ？ ゆうべ、ピンクの鼻を窓にくっつけていたわ。それから走って追いかけていったの……*風のひと吹き*を？"
-],
-"Quem procura gato precisa de energia! Hoje é dia de *bolinho de chuva*... e a minha ajudante faltou.": [
-"Looking for a cat takes energy! Today is *rain fritter* day... and my helper didn't show up.",
-"Chercher un chat, ça demande de l'énergie ! Aujourd'hui, c'est jour de *beignets de pluie*... et mon aide n'est pas venue.",
-"ねこ探しには元気が必要よ！ 今日は*雨の日ドーナツ*の日……なのに手伝いが来ないの。"
 ],
 "Se for jogar migalha pras galinhas, joga longe da minha porta. Elas me cobram juros.": [
 "If you're throwing crumbs to the hens, do it far from my door. They charge me interest.",
@@ -278,16 +213,6 @@
 "Welcome to Prego's Tools! If we don't have it, it hasn't been invented yet.",
 "Bienvenue à la Quincaillerie Prego ! Si on ne l'a pas, c'est que ça n'a pas été inventé.",
 "プレゴ道具店へようこそ！ ここにないものは、まだ発明されてないものだ。"
-],
-"Seu Prego, o senhor viu o Mingau?": [
-"Mr. Prego, have you seen Mingau?",
-"Monsieur Prego, vous avez vu Mingau ?",
-"プレゴさん、ミンガウを見なかった？"
-],
-"Um gato branco? Vi uma coisa branca passar voando ontem à noite... mas acho que era uma meia do varal do seu avô.": [
-"A white cat? I saw something white fly by last night... but I think it was a sock off your grandpa's washing line.",
-"Un chat blanc ? J'ai vu un truc blanc passer en volant hier soir... mais je crois que c'était une chaussette du fil à linge de ton papi.",
-"白いねこ？ ゆうべ白いものが飛んでいくのは見たが……おじいさんの物干しの靴下だと思うよ。"
 ],
 "Seu Prego, eu preciso de uma ferramenta pra cortar um tronco seco. É pra consertar a ponte!": [
 "Mr. Prego, I need a tool to cut a dry log. It's to fix the bridge!",
@@ -379,16 +304,6 @@
 "Salut, Marina ! Besoin d'une étagère ? D'un tabouret ? D'un bateau ? Je fais tout en bois. Sauf les blagues : elles sortent tordues.",
 "やあ、マリーナ！ 棚かい？ 腰かけ？ 舟？ 何でも木で作るよ。冗談以外はね。あれは曲がってしまう。"
 ],
-"O senhor viu o Mingau?": [
-"Have you seen Mingau?",
-"Vous avez vu Mingau ?",
-"ミンガウを見なかった？"
-],
-"Gato? Vi não. Tô aqui desde cedo lixando este banco. Ele não sai do lugar. O banco, digo.": [
-"A cat? Nope. I've been sanding this bench since early. It won't budge. The bench, I mean.",
-"Un chat ? Non. Je ponce ce banc depuis ce matin. Il ne bouge pas. Le banc, je veux dire.",
-"ねこ？ 見てないな。朝からこのベンチを磨いてる。こいつは動かない。ベンチのことだよ。"
-],
 "Pronto! Pode pular, pisar, dançar. Só não pode reclamar.": [
 "Done! You can jump, stomp and dance on it. You just can't complain.",
 "Voilà ! Tu peux sauter, marcher, danser dessus. Mais pas te plaindre.",
@@ -403,21 +318,6 @@
 "Good morning, dear Marina! Come to see my girls? This big one here is *Big Orange Lady*, the oldest in the orchard.",
 "Bonjour, ma chère Marina ! Tu viens voir mes filles ? La grande, là, c'est *Dame Grosse-Orange*, la doyenne du verger.",
 "おはよう、マリーナ！ うちの娘たちに会いに来たの？ この大きいのが*オレンジ夫人*、果樹園で一番の長寿よ。"
-],
-"Dona Flor, a senhora viu o Mingau?": [
-"Mrs. Flor, have you seen Mingau?",
-"Madame Flor, vous avez vu Mingau ?",
-"フロールおばさん、ミンガウを見なかった？"
-],
-"Gato? Não... Mas ontem à noite as folhas cantaram um vento esquisito. E gato adora vento esquisito.": [
-"A cat? No... But last night the leaves sang of a strange wind. And cats love a strange wind.",
-"Un chat ? Non... Mais hier soir, les feuilles ont chanté un drôle de vent. Et les chats adorent les drôles de vents.",
-"ねこ？ いいえ……でもゆうべ、葉っぱが不思議な風を歌っていたわ。ねこは不思議な風が大好きなの。"
-],
-"Dona Flor, posso pegar umas laranjas? É pra trocar por uma machadinha... pra cortar um tronco... pra consertar a ponte... pra achar o Mingau!": [
-"Mrs. Flor, may I pick some oranges? To trade for a hatchet... to cut a log... to fix the bridge... to find Mingau!",
-"Madame Flor, je peux cueillir des oranges ? Pour les échanger contre une hachette... pour couper un tronc... pour réparer le pont... pour trouver Mingau !",
-"フロールおばさん、オレンジをもらっていい？ 手おのと交換して……丸太を切って……橋を直して……ミンガウを見つけるの！"
 ],
 "Que corrente de favores mais bonita! Pode, sim.": [
 "What a lovely chain of favours! Of course you may.",
@@ -483,11 +383,6 @@
 "Well, well... a girl in the woods. Looking for something white and meowy, with a blue collar, perhaps?",
 "Tiens, tiens... une fillette dans les bois. Tu cherches quelque chose de blanc, qui miaule, avec un collier bleu ?",
 "おやおや……森に女の子。探しているのは、白くてニャーと鳴く、青い首輪の子かしら？"
-],
-"Você viu o Mingau?!": [
-"Have you seen Mingau?!",
-"Tu as vu Mingau ?!",
-"ミンガウを見たの？！"
 ],
 "Raposas veem tudo e contam a metade. A metade que eu conto é esta: o seu gato seguiu um *ventinho filhote* até onde o vento mora.": [
 "Foxes see everything and tell half. The half I'll tell is this: your cat followed a *baby breeze* to where the wind lives.",
@@ -574,11 +469,6 @@
 "Ce sont les *luminons*. On dirait des lucioles, mais ils sourient. Comment emporter un peu de leur lumière ?",
 "これが*ひかりん*。ホタルみたいだけど、笑ってる。この光を少し持って行くには？"
 ],
-"Luminhos, vocês me emprestam um pouquinho de luz? É pra atravessar o escuro e achar o Mingau.": [
-"Glowlings, will you lend me a little light? It's to cross the dark and find Mingau.",
-"Luminons, vous me prêtez un peu de lumière ? C'est pour traverser le noir et trouver Mingau.",
-"ひかりんさん、光を少し貸して？ 暗闇を渡ってミンガウを見つけたいの。"
-],
 "Os luminhos rodopiam, curiosos. Alguns chegam pertinho... e fogem rindo.": [
 "The glowlings whirl, curious. Some come very close... and flee, giggling.",
 "Les luminons tourbillonnent, curieux. Certains s'approchent... puis s'enfuient en riant.",
@@ -634,11 +524,6 @@
 "Marina joint les mains devant le petit autel de pierre.",
 "マリーナは小さな石の祭壇の前で手を合わせた。"
 ],
-"Que o Mingau esteja bem, quentinho e de barriga cheia.": [
-"May Mingau be well, warm and with a full tummy.",
-"Que Mingau aille bien, au chaud et le ventre plein.",
-"ミンガウが元気で、あたたかく、おなかいっぱいでいますように。"
-],
 "Alguém deixou uma flor fresca aqui. O bosque cuida de quem cuida dele.": [
 "Someone left a fresh flower here. The woods care for those who care for them.",
 "Quelqu'un a laissé une fleur fraîche ici. Le bois veille sur qui veille sur lui.",
@@ -659,16 +544,6 @@
 "Ohé, Marina ! Je pêche depuis l'aube. Pour l'instant : une botte, un parapluie et une idée.",
 "おーい、マリーナ！ 夜明けから釣ってる。今のところ長靴と傘と、ひらめきが一つ。"
 ],
-"Seu Anzol, o senhor viu o Mingau?": [
-"Mr. Anzol, have you seen Mingau?",
-"Monsieur Anzol, vous avez vu Mingau ?",
-"アンゾルさん、ミンガウを見なかった？"
-],
-"Vi, sim! De madrugadinha, um gatinho branco correndo atrás de uma nuvenzinha que ventava ao contrário.": [
-"I did! At daybreak, a little white cat chasing a small cloud that was blowing backwards.",
-"Oui ! À l'aube, un petit chat blanc qui courait après un petit nuage soufflant à l'envers.",
-"見たとも！ 明け方、白い子ねこが、逆向きに風を吹く小さな雲を追いかけていた。"
-],
 "Os dois entraram no *Túnel da Velha Mina*, ali nas pedras. Ninguém entra lá há anos. É escuro feito barriga de baleia.": [
 "They both went into the *Old Mine Tunnel*, there in the rocks. Nobody's gone in for years. It's as dark as a whale's belly.",
 "Ils sont entrés tous les deux dans le *Tunnel de la Vieille Mine*, là dans les rochers. Personne n'y va depuis des années. Il y fait noir comme dans le ventre d'une baleine.",
@@ -688,11 +563,6 @@
 "Got one! ... It's the same boot as this morning. I think it likes me.",
 "Ça mord ! ... C'est la même botte que ce matin. Je crois qu'elle m'aime bien.",
 "かかった！ ……今朝と同じ長靴だ。わしのことが好きらしい。"
-],
-"Dona Maré... o Mingau entrou no túnel da mina. Eu tentei ir atrás, mas é escuro demais. Eu não consegui.": [
-"Mrs. Maré... Mingau went into the mine tunnel. I tried to follow, but it's too dark. I couldn't.",
-"Madame Maré... Mingau est entré dans le tunnel de la mine. J'ai voulu le suivre, mais il fait trop noir. Je n'ai pas pu.",
-"マレおばさん……ミンガウが鉱山のトンネルに入ったの。追いかけようとしたけど、暗すぎて無理だった。"
 ],
 "Ah, o escuro. Ele é grande por fora e pequenininho por dentro.": [
 "Ah, the dark. It's big on the outside and tiny on the inside.",
@@ -724,11 +594,6 @@
 "Luminons ! Luminons ! Craaac !",
 "ひかりん！ ひかりん！ クラーッ！"
 ],
-"Sua mãe também tinha medo do escuro, sabia? E mesmo assim atravessou o mar inteiro.": [
-"Your mother was afraid of the dark too, you know? And still she crossed the whole sea.",
-"Ta maman aussi avait peur du noir, tu sais ? Et pourtant elle a traversé toute la mer.",
-"お母さんも暗いのがこわかったのよ。それでも海を丸ごと渡ったの。"
-],
 "Olá, pequena. O vento me contou que você viria.": [
 "Hello, little one. The wind told me you would come.",
 "Bonjour, petite. Le vent m'a dit que tu viendrais.",
@@ -748,11 +613,6 @@
 "Your kitten ran along the beach at daybreak. So white he looked like sea foam.",
 "Ton chaton a filé sur la plage à l'aube. Si blanc qu'on aurait dit de l'écume.",
 "あなたの子ねこは明け方、浜辺を走って行ったわ。泡かと思うほど白かった。"
-],
-"Que luz bonita. Igualzinha à da sua mãe quando ela ria.": [
-"What a lovely light. Just like your mother's when she laughed.",
-"Quelle jolie lumière. Comme celle de ta maman quand elle riait.",
-"きれいな光。お母さんが笑った時とそっくり。"
 ],
 "A lanterna ainda está com fome de luz? Os luminhos vivem na ilha do lago, no Bosque.": [
 "Is the lantern still hungry for light? The glowlings live on the lake island, in the Woods.",
@@ -804,11 +664,6 @@
 "Non... Je n'y arrive pas. Il me faut de la lumière. Beaucoup de lumière.",
 "だめ……できない。明かりがいる。たくさんの明かりが。"
 ],
-"Com os luminhos comigo, o escuro fica pequenininho. Mingau, estou indo!": [
-"With the glowlings beside me, the dark gets tiny. Mingau, I'm coming!",
-"Avec les luminons, le noir devient tout petit. Mingau, j'arrive !",
-"ひかりんがいれば、暗闇は小さくなる。ミンガウ、今行くよ！"
-],
 "Um trolinho de mina! Igual ao do livro do Vovô. É só bombear a alavanca que ele anda.": [
 "A little mine cart! Just like the one in Grandpa's book. Pump the lever and it goes.",
 "Un petit wagonnet ! Comme dans le livre de Papi. On actionne le levier et il avance.",
@@ -839,11 +694,6 @@
 "Moi, c'est Zeca. Je m'occupe des chèvres et les chèvres s'occupent de moi.",
 "ぼくはゼカ。ぼくがヤギの世話をして、ヤギがぼくの世話をするんだ。"
 ],
-"Eu sou a Marina. Estou procurando o meu gatinho, o Mingau.": [
-"I'm Marina. I'm looking for my kitten, Mingau.",
-"Je suis Marina. Je cherche mon chaton, Mingau.",
-"わたしはマリーナ。子ねこのミンガウを探してるの。"
-],
 "Um gatinho branco de coleira azul? Passou aqui correndo atrás do *Sopro*!": [
 "A white kitten with a blue collar? He ran past here chasing the *Puff*!",
 "Un chaton blanc au collier bleu ? Il est passé en courant après le *Souffle* !",
@@ -869,21 +719,6 @@
 "Là-haut, il y a les *carillons à vent*. La légende dit que la bonne mélodie calme même une tempête.",
 "峰には*風の鈴*がある。正しい曲を鳴らせば、嵐さえ静まるという伝説だよ。"
 ],
-"Tinha uma moça que vinha tocar os sinos, faz tempo. De vestido vermelho, que nem o seu. Cantava sempre a mesma canção...": [
-"A lady used to come and play the chimes, long ago. In a red dress, like yours. She always sang the same song...",
-"Une dame venait jouer des carillons, il y a longtemps. En robe rouge, comme la tienne. Elle chantait toujours la même chanson...",
-"昔、鈴を鳴らしに来る女の人がいたよ。君みたいな赤い服で、いつも同じ歌を歌ってた……"
-],
-"...uma moça de vestido vermelho?": [
-"...a lady in a red dress?",
-"...une dame en robe rouge ?",
-"……赤い服の女の人？"
-],
-"Depois ela foi embora, num navio de velas. Nunca mais ouvi aquela canção.": [
-"Then she left, on a sailing ship. I never heard that song again.",
-"Puis elle est partie, sur un voilier. Je n'ai plus jamais entendu cette chanson.",
-"そのあと帆船で行ってしまった。あの歌はもう聞いてないな。"
-],
 "A mamãe...": [
 "Mum...",
 "Maman...",
@@ -904,45 +739,20 @@
 "Miaou ! Miaaaou !",
 "ニャー！ ニャアア！"
 ],
-"Calma, Mingau! Eu vou dar um jeito!": [
-"Hang on, Mingau! I'll find a way!",
-"Tiens bon, Mingau ! Je vais trouver une solution !",
-"がんばって、ミンガウ！ なんとかするから！"
-],
 "Fufufu!": [
 "Fufufu!",
 "Foufoufou !",
 "フフフ！"
-],
-"Sopro, por favor, para de rodopiar! O Mingau está com medo!": [
-"Puff, please stop spinning! Mingau is scared!",
-"Souffle, arrête de tourbillonner, s'il te plaît ! Mingau a peur !",
-"そよ、お願い、回るのをやめて！ ミンガウがこわがってる！"
 ],
 "Miaaau!": [
 "Meooow!",
 "Miaaaou !",
 "ニャアア！"
 ],
-"Ele está lá no alto da pedra, todo arrepiado com o vento!": [
-"He's up there on the rock, his fur all on end from the wind!",
-"Il est là-haut sur le rocher, le poil tout hérissé par le vent !",
-"岩の上にいる。風で毛が逆立ってる！"
-],
-"Você é o Sopro! Foi você que trouxe o Mingau até aqui?": [
-"You're Puff! Did you bring Mingau all the way here?",
-"Tu es Souffle ! C'est toi qui as amené Mingau jusqu'ici ?",
-"あなたがそよね！ ミンガウをここまで連れてきたの？"
-],
 "Fu... fufu! (rodopia)": [
 "Fu... fufu! (spins)",
 "Fou... foufou ! (tourbillonne)",
 "フ……フフ！（くるくる）"
-],
-"Quanto mais o Sopro se agita, mais o vento sopra. E mais o Mingau se encolhe lá em cima.": [
-"The more excited Puff gets, the harder the wind blows. And the smaller Mingau curls up there.",
-"Plus Souffle s'agite, plus le vent souffle. Et plus Mingau se recroqueville là-haut.",
-"そよがはしゃぐほど風は強くなる。そしてミンガウは上で小さくなる。"
 ],
 "Os sinos de vento... a canção que acalma até tempestade...": [
 "The wind chimes... the song that calms even a storm...",
@@ -953,11 +763,6 @@
 "The chimes now play by themselves, very softly, with the calm wind.",
 "Les carillons jouent maintenant tout seuls, tout doucement, dans le vent calme.",
 "鈴は穏やかな風で、ひとりでにそっと鳴っている。"
-],
-"Cinco sinos, cinco cores... A canção que a mamãe cantava é a da caixinha de música!": [
-"Five chimes, five colours... The song Mum used to sing is the one in the music box!",
-"Cinq carillons, cinq couleurs... La chanson de maman, c'est celle de la boîte à musique !",
-"五つの鈴、五つの色……お母さんの歌はオルゴールの曲だ！"
 ],
 "Mas eu não lembro direito como era. Preciso ouvir de novo, lá em casa, na janela.": [
 "But I don't quite remember it. I need to hear it again, at home, by the window.",
@@ -983,11 +788,6 @@
 "Puff stops spinning. Closes its eyes. And smiles.",
 "Souffle cesse de tourbillonner. Ferme les yeux. Et sourit.",
 "そよは回るのをやめ、目を閉じて、にっこりした。"
-],
-"Mingau! Meu Mingauzinho!": [
-"Mingau! My little Mingau!",
-"Mingau ! Mon petit Mingau !",
-"ミンガウ！ わたしのミンガウ！"
 ],
 "Miau... (prrrrr)": [
 "Meow... (purrrr)",
@@ -1044,30 +844,10 @@
 "Groin ! La poste ! Une lettre pour Marina ! Arrivée à l'instant avec le vent !",
 "ブヒ！ 郵便です！ マリーナにお手紙！ たった今、風で届きました！"
 ],
-"\"Minha Marina, o vento daqui me contou que você ficou corajosa. Sinto saudade do seu riso e do ronronar do Mingau.\"": [
-"\"My Marina, the wind here told me you've grown brave. I miss your laugh and Mingau's purring.\"",
-"« Ma Marina, le vent d'ici m'a dit que tu es devenue courageuse. Ton rire et le ronron de Mingau me manquent. »",
-"「わたしのマリーナ。こちらの風が、あなたが勇敢になったと教えてくれました。あなたの笑い声とミンガウのゴロゴロが恋しいです。」"
-],
-"\"Quando as pipas do outono voarem, procure o *Porto das Nuvens*. Estarei esperando. — Mamãe\"": [
-"\"When the autumn kites fly, look for the *Cloud Harbour*. I'll be waiting. — Mum\"",
-"« Quand les cerfs-volants d'automne s'envoleront, cherche le *Port des Nuages*. Je t'attendrai. — Maman »",
-"「秋の凧が飛ぶころ、*雲の港*を探してね。待っています。——お母さんより」"
-],
-"O Porto das Nuvens...": [
-"The Cloud Harbour...",
-"Le Port des Nuages...",
-"雲の港……"
-],
 "Fufu!": [
 "Fufu!",
 "Foufou !",
 "フフ！"
-],
-"Vovô... acho que eu vou precisar de uma mochila maior.": [
-"Grandpa... I think I'm going to need a bigger backpack.",
-"Papi... je crois qu'il me faudra un plus grand sac à dos.",
-"おじいちゃん……もっと大きいリュックがいるみたい。"
 ],
 "Ha! Mochila, sanduíche e meia de dormir. O resto, a coragem leva.": [
 "Ha! Backpack, sandwich and bed socks. Courage takes care of the rest.",
@@ -1089,16 +869,6 @@
 "Je l'écouterai tranquillement jusqu'au bout plus tard.",
 "あとでゆっくり最後まで聞こう。"
 ],
-"A canção que a mamãe cantava pra gente dormir. Amarelo, verde, azul, verde, amarelo, laranja...": [
-"The song Mum sang to send us to sleep. Yellow, green, blue, green, yellow, orange...",
-"La chanson que maman chantait pour nous endormir. Jaune, vert, bleu, vert, jaune, orange...",
-"寝る時にお母さんが歌ってくれた歌。黄、緑、青、緑、黄、オレンジ……"
-],
-"O Mingau adorava essa música. Ele ronronava no compasso.": [
-"Mingau loved this music. He purred in time with it.",
-"Mingau adorait cette musique. Il ronronnait en mesure.",
-"ミンガウはこの曲が大好きで、拍子に合わせてのどを鳴らしてた。"
-],
 "A ponte! A ventania de ontem levou metade das tábuas!": [
 "The bridge! Yesterday's gale took half the planks!",
 "Le pont ! La bourrasque d'hier a emporté la moitié des planches !",
@@ -1118,11 +888,6 @@
 "She's given me enough oranges already. Thank you, Big Orange Lady!",
 "Elle m'a déjà donné assez d'oranges. Merci, Dame Grosse-Orange !",
 "オレンジはもう十分もらったよ。ありがとう、オレンジ夫人！"
-],
-"Mingau? Mingaaau?": [
-"Mingau? Mingaaau?",
-"Mingau ? Mingaaau ?",
-"ミンガウ？ ミンガーウ？"
 ],
 "...gaaau... gau... au...": [
 "...gaaau... gau... au...",

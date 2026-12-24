@@ -61,7 +61,7 @@ const PONTE=(()=>{
     _put(id,look,x,y,face=V2(1,1),o={}){ const kind=o.kind||'person', e={id,x,y,face:[face.x,face.y],mode:o.mode||'idle',seed:o.seed!=null?o.seed:(x*3+y)%9,rad:.2,named:o.named!==false,sign:o.sign?1:0,solid:o.solid||false,kindG:kind}; if(o.z) e.z=o.z/ZK;
       const b=BICHO[look]; if(b){ e.draw=b(); e.look=look==='mingau'||look==='safira'?'mingau':null; e.kind=look==='crab'?'crab':look==='pigeon'?'pigeon':look; if(look==='safira') e.laco='#ff5f7e'; if(look==='mochibu') e.kind='pig'; } else e.look=look;
       e.noturn=o.turns===false||kind!=='person'&&o.turns!==true; e.fixo=e.mode!=='idle'||kind!=='person'||e.noturn; if(kind==='still') e.noturn=!o.turns;
-      if(kind==='walker'){ e.stops=o.stops; e.update=rota; e.noturn=1; } else if(kind==='cat'){ e.update=segue; e.solid=false; e.noturn=1; e.hz=e.id==='mingau'?.5:1.05; if(e.id==='mingau') e.rad=.12; }
+      if(kind==='walker'){ e.stops=o.stops; e.update=rota; e.noturn=1; } else if(kind==='cat'){ e.heel=1; e.update=segue; e.solid=false; e.noturn=1; e.hz=e.id==='mingau'?.5:1.05; if(e.id==='mingau') e.rad=.12; }
       else if(kind==='wander'||kind==='bird'){ e.area=o.area; e.shy=o.shy; e.fast=o.fast; e.slow=o.slow; e.rad=.08; e.noturn=1; e.update=kind==='bird'?(q,dt,G)=>{ FAUNA.wander(q,dt,G); q.z=Math.max(0,Math.min(2.2,(q.z||0)+(q.flee&&G.t-q.flee<1.1?dt*3.2:-dt*2.6))); }:FAUNA.wander; }
       if(e.named&&(CONHECIDOS[A.G.ch]||[]).includes(id)) e.talk=()=>agora().interact('npc',id); else if(e.named) e.talk=()=>acena(e);
       this.L.push(e); return {id,body:e,home:V3(x,0,y)}; }
@@ -135,7 +135,7 @@ const PONTE=(()=>{
     fix(key,at){ if(!H||(H instanceof Bahia)!==(n===4)) nova(n); }, ready(){ veste(); },
     exit:async x=>{ if(H.leave_by(x)) return; await A.leave(x); return A.travel(x.to,x.entry); }, stay:to=>n===5&&H.stay_here(to),
     arrive:async key=>{ await H.on_arrive(key); }, opening:async()=>{ await H.play_opening(); if(n===4){ S().seen[A.G.key]=1; } }, resume:async()=>{ if(!S().F['intro'+n]) return H.play_opening(); await H.on_arrive(A.G.key); }},o); }
-  return {capitulo,corpo,GameState,hud,fx,cast,world,LUGAR,MAPAS,GENTE,COISAS,SUBTITLES,JOGOS,CENAS5,TRECO,CARDS4,CARDS5,joga,get story(){ return H; },get cars(){ return elenco?elenco.cars:[]; },nova,Moods,
+  return {capitulo,corpo,GameState,hud,fx,cast,world,LUGAR,MAPAS,GENTE,COISAS,CAPITULOS,SUBTITLES,JOGOS,CENAS5,TRECO,CARDS4,CARDS5,joga,get story(){ return H; },get cars(){ return elenco?elenco.cars:[]; },nova,Moods,
     // the green man waits until everybody is on the other side
     tick(dt){ const G=A.G; if(!H||G.ch!==5||!S().F.verde5||G.key!=='rua') return; const on=[G.M,A.npc('dade')].some(e=>e&&e.x>11.5&&e.x<15.1&&e.y>6.3&&e.y<12.1); H._rt=on?0:(H._rt||0)+dt; if(H._rt>(G.M.y<6.4?6:14)){ H._rt=0; H.crossing_over(); } }};
 })();

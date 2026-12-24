@@ -3,7 +3,7 @@
 const STORY4=(()=>{
   const W=(name,look,col)=>({name,port:'ppl',look,col,voice:{o:0,k:'w'},mood:'happy'}), C=(name,who,col)=>({name,port:ALIEN4.portrait(who),col,voice:{o:1,k:'r'},mood:'happy'});
   const LOOK=()=>A.here()==='raia'||A.F.maio?'marina6':A.F.medalha?'marina7':'marina5';
-  const WHO={narr:{name:'',col:'#8a6f7a'},marina:{name:'Marina',port:'ppl',get look(){ return HERLOOK(); },col:'#ff5f7e',voice:{o:1,k:'r'},mood:'happy'},mingau:{name:'Mingau',port:'ppl',look:'mingau',col:'#7f8fb0',voice:{o:1,k:'w'}},
+  const WHO={narr:{name:'',col:'#8a6f7a'},marina:{name:'Marina',port:'ppl',get look(){ return HERLOOK(); },col:'#ff5f7e',voice:{o:1,k:'r'},mood:'happy'},mingau:{name:'Safira',port:'ppl',look:'mingau',col:'#7f8fb0',voice:{o:1,k:'w'}},
     otto:W('Tio Otto','otto','#e0803a'),dani:W('Tia Dani','dani','#2fae9a'),nono:W('Seu Nonô','nono','#38a0b0'),zefa:W('Dona Zefa','zefa','#e08a2a'),bento:W('Mestre Bento','bento','#2f7fa8'),valdir:W('Seu Valdir','valdir','#b5483c'),juca:W('Juca','juca','#3f9fd0'),jacira:W('Dona Jacira','jacira','#c98aa0'),tiao:W('Mestre Tião','tiao','#2f9a4f'),nina:W('Nina','nina','#e0a020'),dudu:W('Dudu','dudu','#d8483f'),caco:W('Caco','caco','#2f8a4a'),
     andorinha:W('Mestra Andorinha','andorinha','#b5483c'),grilo:W('Grilo','grilo','#4f9a4a'),pitanga:W('Pitanga','pitanga','#d8483f'),nara:W('Nara','nara','#2f8fc0'),iara:W('Iara','iara','#2f9a8a'),kaue:W('Kauê','kaue','#3f6fd0'),rosa4:W('Comandante Rosa','rosa4','#26467a'),
     mico:C('Chiclete','mico','#8a7a6c'),caramelo:C('Caramelo','caramelo','#c9843a'),tartaruga:C('Tartaruguinha','tartaruga','#4a8f7a'),bemtevi:C('Bem-te-vi','bemtevi','#d0a020')};

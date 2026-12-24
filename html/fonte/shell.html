@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#fff3dc">
+<meta name="theme-color" content="#010311">
 <title>Marina Está de Férias</title>
 <meta name="apple-mobile-web-app-title" content="Marina">
 <meta name="claude:search" content="Marina Está de Férias é um jogo de aventura e quebra-cabeça em 3D com visual de brinquedo, para celular e computador, em português, inglês, francês e japonês. Cap. 1: a garotinha procura o gatinho Mingau por vila, bosque, praia, mina e colina. Cap. 2: a caixinha de música vira nave e cai num planeta estranho. Cap. 3: um colar leva Marina à Paris de 1906, onde Santos Dumont constrói um relógio mágico e a leva para voar no 14-bis sobre Notre-Dame e a Torre. Desafios de memória, música e cores, trilha original e progresso salvo no navegador.">
@@ -14,19 +14,25 @@
 /*FONTS*/
 :root{--ink:#5b3b44;--paper:#fffdf8;--pink:#ff5f7e;--deep:#c93a58;--navy:#232a5c;--cream:#fff3dc;--gold:#ffc53a;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--cream);font-family:"M PLUS Rounded 1c",ui-rounded,"Hiragino Maru Gothic ProN",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#010311;font-family:"M PLUS Rounded 1c",ui-rounded,"Hiragino Maru Gothic ProN",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:var(--st) var(--sr) var(--sb) var(--sl)}
 #stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;touch-action:none;--il:0px;--it:0px;--ir:0px;--ib:0px}
-#boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:12px;background:var(--cream);transition:opacity .45s;pointer-events:none}
+#boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:12px;background:#010311;transition:opacity .45s;pointer-events:none}
 #boot.off{opacity:0}
-#boot{flex-direction:column;gap:0;font-family:"M PLUS Rounded 1c",ui-rounded,"Hiragino Maru Gothic ProN",system-ui,sans-serif;font-weight:800;text-align:center}
-#boot b{font-size:clamp(46px,min(17vw,20vh),104px);line-height:1;color:var(--pink);letter-spacing:.02em;text-shadow:0 .045em 0 var(--deep)}
-#boot span{margin-top:.1em;padding:.16em .9em .2em;border-radius:99em;font-size:clamp(17px,min(5.6vw,7vh),34px);line-height:1.25;color:var(--ink);background:var(--gold);transform:rotate(-2.5deg);box-shadow:0 .1em 0 #d99a1c}
-#boot p{display:flex;gap:12px;margin:clamp(16px,5vh,34px) 0 0}
+#boot{flex-direction:column;gap:0;background:#010311}
+#boot img{width:min(74vw,58vh,430px);height:auto;margin-top:-4vh}
+#boot p{display:flex;gap:12px;margin:-2vh 0 0}
 #boot i{width:16px;height:16px;border-radius:50%;background:var(--pink);box-shadow:inset -3px -4px 0 rgba(91,59,68,.14);animation:hop .7s ease-in-out infinite alternate}
 #boot i:nth-child(2){background:var(--gold);animation-delay:.14s}#boot i:nth-child(3){background:#5cc552;animation-delay:.28s}
 @keyframes hop{from{transform:translateY(7px) scale(1.08,.92)}to{transform:translateY(-13px)}}
 #veil{position:absolute;inset:0;z-index:4;background:#fff3dc;opacity:0;pointer-events:none}
+/* ---- without a finger: the golden ring and the golden hand ---- */
+#ring{position:absolute;left:0;top:0;z-index:40;display:none;pointer-events:none;border:4px solid #ffc62e;box-shadow:0 0 0 4px rgba(255,255,255,.96),inset 0 0 0 1.5px rgba(255,255,255,.95),0 4px 10px 2px rgba(64,26,30,.34);will-change:transform}
+#ring svg{position:absolute;left:-13px;top:-17px;animation:twinkle 1.9s ease-in-out infinite}#ring.dim svg{display:none}
+@keyframes twinkle{0%,100%{transform:rotate(-13deg)}50%{transform:translateY(-3px) rotate(13deg)}}
+#hand{position:absolute;left:-19px;top:-19px;width:38px;height:38px;z-index:39;display:none;pointer-events:none;border-radius:50%;border:4.5px solid #ffc62e;box-shadow:0 0 0 3px rgba(255,255,255,.96),inset 0 0 0 2px rgba(255,255,255,.95),0 4px 9px rgba(64,26,30,.36);background:radial-gradient(circle,#ffc62e 0 3.5px,#fff 3.6px 5.5px,transparent 5.6px)}
+body.keys{cursor:none}
+#toast em{font-style:normal;color:var(--deep);font-weight:800}
 #gl,#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 #stage.still #gl{visibility:hidden}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:none;background:none;padding:0}
@@ -93,32 +99,16 @@ svg{display:block}
 #bars:before,#bars:after{content:"";position:absolute;left:0;right:0;height:7%;background:#1c1420;visibility:hidden;transition:transform .5s,visibility 0s .5s}
 #bars:before{top:0;transform:translateY(calc(-100% - 2px))}#bars:after{bottom:0;transform:translateY(calc(100% + 2px))}
 #bars.on:before,#bars.on:after{transform:none;visibility:visible;transition:transform .5s}
-/* ---- title ---- */
-#title{position:absolute;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(5vh + var(--it)) calc(16px + var(--ir)) calc(5vh + var(--ib)) calc(16px + var(--il));background:linear-gradient(rgba(255,243,220,.0),rgba(255,243,220,0) 60%,rgba(255,243,220,.55))}
-#title.on{display:flex}
-#title .tbox{display:contents}
-.logo{text-align:center;animation:float 4s ease-in-out infinite}
-.logo small{display:inline-block;padding:4px 14px;border-radius:999px;background:rgba(255,253,248,.92);font-weight:800;font-size:14px;color:var(--ink);box-shadow:0 2px 0 rgba(91,59,68,.15)}
-.logo b{display:block;font-size:min(22vw,120px);line-height:1;font-weight:800;color:var(--pink);letter-spacing:.02em;-webkit-text-stroke:2px #fff;text-shadow:0 5px 0 var(--deep),0 9px 22px rgba(120,40,60,.3);margin-top:4px}
-.small .logo b{font-size:min(15vw,84px)}
-.logo i{display:inline-block;font-style:normal;margin-top:-.12em;padding:.1em .85em .16em;border-radius:99em;font-weight:800;font-size:clamp(15px,min(5.4vw,3.6vh + 6px),32px);line-height:1.3;color:var(--ink);background:var(--gold);transform:rotate(-2.5deg);box-shadow:0 .12em 0 #d99a1c,0 0 0 3px #fff,0 .3em .7em rgba(120,40,60,.25);white-space:nowrap}
-.lying .logo i{font-size:min(26px,2.9vw)}
-:lang(ja) .logo b{letter-spacing:-.02em}
-.tall:lang(ja) .logo b,.tall :lang(ja) .logo b{margin-top:22px}
-@keyframes float{50%{transform:translateY(-6px)}}
-/* a phone lying down: the name and the two friends on the left, the chapters on the right */
-.lying #title{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;padding-top:calc(10px + var(--it));padding-bottom:calc(10px + var(--ib))}
-.lying #title .logo{flex:1 1 0;align-self:flex-start;padding-top:2px}
-.lying #title .logo b{font-size:min(88px,calc((100vw - 388px - var(--il) - var(--ir))/3.55))}
-.lying #title .bot{flex:0 1 392px;min-width:0}
-:is(.lying,.tall) #title .chs{flex-direction:column;gap:8px;max-width:460px}
-:is(.lying,.tall) #title .chc{flex:none;width:100%;max-width:none;display:grid;grid-template-columns:1fr auto;column-gap:10px;text-align:left;padding:7px 10px 8px 16px;align-items:center}
-:is(.lying,.tall) #title .chc small{align-self:end}:is(.lying,.tall) #title .chc b{grid-column:1;align-self:start;line-height:1.2}:is(.lying,.tall) #title .chc .btns{grid-column:2;grid-row:1/3;margin:0;flex-wrap:nowrap}
-:is(.lying,.tall) #title .chc .btns button{padding:5px 13px;font-size:14px;min-height:42px}
-.tiny #title .chs{gap:6px}.tiny #title .chc{padding:4px 8px 5px 14px}.tiny #title .chc .btns button{min-height:38px}
-.lying #tsnd{left:calc(12px + var(--il));right:auto;top:auto;bottom:calc(10px + var(--ib))}
+/* ---- the picture book of the opening ---- */
+#title{position:absolute;inset:0;z-index:9;display:none;overflow:hidden;background:#cfe6ee}
+#title.on{display:block}
+#title canvas{position:absolute;left:0;top:0;touch-action:none}
+#mesa,#livro{width:100%;height:100%}
+#folhas{width:min(120vw,120vh);height:min(120vw,120vh);transform-origin:0 0;animation:folhas 9s ease-in-out infinite alternate;pointer-events:none}
+@keyframes folhas{from{transform:translate(-3%,-2%) rotate(-1.2deg)}50%{transform:translate(0,-1%) rotate(1deg)}to{transform:translate(-2%,1%) rotate(-.4deg) scale(1.02)}}
+#cortina{position:absolute;inset:0;z-index:21;background:#fff4dc;opacity:0;pointer-events:none}#cortina.on{opacity:1;pointer-events:auto}
 /* big screens: everything that is read or touched grows with the screen */
-#title .logo,#title .bot,#tsnd,#dlg,.round,#inv,#toast,#got{zoom:var(--u,1)}
+#dlg,.round,#inv,#toast,#got{zoom:var(--u,1)}
 /* ---- cards ---- */
 #ov{position:absolute;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:calc(10px + var(--it)) calc(12px + var(--ir)) calc(10px + var(--ib)) calc(12px + var(--il));background:rgba(60,40,50,.32)}
 #ov.on{display:flex}
@@ -133,6 +123,8 @@ svg{display:block}
 .card p.small{font-size:12.5px;opacity:.7;margin-top:10px}
 .card canvas.art{display:block;width:100%;height:min(34vh,200px);border-radius:16px;margin-bottom:8px}
 .small .card canvas.art{height:min(30vh,120px)}
+.card h2.cap{font-size:22px;line-height:1.25;margin:10px 0 2px}
+.card .stars{display:flex;justify-content:center;gap:3px;margin:2px 0 8px;font-size:23px;line-height:1}.card .stars i{font-style:normal;color:#eadfcf}.card .stars i.on{color:#ffc53a;text-shadow:0 1.5px 0 #d99a1c}
 .card .totals{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
 .card .totals span{padding:5px 14px;border-radius:999px;background:var(--cream);font-weight:800;font-size:14px}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
@@ -168,7 +160,7 @@ svg{display:block}
 </head>
 <body>
 <div id="safe"></div>
-<div id="boot"><b>Marina</b><span>Está de Férias</span><p><i></i><i></i><i></i></p></div>
+<div id="boot"><img src="data:image/webp;base64,/*MARCA*/" width="560" height="560" alt="jardimsonoro.com"><p><i></i><i></i><i></i></p></div>
 <script>(()=>{let l=null;try{l=localStorage.getItem('marina.lang')}catch(e){}const T={pt:['Marina','Está de Férias'],en:['Marina','on Vacation'],fr:['Marina','en vacances'],ja:['マリーナ','のなつやすみ']};if(!T[l])l=(navigator.languages||[navigator.language||'']).map(x=>String(x).slice(0,2).toLowerCase()).find(x=>T[x])||'en';const b=document.getElementById('boot'),t=T[l];b.lang=l;b.children[0].textContent=t[0];b.children[1].textContent=t[1]})()</script>
 <div id="stage">
   <canvas id="gl"></canvas>
@@ -184,10 +176,13 @@ svg{display:block}
   <div id="got"><div class="gt"></div></div>
   <div id="catch"></div>
   <div id="dlg"><canvas id="dport"></canvas><div class="dbody"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div><div id="dnext"></div></div>
-  <div id="title"></div>
+  <div id="title"><canvas id="mesa"></canvas><canvas id="folhas"></canvas><canvas id="livro"></canvas></div>
+  <div id="cortina"></div>
   <canvas id="mapc"></canvas>
   <div id="ov"><div id="card" class="card"></div></div>
   <canvas id="wipe"></canvas>
+  <div id="hand"></div>
+  <div id="ring"><svg viewBox="-16 -16 32 32" width="32" height="32"><path d="M0-14 4.1-5 13.7-4.3 6.4 2.1 8.6 11.6 0 6.5-8.6 11.6-6.4 2.1-13.7-4.3-4.1-5Z" fill="#ffc62e" stroke="#fff" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke"/></svg></div>
 </div>
 <script type="application/json" id="dict"><!--DICT--></script>
 <!--SCRIPTS-->

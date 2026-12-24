@@ -11,7 +11,7 @@ const STORY2=(()=>{
   const port=who=>ALIEN.portrait(who);
   const WHO={
     marina:{name:'Marina',port:'ppl',look:'marina2',col:'#ff5f7e',voice:{o:2,k:'r'}},
-    mingau:{name:'Mingau',port:'ppl',look:'mingau',col:'#8a9ab8',voice:{o:2,k:'w'}},
+    mingau:{name:'Safira',port:'ppl',look:'mingau',col:'#8a9ab8',voice:{o:2,k:'w'}},
     bolinha:{name:'Bolinha',port:port('bolinha'),col:'#ff7fb0',voice:{o:2,k:'r'}},
     parafuso:{name:'Seu Parafuso',port:port('parafuso'),col:'#5f9aac',voice:{o:1,k:'w'}},
     grave:{name:'Grave',port:port('grave'),col:'#9a6ad0',voice:{o:0,k:'r'}},
@@ -102,12 +102,12 @@ const STORY2=(()=>{
   // ---------- talks ----------
   async function talkMingau(){ AUDIO.sfx('meow'); const m=npc('mingau'); if(m) FX.heart(m.x,m.y,1); await say('mingau',hint()); }
   async function talkBolinha(){ const f=A.F;
-    if(!f.bolinha1){ f.bolinha1=1; await say('bolinha','Oi! Oi! Você caiu do céu! Eu vi! Fez assim: fiuuuu... PUF!'); await say('marina','Oi! Eu sou a Marina. E este é o Mingau. A nossa nave perdeu umas peças...');
+    if(!f.bolinha1){ f.bolinha1=1; await say('bolinha','Oi! Oi! Você caiu do céu! Eu vi! Fez assim: fiuuuu... PUF!'); await say('marina','Oi! Eu sou a Marina. E esta é a Safira. A nossa nave perdeu umas peças...');
       await say('bolinha','Peças brilhantes! Choveram peças! Uma rolou pra *Feira Funk*, seguindo a trilha. As outras voaram longe: pro *Jardim dos Gigantes*, pro *Deserto Rosa* e pra *Pirâmide do Ritmo*!');
       await say('bolinha','Mas só se chega lá de *bolhônibus*... ou de pernas compridas!'); await say('mingau','Ótimo. Eu tenho pernas curtas e nenhum dinheiro.'); return; }
     if(A.talked('bolinha3')===3){ const b=npc('bolinha'); await say('bolinha','Quer ver o meu truque? Eu fecho o olho e... SUMI!'); if(b){ b.hidden=true; AUDIO.sfx('pop'); await wait(1.2); b.hidden=false; AUDIO.sfx('pop'); } await say('marina','(happy) Você estava aí o tempo todo!'); await say('bolinha','Shhh! Não conta pra ninguém.'); return A.egg('bolinha'); }
-    if(f.cap2) return say('bolinha',pick('bol2',['Você vai voltar? Promete? Traz aquele gato que fala!','A sua nave cantou tão bonito que eu chorei de um olho só.']));
-    return say('bolinha',pick('bol',['Você tem cheiro de planeta azul!','Eu tenho um olho só, mas vejo o dobro.','Aqui na cratera chove meteoro de morango. Uma vez por ano.','O seu gato fala? O meu peixe canta. Desafinado.'])); }
+    if(f.cap2) return say('bolinha',pick('bol2',['Você vai voltar? Promete? Traz aquela gata que fala!','A sua nave cantou tão bonito que eu chorei de um olho só.']));
+    return say('bolinha',pick('bol',['Você tem cheiro de planeta azul!','Eu tenho um olho só, mas vejo o dobro.','Aqui na cratera chove meteoro de morango. Uma vez por ano.','A sua gata fala? O meu peixe canta. Desafinado.'])); }
   async function talkParafuso(){ const f=A.F, n=A.count('frutabolha');
     if(f.manivela_dada) return say('parafuso',pick('par2',['E a manivela? Girando bem? Pra frente, nunca na direção do bigode!','Com três frutas-bolha eu fiz um suco que me deu ideia pra um robô novo.','Parafuso, porca, arruela... e paciência, que é a peça mais cara.']));
     if(!f.parafuso1){ f.parafuso1=1; await say('parafuso','Bzzz! Freguesa nova! Bem-vinda à Oficina do Parafuso. Se não tem aqui, é porque ainda não inventaram. Ou porque eu perdi.');
@@ -158,7 +158,7 @@ const STORY2=(()=>{
     await say('calmo','O *cilindro* foi parar no *Deserto Rosa*, na boca do Rosto que Sonha. Só a *Pernalta* atravessa as dunas. E ela adora fruta-bolha.'); if(c) c.mode='idle'; }
   async function talkBebe(){ const b=npc('bebe');
     if(A.has('paoestrela')){ await say('marina','Quer um pedacinho de pão-estrela?'); A.take('paoestrela'); AUDIO.sfx('nham'); if(b) FX.heart(b.x,b.y,3); await say('bebe','NHAM! Bubu... GOSTOSO! Bolha! Bolha!'); return A.egg('bebe'); }
-    return say('bebe',pick('beb',['Bubu! Bolha!','Ihihi! (sopra uma bolha do tamanho da Marina)','Mamã... papá... MINGAU!'])); }
+    return say('bebe',pick('beb',['Bubu! Bolha!','Ihihi! (sopra uma bolha do tamanho da Marina)','Mamã... papá... SAFIRA!'])); }
   async function talkPernalta(){ const f=A.F, here=A.here();
     if(here==='deserto') return say('pernalta','Quando quiser voltar pro Jardim, é só subir. Sem cócegas no pescoço!');
     if(f.pernalta_ok) return say('pernalta','Sobe quando quiser. Placa do Deserto, ali na beira do jardim. Sem cócegas!');
@@ -185,7 +185,7 @@ const STORY2=(()=>{
     if(!f.nave_vista){ f.nave_vista=1; await say('marina','A caixinha-nave... toda torta!'); await MINI2.parts(); await say('marina','Faltam a *manivela*, a *mola de ouro*, o *cilindro de música* e a *estrela da tampa*!'); await say('mingau','E o meu café da manhã. Mas esse não cai do céu.'); }
     const have=carrying(); if(have.length){ for(const k of have){ A.take(k); f['p_'+k]=1; AUDIO.sfx('build'); const P=A.prop('nave'); FX.burst(P.x,P.y,1.6,12,['#ffd23f','#fffdf8'],1.2); await say('marina',{manivela:'A manivela, no lugar!',mola:'A mola de ouro, bem guardadinha!',cilindro:'O cilindro de música, de volta na janelinha!',estrela:'A estrela da tampa, lá no alto!'}[k]); } }
     if(installed()<4){ if(!have.length){ await MINI2.parts(); } return say('marina','(think) '+T_(installed()===3?'Ainda falta uma peça.':'Ainda faltam {n} peças.',{n:4-installed()})); }
-    await say('marina','(happy) Tudo no lugar! Agora é dar corda na caixinha... e torcer!'); await say('mingau','Gira pra frente. Nunca na direção do gato.');
+    await say('marina','(happy) Tudo no lugar! Agora é dar corda na caixinha... e torcer!'); await say('mingau','Gira pra frente. Nunca na direção da gata.');
     const ok=await MINI2.crank(); if(!ok) return say('marina','(think) Preciso girar a manivela até a canção tocar inteirinha.');
     await MINI2.launch(); }
   async function talkTele(){ const f=A.F, here=A.here(); if(!f.tele) return say('marina',here==='cratera'?'Um tele-transportador... apagado. Será que liga em algum lugar?':'Um tele-transportador... sem energia.');
@@ -230,24 +230,22 @@ const STORY2=(()=>{
   // ---------- the beginning: the window, the box, the stars, the fall ----------
   // the bedroom window at night: Marina on the sill, Mingau asleep beside her, mother's music box playing; the moon and stars outside
   async function opening(){ A.cinema(0); UI.hud(false); A.G.shipHidden=1; const M0=A.G.M, m0=npc('mingau'); if(M0) M0.hidden=true; if(m0){ m0.hidden=true; m0.hold=1; }
-    await A.page('Depois da festa, a <b>Marina</b> ficou na janela contando estrelas, com o <b>Mingau</b> enroladinho ao lado... até adormecer.<br><br>A caixinha de música da mamãe tocava baixinho...',{art:ART3.asleep});
+    await A.page('Depois da festa, a <b>Marina</b> ficou na janela contando estrelas, com a <b>Safira</b> enroladinha ao lado... até adormecer.<br><br>A caixinha de música da mamãe tocava baixinho...',{art:ART3.asleep});
     await A.page('...até que a caixinha começou a girar, girar, e virou uma <b>nave</b>! E lá foram os dois, estrelas adentro, para longe, muito longe.',{art:ART3.fly,btn:'Voar'});
     UI.hud(true); await MINI2.crash();
     await say('marina','(surprised) Ai, ai, ai... que pouso!'); await say('mingau','Pouso? Isso foi um tombo, Marina. Um tombo com estrelas.');
-    await say('marina','(surprised) MINGAU?! Você... está FALANDO?'); await say('mingau','É um sonho. Nos sonhos os gatos falam. Eu falo o tempo todo, aliás. Vocês é que não entendem.');
+    await say('marina','(surprised) SAFIRA?! Você... está FALANDO?'); await say('mingau','É um sonho. Nos sonhos os gatos falam. Eu falo o tempo todo, aliás. Vocês é que não entendem.');
     await say('marina','(think) Um sonho... Então a caixinha virou nave, e a nave caiu num planeta estranho.'); await say('marina','(sad) Eu quero voltar pra casa...');
     await say('mingau','Então vamos consertar essa caixinha. Sem ela, nada de voltar pra casa. Nem de café da manhã.');
-    await narr('Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir. Toque no Mingau para uma dica.'); A.F.intro=1; A.save(); }
+    await narr('Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir. Toque na Safira para uma dica.'); A.F.intro=1; A.save(); }
   async function resume(){ if(!A.F.intro&&A.here()==='cratera') return opening(); }
   function fix(key,pos){ const f=A.F, S1=A.G.SAVE(); if(!S1) return; if(f.voo&&!f.cap2){ f.voo=0; f.lancado=0; } }
   const island=()=>false;
   // ---------- the end of the dream ----------
   async function ending(){ const f=A.F; f.cap2=1; A.save();
-    await A.page('A Marina acordou com o sol na janela. O Mingau ronronava no travesseiro, e a caixinha de música estava ali, quietinha...<br><br>...com um grãozinho de areia cor-de-rosa preso na tampa.',{art:ART3.bed,btn:'Acordar'});
-    await say('marina','(think) Mingau... você falou comigo esta noite?'); await say('mingau','Miau.'); await narr('E piscou um olho só.');
-    const S1=S0(), mins=Math.max(1,Math.round(S1.time/60)), eggs=Object.keys(S1.eggs).length;
-    UI.cardOpen(`<h2>${T_('Fim do Capítulo {n}',{n:2})}</h2><p class="story">${T_('A caixinha voltou a tocar, o planeta dos sonhos ganhou uma festa e a Marina trouxe de volta uma canção um pouco mais corajosa.<br><b>Continua...</b>')}</p><div class="totals"><span>${T_('{n} min de sonho',{n:mins})}</span><span>${T_('{n} de {m} segredos',{n:eggs,m:EGGS})}</span></div><div class="btns"><button class="main" id="ecst">${T_('Passear pelo sonho')}</button><button id="ecti">${T_('Tela inicial')}</button></div>`,'page');
-    await new Promise(res=>{ document.getElementById('ecst').onclick=()=>{ AUDIO.sfx('tap'); UI.cardClose(); res(); }; document.getElementById('ecti').onclick=()=>{ AUDIO.sfx('tap'); UI.cardClose(); A.wipe(()=>A.G.toTitle()); res(); }; }); }
+    await A.page('A Marina acordou com o sol na janela. A Safira ronronava no travesseiro, e a caixinha de música estava ali, quietinha...<br><br>...com um grãozinho de areia cor-de-rosa preso na tampa.',{art:ART3.bed,btn:'Acordar'});
+    await say('marina','(think) Safira... você falou comigo esta noite?'); await say('mingau','Miau.'); await narr('E piscou um olho só.');
+    const S1=S0(), r=await UI.theEnd({n:2,title:'Fim do Capítulo {n}',text:'A caixinha voltou a tocar, o planeta dos sonhos ganhou uma festa e a Marina trouxe de volta uma canção um pouco mais corajosa.<br><b>Continua...</b>',time:'{n} min de sonho',mins:Math.max(1,Math.round(S1.time/60)),eggs:Object.keys(S1.eggs).length,all:EGGS,btn:'Passear pelo sonho'}); if(r) A.wipe(()=>A.G.toTitle()); }
 
   // ---------- the map of the dream ----------
   const MAP={title:'Mapa do sonho',space:1,keys:['cratera','feira','jardim','deserto','piramide'],spots:{cratera:[.2,.55],feira:[.42,.3],jardim:[.76,.3],deserto:[.74,.74],piramide:[.36,.8]}, wide:{cratera:[.17,.5],feira:[.4,.25],jardim:[.76,.27],deserto:[.79,.7],piramide:[.47,.75]},

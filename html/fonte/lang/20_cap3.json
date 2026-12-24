@@ -4,11 +4,6 @@
 "Le collier du temps",
 "時の首かざり"
 ],
-"Vovó Celeste": [
-"Grandma Celeste",
-"Mamie Céleste",
-"セレステおばあちゃん"
-],
 "Madame Margot": [
 "Madame Margot",
 "Madame Margot",
@@ -124,16 +119,6 @@
 "Contre l'oreille, on entend une toute petite mer.",
 "耳にあてると、ちっちゃな海の音がする。"
 ],
-"Quentinho. O Mingau não tira o olho dele.": [
-"Nice and warm. Mingau can't take his eyes off it.",
-"Tout chaud. Mingau ne le quitte pas des yeux.",
-"ほかほか。ミンガウがじーっと見ている。"
-],
-"Uma sardinha do Sena. O Mingau está sendo muito educado de repente.": [
-"A sardine from the Seine. Mingau is suddenly being very polite.",
-"Une sardine de la Seine. Mingau est soudain très poli.",
-"セーヌ川のイワシ。ミンガウが急にお行儀よくなった。"
-],
 "Chapéu amassado": [
 "Crumpled hat",
 "Chapeau cabossé",
@@ -178,11 +163,6 @@
 "Métro ticket",
 "Ticket de métro",
 "メトロの切符"
-],
-"Vale uma viagem por baixo da cidade. O Mingau disse que toupeira é que gosta disso.": [
-"Good for one trip under the city. Mingau says that's the kind of thing moles enjoy.",
-"Bon pour un voyage sous la ville. Mingau dit que c'est un truc de taupe.",
-"町の下を一回旅できる。ミンガウは「モグラの趣味だね」だって。"
 ],
 "Verniz da Berta": [
 "Berthe's varnish",
@@ -399,11 +379,6 @@
 "Et personne ne se promène tête nue dans Paris. Ce béret était à ma nièce.",
 "それに、パリを歩くのに帽子なしなんていけないわ。このベレー帽、めいのだったの。"
 ],
-"Boina para gato não tem?": [
-"No berets for cats?",
-"Pas de béret pour chat ?",
-"ねこ用のベレー帽は？"
-],
 "Eu amei Paris! Vou contar tudo para a vovó. Colar, pra casa, por favor!": [
 "I love Paris! I'm going to tell Grandma everything. Necklace, take us home, please!",
 "J'adore Paris ! Je vais tout raconter à Mamie. Collier, à la maison, s'il te plaît !",
@@ -589,11 +564,6 @@
 "Quelle longue chienne ! Je vais la caresser de la tête à la queue.",
 "なんて長い犬！ 頭からしっぽまでなでてあげよう。"
 ],
-"Leva um lanche. É longe.": [
-"Take a snack. It's a long way.",
-"Prends un goûter. C'est loin.",
-"おやつを持っていきなよ。遠いから。"
-],
 "Carinho, carinho, carinho... cheguei no rabo!": [
 "Pet, pet, pet... I made it to the tail!",
 "Une caresse, une caresse, une caresse... Arrivée à la queue !",
@@ -673,11 +643,6 @@
 "Very high. Shall we see the rest of the city?",
 "Très haut. On va voir le reste de la ville ?",
 "たしかに高い。町のほかの場所も見てこない？"
-],
-"Mingau, você sobe lá pra mim?": [
-"Mingau, will you climb up there for me?",
-"Mingau, tu montes là-haut pour moi ?",
-"ミンガウ、あそこまで登ってくれる？"
 ],
 "Eu subo. Mas trabalho em altura se paga em peixe.": [
 "I will. But work at heights is paid in fish.",
@@ -878,11 +843,6 @@
 "A river",
 "La rivière",
 "川"
-],
-"O Mingau": [
-"Mingau",
-"Mingau",
-"ミンガウ"
 ],
 "Travesseiro não tem boca. O meu, pelo menos, nunca me respondeu.": [
 "A pillow has no mouth. Mine, at least, has never answered me.",
@@ -1354,11 +1314,6 @@
 "On dirait un chat mouillé qui a séché au vent.",
 "ぬれたねこが風でかわいたみたいだ。"
 ],
-"Só mais um pedacinho... Ops. Mingau, você está de bigode cor-de-rosa!": [
-"Just one more little bit... Oops. Mingau, you've got a pink moustache!",
-"Encore un tout petit bout... Oups. Mingau, tu as une moustache rose !",
-"あとちょっとだけ……あっ。ミンガウ、ピンクのおひげがついてる！"
-],
 "Não. Conte. Para ninguém.": [
 "Don't. Tell. Anyone.",
 "Ne le dis. À. Personne.",
@@ -1539,20 +1494,10 @@
 "C'est le chat de l'affiche ! Le Chat en Frac en personne ! Ça fait des années qu'on en cherche un qui sache *poser*.",
 "ポスターのねこよ！ 「えんび服のネコ」ご本人！ *ポーズ*のとれるねこを、何年もさがしてたの。"
 ],
-"Mingau, faz uma pose?": [
-"Mingau, strike a pose?",
-"Mingau, tu prends la pose ?",
-"ミンガウ、ポーズしてみて？"
-],
 "Que olhar! Que cauda! Que desprezo! Perfeito!": [
 "What eyes! What a tail! What disdain! Perfect!",
 "Quel regard ! Quelle queue ! Quel dédain ! Parfait !",
 "その目！ そのしっぽ！ その知らん顔！ 完ぺき！"
-],
-"Tomem: sobrou *seda* da minha saia nova. Leve, leve, que nem sente que existe.": [
-"Here: there was some *silk* left from my new skirt. So light it hardly knows it exists.",
-"Tenez : il restait de la *soie* de ma jupe neuve. Légère, légère, elle ne sait même pas qu'elle existe.",
-"どうぞ、新しいスカートの*絹*があまってるの。軽くて軽くて、あるのを忘れるくらい。"
 ],
 "Autógrafos, só depois das seis.": [
 "Autographs after six only.",
@@ -2069,11 +2014,6 @@
 "Glou !",
 "ごくっ！"
 ],
-"\"Hoje: O Gato de Fraque, em Montmartre.\" O desenho é a cara do Mingau!": [
-"\"Tonight: The Cat in Tails, in Montmartre.\" The drawing looks just like Mingau!",
-"« Ce soir : Le Chat en Frac, à Montmartre. » Le dessin, c'est Mingau tout craché !",
-"「今夜、モンマルトル『えんび服のネコ』」。この絵、ミンガウにそっくり！"
-],
 "Um cavalo de verdade puxando a carruagem! Ele tem cílios compridos.": [
 "A real horse pulling the carriage! He has such long eyelashes.",
 "Un vrai cheval qui tire la voiture ! Il a de longs cils.",
@@ -2114,11 +2054,6 @@
 "Un, deux, trois... Ils se sont tous envolés ! On aurait dit un nuage pressé.",
 "いち、に、さん……みんな飛んでった！ 急いでる雲みたい。"
 ],
-"Tem flor de toda cor. O Mingau espirrou em três.": [
-"There are flowers of every colour. Mingau sneezed at three of them.",
-"Il y a des fleurs de toutes les couleurs. Mingau a éternué sur trois.",
-"いろんな色のお花。ミンガウは三つでくしゃみした。"
-],
 "Quantos telhados! Cada chaminé é uma casa fazendo sopa.": [
 "So many roofs! Every chimney is a house making soup.",
 "Que de toits ! Chaque cheminée, c'est une maison qui fait de la soupe.",
@@ -2144,11 +2079,6 @@
 "Rester encore un peu",
 "もう少しここにいる"
 ],
-"Um balão preso por uma cordinha. Que nem o Mingau na hora do banho.": [
-"A balloon held by a little rope. Just like Mingau at bath time.",
-"Un ballon retenu par une petite corde. Comme Mingau à l'heure du bain.",
-"ひも一本でつながれた気球。おふろの時間のミンガウみたい。"
-],
 "Um moinho no meio da cidade! Ele mói vento.": [
 "A windmill in the middle of the city! It grinds wind.",
 "Un moulin en pleine ville ! Il moud du vent.",
@@ -2158,11 +2088,6 @@
 "The sails have little lights. It must be so the wind doesn't get lost at night.",
 "Les ailes ont des petites lumières. C'est sûrement pour que le vent ne se perde pas la nuit.",
 "羽根に明かりがついてる。夜でも風が迷子にならないようにかな。"
-],
-"\"O Gato de Fraque\". Mingau, você não me contou que era famoso!": [
-"\"The Cat in Tails\". Mingau, you never told me you were famous!",
-"« Le Chat en Frac ». Mingau, tu ne m'avais pas dit que tu étais célèbre !",
-"「えんび服のネコ」。ミンガウ、有名人だったの？ 教えてよ！"
 ],
 "\"Cancan, mágica e um senhor que imita chaleira.\"": [
 "\"Cancan, magic and a gentleman who impersonates a kettle.\"",
@@ -2304,11 +2229,6 @@
 "Ne regarde pas en bas. J'ai regardé pour nous deux.",
 "下は見ちゃだめ。ぼくが二人分見といた。"
 ],
-"A Marina está de férias! E férias de verdade são na casa da Vovó Celeste, onde o bolo sai do forno às quatro e ninguém tem pressa.": [
-"Marina is on vacation! And a real vacation means Grandma Celeste's house, where the cake comes out of the oven at four and nobody is in a hurry.",
-"Marina est en vacances ! Et les vraies vacances, c'est chez Mamie Céleste, où le gâteau sort du four à quatre heures et où personne n'est pressé.",
-"マリーナはお休み中！ お休みといえば、セレステおばあちゃんのおうち。四時にはケーキが焼けて、だれも急がないところ。"
-],
 "No terceiro dia, choveu. E, quando chove, o melhor lugar do mundo é o <b>sótão</b>.": [
 "On the third day, it rained. And when it rains, the best place in the world is the <b>attic</b>.",
 "Le troisième jour, il a plu. Et quand il pleut, le meilleur endroit du monde, c'est le <b>grenier</b>.",
@@ -2348,11 +2268,6 @@
 "I smell butter. Lots of butter. We're in *Paris*.",
 "Ça sent le beurre. Beaucoup de beurre. On est à *Paris*.",
 "バターのにおい。すごくバターのにおい。ここは*パリ*だ。"
-],
-"MINGAU! Você está falando de novo!": [
-"MINGAU! You're talking again!",
-"MINGAU ! Tu reparles !",
-"ミンガウ！ またしゃべってる！"
 ],
 "Deve ser o fuso horário.": [
 "It must be the time difference.",
@@ -2954,11 +2869,6 @@
 "{n} lumières",
 "光 {n}こ"
 ],
-"Sacode.": [
-"Shake it.",
-"Secoue.",
-"ふってみたら？"
-],
 "Paris inteira, e nenhuma pressa. Isto sim é férias.": [
 "All of Paris, and no hurry at all. Now that's a vacation.",
 "Tout Paris, et rien qui presse. Ça, ce sont des vacances.",
@@ -3038,5 +2948,275 @@
 "{n} light",
 "{n} lumière",
 "光 {n}こ"
+],
+"Quentinho. Se a Safira estivesse aqui, já tinha sumido uma ponta.": [
+"Nice and warm. If Safira were here, one end would be gone already.",
+"Tout chaud. Si Safira était là, il manquerait déjà un bout.",
+"ほかほか。サフィラがいたら、もうはしっこがなくなってるね。"
+],
+"Uma sardinha do Sena. Aquela gaivota não tira o olho dela.": [
+"A sardine from the Seine. That seagull can't take its eyes off it.",
+"Une sardine de la Seine. Cette mouette ne la quitte pas des yeux.",
+"セーヌ川のイワシ。あのカモメがじーっと見てる。"
+],
+"Vale uma viagem por baixo da cidade. Que nem toupeira, só que de chapéu.": [
+"Good for one trip under the city. Like a mole, only with a hat.",
+"Valable pour un voyage sous la ville. Comme une taupe, mais avec un chapeau.",
+"街の下を一回旅できる切符。モグラみたいに。ただし、帽子つきで。"
+],
+"Agora, sim: uma parisiense dos pés à boina!": [
+"Now that's more like it: a Parisian from her toes to her beret!",
+"Voilà : une vraie Parisienne, des pieds jusqu'au béret !",
+"これでよし。足の先からベレー帽まで、りっぱなパリジェンヌよ！"
+],
+"Sacode. Com relógio às vezes funciona.": [
+"Give it a shake. It sometimes works with clocks.",
+"Secoue-le. Avec les montres, ça marche parfois.",
+"振ってごらんなさい。時計なら、それで動くこともあるわ。"
+],
+"Devia ter trazido um lanche. É longe.": [
+"I should have brought a snack. It's a long way.",
+"J'aurais dû prendre un goûter. C'est loin.",
+"おやつを持ってくればよかった。けっこう遠いんだもん。"
+],
+"Até que combina. Verde e palha.": [
+"It does suit him. Green and straw.",
+"Ça lui va bien, d'ailleurs. Vert et paille.",
+"けっこう似合ってる。緑に、麦わら。"
+],
+"Alto mesmo... Primeiro vou ver o resto da cidade.": [
+"Really high... First I'll see the rest of the city.",
+"Vraiment haut... Je vais d'abord voir le reste de la ville.",
+"ほんとに高いなあ……先に、街のほかのところを見てこよう。"
+],
+"Só quem tem asas chega lá em cima. Aquela gaivota alcançaria... se tivesse um bom motivo.": [
+"Only someone with wings could get up there. That seagull could reach it... if it had a good reason.",
+"Il faut des ailes pour monter là-haut. Cette mouette y arriverait... si elle avait une bonne raison.",
+"羽がないと、あそこまでは行けないね。あのカモメなら届くかも……何かいいことがあれば。"
+],
+"Dona gaivota! Olha o que eu trouxe!": [
+"Mrs. Seagull! Look what I've brought!",
+"Madame la Mouette ! Regardez ce que j'ai apporté !",
+"カモメさーん！ いいもの持ってきたよ！"
+],
+"Ela mergulhou na sardinha e derrubou o chapéu! Obrigada, dona gaivota!": [
+"She dived for the sardine and knocked the hat down! Thank you, Mrs. Seagull!",
+"Elle a plongé sur la sardine et fait tomber le chapeau ! Merci, Madame la Mouette !",
+"イワシめがけて飛びこんで、帽子を落としてくれた！ ありがとう、カモメさん！"
+],
+"A minha gata": [
+"My cat",
+"Ma minette",
+"うちのねこ"
+],
+"Essa aí dorme no leito e fala pela boca. Tente outra.": [
+"That one sleeps in the bed and talks with her mouth. Try again.",
+"Celle-là dort dans le lit et n'a que des pattes. Essaie encore.",
+"そやつは床で眠るし、口でしゃべる。もう一回。"
+],
+"E segure firme: aquela gaivota faz qualquer coisa por uma sardinha!": [
+"And hold it tight: that seagull will do anything for a sardine!",
+"Et tiens-la bien : cette mouette ferait n'importe quoi pour une sardine !",
+"しっかり持ってな。あのカモメは、イワシのためなら何でもするぞ！"
+],
+"Eu paro na *Torre*. De lá é um passeio a pé. Suba, e ninguém toca no meu apito!": [
+"I stop at the *Tower*. From there it's a short walk. Climb aboard, and nobody touches my whistle!",
+"Je m'arrête à la *Tour*. De là, c'est une promenade à pied. Monte, et personne ne touche à mon sifflet !",
+"*塔*でとまるわ。そこからは歩いてすぐ。さあ乗って。ただし、汽笛にはさわらないこと！"
+],
+"A placa diz: mais de quinhentos anos. E ainda trabalha todo dia!": [
+"The sign says: over five hundred years old. And it still works every day!",
+"La plaque dit : plus de cinq cents ans. Et elle travaille encore tous les jours !",
+"看板に「五百年以上」って書いてある。それなのに、今も毎日働いてるんだ！"
+],
+"Eu finjo igualzinho quando me chamam para o banho.": [
+"I pretend just like that when it's bath time.",
+"Je fais exactement pareil quand on m'appelle pour le bain.",
+"お風呂だよって呼ばれた時のわたしと、そっくり。"
+],
+"Uma pedra resfriada! Ninguém vai acreditar em mim.": [
+"A stone with a cold! Nobody is going to believe me.",
+"Une pierre enrhumée ! Personne ne va me croire.",
+"石が風邪をひいてる！ だれも信じてくれないだろうな。"
+],
+"Parece a Safira quando seca no vento depois do banho.": [
+"It looks like Safira drying in the wind after a bath.",
+"On dirait Safira qui sèche au vent après le bain.",
+"お風呂のあと、風でかわかしたサフィラみたい。"
+],
+"Só mais um pedacinho... Ops. Estou de bigode cor-de-rosa!": [
+"Just one more bite... Oops. I've got a pink moustache!",
+"Encore un petit bout... Oups. J'ai une moustache rose !",
+"もうひとくちだけ……あっ。ピンクのおひげができちゃった！"
+],
+"Nhac. Pronto. Ninguém viu.": [
+"Nom. There. Nobody saw.",
+"Miam. Voilà. Personne n'a rien vu.",
+"ぱくっ。よし。だれも見てない。"
+],
+"Um trem embaixo da terra... E eu sem bilhete.": [
+"A train under the ground... And me without a ticket.",
+"Un train sous la terre... Et moi sans billet.",
+"地面の下を走る電車……でも、切符がないや。"
+],
+"Uma ladra elegante... Preciso ter uma conversinha com essa pega.": [
+"An elegant thief... I need a little word with that magpie.",
+"Une voleuse élégante... Il faut que je parle à cette pie.",
+"おしゃれなどろぼうさん……そのカササギと、ちょっとお話ししなくちゃ。"
+],
+"Parada! Essa menina!": [
+"Stop right there! That girl!",
+"Ne bouge plus ! Cette petite !",
+"動かないで！ そこのあなた！"
+],
+"Eu não fiz nada! Quer dizer... hoje não.": [
+"I didn't do anything! I mean... not today.",
+"Je n'ai rien fait ! Enfin... pas aujourd'hui.",
+"わたし、何もしてないよ！ ええと……今日は。"
+],
+"Esse queixo! Esse nariz para cima! Há anos procuramos alguém que saiba *posar* para o cartaz.": [
+"That chin! That nose in the air! For years we've been looking for someone who can *pose* for the poster.",
+"Ce menton ! Ce nez en l'air ! Depuis des années, nous cherchons quelqu'un qui sache *poser* pour l'affiche.",
+"そのあご！ つんと上を向いた鼻！ ポスターのために*ポーズ*がとれる人を、何年も探してたのよ。"
+],
+"Assim?": [
+"Like this?",
+"Comme ça ?",
+"こう？"
+],
+"Que olhar! Que porte! Que desprezo! Perfeito!": [
+"What a look! What bearing! What disdain! Perfect!",
+"Quel regard ! Quelle allure ! Quel dédain ! Parfait !",
+"その目つき！ その立ち姿！ そのつんとした感じ！ 完璧よ！"
+],
+"Tome: sobrou *seda* da minha saia nova. Leve, leve, que nem sente que existe.": [
+"Here: there was some *silk* left from my new skirt. So light it hardly knows it exists.",
+"Tenez : il restait de la *soie* de ma jupe neuve. Légère, légère, elle ne sait même pas qu'elle existe.",
+"どうぞ、新しいスカートの*絹*があまってるの。軽くて軽くて、あるのを忘れるくらい。"
+],
+"Uma pedra só, numa cidade inteira... Vamos lá!": [
+"A single stone, in a whole city... Here we go!",
+"Une seule pierre, dans toute une ville... Allons-y !",
+"街じゅうで、たった一つの石……よーし、行こう！"
+],
+"Eu voei... Eu voei, eu voei, EU VOEI!": [
+"I flew... I flew, I flew, I FLEW!",
+"J'ai volé... J'ai volé, j'ai volé, J'AI VOLÉ !",
+"飛んだ……飛んだ、飛んだ、飛んだんだ！"
+],
+"Cada volta é mais bonita que a outra.": [
+"Every flight is prettier than the last.",
+"Chaque tour est plus beau que le précédent.",
+"飛ぶたびに、もっときれいになるね。"
+],
+"Ele fez uma reverência de volta! ...Acho.": [
+"He bowed back! ...I think.",
+"Il m'a rendu ma révérence ! ...Je crois.",
+"おじぎを返してくれた！ ……たぶん。"
+],
+"\"Hoje: O Gato de Fraque, em Montmartre.\" O desenho é a cara da Safira!": [
+"\"Tonight: The Cat in Tails, in Montmartre.\" The drawing looks just like Safira!",
+"« Ce soir : Le Chat en Frac, à Montmartre. » Le dessin, c'est Safira tout craché !",
+"「今夜、モンマルトル『えんび服のネコ』」。この絵、サフィラにそっくり！"
+],
+"Tem flor de toda cor. Espirrei em três.": [
+"There are flowers of every colour. I sneezed on three.",
+"Il y a des fleurs de toutes les couleurs. J'ai éternué sur trois.",
+"いろんな色の花がいっぱい。三つにくしゃみしちゃった。"
+],
+"Um balão preso por uma cordinha. Que nem a Safira na hora do banho.": [
+"A balloon held by a little rope. Just like Safira at bath time.",
+"Un ballon retenu par une petite corde. Comme Safira à l'heure du bain.",
+"ひも一本でつながれた気球。おふろの時間のサフィラみたい。"
+],
+"\"O Gato de Fraque\". Safira, você não me contou que tinha um primo famoso!": [
+"\"The Cat in Tails\". Safira, you never told me you had a famous cousin!",
+"« Le Chat en Frac ». Safira, tu ne m'avais pas dit que tu avais un cousin célèbre !",
+"「えんび服のネコ」。サフィラ、有名ないとこがいるなんて聞いてないよ！"
+],
+"Tem cheiro de queijo lá em cima. Vou precisar de uma escada. Ou de asas.": [
+"I can smell cheese up there. I'm going to need a ladder. Or wings.",
+"Ça sent le fromage, là-haut. Il va me falloir une échelle. Ou des ailes.",
+"上からチーズのにおいがする。はしごがいるなあ。それか、羽。"
+],
+"E cheira a peixe. A Safira ia querer morar aqui.": [
+"And it smells of fish. Safira would want to live here.",
+"Et ça sent le poisson. Safira voudrait habiter ici.",
+"お魚のにおいもする。サフィラなら、ここに住みたがるね。"
+],
+"E quantos pombos! Acho que estão na fila.": [
+"And so many pigeons! I think they're queueing.",
+"Et tous ces pigeons ! Je crois qu'ils font la queue.",
+"それに、ハトがいっぱい！ 順番待ちかな。"
+],
+"Ou então uma torre em que esqueceram de fechar as paredes.": [
+"Or else a tower where they forgot to put the walls on.",
+"Ou alors une tour où on a oublié de mettre les murs.",
+"それか、壁をつけわすれた塔かな。"
+],
+"E que cheiro... de tinta, de queijo e de violino!": [
+"And what a smell... of paint, cheese and violins!",
+"Et quelle odeur... de peinture, de fromage et de violon !",
+"それに、このにおい……絵の具と、チーズと、バイオリン！"
+],
+"Melhor não olhar para baixo. ...Olhei.": [
+"Better not look down. ...I looked.",
+"Mieux vaut ne pas regarder en bas. ...J'ai regardé.",
+"下は見ないほうがいいよね。……見ちゃった。"
+],
+"Os ponteiros giraram para trás, cada vez mais depressa. Voaram calendários, bondes, lampiões... A Safira, que é esperta, ficou no tapete, guardando o lugar da Marina.<br><br><b>Paris, 22 de outubro de 1906.</b>": [
+"The hands spun backwards, faster and faster. Calendars flew by, and trams, and street lamps... Safira, who is clever, stayed on the rug, keeping Marina's place.<br><br><b>Paris, 22 October 1906.</b>",
+"Les aiguilles ont tourné à l'envers, de plus en plus vite. Des calendriers, des tramways, des réverbères ont défilé... Safira, qui est maligne, est restée sur le tapis pour garder la place de Marina.<br><br><b>Paris, le 22 octobre 1906.</b>",
+"針は逆に、どんどん速く回りはじめました。カレンダーが、路面電車が、ガス灯が飛んでいき……かしこいサフィラはじゅうたんに残って、マリーナの場所を守っていました。<br><br><b>パリ、1906年10月22日。</b>"
+],
+"Cheira a manteiga. Muita manteiga... E ninguém aqui está de chinelo.": [
+"It smells of butter. Lots of butter... And nobody here is wearing flip-flops.",
+"Ça sent le beurre. Beaucoup de beurre... Et personne ici ne porte de tongs.",
+"バターのにおいがする。すごくバター……それに、だれもビーチサンダルをはいてない。"
+],
+"\"Place Dauphine\"... Eu estou em *Paris*!": [
+"\"Place Dauphine\"... I'm in *Paris*!",
+"« Place Dauphine »... Je suis à *Paris* !",
+"「ドフィーヌ広場」……ここ、*パリ*だ！"
+],
+"Paris! Olha essas casas! Olha esses chapéus! Vou passear!": [
+"Paris! Look at those houses! Look at those hats! I'm going for a walk!",
+"Paris ! Regarde ces maisons ! Regarde ces chapeaux ! Je vais me promener !",
+"パリ！ あの家を見て！ あの帽子も！ お散歩しなくちゃ！"
+],
+"No fundo do baú, a foto apagada tinha voltado a ter cor: um homem de chapéu amassado, um avião de seda... e uma menina de vermelho, acenando.": [
+"At the bottom of the trunk, the faded photo had got its colours back: a man in a squashed hat, a silk aeroplane... and a girl in red, waving.",
+"Au fond de la malle, la photo passée avait retrouvé ses couleurs : un homme au chapeau cabossé, un avion de soie... et une petite fille en rouge qui fait signe.",
+"トランクの底で、色あせた写真に色がもどっていました。つぶれた帽子の男の人と、絹の飛行機と……手をふる、赤い服の女の子。"
+],
+"Ela disse que da próxima vez vem junto.": [
+"She says next time she's coming along.",
+"Elle dit que la prochaine fois, elle vient aussi.",
+"次はいっしょに行くって言ってる。"
+],
+"Um colar no baú... O que pode dar errado?": [
+"A necklace in the trunk... What could go wrong?",
+"Un collier dans la malle... Qu'est-ce qui pourrait mal tourner ?",
+"トランクの中にネックレス……何も起きないよね？"
+],
+"A pintora precisa de um azul bem azul. Vou ajudar!": [
+"The painter needs a very blue blue. I'll help!",
+"La peintre a besoin d'un bleu bien bleu. Je vais l'aider !",
+"絵かきさんには、とびきり青い青がいるんだ。てつだおう！"
+],
+"Esta sardinha é da gaivota... e aquele chapéu na estátua pode ser meu.": [
+"This sardine is for the seagull... and that hat on the statue could be mine.",
+"Cette sardine est pour la mouette... et ce chapeau sur la statue pourrait être à moi.",
+"このイワシはカモメさんに……そしたら、像の上の帽子が手に入るかも。"
+],
+"Quem tem asas alcança o chapéu da estátua. E gaivota adora um peixinho...": [
+"Someone with wings can reach the hat on the statue. And seagulls love a little fish...",
+"Avec des ailes, on peut attraper le chapeau de la statue. Et les mouettes adorent les petits poissons...",
+"羽があれば、像の帽子に届くのに。カモメって、お魚が大好きだよね……"
+],
+"A Marina está de férias! E férias de verdade são na casa da Vovó Maria, mãe do papai, onde o bolo sai do forno às quatro e ninguém tem pressa.": [
+"Marina is on vacation! And a real vacation means the house of Grandma Maria, her dad's mum, where the cake comes out of the oven at four and nobody is in a hurry.",
+"Marina est en vacances ! Et les vraies vacances, c'est chez Mamie Maria, la maman de son papa, où le gâteau sort du four à quatre heures et où personne n'est pressé.",
+"マリーナはお休み中！ お休みといえば、パパのお母さん、マリアおばあちゃんのおうち。四時にはケーキが焼けて、だれも急がないところ。"
 ]
 }

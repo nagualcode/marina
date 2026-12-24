@@ -11,7 +11,9 @@ let SAVE=store.get(KEY,null);
 const G={screen:'title',t:0,last:performance.now(),lay:{vw:1,vh:1,dpr:1,s:1,ox:0,oy:0},cam:{cx:0,cy:0,s:1,hold:0},S:null,key:null,ents:[],props:[],hots:[],fx:[],bubbles:[],timers:[],busy:0,mini:null,M:null,grid:null,save:()=>persist(true)};
 const VP={w:0,h:0,I:{l:0,r:0,t:0,b:0}}; let cvDirty=true;
 function useChapter(n){ n=n||1; if(STORY.ch!==n&&STORY.use) STORY.use(n); CH=n; G.ch=n; KEY=CHS[n].key; SAVE=store.get(KEY,null); }
-const persist=(force)=>{ if(!SAVE||G.noSave) return; if(G.busy&&force!==true) return; if(G.M&&G.key&&!G.inRide&&G.grid&&walkable(G.M.x,G.M.y)){ SAVE.sec=G.key; SAVE.pos=[+G.M.x.toFixed(2),+G.M.y.toFixed(2)]; } store.set(KEY,SAVE); };
+const persist=(force)=>{ if(!SAVE||G.noSave) return; if(G.busy&&force!==true) return; if(G.M&&G.key&&!G.inRide&&G.grid&&walkable(G.M.x,G.M.y)){ SAVE.sec=G.key; SAVE.pos=[+G.M.x.toFixed(2),+G.M.y.toFixed(2)]; } SAVE.when=Date.now(); store.set(KEY,SAVE); };
+// what the book of the opening says about a chapter: how many secrets, whether it was played to its end, and when
+const peek=n=>{ const s=n===CH&&SAVE||store.get(CHS[n].key,null); return s&&s.F&&Object.keys(s.F).length?{eggs:Object.keys(s.eggs||{}).length,done:!!s.F['cap'+n],when:s.when||1}:null; };
 const paint=col=>{ document.body.style.background=col; const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content',col); };
 
 // ---------- the stage always fits the visible screen ----------
@@ -74,7 +76,12 @@ function trailFor(s,x){ if(x.ride||x.noTrail||s.cave||s.flat||s.sky&&!s.space) r
   const ti=ax>0?b0-1:ax<0?b0:Math.floor(ex), tj=ay>0?b0-1:ay<0?b0:Math.floor(ey), g=((I.T[Math.max(0,Math.min(I.H-1,tj))]||[])[Math.max(0,Math.min(I.W-1,ti))])||'g';
   return {x,ax,ay,b0,c:ax?ey:ex,w:1.15,len:150,g:g==='?'?'g':g,seed:(s.id*131+Math.round(ex*7+ey*13))|0}; }
 // any part of the road that leaves the place counts as the way out: the tongue of land and the last steps before it
-function roadAt(w){ for(const T of G.trails||[]){ const u=T.ax?(w[0]-T.b0)*T.ax:(w[1]-T.b0)*T.ay, v=Math.abs((T.ax?w[1]:w[0])-T.c), e=T.ax?(T.x.at[0]-T.b0)*T.ax:(T.x.at[1]-T.b0)*T.ay; if(u>-.35&&v<2.1||u>e-2.3&&u<=-.35&&v<1.1) return G.hots.find(h=>h.exit===T.x&&(!h.when||h.when())); } return null; }
+// (0: where the exit is; how far from the middle of the way), and only beyond its sign: on this side of the sign she just walks
+const outOf=(x,a,b)=>{ const dx=a-x.at[0], dy=b-x.at[1], o=x.out; return [dx*o[0]+dy*o[1],Math.abs(dx*o[1]-dy*o[0])]; };
+function roadAt(w,X,Y){ for(const h of G.hots){ const x=h.exit; if(!x||h.sign||h.when&&!h.when()) continue; const q=outOf(x,w[0],w[1]); if(x.road){ if(q[0]>x.gate&&q[1]<clamp(1.35+q[0]*.5,1.15,2.3)) return h; continue; } if(X==null) continue;
+    // a door, the mouth of a cave: what is drawn over it counts too
+    const a=toScr(x.at[0],x.at[1],0), b=toScr(x.at[0],x.at[1],.8/ZK), r=clamp(27*G.lay.s,30,56); if(q[0]>x.gate&&Math.min(Math.hypot(X-a[0],Y-a[1]),Math.hypot(X-b[0],Y-b[1]))<r) return h; } return null; }
+function outs(s){ for(const x of s.exits){ const T=G.trails.find(t=>t.x===x); if(T) x.out=[T.ax,T.ay]; else { const f=s.entries[x.to]||s.entries.mapa, dx=x.at[0]-f[0], dy=x.at[1]-f[1]; x.out=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1]; } x.road=!!T; x.gate=T?-.6:-1; const b=G.hots.find(h=>h.sign&&h.exit===x); x.post=b?outOf(x,b.at[0],b.at[1])[0]:null; if(T&&b) x.gate=Math.min(-.3,x.post+.25); } }
 // she walks a few steps out along the trail before the place changes
 A.leave=x=>new Promise(res=>{ const T=G.trails&&G.trails.find(t=>t.x===x), M=G.M; if(!T) return res(); M.path=[[T.ax?T.b0+T.ax*1.9:T.c,T.ay?T.b0+T.ay*1.9:T.c]]; M.run=0; G.timers.push({t:G.t+.6,res}); });
 
@@ -123,7 +130,7 @@ function stroll(e,dt){ if(e===G.M||e.fixo||!(e.talk||e.look)||e.look==='mingau'|
   e.rest=(e.rest==null?3+Math.random()*8:e.rest)-dt; if(e.rest>0) return; e.rest=5+Math.random()*9;
   const a=Math.random()*6.283, away=Math.hypot(e.x-e.home[0],e.y-e.home[1])>.4, t=away?e.home:[e.home[0]+Math.cos(a)*.85,e.home[1]+Math.sin(a)*.85];
   if(away||(walkable(t[0],t[1])&&walkable((e.x+t[0])/2+Math.cos(a)*.2,(e.y+t[1])/2+Math.sin(a)*.2))){ e.path=[[t[0],t[1]]]; e.spd0=e.spd; e.spd=.65; e.ph=e.ph||0; e.run=0; e.stroll=1; e.onArrive=null; } }
-function move(e,dt){ if(!e.path){ e.moving=false; e.spdNow=0; return; } const p=e.path[0], dx=p[0]-e.x, dy=p[1]-e.y, d=Math.hypot(dx,dy), vmax=e.spd*(e.run?1.75:1); e.spdNow=Math.min(vmax,(e.spdNow||0)+dt*vmax*5); const v=e.spdNow;
+function move(e,dt){ if(!e.path){ if(e.keys) return; e.moving=false; e.spdNow=0; return; } const p=e.path[0], dx=p[0]-e.x, dy=p[1]-e.y, d=Math.hypot(dx,dy), vmax=e.spd*(e.run?1.75:1); e.spdNow=Math.min(vmax,(e.spdNow||0)+dt*vmax*5); const v=e.spdNow;
   if(d<=v*dt+1e-4){ e.x=p[0]; e.y=p[1]; e.path.shift(); if(!e.path.length){ e.path=null; e.moving=false; e.spdNow=0; const cb=e.onArrive; e.onArrive=null; cb&&cb(); return; } }
   else { e.x+=dx/d*v*dt; e.y+=dy/d*v*dt; setFace(e,dx,dy); } e.moving=true; e.ph+=v*dt*(e.run?1.25:1.55); e.dist=(e.dist||0)+v*dt; }
 // Marina is walked by the player and by the scripts
@@ -146,11 +153,12 @@ function frame(now){ requestAnimationFrame(frame); if(document.hidden){ G.last=n
   const cold=G.screen==='play'&&UI.still(); if(!PACE.tick(now,cold||!!WP)) return;
   const dt=Math.min(.05,(now-G.last)/1000)*(window.__speed||1); G.last=now; if(!cold||!ICE) G.t+=dt;
   if((G.fc=(G.fc||0)+1)%30===0){ const z=screenSize(); if(z[0]!==VP.w||z[1]!==VP.h) layout(); }
-  const on=G.screen==='play'||G.screen==='title'; if(on&&!cold) update(dt); UI.frame(dt); if(on&&!(cold&&ICE)) render(cold); drawWipe(now); }
+  const on=G.screen==='play'; if(on&&!cold) update(dt); if(!on) LIVRO.frame(dt); UI.frame(dt); PILOT.frame(dt/(window.__speed||1)); if(on&&!(cold&&ICE)) render(cold); drawWipe(now); }
 function update(dt){ if(!G.S) return; G.dt=dt; if(SAVE&&G.screen==='play') SAVE.time+=dt; MINI.tick(dt,G);
   for(let i=G.timers.length-1;i>=0;i--) if(G.t>=G.timers[i].t){ const q=G.timers.splice(i,1)[0]; q.res(); }
   if(G.mini&&G.mini.update) G.mini.update(dt);
   if(G.S.space&&typeof MINI2!=='undefined') MINI2.tick(dt,G); if(G.ch===5) PONTE.tick(dt);
+  if(G.M&&G.screen==='play') PILOT.walk(dt);
   for(const e of G.ents){ stroll(e,dt); move(e,dt); if(e.update) e.update(e,dt,G); if(e.spring) PPL.springs(e,dt,G); if(e===G.M) PPL.idle(e,dt,G);
     // people look at Marina when she comes close, and go back to what they were doing when she leaves
     if(e.look&&e!==G.M&&!e.moving&&!e.noturn&&!e.busy&&e.look!=='mingau'){ const d=Math.hypot(G.M.x-e.x,G.M.y-e.y); if(d<2.4){ if(!e.watch){ e.watch=1; e.face0=e.face.slice(); e.flip0=e.flip; e.view0=e.view; } faceTo(e,[G.M.x,G.M.y]); } else if(e.watch){ e.watch=0; e.flip=e.flip0; e.view=e.view0; } } }
@@ -159,7 +167,7 @@ function update(dt){ if(!G.S) return; G.dt=dt; if(SAVE&&G.screen==='play') SAVE.
   FX.update(dt); if(SAVE&&G.screen==='play'&&(G.saveT=(G.saveT||0)+dt)>8&&!G.busy){ G.saveT=0; persist(); }
 }
 // the wind: a steady breeze with gusts rolling across the place (trees, laundry, kites, chimes and Marina's braids all read it)
-G.wind=(x,y)=>{ const W=G.S.wind?G.S.wind.low:[1,0], t=G.t, a=(x*W[0]+y*W[1])*.42-t*1.3, g=Math.pow(Math.max(0,Math.sin(a)),6)*(.55+.45*Math.sin(t*.21)); return (G.S.cave?0:.28+.12*Math.sin(t*.7+x*.3)+g*(G.S.key==='colina'?1.4:.9))*(G.gust||1); };
+G.wind=(x,y)=>{ if(!G.S) return .3; const W=G.S.wind?G.S.wind.low:[1,0], t=G.t, a=(x*W[0]+y*W[1])*.42-t*1.3, g=Math.pow(Math.max(0,Math.sin(a)),6)*(.55+.45*Math.sin(t*.21)); return (G.S.cave?0:.28+.12*Math.sin(t*.7+x*.3)+g*(G.S.key==='colina'?1.4:.9))*(G.gust||1); };
 // the light of a place and of the hour: sun, sky, the bounce of the ground, a breath of haze
 const LUX={ day:{sun:[-.35,.72,1.05],sunC:[.92,.80,.60],sky:[.37,.43,.53],gnd:[.33,.27,.22],fogC:[.62,.82,.95],fog:[1.2,.02,.14,.71],cloud:.26,bloom:.34,vig:.34,tint:[1,1,1,0]},
   bosque:{sun:[-.42,.66,1.0],sunC:[.86,.84,.52],sky:[.30,.42,.42],gnd:[.24,.29,.17],fogC:[.45,.66,.6],fog:[1.1,.03,.24,.72],cloud:.4,bloom:.4,vig:.42},
@@ -208,7 +216,7 @@ function render(cold){ if(!G.S||!G.bounds) return; const l=G.lay, d=l.dpr, S=G.S
   const need2d=G.bubbles.length>0||!!(G.mini&&G.mini.draw)||!!window.__dbgGrid;
   if(window.__norender){ if(G.stage) STAGE.place(G); return; }
   const sx=G.shake&&G.t-G.shake.t<G.shake.d?Math.sin(G.t*47)*G.shake.a*(1-(G.t-G.shake.t)/G.shake.d):0; if(sx||G._sx) applyCam(sx); G._sx=sx; if(G.stillDirty) restill(); luxFor();
-  const p=R3.begin(); for(const o of G.props) if(o.D&&(o.r>280||inView(o.x,o.y,(o.r||60)+110))) o.D(p,G); for(const e of G.ents) if(e!==G.M&&!e.hidden&&(e.far||inView(e.x,e.y,e.vr||150))) drawEnt(p,e); signs(p); if(G.M&&!G.M.hidden) R3.ghost(()=>drawEnt(p,G.M));
+  const p=R3.begin(); for(const o of G.props) if(o.D&&(o.r>280||inView(o.x,o.y,(o.r||60)+110))) o.D(p,G); for(const e of G.ents) if(e!==G.M&&!e.hidden&&(e.far||inView(e.x,e.y,e.vr||150))) drawEnt(p,e); signs(p); PILOT.draw3(p); if(G.M&&!G.M.hidden) R3.ghost(()=>drawEnt(p,G.M));
   FX.draw(p,G); AMB.draw(p,G); if(S.space) MINI2.over(p,G); if(G.ch===3) MINI3.over(p,G); if(G.mini&&G.mini.d3) G.mini.d3(p,G); UI.got3(p,G); if(G.stage) STAGE.draw(p,G); R3.frame();
   if(cvDirty||need2d||cold||ICE){ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); cvDirty=need2d; if(cold) ctx.drawImage(glc,0,0,cv.width,cv.height); }
   if(!!cold!==!!ICE){ ICE=cold?1:0; stage.classList.toggle('still',!!cold); } over(need2d||!!cold);
@@ -226,9 +234,12 @@ const PT=new Map(); let GS=null;
 function zoomAt(mx,my,k,dx,dy){ const C=G.cam, a=flatW(mx-dx,my-dy), p=P2(a[0],a[1],0); C.s=clamp(C.s*k,G.smin,G.smax); applyCam(); const b=flatW(mx,my), q=P2(b[0],b[1],0); C.cx+=p[0]-q[0]; C.cy+=p[1]-q[1]; clampCam(); applyCam(); G.uz=clamp(C.s/sPlay(),.4,2); G.zoomT=G.t; C.hold=G.t+1e9; }
 // a finger that stays down leads the way: she keeps walking towards it
 function followFinger(){ const g=GS, M=G.M; if(G.busy||G.mini||!g||g.x==null) return; if(G.t-(g.ft||0)<.16) return; g.ft=G.t; const w=toWorld(g.x,g.y), t=nearestOk(w[0],w[1],2.2); if(!t||Math.hypot(t[0]-M.x,t[1]-M.y)<.3) return; G.pending=null; G.cam.hold=0; walkTo(M,t[0],t[1],null); if(Math.hypot(t[0]-M.x,t[1]-M.y)>4.2) M.run=1; }
+// closer and further with the keys: she stays in the middle
+function zoomKeys(k){ const C=G.cam; C.s=clamp(C.s*k,G.smin,G.smax); G.uz=clamp((G.uz||1)*k,.4,2); clampCam(); applyCam(); }
 const blocked=()=>!!WP||UI.modal();
-cv.addEventListener('pointerdown',e=>{ AUDIO.resume(); if(G.screen!=='play'){ if(G.screen==='title') UI.titleTap(); return; } if(blocked()) return; e.preventDefault(); if(e.isPrimary){ PT.clear(); GS=null; } const x=e.clientX, y=e.clientY; if(G.mini&&G.mini.down){ G.mini.down(x,y,e.pointerId); try{ cv.setPointerCapture(e.pointerId); }catch(err){} return; } PT.set(e.pointerId,{x,y}); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
-  G.vel=null; G.idle=0; G.hintT=0; if(PT.size===1){ const now=performance.now(); GS={k:'tap',x0:x,y0:y,x,y,vx:0,vy:0,tm:now,tm0:now,hot:hits(x,y).length>0||!!roadAt(toWorld(x,y))}; } else if(PT.size===2){ const [a,b]=[...PT.values()]; GS={k:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1}; } });
+// a finger that has just closed a talk or a menu is nobody's until it is lifted
+cv.addEventListener('pointerdown',e=>{ AUDIO.resume(); if(G.screen!=='play'||blocked()) return; e.preventDefault(); if(!G.mini&&performance.now()-UI.shutAt<340) return; if(e.isPrimary){ PT.clear(); GS=null; } const x=e.clientX, y=e.clientY; if(G.mini&&G.mini.down){ G.mini.down(x,y,e.pointerId); try{ cv.setPointerCapture(e.pointerId); }catch(err){} return; } PT.set(e.pointerId,{x,y}); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+  G.vel=null; G.idle=0; G.hintT=0; if(PT.size===1){ const now=performance.now(); GS={k:'tap',x0:x,y0:y,x,y,vx:0,vy:0,tm:now,tm0:now,hot:hits(x,y).length>0||!!roadAt(toWorld(x,y),x,y)}; } else if(PT.size===2){ const [a,b]=[...PT.values()]; GS={k:'pinch',d:Math.hypot(a.x-b.x,a.y-b.y)||1}; } });
 cv.addEventListener('pointermove',e=>{ if(G.mini&&G.mini.move){ G.mini.move(e.clientX,e.clientY,e.pointerId); return; } const p=PT.get(e.pointerId); if(!p||!GS) return; const x=e.clientX, y=e.clientY, dx=x-p.x, dy=y-p.y; p.x=x; p.y=y; const C=G.cam;
   if(GS.k==='pinch'){ if(PT.size<2) return; const [a,b]=[...PT.values()], d=Math.hypot(a.x-b.x,a.y-b.y)||1, mx=(a.x+b.x)/2, my=(a.y+b.y)/2, zz=d/GS.d; GS.d=d; zoomAt(mx,my,zz,mx-(GS.mx==null?mx:GS.mx),my-(GS.my==null?my:GS.my)); GS.mx=mx; GS.my=my; return; }
   GS.x=x; GS.y=y; if(GS.k==='tap'&&Math.hypot(x-GS.x0,y-GS.y0)>16&&!G.mini) GS.k='pan';
@@ -240,7 +251,7 @@ addEventListener('orientationchange',()=>{ PT.clear(); GS=null; });
 cv.addEventListener('wheel',e=>{ if(G.screen!=='play'||blocked()) return; e.preventDefault(); zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),0,0); },{passive:false});
 // what a tap lands on: the mini game, a person or a thing that can be used, Marina herself, or the ground
 const hitR=(h,f)=>clamp((h.r||26)*G.lay.s*(f||1)*.95,30,74);
-function hits(x,y){ const out=[]; for(const h of G.hots){ if(h.when&&!h.when()||h.ent&&h.ent.hidden) continue; const a=h.ent?[h.ent.x,h.ent.y,(h.ent.z||0)+(h.hz||1)]:h.at, q=toScr(a[0],a[1],a[2]||0), r=hitR(h,q[2]); let d=Math.hypot(x-q[0],y-q[1]);
+function hits(x,y){ const out=[]; for(const h of G.hots){ if(h.when&&!h.when()||h.ent&&h.ent.hidden||h.exit&&!h.sign) continue; const a=h.ent?[h.ent.x,h.ent.y,(h.ent.z||0)+(h.hz||1)]:h.at, q=toScr(a[0],a[1],a[2]||0), r=hitR(h,q[2]); let d=Math.hypot(x-q[0],y-q[1]);
     if(h.ent&&!h.ent.flat){ const f=toScr(h.ent.x,h.ent.y,(h.ent.z||0)+.1), hd=toScr(h.ent.x,h.ent.y,(h.ent.z||0)+(h.hz||1)*1.9), ty=clamp(y,Math.min(hd[1],f[1]),Math.max(hd[1],f[1])); d=Math.min(d,Math.hypot((x-f[0])*1.05,y-ty)*1.12); }   // the whole body of a person answers
     if(d<r) out.push({h,d:d/r-(h.ent?.12:0),k:a[0]+a[1]}); }
   out.sort((p,q)=>p.d-q.d||q.k-p.k); return out; }
@@ -248,7 +259,7 @@ function tap(x,y){ if(G.mini&&G.mini.tap){ G.mini.tap(x,y); return; } if(G.busy)
   const q0=toScr(M.x,M.y,.2), q1=toScr(M.x,M.y,2.3), onHer=Math.abs(x-q0[0])<Math.max(18,15*G.lay.s)&&y<q0[1]+8&&y>q1[1]-6;
   if(H.length&&(!onHer||H[0].d<.45)){ interact(H[0].h); return; }
   if(onHer&&!M.moving){ run(STORY.think); return; }
-  const rd=roadAt(w); if(rd){ interact(rd); return; }
+  const rd=roadAt(w,x,y); if(rd){ interact(rd); return; }
   const t=nearestOk(clamp(w[0],-.5,G.S.W+.5),clamp(w[1],-.5,G.S.H+.5),3); if(!t||Math.hypot(t[0]-w[0],t[1]-w[1])>3.4){ FX.ring(w[0],w[1],false); AUDIO.sfx('tick'); return; }
   FX.ring(t[0],t[1],true); G.pending=null; walkTo(M,t[0],t[1],null); AUDIO.sfx('step'); }
 // walk up to something, look at it, then use it
@@ -280,13 +291,15 @@ function enter(key,entry,o){ o=o||{}; const s=WORLD.level(key), at0=o.pos||s.ent
   if(G.ch<4) for(const e of G.ents) if(e.talk&&e.sign==null&&e!==M&&PPL.LOOKS[e.look]) e.sign=1;
   G.hots=STORY.spots(key,G); for(const n of G.ents) if(n.talk) G.hots.push({id:n.id,ent:n,r:n.hr||26,hz:n.hz||1.05,use:n.talk,when:n.canTalk});
   for(const x of s.exits) G.hots.push({id:'exit:'+x.to,at:[x.at[0],x.at[1],.3],r:34,reach:.2,stand:x.at,exit:x,use:()=>STORY.exit(x)});
-  for(const x of s.exits){ let b=null, bd=4.2; for(const q of s.props){ if(q.t!=='sign'&&q.t!=='sign2'&&q.t!=='csign') continue; const d=Math.hypot(q.at[0]-x.at[0],q.at[1]-x.at[1]); if(d<bd){ bd=d; b=q; } } if(b) G.hots.push({id:'placa:'+x.to,at:[b.at[0],b.at[1],1.35],r:24,stand:x.at,exit:x,nohint:1,use:()=>STORY.exit(x)}); }
+  for(const x of s.exits){ let b=null, bd=4.2; for(const q of s.props){ if(q.t!=='sign'&&q.t!=='sign2'&&q.t!=='csign') continue; const d=Math.hypot(q.at[0]-x.at[0],q.at[1]-x.at[1]); if(d<bd){ bd=d; b=q; } } if(b) G.hots.push({id:'placa:'+x.to,sign:1,at:[b.at[0],b.at[1],1.35],r:24,stand:x.at,exit:x,nohint:1,use:()=>STORY.exit(x)}); }
   if(STORY.ready) STORY.ready(); buildGrid(); let e=at0; M.x=e[0]; M.y=e[1]; if(!walkable(M.x,M.y)){ const q=nearestOk(M.x,M.y,3); if(q){ M.x=q[0]; M.y=q[1]; } }
   if(o.pos&&!STORY.island(key,M.x,M.y)){ const h=s.entries.mapa, p=findPath(M.x,M.y,h[0],h[1]); if(!p||!p.reached){ e=h; M.x=h[0]; M.y=h[1]; } } const dir=e[2]||'y'; setFace(M,dir.includes('x')?(dir[0]==='-'?-1:1):0,dir.includes('y')?(dir[0]==='-'?-1:1):0);
-  if(!G.inRide){ SAVE.sec=key; SAVE.pos=[+M.x.toFixed(2),+M.y.toFixed(2)]; } G.trails=s.exits.map(x=>trailFor(s,x)).filter(Boolean);
+  if(!G.inRide){ SAVE.sec=key; SAVE.pos=[+M.x.toFixed(2),+M.y.toFixed(2)]; } G.trails=s.exits.map(x=>trailFor(s,x)).filter(Boolean); outs(s); PILOT.arrived();
   for(const n of G.ents) if(n.placeNear){ const q=nearestOk(M.x-.7,M.y+.6,2)||nearestOk(M.x,M.y,2)||[M.x,M.y]; n.x=q[0]; n.y=q[1]; n.path=null; if(o.hideM){ n.hidden=true; n.hold=1; } }
-  const tin=!o.pos&&entry&&G.trails.find(t=>t.x.to===entry); if(tin&&!o.noWalkIn){ const x0=M.x, y0=M.y; M.x=tin.ax?tin.b0+tin.ax*1.5:tin.c; M.y=tin.ay?tin.b0+tin.ay*1.5:tin.c; M.path=[[x0,y0]]; M.run=0; }
-  G.bounds=TERR.bounds(s.L); s._trails=G.trails; LAND.build(s,G.trails,G.props); restill(); G.idle=0; G.uz=G.uz||1; G.fr=null; G.dlgOff=0;
+  const tin=!o.pos&&entry&&G.trails.find(t=>t.x.to===entry); if(tin&&!o.noWalkIn){ const x0=M.x, y0=M.y; M.x=tin.ax?tin.b0+tin.ax*1.5:tin.c; M.y=tin.ay?tin.b0+tin.ay*1.5:tin.c;
+    // she stops when the sign is behind her, and the way back too
+    let sx=x0, sy=y0; const X=tin.x, far=X.post==null?2.3:Math.max(2.3,.4-X.post); while(-outOf(X,sx,sy)[0]<far&&walkable(sx-X.out[0]*.1,sy-X.out[1]*.1)){ sx-=X.out[0]*.1; sy-=X.out[1]*.1; } M.path=[[sx,sy]]; M.run=0; }
+  G.bounds=TERR.bounds(s.L); s._trails=G.trails; LAND.build(s,G.trails,G.props); restill(); G.idle=0; G.uz=o.moment?G.uz||1:1; G.fr=null; G.dlgOff=0;
   G.cam.s=o.s||G.cam.s0||sPlay()*(G.uz||1); limits(); focus(M.x,M.y,.95); G.cam.hold=0; AMB.reset(G); paint(s.cave?'#08050c':s.space?(BIOME[s.biome].sky||['#120c2e'])[0]:s.sky?'#8fd0f6':BIOME[s.biome].sea2); PACE.rest(1200);
   if(o.setup) o.setup(); AUDIO.playSong(STORY.music(key)); UI.hud(true); persist(); }
 G.enter=enter; A.rebuild=()=>{ buildGrid(); G.stillDirty=1; }; A.reraster=()=>{ G.stillDirty=1; }; A.ground=()=>{ LAND.build(G.S,G.trails,G.props); G.stillDirty=1; };
@@ -317,37 +330,24 @@ function drawWipe(now){ if(!WP) return; const d=Math.min(2,G.lay.dpr), W=VP.w, H
 A.wipe=(fn,col)=>new Promise(res=>wipe(fn,col||'#232a5c',null,null,res));
 
 // ---------- starting, continuing ----------
-G.newGame=(n)=>{ useChapter(n||CH); if(STORY.begin) STORY.begin(); SAVE=fresh(); SAVE.seen[STORY.START]=1; persist(); G.screen='play'; UI.title(false); enter(STORY.START,'start'); run(STORY.opening); };
-G.cont=(n)=>{ useChapter(n||CH); if(!SAVE) return G.newGame(CH); if(STORY.begin) STORY.begin(); G.screen='play'; UI.title(false); const ok=!!WORLD.S[SAVE.sec]; enter(ok?SAVE.sec:STORY.START,ok?null:'start',ok?{pos:SAVE.pos}:null); run(()=>STORY.resume()); };
+G.newGame=(n)=>{ useChapter(n||CH); if(STORY.begin) STORY.begin(); SAVE=fresh(); SAVE.seen[STORY.START]=1; persist(); G.screen='play'; enter(STORY.START,'start'); run(STORY.opening); };
+G.cont=(n)=>{ useChapter(n||CH); if(!SAVE) return G.newGame(CH); if(STORY.begin) STORY.begin(); G.screen='play'; const ok=!!WORLD.S[SAVE.sec]; enter(ok?SAVE.sec:STORY.START,ok?null:'start',ok?{pos:SAVE.pos}:null); run(()=>STORY.resume()); };
 G.hasSave=(n)=>{ const s=(!n||n===CH)?SAVE:store.get(CHS[n].key,null); return !!(s&&s.F&&Object.keys(s.F).length); };
-G.toTitle=()=>{ persist(); G.screen='title'; UI.hud(false); UI.title(true); titleScene(); };
+G.toTitle=()=>{ persist(); const n=G.ch; G.screen='title'; G.busy=0; G.pending=null; UI.hud(false); if(G.M) G.M.path=null; LIVRO.open(n); };
 G.goto=(key)=>wipe(()=>{ enter(key,'mapa'); },STORY.wipeCol(key),null,null,()=>run(()=>STORY.arrive(key,'mapa')));
 G.SAVE=()=>SAVE; G.wipeBusy=()=>!!WP; document.addEventListener('visibilitychange',()=>{ if(document.hidden&&G.screen==='play') persist(); });
-// the title page: Marina and Mingau by the fountain, glad to see you; the camera breathes around them
-const TITLE=[13.5,11.7];
-function titleScene(){ useChapter(1); const tmp=SAVE; G.noSave=1; SAVE=fresh(); SAVE.F.intro=1; try{ enter('vila','start'); } finally { SAVE=tmp; G.noSave=0; } const M=G.M; M.hidden=false; M.x=TITLE[0]; M.y=TITLE[1]; M.path=null; setFace(M,1,1); PPL.springs(M,0,G,true);
-  const c=A.add({id:'mingau',look:'mingau',x:TITLE[0]+.78,y:TITLE[1]+.12,solid:false,rad:.12,draw:PPL.cat,mood:'happy'}); setFace(c,1,1); c.noturn=1; A.add({id:'mala',x:TITLE[0]-.5,y:TITLE[1]+.5,solid:false,draw:p=>{ p.rz(-.5); PROP3.suitcase(p); }}); UI.hud(false); G.titleDrift=G.t; G.titleBox=null; dtitle(G); }
-G.titleScene=titleScene;
-const dtitle=G=>{ if(G.screen!=='title'||!G.S||!G.M) return; const C=G.cam, t=G.t-G.titleDrift, M=G.M, u=t%17;
-  // hello! ... a few steps of a dance ... and back to looking around
-  M.mode=u>1&&u<3.8?'wave':u>9&&u<12.2?'dance':'idle'; M.mood=u>1&&u<4.4||u>9&&u<12.6?'happy2':'happy'; if(!M.moving) setFace(M,1,1);
-  // the pair stands in the free space between the name and the chapters, whatever the screen
-  if(!G.titleBox||G.titleBox.w!==VP.w||G.titleBox.h!==VP.h){ const a=document.querySelector('#title .logo'), b=document.querySelector('#title .chs'); if(a&&b&&b.offsetHeight){ const p=a.getBoundingClientRect(), q=b.getBoundingClientRect(); G.titleBox=q.left>p.right-20?{w:VP.w,h:VP.h,x:(p.left+p.right)/2,y0:p.bottom,y1:VP.h-8}:{w:VP.w,h:VP.h,x:VP.w/2,y0:p.bottom,y1:q.top}; } }
-  const B=G.titleBox||{x:VP.w/2,y0:VP.h*.25,y1:VP.h*.62}, room=Math.max(80,B.y1-B.y0), s=clamp(room*.74/58,sPlay()*.8,sPlay()*1.42), p=P2(TITLE[0]+.1,TITLE[1]+.16,.92);
-  C.s=s; G.smax=Math.max(G.smax,s); C.cx=p[0]+(VP.w/2-B.x)/s+Math.sin(t*.21)*9; C.cy=p[1]+(VP.h/2-(B.y0+B.y1)/2-room*.02)/s+Math.cos(t*.16)*4; clampCam(); applyCam(); };
-const upd0=update; update=function(dt){ upd0(dt); dtitle(G); };
-
 // starting: three little balls bounce while the toys are being moulded
 let ok3=false; const splash=$('boot'), clearSplash=()=>{ if(!splash) return; splash.classList.add('off'); setTimeout(()=>splash.remove(),600); };
-const boot=()=>{ titleScene(); UI.title(true); requestAnimationFrame(()=>requestAnimationFrame(clearSplash)); };
+const boot=()=>{ useChapter(1); LIVRO.open(0); LIVRO.frame(.016); const t=Math.max(60,1500-performance.now()); setTimeout(()=>requestAnimationFrame(clearSplash),window.__noq?60:t); };
+for(const ev of ['pointerdown','keydown']) document.addEventListener(ev,()=>{ AUDIO.resume(); LIVRO.wake(); },{capture:true,once:true});
 const start=()=>{ I18N.mark(); R3.tr=T_; R3.onSheet=()=>{ G.stillDirty=1; }; ok3=R3.init(glc); if(!ok3){ clearSplash(); UI.no3d(); return; }
   PACE.init({mob:R3.MOB,on:()=>{ dress(); store.set('marina_gfx',{k:PACE.at.k}); }}); layout();
-  R3.onRestore.push(()=>{ if(!G.S) return; ICE=0; layout(); LAND.build(G.S,G.trails,G.props); G.stillDirty=1; UI.repaint&&UI.repaint(); }); requestAnimationFrame(t=>{ G.last=t; frame(t); });
+  R3.onRestore.push(()=>{ LIVRO.restore(); if(!G.S) return; ICE=0; layout(); LAND.build(G.S,G.trails,G.props); G.stillDirty=1; UI.repaint&&UI.repaint(); }); requestAnimationFrame(t=>{ G.last=t; frame(t); });
   // another language: the signs of the place are painted again, and so is whatever is open
   I18N.after.push(()=>{ R3.relabel(); G.stillDirty=1; ICE=0; UI.relang(); });
   // a phone may take the graphics away while the page sleeps; if it never gives them back, open the page again (the game is saved)
   glc.addEventListener('webglcontextlost',()=>{ persist(true); let n=0; const iv=setInterval(()=>{ if(document.hidden) return; if(!R3.gl||!R3.gl.isContextLost()) clearInterval(iv); else if(++n>7){ clearInterval(iv); location.reload(); } },1000); });
   let went=0; const go=()=>{ if(!went++) boot(); }; I18N.fonts().then(go); setTimeout(go,1800); };
 requestAnimationFrame(()=>setTimeout(start,0));
-window.__G={G,A,STORY,WORLD,UI,FX,LAND,PROP,PPL,FAUNA,MINI,MINI2,MINI3,ALIEN,ALIEN3,CITY,MONUM,PROP3,interact,get SAVE(){ return SAVE; },get WP(){ return WP; },enter,toScr,toWorld,findPath,walkable,tap,run,hits,persist,AUDIO,SONGBOOK,ART3,PROP2:(typeof PROP2!=="undefined"?PROP2:null),R3,BAHIA,PROP4,ALIEN4,URB:(typeof URB!=='undefined'?URB:null),PROP5:(typeof PROP5!=='undefined'?PROP5:null),ALIEN5:(typeof ALIEN5!=='undefined'?ALIEN5:null),ITEM_:ITEM,restill,sPlay,roadAt,hitR,PACE,layout,get ICE(){ return ICE; }};
+window.__G={peek,outOf,nearestOk,zoomKeys,G,A,STORY,WORLD,UI,FX,LAND,PROP,PPL,FAUNA,MINI,MINI2,MINI3,ALIEN,ALIEN3,CITY,MONUM,PROP3,interact,get SAVE(){ return SAVE; },get WP(){ return WP; },enter,toScr,toWorld,findPath,walkable,tap,run,hits,persist,AUDIO,SONGBOOK,ART3,PROP2:(typeof PROP2!=="undefined"?PROP2:null),R3,BAHIA,PROP4,ALIEN4,URB:(typeof URB!=='undefined'?URB:null),PROP5:(typeof PROP5!=='undefined'?PROP5:null),ALIEN5:(typeof ALIEN5!=='undefined'?ALIEN5:null),ITEM_:ITEM,restill,sPlay,roadAt,hitR,PACE,layout,get ICE(){ return ICE; }};
 })();

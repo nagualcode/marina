@@ -189,11 +189,6 @@
 "Marina",
 "マリーナ"
 ],
-"Vovô Tonico": [
-"Grandpa Tonico",
-"Papi Tonico",
-"トニコおじいちゃん"
-],
 "Tito": [
 "Tito",
 "Tito",
@@ -263,11 +258,6 @@
 "Puff",
 "Souffle",
 "そよ"
-],
-"Mingau": [
-"Mingau",
-"Mingau",
-"ミンガウ"
 ],
 "Galinha": [
 "Hen",
@@ -394,11 +384,6 @@
 "Lettre de maman",
 "お母さんの手紙"
 ],
-"\"Quando as pipas do outono voarem, procure o Porto das Nuvens. Estarei esperando.\" Eu já sei de cor.": [
-"\"When the autumn kites fly, look for the Cloud Harbour. I'll be waiting.\" I know it by heart already.",
-"« Quand les cerfs-volants d'automne s'envoleront, cherche le Port des Nuages. Je t'attendrai. » Je la connais déjà par cœur.",
-"「秋の凧が飛ぶころ、雲の港を探してね。待っています。」もう、そらで言えるよ。"
-],
 "Hmm, não dá pra chegar lá por aqui.": [
 "Hmm, I can't get there from here.",
 "Hmm, on ne peut pas y aller par ici.",
@@ -414,11 +399,6 @@
 "Je n'arrive pas à aller jusque-là.",
 "あそこまでは行けないなあ。"
 ],
-"O Porto das Nuvens... Será que a mamãe sabe que o Mingau voltou?": [
-"The Cloud Harbour... Does Mum know that Mingau came back?",
-"Le Port des Nuages... Est-ce que maman sait que Mingau est revenu ?",
-"雲の港……ミンガウが帰ってきたこと、お母さんは知ってるかな？"
-],
 "Os trilhos agora vão pra saída do morro. Vamos de trolinho!": [
 "The tracks lead to the way out now. Let's take the cart!",
 "Les rails mènent à la sortie, maintenant. En wagonnet !",
@@ -428,16 +408,6 @@
 "The cart runs on the tracks... but which way is out? That old sign should know.",
 "Le wagonnet suit les rails... mais la sortie est de quel côté ? Ce vieux panneau doit le savoir.",
 "トロッコは線路を走る……でも出口はどっち？ あの古い看板が知っていそう。"
-],
-"Aquele menino com as cabras deve saber do Mingau!": [
-"That boy with the goats must know about Mingau!",
-"Ce garçon avec ses chèvres doit savoir où est Mingau !",
-"ヤギを連れたあの男の子なら、ミンガウのことを知ってるはず！"
-],
-"O Mingau está no Pico do Vento, do outro lado da ponte de cordas.": [
-"Mingau is on Wind Peak, across the rope bridge.",
-"Mingau est au Pic du Vent, de l'autre côté du pont de cordes.",
-"ミンガウは、つり橋の向こうの風の峰にいる。"
 ],
 "A canção dos sinos... é a canção da caixinha de música da mamãe! Preciso ouvi-la de novo, lá em casa, na janela.": [
 "The song of the chimes... it's the song from Mum's music box! I need to hear it again, at home, by the window.",
@@ -453,11 +423,6 @@
 "Grandpa is on the bench outside. He always knows where to begin.",
 "Papi est sur le banc, dehors. Il sait toujours par où commencer.",
 "おじいちゃんは外のベンチにいる。何から始めたらいいか、いつも知ってるの。"
-],
-"Alguém na vila deve ter visto o Mingau... O Tito e a Lia vivem soltando pipa lá no alto do moinho!": [
-"Someone in the village must have seen Mingau... Tito and Lia are always flying their kite up by the windmill!",
-"Quelqu'un au village a sûrement vu Mingau... Tito et Lia sont toujours là-haut, au moulin, avec leur cerf-volant !",
-"村のだれかがミンガウを見たはず……ティトとリアはいつも、上の風車のところで凧あげしてる！"
 ],
 "A praia fica do outro lado do rio, descendo pela ponte.": [
 "The beach is on the other side of the river, down past the bridge.",
@@ -504,20 +469,10 @@
 "Madame Flor est d'accord : il suffit de secouer Dame Grosse-Orange, le grand oranger !",
 "フロールおばさんがいいって。オレンジ夫人、あの大きな木をゆさゆさすればいいんだ！"
 ],
-"A ponte está pronta! Na praia, alguém deve ter visto o Mingau.": [
-"The bridge is ready! Someone at the beach must have seen Mingau.",
-"Le pont est prêt ! À la plage, quelqu'un a sûrement vu Mingau.",
-"橋が直った！ 浜辺のだれかがミンガウを見たはず。"
-],
 "Com a lanterna acesa, o túnel da mina não me assusta mais. Quase.": [
 "With the lantern lit, the mine tunnel doesn't scare me any more. Almost.",
 "Avec la lanterne allumée, le tunnel de la mine ne me fait plus peur. Presque plus.",
 "ランタンが灯っていれば、鉱山のトンネルはもうこわくない。……ほとんど。"
-],
-"O Seu Anzol disse que o Mingau entrou no Túnel da Velha Mina, nas pedras da praia.": [
-"Mr. Anzol said Mingau went into the Old Mine Tunnel, in the rocks by the beach.",
-"Monsieur Anzol a dit que Mingau est entré dans le Tunnel de la Vieille Mine, dans les rochers de la plage.",
-"ミンガウは浜の岩場にある、古い鉱山のトンネルに入ったって、アンゾルさんが言ってた。"
 ],
 "O túnel é escuro demais... A Dona Maré, do farol, cuida de luzes a vida inteira.": [
 "The tunnel is too dark... Mrs. Maré, at the lighthouse, has looked after lights all her life.",
@@ -598,11 +553,6 @@
 "Are you really going after the little cloud? Lucky you!",
 "Tu vas vraiment suivre le petit nuage ? Quelle chance !",
 "ほんとに小さな雲を追いかけるの？ いいなあ！"
-],
-"O Mingau foi pra praia! Pela ponte! A gente viu com esses olhos aqui.": [
-"Mingau went to the beach! Over the bridge! We saw it with these very eyes.",
-"Mingau est parti à la plage ! Par le pont ! On l'a vu de nos propres yeux.",
-"ミンガウは浜辺へ行ったよ！ 橋を渡って！ この目で見たんだから。"
 ],
 "A nossa pipa se chama Esperança. A outra se chamava Teimosa, mas ela fugiu.": [
 "Our kite is called Hope. The other one was called Stubborn, but she ran away.",
@@ -759,11 +709,6 @@
 "Biscuit ronfle fort, même pour un chien.",
 "ビスケットは犬にしても、いびきが大きい。"
 ],
-"Ele mexe as patinhas dormindo. Deve estar sonhando que corre atrás do Mingau.": [
-"His paws are twitching in his sleep. He must be dreaming of chasing Mingau.",
-"Il remue les pattes en dormant. Il doit rêver qu'il court après Mingau.",
-"寝ながら足をぴくぴくさせてる。ミンガウを追いかける夢を見てるのかな。"
-],
 "Hmm? Já te dei a minha metade de hoje.": [
 "Hmm? I've already given you today's half.",
 "Hmm ? Je t'ai déjà donné ma moitié d'aujourd'hui.",
@@ -849,11 +794,6 @@
 "Craaac ! Fais la vaisselle ! Craaac !",
 "クラーッ！ お皿を洗え！ クラーッ！"
 ],
-"Mais uma torre! Um castelo pra quando o Mingau voltar.": [
-"Another tower! A castle for when Mingau comes back.",
-"Encore une tour ! Un château pour le retour de Mingau.",
-"塔をもう一つ！ ミンガウが帰ってきた時のお城だよ。"
-],
 "E uma bandeirinha no topo! Ficou lindo.": [
 "And a little flag on top! It's lovely.",
 "Et un petit drapeau tout en haut ! C'est magnifique.",
@@ -904,11 +844,6 @@
 "Mêêê !",
 "メエエ！"
 ],
-"MINGAU!": [
-"MINGAU!",
-"MINGAU !",
-"ミンガウ！"
-],
 "FUUUUU!": [
 "FUUUUU!",
 "FOUUUUU !",
@@ -939,11 +874,6 @@
 "De la brioche pour tout le monde ! Même pour le nuage, si les nuages mangent.",
 "みんなに甘いパンを！ 雲も食べるなら、雲にもね。"
 ],
-"Fiz uma broinha em formato de gato. Ficou parecendo um pão.": [
-"I baked a loaf in the shape of a cat. It came out looking like a loaf.",
-"J'ai fait un petit pain en forme de chat. Il a fini par ressembler à un pain.",
-"ねこの形のパンを焼いたの。できあがったら、ただのパンに見えるわ。"
-],
 "Uma nuvem que carrega gente! Preciso inventar uma dessas. Quanto será que custa? Umas mil laranjas?": [
 "A cloud that carries people! I must invent one of those. How much would it cost? A thousand oranges or so?",
 "Un nuage qui transporte des gens ! Il faut que j'en invente un. Ça coûterait combien ? Dans les mille oranges ?",
@@ -953,11 +883,6 @@
 "The bridge held up with the whole village dancing on it. Nice work, Cepilho.",
 "Le pont a tenu avec tout le village qui dansait dessus. Beau travail, Cepilho.",
 "村じゅうが踊っても、橋はびくともしなかった。セピーリョ、いい仕事だ。"
-],
-"Vou fazer um banquinho pro Mingau. Com almofada!": [
-"I'm going to make Mingau a little stool. With a cushion!",
-"Je vais faire un petit tabouret pour Mingau. Avec un coussin !",
-"ミンガウに小さな腰かけを作ってやろう。クッションつきだ！"
 ],
 "Quando quiser viajar, me avisa. Faço até barco. E esse boia!": [
 "When you want to travel, let me know. I even make boats. And this one will float!",
@@ -979,20 +904,10 @@
 "Groin ! J'ai livré la lettre la plus importante de la journée !",
 "ブヒ！ 今日一番たいせつな手紙をとどけたよ！"
 ],
-"Porto das Nuvens? Eu conheço o caminho! Bom... conheço o primeiro pedaço.": [
-"The Cloud Harbour? I know the way! Well... I know the first bit.",
-"Le Port des Nuages ? Je connais le chemin ! Enfin... je connais le début.",
-"雲の港？ 道なら知ってる！ ええと……最初のところだけ。"
-],
 "Fim do Capítulo {n}": [
 "End of Chapter {n}",
 "Fin du chapitre {n}",
 "第{n}章 おわり"
-],
-"O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens.<br>Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.": [
-"Mingau came home, Puff made a friend and Marina found a path: the Cloud Harbour.<br>That night, the music box played until she fell asleep... and Marina dreamed.",
-"Mingau est rentré à la maison, Souffle a trouvé une amie et Marina a trouvé un chemin : le Port des Nuages.<br>Cette nuit-là, la boîte à musique a joué jusqu'à ce qu'elle s'endorme... et Marina a rêvé.",
-"ミンガウはおうちへ帰り、そよには友だちができ、マリーナは行き先を見つけました。雲の港です。<br>その夜、オルゴールはマリーナが眠るまで鳴りつづけ……マリーナは夢を見ました。"
 ],
 "{n} min de aventura": [
 "{n} min of adventure",
@@ -1014,16 +929,6 @@
 "Se promener au village",
 "村を散歩する"
 ],
-"Casa! E o Mingau já está procurando a caminha dele.": [
-"Home! And Mingau is already looking for his little bed.",
-"La maison ! Et Mingau cherche déjà son petit lit.",
-"おうちだ！ ミンガウはもう寝床をさがしてる。"
-],
-"Lá dentro só tem a caminha vazia do Mingau. Ele não está em casa.": [
-"There's only Mingau's empty bed in there. He isn't home.",
-"Il n'y a que le petit lit vide de Mingau là-dedans. Il n'est pas à la maison.",
-"中にはミンガウの空っぽの寝床だけ。おうちにはいないの。"
-],
 "A Dona Laranjona, cheia de laranjas maduras! Mas é da Dona Flor... Melhor pedir antes.": [
 "Big Orange Lady, full of ripe oranges! But she belongs to Mrs. Flor... Better ask first.",
 "Dame Grosse-Orange, couverte d'oranges mûres ! Mais elle est à madame Flor... Il vaut mieux demander d'abord.",
@@ -1038,11 +943,6 @@
 "I was going to toss a coin and make a wish... but I've only got a button. Do buttons count?",
 "J'allais jeter une pièce pour faire un vœu... mais je n'ai qu'un bouton. Ça marche, un bouton ?",
 "コインを投げて願いごとをしたかったけど……ボタンしかない。ボタンでもいいかな？"
-],
-"Desejo que o Mingau esteja bem. Pronto. A fonte guarda segredo.": [
-"I wish for Mingau to be all right. There. The fountain can keep a secret.",
-"Je souhaite que Mingau aille bien. Voilà. La fontaine garde les secrets.",
-"ミンガウが無事でいますように。よし。噴水はひみつを守ってくれる。"
 ],
 "O moinho gira com o vento. Quando ele para, o Vovô diz que o vento foi tomar café.": [
 "The windmill turns with the wind. When it stops, Grandpa says the wind has gone for a coffee.",
@@ -1158,11 +1058,6 @@
 "The Whispering Woods... The leaves seem to be chatting softly.",
 "Le Bois des Murmures... On dirait que les feuilles bavardent tout bas.",
 "ささやきの森……葉っぱがひそひそ話してるみたい。"
-],
-"A praia! O cheiro de mar sempre me lembra a mamãe.": [
-"The beach! The smell of the sea always reminds me of Mum.",
-"La plage ! L'odeur de la mer me rappelle toujours maman.",
-"浜辺だ！ 海のにおいをかぐと、いつもお母さんを思い出すの。"
 ],
 "Quase! De novo...": [
 "Almost! Again...",
@@ -1373,11 +1268,6 @@
 "Hold tight!",
 "Tiens bon !",
 "しっかりつかまって！"
-],
-"Segura firme, Mingau!": [
-"Hold tight, Mingau!",
-"Tiens bon, Mingau !",
-"しっかりつかまって、ミンガウ！"
 ],
 "ao entardecer": [
 "at sunset",
@@ -1664,11 +1554,6 @@
 "Salut ! Salut ! Tu es tombée du ciel ! J'ai vu ! Ça a fait : fiouuuu... POUF !",
 "やあ！ やあ！ 空から落ちてきたね！ 見たよ！ ヒューーン……ポフッ！って。"
 ],
-"Oi! Eu sou a Marina. E este é o Mingau. A nossa nave perdeu umas peças...": [
-"Hi! I'm Marina. And this is Mingau. Our ship has lost a few parts...",
-"Salut ! Je suis Marina. Et voici Mingau. Notre vaisseau a perdu des pièces...",
-"こんにちは！ わたしはマリーナ。こっちはミンガウ。船の部品がとれちゃって……"
-],
 "Peças brilhantes! Choveram peças! Uma rolou pra *Feira Funk*, seguindo a trilha. As outras voaram longe: pro *Jardim dos Gigantes*, pro *Deserto Rosa* e pra *Pirâmide do Ritmo*!": [
 "Shiny parts! It rained parts! One rolled off to the *Funk Fair*, down the trail. The others flew far away: to the *Garden of Giants*, the *Pink Desert* and the *Pyramid of Rhythm*!",
 "Des pièces brillantes ! Il a plu des pièces ! Une a roulé jusqu'à la *Foire Funk*, au bout du sentier. Les autres ont volé loin : au *Jardin des Géants*, au *Désert Rose* et à la *Pyramide du Rythme* !",
@@ -1699,11 +1584,6 @@
 "Chut ! Ne le dis à personne.",
 "しーっ！ だれにも言わないでね。"
 ],
-"Você vai voltar? Promete? Traz aquele gato que fala!": [
-"Will you come back? Promise? Bring that talking cat!",
-"Tu reviendras ? Promis ? Avec ce chat qui parle !",
-"また来てくれる？ 約束だよ？ しゃべるねこも連れてきてね！"
-],
 "A sua nave cantou tão bonito que eu chorei de um olho só.": [
 "Your ship sang so beautifully that I cried with my one eye.",
 "Ton vaisseau a si bien chanté que j'ai pleuré de mon seul œil.",
@@ -1723,11 +1603,6 @@
 "Here in the crater it rains strawberry meteors. Once a year.",
 "Ici, au cratère, il pleut des météores à la fraise. Une fois par an.",
 "このクレーターにはね、いちごのいん石がふるんだ。一年に一回だけ。"
-],
-"O seu gato fala? O meu peixe canta. Desafinado.": [
-"Your cat talks? My fish sings. Off key.",
-"Ton chat parle ? Mon poisson chante. Faux.",
-"きみのねこ、しゃべるの？ ぼくの魚は歌うよ。音痴だけど。"
 ],
 "E a manivela? Girando bem? Pra frente, nunca na direção do bigode!": [
 "How's the crank? Turning nicely? Away from you, never toward your moustache!",
@@ -2154,11 +2029,6 @@
 "Hi hi hi ! (souffle une bulle aussi grande que Marina)",
 "キャハハ！（マリーナくらい大きなあわを吹いた）"
 ],
-"Mamã... papá... MINGAU!": [
-"Mama... papa... MINGAU!",
-"Mamam... papa... MINGAU !",
-"ママ……パパ……ミンガウ！"
-],
 "Quando quiser voltar pro Jardim, é só subir. Sem cócegas no pescoço!": [
 "When you want to go back to the Garden, just climb on. No tickling my neck!",
 "Quand tu veux retourner au Jardin, monte. Et pas de chatouilles dans le cou !",
@@ -2369,11 +2239,6 @@
 "Tout est en place ! Maintenant, on remonte la boîte... et on croise les doigts !",
 "全部そろった！ あとはオルゴールを巻いて……うまくいきますように！"
 ],
-"Gira pra frente. Nunca na direção do gato.": [
-"Turn it away from you. Never toward the cat.",
-"On tourne loin de soi. Jamais vers le chat.",
-"回すのは向こうへ。ねこの方へはぜったいだめ。"
-],
 "Preciso girar a manivela até a canção tocar inteirinha.": [
 "I need to turn the crank until the whole song has played.",
 "Je dois tourner la manivelle jusqu'à ce que toute la chanson ait joué.",
@@ -2579,11 +2444,6 @@
 "Une pyramide de lumière ! Et tout est... éteint.",
 "光のピラミッドだ！ なのに、まっくら……"
 ],
-"Depois da festa, a <b>Marina</b> ficou na janela contando estrelas, com o <b>Mingau</b> enroladinho ao lado... até adormecer.<br><br>A caixinha de música da mamãe tocava baixinho...": [
-"After the party, <b>Marina</b> stayed at the window counting stars, with <b>Mingau</b> curled up beside her... until she fell asleep.<br><br>Mum's music box was playing softly...",
-"Après la fête, <b>Marina</b> est restée à la fenêtre à compter les étoiles, <b>Mingau</b> roulé en boule à côté d'elle... jusqu'à s'endormir.<br><br>La boîte à musique de maman jouait tout bas...",
-"お祭りのあと、<b>マリーナ</b>は丸くなった<b>ミンガウ</b>と窓辺で星を数えているうちに……いつのまにか眠っていました。<br><br>お母さんのオルゴールが、小さく鳴っていました……"
-],
 "...até que a caixinha começou a girar, girar, e virou uma <b>nave</b>! E lá foram os dois, estrelas adentro, para longe, muito longe.": [
 "...until the box began to spin and spin, and turned into a <b>ship</b>! And off they went, the two of them, in among the stars, far, far away.",
 "...puis la boîte s'est mise à tourner, tourner, et elle est devenue un <b>vaisseau</b> ! Et les voilà partis tous les deux, parmi les étoiles, loin, très loin.",
@@ -2603,11 +2463,6 @@
 "A landing? That was a crash, Marina. A crash with stars.",
 "Un atterrissage ? C'était une chute, Marina. Une chute avec des étoiles.",
 "着陸？ あれは墜落だよ、マリーナ。星つきの墜落。"
-],
-"MINGAU?! Você... está FALANDO?": [
-"MINGAU?! You... are TALKING?",
-"MINGAU ?! Tu... PARLES ?",
-"ミンガウ？！ しゃべって……るの？"
 ],
 "É um sonho. Nos sonhos os gatos falam. Eu falo o tempo todo, aliás. Vocês é que não entendem.": [
 "It's a dream. Cats talk in dreams. I talk all the time, by the way. You people just don't understand.",
@@ -2629,25 +2484,10 @@
 "Alors réparons cette boîte. Sans elle, pas de retour à la maison. Ni de petit déjeuner.",
 "じゃあ、オルゴールを直そう。あれがないと、おうちにも帰れないし、朝ごはんもない。"
 ],
-"Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir. Toque no Mingau para uma dica.": [
-"Tap the ground to make Marina walk. Tap people and things to interact. Tap Mingau for a hint.",
-"Touche le sol pour faire marcher Marina. Touche les gens et les objets pour interagir. Touche Mingau pour un indice.",
-"地面をタップするとマリーナが歩きます。人や物をタップすると話したり調べたりできます。ヒントがほしい時は、ミンガウをタップしてね。"
-],
-"A Marina acordou com o sol na janela. O Mingau ronronava no travesseiro, e a caixinha de música estava ali, quietinha...<br><br>...com um grãozinho de areia cor-de-rosa preso na tampa.": [
-"Marina woke up with the sun in the window. Mingau was purring on the pillow, and the music box was there, perfectly still...<br><br>...with a tiny grain of pink sand caught in the lid.",
-"Marina s'est réveillée, le soleil à la fenêtre. Mingau ronronnait sur l'oreiller, et la boîte à musique était là, bien sage...<br><br>...avec un petit grain de sable rose coincé dans le couvercle.",
-"マリーナは窓からさす朝日で目をさましました。枕の上ではミンガウがのどを鳴らし、オルゴールはいつもの場所で、しずかにしていました……<br><br>……ふたのところに、ピンクの砂つぶを一つつけて。"
-],
 "Acordar": [
 "Wake up",
 "Se réveiller",
 "目をさます"
-],
-"Mingau... você falou comigo esta noite?": [
-"Mingau... did you talk to me last night?",
-"Mingau... tu m'as parlé, cette nuit ?",
-"ミンガウ……ゆうべ、わたしとお話しした？"
 ],
 "Miau.": [
 "Meow.",
@@ -2913,5 +2753,405 @@
 "flour...",
 "farine...",
 "小麦粉……"
+],
+"Na <b>Vila Ventania</b>, onde o vento sopra até dentro dos bolsos, a <b>Marina</b> está passando as férias com o Vovô João, pai da mamãe.<br><br>E na mala, é claro, veio a sua melhor amiga: uma gatinha branca feito nuvem, chamada <b>Safira</b>.": [
+"In <b>Windy Village</b>, where the wind blows right into your pockets, <b>Marina</b> is spending her holidays with Grandpa João, her mum's dad.<br><br>And in the suitcase, of course, came her best friend: a kitten as white as a cloud, called <b>Safira</b>.",
+"À <b>Bourg-Ventoux</b>, où le vent souffle jusque dans les poches, <b>Marina</b> passe ses vacances chez Papi João, le papa de sa maman.<br><br>Et dans la valise, bien sûr, il y avait sa meilleure amie : une petite chatte blanche comme un nuage, appelée <b>Safira</b>.",
+"<b>風の村</b>では、ポケットの中まで風がふいてくる。<b>マリーナ</b>は夏休みを、ママのお父さん、ジョアンおじいちゃんの家ですごしているよ。<br><br>かばんの中には、もちろん、いちばんの友だち。雲みたいに白い子ねこの<b>サフィラ</b>。"
+],
+"A Marina acordou com o sol na janela. A Safira ronronava no travesseiro, e a caixinha de música estava ali, quietinha...<br><br>...com um grãozinho de areia cor-de-rosa preso na tampa.": [
+"Marina woke up with the sun in the window. Safira was purring on the pillow, and the music box was there, perfectly still...<br><br>...with a tiny grain of pink sand caught in the lid.",
+"Marina s'est réveillée, le soleil à la fenêtre. Safira ronronnait sur l'oreiller, et la boîte à musique était là, bien sage...<br><br>...avec un petit grain de sable rose coincé dans le couvercle.",
+"マリーナは窓からさす朝日で目をさましました。枕の上ではサフィラがのどを鳴らし、オルゴールはいつもの場所で、しずかにしていました……<br><br>……ふたのところに、ピンクの砂つぶを一つつけて。"
+],
+"A Safira voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou uma história para contar à irmãzinha.<br>Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.": [
+"Safira came home, Puff found a friend, and Marina got a story to tell her little sister.<br>That night the music box played until she fell asleep... and Marina had a dream.",
+"Safira est rentrée à la maison, Souffle a trouvé une amie et Marina, une histoire à raconter à sa petite sœur.<br>Cette nuit-là, la boîte à musique a joué jusqu'à ce qu'elle s'endorme... et Marina a fait un rêve.",
+"サフィラはおうちに帰り、ソープロには友だちができ、マリーナには妹に話してあげるお話ができた。<br>その夜、オルゴールは眠るまで鳴りつづけ… そしてマリーナは夢を見た。"
+],
+"Depois da festa, a <b>Marina</b> ficou na janela contando estrelas, com a <b>Safira</b> enroladinha ao lado... até adormecer.<br><br>A caixinha de música da mamãe tocava baixinho...": [
+"After the party, <b>Marina</b> stayed at the window counting stars, with <b>Safira</b> curled up beside her... until she fell asleep.<br><br>Mum's music box was playing softly...",
+"Après la fête, <b>Marina</b> est restée à la fenêtre à compter les étoiles, <b>Safira</b> roulée en boule à côté d'elle... jusqu'à s'endormir.<br><br>La boîte à musique de maman jouait tout bas...",
+"お祭りのあと、<b>マリーナ</b>は丸くなった<b>サフィラ</b>と窓辺で星を数えているうちに……いつのまにか眠っていました。<br><br>お母さんのオルゴールが、小さく鳴っていました……"
+],
+"Mas hoje de manhã... a caminha da Safira estava vazia.<br><br>Só ficou uma trilha de patinhas na janela e um redemoinho de vento que girava, girava, como quem dá risadinha.": [
+"But this morning... Safira's little bed was empty.<br><br>All that was left was a trail of paw prints on the windowsill and a whirl of wind spinning round and round, as if giggling.",
+"Mais ce matin... le petit lit de Safira était vide.<br><br>Il ne restait qu'une piste de petites pattes à la fenêtre et un tourbillon de vent qui tournait, tournait, comme s'il riait.",
+"でも今朝……サフィラの寝床は空っぽでした。<br><br>残っていたのは、窓辺の小さな足あとと、くすくす笑うようにくるくる回るつむじ風だけ。"
+],
+"Dona Flor, posso pegar umas laranjas? É pra trocar por uma machadinha... pra cortar um tronco... pra consertar a ponte... pra achar a Safira!": [
+"Mrs. Flor, may I pick some oranges? To trade for a hatchet... to cut a log... to fix the bridge... to find Safira!",
+"Madame Flor, je peux cueillir des oranges ? Pour les échanger contre une hachette... pour couper un tronc... pour réparer le pont... pour trouver Safira !",
+"フロールおばさん、オレンジをもらっていい？ 手おのと交換して……丸太を切って……橋を直して……サフィラを見つけるの！"
+],
+"A Safira? Passou aqui ontem à noite, com o narizinho rosa grudado na vitrine. Depois saiu correndo atrás de... um *sopro*?": [
+"Safira? She came by last night, her pink nose pressed to the window. Then she ran off after... a *puff of air*?",
+"Safira ? Elle est passée hier soir, son petit nez rose collé à la vitrine. Puis elle a filé après... un *souffle* ?",
+"サフィラ？ ゆうべ、ピンクの鼻を窓にくっつけていたわ。それから走って追いかけていったの……*風のひと吹き*を？"
+],
+"O meu avô conta que uma menina vinha tocar os sinos, faz tempo. De vestido vermelho, que nem o seu. Cantava sempre a mesma canção...": [
+"My grandpa says a girl used to come and play the chimes, long ago. In a red dress, like yours. She always sang the same song...",
+"Mon grand-père raconte qu'une petite fille venait jouer des carillons, il y a longtemps. En robe rouge, comme la tienne. Elle chantait toujours la même chanson...",
+"じいちゃんが言ってた。昔、鈴を鳴らしに来る女の子がいたって。君みたいな赤い服で、いつも同じ歌を歌ってた……"
+],
+"\"Minha Marina, o vento daqui me contou que você ficou corajosa. Sinto saudade do seu riso e do ronronar da Safira.\"": [
+"\"My Marina, the wind here told me you've grown brave. I miss your laugh and Safira's purring.\"",
+"« Ma Marina, le vent d'ici m'a dit que tu es devenue courageuse. Ton rire et le ronron de Safira me manquent. »",
+"「わたしのマリーナ。こちらの風が、あなたが勇敢になったと教えてくれました。あなたの笑い声とサフィラのゴロゴロが恋しいです。」"
+],
+"Uma gata branca? Vi uma coisa branca passar voando ontem à noite... mas acho que era uma meia do varal do seu avô.": [
+"A white cat? I saw something white fly by last night... but I think it was a sock off your grandpa's washing line.",
+"Un chat blanc ? J'ai vu un truc blanc passer en volant hier soir... mais je crois que c'était une chaussette du fil à linge de ton papi.",
+"白いねこ？ ゆうべ白いものが飛んでいくのは見たが……おじいさんの物干しの靴下だと思うよ。"
+],
+"Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir. Toque na Safira para uma dica.": [
+"Tap the ground to make Marina walk. Tap people and things to interact. Tap Safira for a hint.",
+"Touche le sol pour faire marcher Marina. Touche les gens et les objets pour interagir. Touche Safira pour un indice.",
+"地面をタップするとマリーナが歩きます。人や物をタップすると話したり調べたりできます。ヒントがほしい時は、サフィラをタップしてね。"
+],
+"Ah, e dá uma olhada na *caixinha de música* da sua mãe, ali na janela. A Safira dormia sempre do ladinho dela.": [
+"Oh, and take a look at your mum's *music box*, there by the window. Safira always slept right beside it.",
+"Ah, et jette un œil à la *boîte à musique* de ta maman, près de la fenêtre. Safira dormait toujours juste à côté.",
+"そうだ、窓辺にあるお母さんの*オルゴール*も見てごらん。サフィラはいつもそのそばで寝ていた。"
+],
+"Dona Maré... a Safira entrou no túnel da mina. Eu tentei ir atrás, mas é escuro demais. Eu não consegui.": [
+"Mrs. Maré... Safira went into the mine tunnel. I tried to follow, but it's too dark. I couldn't.",
+"Madame Maré... Safira est entrée dans le tunnel de la mine. J'ai voulu la suivre, mais il fait trop noir. Je n'ai pas pu.",
+"マレおばさん……サフィラが鉱山のトンネルに入ったの。追いかけようとしたけど、暗すぎて無理だった。"
+],
+"Vi, sim! De madrugadinha, uma gatinha branca correndo atrás de uma nuvenzinha que ventava ao contrário.": [
+"I did! At daybreak, a little white cat chasing a small cloud that was blowing backwards.",
+"Oui ! À l'aube, une petite chatte blanche qui courait après un petit nuage soufflant à l'envers.",
+"見たとも！ 明け方、白い子ねこが、逆向きに風を吹く小さな雲を追いかけていた。"
+],
+"Quem procura gata precisa de energia! Hoje é dia de *bolinho de chuva*... e a minha ajudante faltou.": [
+"Looking for a cat takes energy! Today is *rain fritter* day... and my helper didn't show up.",
+"Chercher un chat, ça demande de l'énergie ! Aujourd'hui, c'est jour de *beignets de pluie*... et mon aide n'est pas venue.",
+"ねこ探しには元気が必要よ！ 今日は*雨の日ドーナツ*の日……なのに手伝いが来ないの。"
+],
+"\"A sua irmãzinha Tereza aprendeu a rir. Traga muitas histórias, que ela já está esperando.\" Eu já sei de cor.": [
+"\"Your baby sister Tereza has learned to laugh. Bring lots of stories, she's already waiting.\" I know it by heart already.",
+"« Ta petite sœur Tereza a appris à rire. Rapporte plein d'histoires, elle les attend déjà. » Je la connais déjà par cœur.",
+"「妹のテレーザが笑うようになりました。お話をたくさん持って帰ってね。もう待っていますよ。」もう、そらで言えるよ。"
+],
+"Gata? Não... Mas ontem à noite as folhas cantaram um vento esquisito. E gato adora vento esquisito.": [
+"A cat? No... But last night the leaves sang of a strange wind. And cats love a strange wind.",
+"Un chat ? Non... Mais hier soir, les feuilles ont chanté un drôle de vent. Et les chats adorent les drôles de vents.",
+"ねこ？ いいえ……でもゆうべ、葉っぱが不思議な風を歌っていたわ。ねこは不思議な風が大好きなの。"
+],
+"Alguém na vila deve ter visto a Safira... O Tito e a Lia vivem soltando pipa lá no alto do moinho!": [
+"Someone in the village must have seen Safira... Tito and Lia are always flying their kite up by the windmill!",
+"Quelqu'un au village a sûrement vu Safira... Tito et Lia sont toujours là-haut, au moulin, avec leur cerf-volant !",
+"村のだれかがサフィラを見たはず……ティトとリアはいつも、上の風車のところで凧あげしてる！"
+],
+"A canção que a mamãe canta pra gente dormir. Amarelo, verde, azul, verde, amarelo, laranja...": [
+"The song Mum sings to send us to sleep. Yellow, green, blue, green, yellow, orange...",
+"La chanson que maman nous chante pour dormir. Jaune, vert, bleu, vert, jaune, orange...",
+"寝る時にお母さんが歌ってくれる歌。黄、緑、青、緑、黄、オレンジ……"
+],
+"Luminhos, vocês me emprestam um pouquinho de luz? É pra atravessar o escuro e achar a Safira.": [
+"Glowlings, will you lend me a little light? It's to cross the dark and find Safira.",
+"Luminons, vous me prêtez un peu de lumière ? C'est pour traverser le noir et trouver Safira.",
+"ひかりんさん、光を少し貸して？ 暗闇を渡ってサフィラを見つけたいの。"
+],
+"\"E tenho uma novidade: a sua irmãzinha *Tereza* aprendeu a rir. Traga muitas histórias, que ela já está esperando. — Mamãe Lise\"": [
+"\"And I have news: your baby sister *Tereza* has learned to laugh. Bring lots of stories, she's already waiting. — Mum Lise\"",
+"« Et j'ai une nouvelle : ta petite sœur *Tereza* a appris à rire. Rapporte plein d'histoires, elle les attend déjà. — Maman Lise »",
+"「それから、うれしいお知らせ。妹の*テレーザ*が笑うようになりました。お話をたくさん持って帰ってね。もう待っていますよ。——リゼお母さんより」"
+],
+"Gata? Vi não. Tô aqui desde cedo lixando este banco. Ele não sai do lugar. O banco, digo.": [
+"A cat? Nope. I've been sanding this bench since early. It won't budge. The bench, I mean.",
+"Un chat ? Non. Je ponce ce banc depuis ce matin. Il ne bouge pas. Le banc, je veux dire.",
+"ねこ？ 見てないな。朝からこのベンチを磨いてる。こいつは動かない。ベンチのことだよ。"
+],
+"Vovô, a Safira sumiu! A caminha dela está vazia e a janela ficou aberta a noite inteira.": [
+"Grandpa, Safira is gone! Her bed is empty and the window was open all night.",
+"Papi, Safira a disparu ! Son lit est vide et la fenêtre est restée ouverte toute la nuit.",
+"おじいちゃん、サフィラがいないの！ 寝床は空っぽで、窓が一晩中あいてたの。"
+],
+"E a Safira correu atrás dela! Pulou o muro, atravessou a ponte e foi direto pra *praia*!": [
+"And Safira ran after it! She jumped the wall, crossed the bridge and went straight to the *beach*!",
+"Et Safira a couru après ! Elle a sauté le mur, traversé le pont et filé droit vers la *plage* !",
+"サフィラが追いかけたの！ 塀をとびこえて、橋を渡って、まっすぐ*浜辺*へ！"
+],
+"Quanto mais o Sopro se agita, mais o vento sopra. E mais a Safira se encolhe lá em cima.": [
+"The more excited Puff gets, the harder the wind blows. And the smaller Safira curls up there.",
+"Plus Souffle s'agite, plus le vent souffle. Et plus Safira se recroqueville là-haut.",
+"そよがはしゃぐほど風は強くなる。そしてサフィラは上で小さくなる。"
+],
+"Sua mãe também tinha medo do escuro, sabia? E mesmo assim atravessou a mina inteira, de mãos dadas com o seu avô.": [
+"Your mum was afraid of the dark too, you know? And still she went through the whole mine, holding your grandpa's hand.",
+"Ta maman aussi avait peur du noir, tu sais ? Et pourtant elle a traversé toute la mine, en tenant la main de ton papi.",
+"ママも暗いのがこわかったのよ。それでも、おじいちゃんと手をつないで、鉱山をぜんぶ通りぬけたの。"
+],
+"Cinco sinos, cinco cores... A canção que a mamãe canta é a da caixinha de música!": [
+"Five chimes, five colours... The song Mum sings is the one in the music box!",
+"Cinq carillons, cinq couleurs... La chanson que maman chante, c'est celle de la boîte à musique !",
+"五つの鈴、五つの色……お母さんが歌う歌は、オルゴールの曲だ！"
+],
+"O Seu Anzol disse que a Safira entrou no Túnel da Velha Mina, nas pedras da praia.": [
+"Mr. Anzol said Safira went into the Old Mine Tunnel, in the rocks by the beach.",
+"Monsieur Anzol a dit que Safira est entrée dans le Tunnel de la Vieille Mine, dans les rochers de la plage.",
+"サフィラは浜の岩場にある、古い鉱山のトンネルに入ったって、アンゾルさんが言ってた。"
+],
+"Gato que segue o vento sempre volta. Mas eu te conheço: você não vai sossegar.": [
+"A cat that follows the wind always comes back. But I know you: you won't rest.",
+"Un chat qui suit le vent revient toujours. Mais je te connais : tu ne tiendras pas en place.",
+"風を追うねこは必ず帰ってくる。でもおまえのことだ、じっとしていられないだろう。"
+],
+"Ele mexe as patinhas dormindo. Deve estar sonhando que corre atrás da Safira.": [
+"His paws are twitching in his sleep. He must be dreaming of chasing Safira.",
+"Il remue les pattes en dormant. Il doit rêver qu'il court après Safira.",
+"寝ながら足をぴくぴくさせてる。サフィラを追いかける夢を見てるのかな。"
+],
+"Depois ela cresceu e foi morar na cidade. Ninguém mais cantou aquela canção aqui em cima.": [
+"Then she grew up and moved to the city. Nobody has sung that song up here since.",
+"Puis elle a grandi et elle est partie vivre en ville. Plus personne n'a chanté cette chanson là-haut.",
+"それから大きくなって、町へ行ったんだって。それからは、だれもあの歌を歌ってないよ。"
+],
+"Levar história pra irmãzinha é o melhor presente. Não quebra e cabe no bolso.": [
+"A story for a baby sister is the best present. It never breaks and it fits in a pocket.",
+"Une histoire pour une petite sœur, c'est le plus beau des cadeaux. Ça ne casse pas et ça tient dans la poche.",
+"妹へのおはなしは、いちばんのおみやげだ。こわれないし、ポケットに入る。"
+],
+"Oi! Eu sou a Marina. E esta é a Safira. A nossa nave perdeu umas peças...": [
+"Hi! I'm Marina. And this is Safira. Our ship has lost a few parts...",
+"Salut ! Je suis Marina. Et voici Safira. Notre vaisseau a perdu des pièces...",
+"こんにちは！ わたしはマリーナ。こっちはサフィラ。船の部品がとれちゃって……"
+],
+"Com os luminhos comigo, o escuro fica pequenininho. Safira, estou indo!": [
+"With the glowlings beside me, the dark gets tiny. Safira, I'm coming!",
+"Avec les luminons, le noir devient tout petit. Safira, j'arrive !",
+"ひかりんがいれば、暗闇は小さくなる。サフィラ、今行くよ！"
+],
+"A Safira foi pra praia! Pela ponte! A gente viu com esses olhos aqui.": [
+"Safira went to the beach! Over the bridge! We saw it with these very eyes.",
+"Safira est partie à la plage ! Par le pont ! On l'a vue de nos propres yeux.",
+"サフィラは浜辺へ行ったよ！ 橋を渡って！ この目で見たんだから。"
+],
+"A Safira está no Pico do Vento, do outro lado da ponte de cordas.": [
+"Safira is on Wind Peak, across the rope bridge.",
+"Safira est au Pic du Vent, de l'autre côté du pont de cordes.",
+"サフィラは、つり橋の向こうの風の峰にいる。"
+],
+"Lá dentro só tem a caminha vazia da Safira. Ela não está em casa.": [
+"There's only Safira's empty bed in there. She isn't home.",
+"Il n'y a que le petit lit vide de Safira là-dedans. Elle n'est pas à la maison.",
+"中にはサフィラの空っぽの寝床だけ。おうちにはいないの。"
+],
+"Será que a mamãe já sabe que a Safira voltou? Vou guardar esta história para a Tereza.": [
+"Does Mum know yet that Safira came back? I'll save this story for Tereza.",
+"Est-ce que maman sait déjà que Safira est revenue ? Je garde cette histoire pour Tereza.",
+"サフィラが帰ってきたこと、お母さんはもう知ってるかな？ このお話は、テレーザにとっておこう。"
+],
+"Desejo que a Safira esteja bem. Pronto. A fonte guarda segredo.": [
+"I wish for Safira to be all right. There. The fountain can keep a secret.",
+"Je souhaite que Safira aille bien. Voilà. La fontaine garde les secrets.",
+"サフィラが無事でいますように。よし。噴水はひみつを守ってくれる。"
+],
+"A ponte está pronta! Na praia, alguém deve ter visto a Safira.": [
+"The bridge is ready! Someone at the beach must have seen Safira.",
+"Le pont est prêt ! À la plage, quelqu'un a sûrement vu Safira.",
+"橋が直った！ 浜辺のだれかがサフィラを見たはず。"
+],
+"Sopro, por favor, para de rodopiar! A Safira está com medo!": [
+"Puff, please stop spinning! Safira is scared!",
+"Souffle, arrête de tourbillonner, s'il te plaît ! Safira a peur !",
+"そよ、お願い、回るのをやめて！ サフィラがこわがってる！"
+],
+"Fiz uma broinha em formato de gata. Ficou parecendo um pão.": [
+"I baked a loaf in the shape of a cat. It came out looking like a loaf.",
+"J'ai fait un petit pain en forme de chat. Il a fini par ressembler à un pain.",
+"ねこの形のパンを焼いたの。できあがったら、ただのパンに見えるわ。"
+],
+"Eu sou a Marina. Estou procurando a minha gatinha, a Safira.": [
+"I'm Marina. I'm looking for my kitten, Safira.",
+"Je suis Marina. Je cherche mon chaton. Elle s'appelle Safira.",
+"わたしはマリーナ。子ねこのサフィラを探してるの。"
+],
+"Ela está lá no alto da pedra, toda arrepiada com o vento!": [
+"She's up there on the rock, her fur all on end from the wind!",
+"Elle est là-haut sur le rocher, le poil tout hérissé par le vent !",
+"岩の上にいる。風で毛が逆立ってる！"
+],
+"A Safira adorava essa música. Ela ronronava no compasso.": [
+"Safira loved this music. She purred in time with it.",
+"Safira adorait cette musique. Elle ronronnait en mesure.",
+"サフィラはこの曲が大好きで、拍子に合わせてのどを鳴らしてた。"
+],
+"Que luz bonita. Igualzinha à da sua mãe, quando ela era menina e ria nesta praia.": [
+"What a lovely light. Just like your mother's, when she was a girl and laughed on this beach.",
+"Quelle jolie lumière. Comme celle de ta maman, quand elle était petite et riait sur cette plage.",
+"きれいな光。小さいころ、この浜辺で笑っていたお母さんとそっくり。"
+],
+"Que a Safira esteja bem, quentinha e de barriga cheia.": [
+"May Safira be well, warm and with a full tummy.",
+"Que Safira aille bien, au chaud et le ventre plein.",
+"サフィラが元気で、あたたかく、おなかいっぱいでいますように。"
+],
+"Você é o Sopro! Foi você que trouxe a Safira até aqui?": [
+"You're Puff! Did you bring Safira all the way here?",
+"Tu es Souffle ! C'est toi qui as amené Safira jusqu'ici ?",
+"あなたがそよね！ サフィラをここまで連れてきたの？"
+],
+"Vovô... pra caber tanta história, acho que eu vou precisar de uma mochila maior.": [
+"Grandpa... to fit that many stories, I think I'm going to need a bigger backpack.",
+"Papi... pour faire entrer autant d'histoires, je crois qu'il me faudra un plus grand sac à dos.",
+"おじいちゃん……そんなにたくさんのお話を入れるなら、もっと大きいリュックがいるみたい。"
+],
+"Mais uma torre! Um castelo pra quando a Safira voltar.": [
+"Another tower! A castle for when Safira comes back.",
+"Encore une tour ! Un château pour le retour de Safira.",
+"塔をもう一つ！ サフィラが帰ってきた時のお城だよ。"
+],
+"Você vai voltar? Promete? Traz aquela gata que fala!": [
+"Will you come back? Promise? Bring that talking cat!",
+"Tu reviendras ? Promis ? Avec cette minette qui parle !",
+"また来てくれる？ 約束だよ？ しゃべるねこも連れてきてね！"
+],
+"Casa! E a Safira já está procurando a caminha dela.": [
+"Home! And Safira is already looking for her little bed.",
+"La maison ! Et Safira cherche déjà son petit lit.",
+"おうちだ！ サフィラはもう寝床をさがしてる。"
+],
+"A praia! Foi aqui que a mamãe aprendeu a nadar, quando era do meu tamanho.": [
+"The beach! This is where Mum learned to swim, when she was my size.",
+"La plage ! C'est ici que maman a appris à nager, quand elle avait ma taille.",
+"浜辺だ！ お母さんが私くらいの時に、泳ぎを覚えた海なんだって。"
+],
+"Aquele menino com as cabras deve saber da Safira!": [
+"That boy with the goats must know about Safira!",
+"Ce garçon avec ses chèvres doit savoir où est Safira !",
+"ヤギを連れたあの男の子なら、サフィラのことを知ってるはず！"
+],
+"Vou fazer um banquinho pra Safira. Com almofada!": [
+"I'm going to make Safira a little stool. With a cushion!",
+"Je vais faire un petit tabouret pour Safira. Avec un coussin !",
+"サフィラに小さな腰かけを作ってやろう。クッションつきだ！"
+],
+"A sua gata fala? O meu peixe canta. Desafinado.": [
+"Your cat talks? My fish sings. Off key.",
+"Ta minette parle ? Mon poisson chante. Faux.",
+"きみのねこ、しゃべるの？ ぼくの魚は歌うよ。音痴だけど。"
+],
+"Ela nunca some assim. Nem pra caçar borboleta.": [
+"She never disappears like this. Not even to chase butterflies.",
+"Elle ne disparaît jamais comme ça. Même pas pour chasser les papillons.",
+"こんなふうにいなくなるなんて。ちょうちょを追いかける時だってないのに。"
+],
+"Gira pra frente. Nunca na direção da gata.": [
+"Turn it away from you. Never toward the cat.",
+"On tourne loin de soi. Jamais vers la minette.",
+"回すのは向こうへ。ねこの方へはぜったいだめ。"
+],
+"Safira... você falou comigo esta noite?": [
+"Safira... did you talk to me last night?",
+"Safira... tu m'as parlé, cette nuit ?",
+"サフィラ……ゆうべ、わたしとお話しした？"
+],
+"Calma, Safira! Eu vou dar um jeito!": [
+"Hang on, Safira! I'll find a way!",
+"Tiens bon, Safira ! Je vais trouver une solution !",
+"がんばって、サフィラ！ なんとかするから！"
+],
+"Dona Broa, a senhora viu a Safira?": [
+"Mrs. Broa, have you seen Safira?",
+"Madame Broa, vous avez vu Safira ?",
+"ブロアおばさん、サフィラを見なかった？"
+],
+"Dona Flor, a senhora viu a Safira?": [
+"Mrs. Flor, have you seen Safira?",
+"Madame Flor, vous avez vu Safira ?",
+"フロールおばさん、サフィラを見なかった？"
+],
+"Seu Prego, o senhor viu a Safira?": [
+"Mr. Prego, have you seen Safira?",
+"Monsieur Prego, vous avez vu Safira ?",
+"プレゴさん、サフィラを見なかった？"
+],
+"Seu Anzol, o senhor viu a Safira?": [
+"Mr. Anzol, have you seen Safira?",
+"Monsieur Anzol, vous avez vu Safira ?",
+"アンゾルさん、サフィラを見なかった？"
+],
+"...uma menina de vestido vermelho?": [
+"...a girl in a red dress?",
+"...une petite fille en robe rouge ?",
+"……赤い服の女の子？"
+],
+"SAFIRA?! Você... está FALANDO?": [
+"SAFIRA?! You... are TALKING?",
+"SAFIRA ?! Tu... PARLES ?",
+"サフィラ？！ しゃべって……るの？"
+],
+"Safira! Minha Safirinha!": [
+"Safira! My little Safira!",
+"Safira ! Ma petite Safira !",
+"サフィラ！ わたしのサフィラ！"
+],
+"Safira? Safirinha...?": [
+"Safira? Little Safira...?",
+"Safira ? Ma petite Safira... ?",
+"サフィラ？ サフィラちゃん……？"
+],
+"Mamã... papá... SAFIRA!": [
+"Mama... papa... SAFIRA!",
+"Mamam... papa... SAFIRA !",
+"ママ……パパ……サフィラ！"
+],
+"O senhor viu a Safira?": [
+"Have you seen Safira?",
+"Vous avez vu Safira ?",
+"サフィラを見なかった？"
+],
+"A Tereza aprendeu a rir!": [
+"Tereza has learned to laugh!",
+"Tereza a appris à rire !",
+"テレーザが笑うようになったんだ！"
+],
+"Segura firme, Safira!": [
+"Hold tight, Safira!",
+"Tiens bon, Safira !",
+"しっかりつかまって、サフィラ！"
+],
+"A gatinha e o vento": [
+"The kitten and the wind",
+"Le chaton et le vent",
+"子ねこと風"
+],
+"Você viu a Safira?!": [
+"Have you seen Safira?!",
+"Tu as vu Safira ?!",
+"サフィラを見たの？！"
+],
+"Procurar a Safira": [
+"Look for Safira",
+"Chercher Safira",
+"サフィラをさがす"
+],
+"Safira? Safiiira?": [
+"Safira? Safiiira?",
+"Safira ? Safiiira ?",
+"サフィラ？ サフィーラ？"
+],
+"Vovó Maria": [
+"Grandma Maria",
+"Mamie Maria",
+"マリアおばあちゃん"
+],
+"Vovô João": [
+"Grandpa João",
+"Papi João",
+"ジョアンおじいちゃん"
+],
+"SAFIRA!": [
+"SAFIRA!",
+"SAFIRA !",
+"サフィラ！"
+],
+"Safira": [
+"Safira",
+"Safira",
+"サフィラ"
 ]
 }

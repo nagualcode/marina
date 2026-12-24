@@ -12,6 +12,8 @@ const RAIA=(()=>{
     const rnd=(a,b)=>{ seed=(seed*16807)%2147483647; return a+(b-a)*seed/2147483647; }, add=e=>{ const q=A.add(Object.assign({noturn:1,fixo:1,vr:260,solid:false},e)); own.push(q); return q; }, say=(w,at,col)=>{ words.push([w,at,t,col]); if(words.length>4) words.shift(); };
     const splash=(px,py,big)=>{ for(let k=0;k<(big?3:2);k++) FX.add({k:'ripple',x:px,y:py,life:1,t0:k*.15}).zb=SEA+.13; for(let k=0;k<(big?18:8);k++) FX.add({k:'drop',x:px,y:py,z:0,vx:(Math.random()-.5)*1.4,vy:(Math.random()-.5)*1.4,vz:1.6+Math.random()*1.6,life:1.2}).zb=SEA+.04; };
     const level=(px,py,k)=>{ const sea=SEA+sin(t*2.6+k)*.02; return px<SHORE-.4?sea:max(sea,lerp(SEA,G.liftAt(px,py),clamp((px-SHORE+.4)/.7,0,1))); };
+    // who stops to float has the water up to the chest
+    const dip=e=>e.sunk=lerp(e.sunk||0,e.mode==='float'?.46:0,.12);
     // ---------- everybody to their lanes ----------
     M.look='marina6'; M.mode='swim'; M.mood='happy'; M.path=null; M.x=x; M.y=y; M.z=Z(SEA); M.noSpring=0; A.face(M,[x+1,y]);
     const mates={}; for(const who of ['iara','kaue']) mates[who]={x:FROM,v:0,e:add({id:'#'+who,look:who,x:FROM,y:LANES[who],z:Z(SEA),mode:'swim',face:[1,0],seed:who==='iara'?2.3:4.1,far:1})};
@@ -32,7 +34,7 @@ const RAIA=(()=>{
       for(const q of things){ if(q.taken||abs(q.x-x)>(q.what==='corrente'?.95:.42)||abs(LANES.marina+q.side*SIDE-y)>.4) continue; touch(q); }
       if(story&&pull<0&&net&&x>NET-1.5){ v=min(v,.9); if(x>NET-.1) rescue(); } if(x>=GOAL&&!over) finish(); }
     function others(dt){ for(const who in mates){ const m=mates[who], e=m.e; let w=0; if(m.tw){ const u=min(1,(t-m.tw[2])/.9), s=u*u*(3-2*u); m.x=lerp(m.tw[0],m.tw[1],s); if(u>=1){ m.tw=null; m.v=0; } } else { if(swim||over){ if(who==='iara'){ if(story){ const ahead=mother?.12*sin(t*.9):.7+.9*sin(t*.42); w=clamp(v+(x+ahead-m.x)*.9,.5,3.4); } else w=1.26+.2*sin(t*.5); } else { w=(story?1.04:1.14)+.25*sin(t*.33+1); if(abs(m.x-20.5)<5){ w+=.85; if(!fish&&m.x>15.6){ fish=true; say(T_('UM PEIXE! UM PEIXEEE!'),[e.x,e.y,.95],'#ffe27a'); } } } if(m.x>SHORE) w=2.5; if(m.x>GOAL+.25) w=0; } m.v=lerp(m.v,w,1-exp(-dt*3)); m.x=min(m.x+m.v*dt,GOAL+.3); }
-        e.x=m.x; e.y=LANES[who]; e.z=Z(level(m.x,e.y,e.seed))||.001; if(m.x>SHORE){ e.mode=m.v>.4?'walk':'dance'; e.moving=m.v>.4; e.run=1; if(e.moving) e.ph+=m.v*dt*1.25; } }
+        e.x=m.x; e.y=LANES[who]; e.z=Z(level(m.x,e.y,e.seed)-dip(e))||.001; if(m.x>SHORE){ e.mode=m.v>.4?'walk':'dance'; e.moving=m.v>.4; e.run=1; if(e.moving) e.ph+=m.v*dt*1.25; } }
       const k=1-exp(-dt*4); if(mother){ const to=[min(x-1,SHORE-2.2),LANES.marina+1.1,SEA-.05]; mother.x+=(to[0]-mother.x)*k; mother.y+=(to[1]-mother.y)*k; mother.z+=(Z(to[2])-mother.z)*k; const q=[min(x+.2+.2*sin(t*1.3),SHORE-1.2),LANES.marina-.95,SEA+.02]; pingo.x+=(q[0]-pingo.x)*k; pingo.y+=(q[1]-pingo.y)*k; pingo.z+=(Z(q[2])-pingo.z)*k; } }
     // a dolphin on the far side, every few seconds
     function leap(dt){ dT+=dt; const u=mod(dT,6.4)/1.5; if(u>1){ if(!dolphin.hidden) splash(dolphin.x,dolphin.y); dolphin.hidden=true; return; } if(dolphin.hidden){ dolphin.hidden=false; dolphin.x0=x+2; splash(x+1.4,3); } dolphin.x=dolphin.x0-.6+u*2.6; dolphin.z=Z(SEA-.25+sin(u*PI)*1.25); dolphin.tilt=cos(u*PI)*.95; }
@@ -45,7 +47,7 @@ const RAIA=(()=>{
       let place=1; for(const w in mates) if(mates[w].x>x+.05) place++; await A.wait(1.9); G.mini=null; UI.nomap(false); A.follow(); for(const e of own) A.remove(e.id); M.mode='idle'; M.mood=null; M.z=0; M.run=0; done({time:raceT,stars,many,place}); }
     // ---------- the sea goes by ----------
     function update(dt){ t+=dt; const now=AUDIO.clock(); if(now>=0){ const d=mod(now-t+BEAT*.5,BEAT)-BEAT*.5; t+=clamp(d,-.12*dt,.12*dt); } if(swim){ raceT+=dt; advance(dt); }
-      y=lerp(y,LANES.marina+side*SIDE,1-exp(-dt*5)); M.x=x; M.y=y; M.z=Z(level(x,y,0))||.001; M.path=null; if(swim){ const land=x>SHORE; M.mode=land?'walk':'swim'; M.moving=land; M.run=land?1:0; if(land) M.ph+=v*dt*1.25; } const a=clamp((LANES.marina+side*SIDE-y)*.9,-.5,.5); if(!UI.dlg) A.face(M,[x+cos(a),y+sin(a)]);
+      y=lerp(y,LANES.marina+side*SIDE,1-exp(-dt*5)); M.x=x; M.y=y; M.z=Z(level(x,y,0)-dip(M))||.001; M.path=null; if(swim){ const land=x>SHORE; M.mode=land?'walk':'swim'; M.moving=land; M.run=land?1:0; if(land) M.ph+=v*dt*1.25; } const a=clamp((LANES.marina+side*SIDE-y)*.9,-.5,.5); if(!UI.dlg) A.face(M,[x+cos(a),y+sin(a)]);
       others(dt); leap(dt); for(const q of things) if(q.drift&&t-q.at<.6) q.e.y=q.y0+q.drift*(1-Math.pow(1-(t-q.at)/.6,2)); const ek=1-exp(-dt*5); eye.x+=(x+(swim?1.9:.5)-eye.x)*ek; eye.y+=(lerp(LANES.marina,y,.4)-eye.y)*ek; if(swim&&x<SHORE&&mod(t,.6)<dt) splash(M.x+.62,M.y+(Math.floor(t/.6)%2?-.2:.2)); }
     // ---------- the ring, the words, the way that is left ----------
     function draw(c,g){ if(UI.still()) return; const a=MUI.area(g), U=a.U, W=a.W, top=a.t+(W>640?18:74)*U, wide=min(W-136*U,400*U), x0=(W-wide-52*U)/2, S=(px,py,h)=>A.toScr(px,py,h/ZK); c.save(); c.lineCap='round'; c.fillStyle='#fffdf8'; c.shadowColor='rgba(20,10,30,.25)'; c.shadowBlur=8; c.shadowOffsetY=3; c.beginPath(); rrect(c,x0-18*U,top-6*U,wide+88*U,34*U,16*U); c.fill(); c.shadowColor='transparent'; c.strokeStyle='#bfe6ee'; c.lineWidth=6*U; c.beginPath(); c.moveTo(x0,top+11*U); c.lineTo(x0+wide,top+11*U); c.stroke();

@@ -18,6 +18,7 @@ J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
 
 
 def lines(s):
+    s = s.replace('XF=(w,h)=>w/h*.5/.62', 'XF=(w,h)=>Math.max(1.21,w/h*.5/.62)')       # a tall page is as wide as they were composed for
     """without the comments at the left margin and the empty lines"""
     return '\n'.join(q for q in s.split('\n') if q.strip() and not q.strip().startswith('//'))
 
@@ -38,6 +39,8 @@ def texto():
     V = Script(S + '/characters/vinyl_character.gd', [])
     looks, cols = V.value('LOOKS'), V.value('SPEAKER_COLORS')
     out.append('const GENTE=%s;' % J({k: [looks[k]['name'], cols.get(k, '#7a4a54')] for k in looks}))
+    B = Script(S + '/ui/title_screen.gd', [])
+    out.append('const CAPITULOS=%s;' % J(B.value('CHAPTERS')))
     G = Script(S + '/core/game_state.gd')
     items = G.value('ITEMS')
     order = [k for k in G.value('ITEM_ORDER')]
