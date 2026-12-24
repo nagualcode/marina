@@ -53,3 +53,7 @@ tools/loja/pronto/
 override.cfg
 
 ./apk
+
+# The page (html): its letters come from npm
+html/fonte/.fontes/
+html/fonte/__pycache__/

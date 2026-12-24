@@ -64,6 +64,24 @@ godot --headless --path . res://tools/art_import/import_art.tscn -- vila
 - Um shader só entra em cena depois de ter sido preparado atrás da abertura (`scripts/core/warm_up.gd`). Shader novo precisa entrar na lista de lá; a suíte de testes avisa se faltar.
 - Um shader declara só as imagens que consulta (`STILL`, `MOVES`, `SOFT`, `GRAIN`, `CELLS` em `shaders/toy/light.gdshaderinc`).
 
+## A versão HTML
+
+[`html/index.html`](html/index.html) é o jogo inteiro numa página só (3 MB, sem nada para baixar depois): os cinco capítulos, o livro, os mapas, os desafios, as quatro línguas, toque, teclado e joystick. Basta abrir no navegador ou colocar em qualquer site.
+
+Ela nasce de `html/fonte/`:
+
+- os **desenhos** (`people3.js`, `prop3.js`, `urb3.js`…) são os mesmos que o estúdio transforma na arte do Godot;
+- as **histórias dos capítulos 4 e 5**, os mapas, os nomes e as traduções vêm direto dos scripts do Godot (`gerar.py` e `gd2js.py`): quem muda uma fala lá muda aqui também;
+- as **músicas** são tocadas ao vivo, das mesmas partituras e com os mesmos sons do `nostalgia.sf2`. Uma oficina em segundo plano (`audio.js`) toca meio segundo de cada vez, com a sala, o eco e a fita do estúdio, e `tools/html/volume.py` acerta cada música com a gravação do aplicativo.
+
+```bash
+python3 html/fonte/build.py            # monta a página (Python 3 com fonttools e brotli; npm na primeira vez)
+
+# só depois de mexer nas músicas ou nos músicos:
+python3 tools/musica/pagina.py         # empacota os sons e as tabelas
+python3 tools/html/volume.py vila      # acerta volume e cor com a gravação (node e ffmpeg)
+```
+
 ## De onde vem o som
 
 As músicas estão escritas como partituras em `tools/musica/partituras/` e são gravadas com os sons de `tools/musica/nostalgia.sf2`, que fica inteiro no repositório. O jogo só toca a gravação pronta (`audio/musicas/`) e notas soltas da mesma banda (`audio/notas.res`), sem gastar processador com síntese.

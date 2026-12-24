@@ -1,0 +1,42 @@
+// ===== ART3 — the illustrated pages: small sets photographed with the same light as the game =====
+const ART3=(()=>{
+  const sin=Math.sin, cos=Math.cos, PI=Math.PI, SPR0=[0,0,0];
+  const sky=(c,w,h,a,b,m)=>{ const g=c.createLinearGradient(0,0,0,h); g.addColorStop(0,a); if(m) g.addColorStop(.6,m); g.addColorStop(1,b); c.fillStyle=g; c.fillRect(0,0,w,h); };
+  const cloud=(p,x,y,z,s)=>{ p.c('#ffffff',.15,.18); for(const [a,b,r] of [[0,0,.42],[.42,-.05,.32],[-.42,-.04,.32],[.18,.18,.3],[-.2,.14,.28],[.74,-.1,.2],[-.74,-.1,.2]]) p.sph(x+a*s,y,z+b*s,r*s,r*s*.7,r*s*.86); };
+  // composed for a picture one and a half times as wide as it is high; whatever its shape, everybody in it is seen
+  const HALF=(w,h)=>Math.max(1.21,w/h*.5/.62), shot=(c,w,h,fn,o)=>R3.snap(c,0,0,w,h,(p,g)=>{ p.rz(-PI/4); fn(p,g); },Object.assign({s:Math.min(h*.62,w/2.42),x:w/2,y:h*.8,el:.2,D:11,dpr:Math.min(2,window.devicePixelRatio||1)},o));
+  const mar=(p,x,y,z,yaw,o,t,k)=>{ p.push().at(x,y,z).rz(PI/2+yaw).sc(k||1); PPL.draw(p,Object.assign({look:'marina',mode:'idle',ph:0,seed:1,spr:[sin(t*1.7)*.1,cos(t*1.3)*.08,0]},o),{t,dt:.016,S:null},{noTurn:1}); p.pop(); };
+  const cat=(p,x,y,z,yaw,o,t,k)=>{ p.push().at(x,y,z).rz(PI/2+yaw).sc(k||1); PPL.cat(p,Object.assign({mode:'idle',ph:0,seed:2},o),{t,dt:.016,S:null},{noTurn:1,mood:o&&o.mood}); p.pop(); };
+  // a windy hill: Marina and Mingau, the mill turning behind
+  function hill(c,w,h,t){ sky(c,w,h,'#7cc8f5','#fff1d8','#c9ebfb'); const X=HALF(w,h); shot(c,w,h,p=>{ for(let k=0;k<4;k++){ const u=((t*.012+k*.27)%1.0)*2-1; cloud(p,u*(X+1.2),-3.2,.95+((k*.37)%.5),.62+k%2*.24); }
+      p.c('#7ccf5a',.32).sph(-.3,-.35,-2.52,3.4,2.6,2.6).c('#69bd4c',.32).sph(X*.8,-1.7,-1.5,1.9,1.4,1.75).c('#8ad968',.32).sph(-X*.86,-1.9,-1.6,1.7,1.3,1.9);
+      // the mill on the far hill
+      p.push().at(X*.78,-1.6,.18).c('#fff3e0',.4).cyl(0,0,0,.24,.16,.6,.03).c('#e8574a',.5).geo('cone',0,0,.58,.23,.23,.26); p.at(0,.2,.62).ry(t*.7).c('#fffaf0',.4); for(let k=0;k<4;k++) p.push().ry(k*PI/2).box(.03,0,.08,.13,.02,.44,.008).pop(); p.c('#c98f5c',.5).sph(0,.03,0,.045).pop();
+      for(const [x,y,z,s] of [[-X*.8,-1.6,.42,.8],[-X*.55,-1.5,.34,.6],[-X*.98,-1.3,.24,.55]]){ p.pat(2).c('#8a5c3c',.3).cyl(x,y,z-.3,.05*s,.04*s,.4*s,.01).pat(1).c('#5cb64a',.35).sph(x,y,z+.22*s,.27*s,.27*s,.25*s).pat(0); }
+      for(let k=0;k<26;k++){ const a=(k*.618)%1, x=(a*2-1)*X*.95, y=.35+((k*.37)%1)*.55, z=-2.52+2.6*Math.sqrt(Math.max(0,1-Math.pow((x+.3)/3.4,2)-Math.pow((y+.35)/2.6,2))); if(z<-.4) continue; const s=sin(t*1.8+k)*.05; if(k%3){ p.c(k%2?'#5fb548':'#7ad05c',.3); for(const q of [-1,0,1]) p.cap(x+q*.03,y,z-.03,x+q*.06+s,y,z+.1+.03*(q?0:1),.014,.006); } else p.c('#4f9c42',.3).cap(x,y,z-.03,x+s*.6,y,z+.11,.008).c(['#ff9fc0','#fff3b0','#ffffff'][k%9/3|0],.4).sph(x+s*.6,y,z+.12,.036,.036,.026).c('#ffc53a',.4).sph(x+s*.6,y+.02,z+.13,.015); }
+      mar(p,-.24,.18,.07,.16,{mood:'happy',face:[1,1]},t,.98); cat(p,.42,.3,.045,-.32,{mood:'happy'},t,1.0); for(let k=0;k<3;k++){ const u=(t*.3+k/3)%1; p.push().at(-X+u*2.4*X,.7,.72+sin(u*7+k)*.18+k*.12).rz(t*2+k).rx(sin(t*3+k)).c(['#ffc3d2','#fff3f6','#ffd6a0'][k],.4).geo('petal',0,0,0,.07,.07,.014).pop(); } },{y:h*.88}); }
+  // the window in the morning: an empty little bed, paw prints, and the wind curling in with a giggle
+  const paws=[[-.1,-.02],[.16,.1],[.38,-.02],[.62,.08],[.86,-.04]];
+  function room(p,X,t,night){ p.c(night?'#5a5c94':'#ffe9cf',.2).box(0,-1.0,-.3,X*2+2,.2,3.2,.01).c(night?'#8a6248':'#d9a066',.4).pat(2).box(0,.4,-.36,X*2+2,3.0,.32,.02).pat(0); p.c(night?'#4c4e86':'#ffdcb8',.2); for(let k=-6;k<=6;k++) p.box(k*.5,-.885,-.04,.03,.02,.42,.006); p.c(night?'#7a7cb8':'#fffaf0',.4).box(0,-.86,.36,X*2+2,.06,.05,.015);
+    // the window
+    const wx=0, wz=.98; p.c(night?'#1d2458':'#a9dff8',.2,night?.5:.65).box(wx,-.93,wz-.44,1.12,.1,.9,.01); if(night){ for(let k=0;k<11;k++) p.c('#fff3c0',.3,1).sph(wx-.48+((k*.37)%1)*.96,-.86,wz-.36+((k*.61)%1)*.74,.008+(k%3)*.004); p.c('#fff0b8',.3,.85); MINI.front(p,wx+.3,-.86,wz+.2).geo('moon',0,0,0,.1,.1,.02).pop(); } else { p.c('#ffffff',.2,.5); for(const [a,b,r] of [[-.26,.12,.1],[-.14,.16,.13],[-.02,.11,.1],[.3,-.08,.08],[.4,-.05,.09]]) p.sph(wx+a,-.87,wz+b,r,.02,r*.8); }
+    p.pat(2).c('#b07a4c',.5); p.box(wx,-.86,wz-.5,1.28,.14,.09,.02).box(wx,-.86,wz+.42,1.28,.12,.08,.02); for(const s of [-1,1]) p.box(wx+s*.6,-.86,wz-.44,.08,.12,.92,.02); p.box(wx,-.87,wz-.44,.04,.07,.9,.01).box(wx,-.87,wz-.02,1.16,.07,.04,.01).pat(0);
+    for(const s of [-1,1]) for(let k=0;k<4;k++){ const sw=sin(t*1.6+k*.6)*.03*(night?.4:1); p.c(k%2?'#ff9db4':'#ffb4c6',.3).cap(wx+s*(.52+k*.075),-.76,wz+.5,wx+s*(.56+k*.085)+sw*s,-.74+sw,wz-.52,.035,.05); } p.c('#c98f5c',.5).cap(wx-.92,-.76,wz+.52,wx+.92,-.76,wz+.52,.022); }
+  function window1(c,w,h,t){ sky(c,w,h,'#ffe9cf','#ffd9b0'); const X=HALF(w,h); shot(c,w,h,p=>{ room(p,X,t); // the empty bed
+      const bx=-Math.min(1.05,X*.62); p.c('#c98f5c',.35).tor(bx,.42,.06,.4,.085).tor(bx,.42,.15,.42,.07).c('#ff9fb8',.25).sph(bx,.42,.07,.37,.37,.1).c('#fff3f6',.2).sph(bx+.03,.42,.11,.25,.25,.08); p.push().at(bx,.86,.1).c('#8fb8ff',.6).box(0,0,0,.26,.03,.11,.02).pop();
+      p.c('#a8795c',.25); for(const [a,b] of paws){ const x=bx+.62+a*.86, y=.62+b*1.4; p.sph(x,y,-.035,.05,.04,.012); for(const q of [-1,0,1]) p.sph(x+.055,y+q*.034,-.035,.018,.016,.01); }
+      // the wind that giggles
+      for(let k=0;k<2;k++){ const u=(t*.22+k*.5)%1, a=sin(u*PI), x0=-.3+u*(X*.9+.4), z0=.95-u*.35+k*.2; let q=null; p.c('#ffffff',.2,.5); for(let i=0;i<=16;i++){ const v=i/16, r=.24*(1-v)+.03, an=v*7-t*3, d=[x0+cos(an)*r-v*.1,-.1,z0+sin(an)*r*.8]; if(q) p.lod(-1).cap(...q,...d,.016*a,.016*a); q=d; } p.lod(0); }
+      mar(p,Math.min(1.12,X*.66),.34,-.04,-.42,{mood:'sad',lookx:.2},t,1.02); },{y:h*.86,env:{sunC:[.98,.80,.58],sky:[.46,.44,.46]}}); }
+  // the night of the festival: asleep at the window, the music box plays (chapter 2 begins)
+  function asleep(c,w,h,t){ sky(c,w,h,'#4a4c86','#34305e'); const X=HALF(w,h); shot(c,w,h,p=>{ room(p,X,t,1); const bx=Math.min(.95,X*.6); // a cushion, the two of them
+      p.c('#e8574a',.3).sph(-.18,.35,.02,.62,.5,.16); mar(p,-.2,.3,-.02,.2,{mode:'sit',mood:'sleep',look:'marina',noSit:1},t,1.02); cat(p,.42,.55,.02,-.3,{mode:'sleep'},t,1.0); for(let k=0;k<3;k++){ const u=(t*.25+k/3)%1; p.push().at(.1+u*.34,.3,1.0+u*.6).sc(.5+u*.5); MINI.front(p,0,0,0).c('#ffffff',.3,.6).cap(-.07,.08,0,.07,.08,0,.016).cap(.07,.08,0,-.07,-.08,0,.016).cap(-.07,-.08,0,.07,-.08,0,.016).pop(); p.pop(); }
+      p.push().at(bx,.3,-.04).sc(.34); const st={lit:MINI.CHC.map((_,i)=>{ const T=t%4.2, k=MINI.SEQ.findIndex((q,j)=>q===i&&T>=j*.6&&T<j*.6+.5); return k>=0?t-(T-k*.6):-9; }),next:-1}; BOX3(p,{t},st); p.pop(); },{y:h*.86,env:{sunC:[.42,.40,.62],sky:[.34,.34,.56],gnd:[.30,.24,.30],lights:[[1.2,.1,1.3,3.2,1.5,.95,.45],[-.4,1.4,1.6,3.4,.75,.62,.62]]}}); }
+  // among the stars, in the box that became a ship
+  const ST=[...Array(46)].map((_,i)=>[(i*.618)%1,(i*.377)%1,((i*7)%10)/10]);
+  function fly(c,w,h,t){ sky(c,w,h,'#1a1046','#7a3a86','#3c2268'); for(const s of ST){ const x=((s[0]-t*(.02+s[2]*.05))%1+1)%1*w; c.fillStyle='rgba(255,246,224,'+(.35+.6*Math.abs(sin(t*1.5+s[1]*9)))+')'; c.beginPath(); c.arc(x,s[1]*h,.8+s[2]*1.5,0,TAU); c.fill(); }
+    const X=HALF(w,h); shot(c,w,h,p=>{ p.c('#ff9ac0',.5).sph(X*.72,-3,1.25,.5).c('#ffd2a0',.5).push().at(X*.72,-3,1.25).rx(.5).ry(.35).tor(0,0,0,.78,.05).pop().c('#7fd8e8',.5).sph(-X*.86,-3,.9,.26); p.push().at(-.15+sin(t*.9)*.06,.2,.62+sin(t*1.3)*.07).ry(1.05+sin(t*.8)*.05).rz(sin(t*.6)*.25).at(0,0,-.75).sc(.86); PROP2.ship(p,{t},{crank:1,spring:1,cyl:1,star:1,fire:1,flying:1,turn:1,crew:1}); p.pop(); },{y:h*.84,env:{sky:[.42,.38,.62]}}); }
+  // morning again: a grain of pink sand on the lid
+  function bed(c,w,h,t){ sky(c,w,h,'#ffe9cf','#ffd9b0'); const X=HALF(w,h); shot(c,w,h,p=>{ room(p,X,t); p.c('#b07a4c',.4).box(-.3,.5,-.04,1.9,.95,.24,.05).c('#fffaf0',.3).box(-.3,.5,.16,1.84,.9,.16,.07).c('#8fc0ff',.25).box(-.02,.52,.26,1.3,.94,.12,.06).c('#ffffff',.25).sph(-.92,.46,.36,.26,.36,.12); mar(p,-.62,.4,.22,.25,{mood:'happy2',mode:'idle'},t,1.0); cat(p,-.02,.62,.36,-.1,{mode:'idle',mood:'happy'},t,1.0); p.push().at(Math.min(1.1,X*.7),.3,-.04).sc(.36); BOX3(p,{t:0},{lit:[-9,-9,-9,-9,-9],next:-1}); p.pop(); const bx=Math.min(1.1,X*.7), g=.5+.5*sin(t*3); p.c('#ff8fc0',.8,.4).sph(bx+.12,.24,.66,.03).glow(bx+.12,.3,.68,.14,'#ff9ac8',.4+.4*g); },{y:h*.86,env:{sunC:[1.0,.80,.56],sky:[.46,.44,.46]}}); }
+  return {hill,window1,asleep,fly,bed,shot,sky,cloud,mar,cat};
+})();

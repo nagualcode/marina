@@ -1,0 +1,10 @@
+// ===== Marina — chapters 4 and 5 take their places: who speaks, what she wears, the hour of the day, the thread of the story =====
+{ const P=PONTE, SHE=new Set(['dani','zefa','jacira','nina','andorinha','pitanga','nara','iara','rosa4','lise','cida','lola','luisa','bel','alice','cecilia','yumi','dora','celeste','tereza','safira','mingau','bia']);
+  const PORTA={mochibu:['fauna','mochibu'],mingau:['ppl','mingau'],safira:['ppl','mingau'],mico:ALIEN4.portrait('mico'),caramelo:ALIEN4.portrait('caramelo'),bemtevi:ALIEN4.portrait('bemtevi'),pingo:ALIEN4.portrait('tartaruga'),tereza:ALIEN5.portrait('tereza'),pombo5:ALIEN5.portrait('pombo5')};
+  const quem=ids=>{ const O={narr:{name:'',col:'#8a6f7a'},marina:{name:'Marina',port:'ppl',get look(){ return HERLOOK(); },col:'#ff5f7e',voice:{o:2,k:'r'},mood:'happy'}};
+    for(const id of ids){ const [name,col]=P.GENTE[id], q=PORTA[id], L=PPL.LOOKS[id], kid=!L||L.size==='kid'; O[id]={name,col,port:Array.isArray(q)?q[0]:q||'ppl',look:Array.isArray(q)?q[1]:id,voice:{o:kid?2:SHE.has(id)?1:0,k:SHE.has(id)?'r':'w'},mood:Array.isArray(q)?undefined:'happy'}; } return O; };
+  Object.assign(STORY4,P.capitulo(4,{WHO:quem(['otto','dani','nono','zefa','bento','valdir','juca','jacira','tiao','nina','dudu','caco','andorinha','grilo','pitanga','nara','iara','kaue','rosa4','mico','caramelo','pingo','bemtevi','bia','raul','safira','mingau']),MAP:P.MAPAS[4],START:'barra',
+    LOOK:()=>A.F.maio?'marina6':A.F.medalha?'marina7':'marina5',tod:key=>key==='pelourinho'&&A.F.festa?{night:1}:{tint:null},wipeCol:()=>'#7fd6d8'}));
+  Object.assign(STORY5,P.capitulo(5,{WHO:quem(['dade','lise','tereza','basilio','cida','nestor','lola','dodo','nico','milton','luisa','bel','alice','cecilia','yumi','dora','pombo5','safira','mingau','mochibu','vovo','celeste','otto','dani']),MAP:P.MAPAS[5],START:'casa',
+    LOOK:()=>A.F.coroa5?'marina10':A.F.uniforme5?'marina9':'marina8',tod:key=>key==='escola'&&!A.F.surpresa5?{night:1}:{tint:null},wipeCol:()=>'#ffd9a0'}));
+  if(typeof window!=='undefined') window.__P=P; }

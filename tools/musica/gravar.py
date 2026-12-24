@@ -18,7 +18,13 @@ SR = B.SR
 TAIL = 7.0
 LEVEL = -18.0            # how loud every song ends up (LUFS)
 FADE, AFTER = 256, 8192  # the way from the last bar to the first (see save)
+MESA = B.HERE + '/mesa.json'  # where the faders of each song ended up: the page (html) plays the same scores live and needs them
 EARLY = 6144             # it is taken a little before the first note, where nothing is being struck
+
+
+# the room where each song is played: how long it answers (seconds), how dark (Hz)
+ROOM = (2.1, 4200)
+PLACE = {'tunel': (3.4, 2600), 'notredame': (4.2, 3600), 'torres': (2.6, 4600), 'deserto': (3.0, 4200), 'bosque': (2.8, 3000), 'sotao': (1.5, 3200)}
 
 
 def hall(sec, dark, seed=3):
@@ -126,6 +132,7 @@ def desk(ch, name, report=None):
     if report is not None:
         whole = heard(sum(x * 10 ** (g[k] / 20) for k, x in ch.items()))
         report['desk'] = {k: (round(own[k] - heard(sum(ch.values())), 1), round(own[k] + g[k] - whole, 1)) for k in ch}
+        report['faders'] = {k: round(v, 1) for k, v in g.items() if abs(v) > .05}
     return {k: 10 ** (v / 20) for k, v in g.items()}
 
 
@@ -255,8 +262,7 @@ def record(song, report=None):
             dry[1 - k % 2] += y * 0.55 * 0.7
             send += y * 0.3
             y = y * 0.34
-    place = {'tunel': (3.4, 2600), 'notredame': (4.2, 3600), 'torres': (2.6, 4600), 'deserto': (3.0, 4200), 'bosque': (2.8, 3000), 'sotao': (1.5, 3200)}.get(name, (2.1, 4200))
-    ir = hall(*place)
+    ir = hall(*PLACE.get(name, ROOM))
     for k in range(2):
         dry[k] += signal.fftconvolve(send, ir[k])[:P] * 0.5
     # the tape: rounded off, a slow wobble, a touch of saturation
@@ -354,6 +360,9 @@ if __name__ == '__main__':
         r = {}
         x = record(json.load(open('%s/%s.json' % (scores, n))), r)
         early = save(x, '%s/%s.ogg' % (out, n))
+        faders = json.load(open(MESA)) if os.path.exists(MESA) else {}
+        faders[n] = r.get('faders', {})
+        json.dump(faders, open(MESA, 'w'), separators=(',', ':'))
         if os.environ.get('MESA'):
             print('   ', ' '.join('%s %+.0f>%+.0f' % (k, a, b) for k, (a, b) in sorted(r.get('desk', {}).items(), key=lambda q: -q[1][1])))
             print('    eq', r.get('eq'))
