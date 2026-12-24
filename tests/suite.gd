@@ -444,12 +444,24 @@ func _zoom(w: WorldScene, gs: Node) -> void:
 
 ## a folder with pictures that the engine can see goes into the app, whole: whatever is not the game needs a .gdignore
 func _only_the_game() -> void:
-	var known: PackedStringArray = ["art", "assets", "audio", "data", "scenes", "scripts", "shaders", "tests", "tools", "android", "addons"]
+	var known: PackedStringArray = ["art", "assets", "audio", "data", "scenes", "scripts", "shaders", "tests", "tools", "builds"]
 	var strays: PackedStringArray = []
 	for d: String in DirAccess.get_directories_at("res://"):
-		if not (d in known) and not d.begins_with(".") and not FileAccess.file_exists("res://%s/.gdignore" % d):
+		if not (d in known) and not d.begins_with(".") and _has_pictures("res://" + d):
 			strays.append(d)
 	_assert(strays.is_empty(), "No folder of the project goes into the app by accident %s" % strays)
+
+
+func _has_pictures(dir: String) -> bool:
+	if FileAccess.file_exists(dir + "/.gdignore"):
+		return false
+	for f: String in DirAccess.get_files_at(dir):
+		if f.get_extension().to_lower() in ["png", "jpg", "jpeg", "webp", "svg", "ogg", "wav", "mp3", "ttf", "otf", "glb", "res", "scn", "tscn", "gd"]:
+			return true
+	for d: String in DirAccess.get_directories_at(dir):
+		if _has_pictures(dir + "/" + d):
+			return true
+	return false
 
 
 ## every text of the stories exists in the four languages, in letters that the fonts have

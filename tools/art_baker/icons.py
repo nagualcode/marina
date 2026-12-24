@@ -57,10 +57,19 @@ icon = back.copy()
 crowd(icon, 1.04, BIG * .5, BIG * 1.03)
 os.makedirs(os.path.join(HERE, '..', 'loja', 'pronto'), exist_ok=True)
 icon.resize((512, 512), Image.LANCZOS).save(os.path.join(HERE, '..', 'loja', 'pronto', 'icone-512.png'))     # the store cuts the corners itself
+os.makedirs(os.path.join(HERE, '..', 'apple', 'icones'), exist_ok=True)
+icon.convert('RGB').save(os.path.join(HERE, '..', 'apple', 'icones', 'ios-1024.png'), optimize=True)          # so does the iPhone, and it wants no transparency at all
 rim = Image.new('L', (BIG, BIG), 0)
 ImageDraw.Draw(rim).rounded_rectangle((0, 0, BIG - 1, BIG - 1), BIG * .22, fill=255)
 icon.putalpha(ImageChops.multiply(icon.getchannel('A'), rim))
 icon.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, 'icon.png'))
+# the Mac draws nothing around it: the picture brings its own round corners, the air on every side and the shade below
+mac, card = Image.new('RGBA', (BIG, BIG), (0, 0, 0, 0)), icon.resize((824, 824), Image.LANCZOS)
+dark = Image.new('RGBA', (BIG, BIG), (0, 0, 0, 0))
+dark.paste(Image.merge('RGBA', [Image.new('L', card.size, 0)] * 3 + [card.getchannel('A').point(lambda v: int(v * .34))]), (100, 112))
+mac.alpha_composite(dark.filter(ImageFilter.GaussianBlur(14)))
+mac.alpha_composite(card, (100, 100))
+mac.save(os.path.join(HERE, '..', 'apple', 'icones', 'mac-1024.png'), optimize=True)
 # the two layers Android moves by itself: everything that matters stays in the middle two thirds
 back.convert('RGB').resize((432, 432), Image.LANCZOS).save(os.path.join(OUT, 'adaptive_bg.png'))
 fg = Image.new('RGBA', (BIG, BIG), (0, 0, 0, 0))
