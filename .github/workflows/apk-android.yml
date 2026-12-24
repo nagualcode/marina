@@ -94,6 +94,12 @@ jobs:
             echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$SENHA"
           } >> "$GITHUB_ENV"
 
+      # A arte sai do repositório como o Godot gravou e entra no pacote bem mais comprimida, sem perda.
+      - name: Espreme a arte
+        run: |
+          set -o pipefail
+          python3 tools/ci/espreme.py art audio | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Importa o projeto
         run: ~/godot/godot --headless --path . --import
 
@@ -133,7 +139,7 @@ jobs:
           {
             echo "### $(basename "$apk")"
             echo "- $(du -h "$apk" | cut -f1), assinado $ASSINATURA"
-            echo "- arm64-v8a (aparelhos), armeabi-v7a (aparelhos e TVs mais antigos) e x86_64 (emulador)"
+            echo "- arm64-v8a (aparelhos) e armeabi-v7a (aparelhos e TVs mais antigos)"
             echo "$tv"
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -170,6 +176,15 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # O emulador é x86_64: leva um APK só dele, para o que vai aos aparelhos não carregar esse peso.
+      - name: Compila para o emulador
+        run: |
+          cp export_presets.cfg "$RUNNER_TEMP/presets"
+          sed -i '/^\[preset.2.options\]/,$ { s#^architectures/arm64-v8a=true#architectures/arm64-v8a=false#; s#^architectures/armeabi-v7a=true#architectures/armeabi-v7a=false#; s#^architectures/x86_64=false#architectures/x86_64=true# }' export_presets.cfg
+          ~/godot/godot --headless --path . --export-release "Android (celular e TV)" builds/emulador.apk || true
+          cp "$RUNNER_TEMP/presets" export_presets.cfg
+          test -s builds/emulador.apk
+
       - name: Abre o jogo no emulador
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
@@ -179,7 +194,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: FOTO_NO_LOG=1 bash tools/ci/emulador.sh "$APK" capturas
+          script: FOTO_NO_LOG=1 bash tools/ci/emulador.sh builds/emulador.apk capturas
 
       # Só quando pedido: no botão "Run workflow", ou com [tv] na mensagem do commit.
       # A imagem de Android TV do emulador é de 32 bits, por isso leva um APK só dela.

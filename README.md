@@ -94,7 +94,9 @@ godot --headless --fixed-fps 30 --path . res://tools/art_viewer/bot.tscn -- ch=1
 
 A cada push em `main` ou `graficos-ricos`, o workflow **APK Android** roda os testes, compila o APK de release, assina, e joga um pouco num emulador Android 14 usando só o controle. O APK fica em **Actions > última execução > Artifacts**.
 
-Um APK só serve para celular, tablet e televisão: `arm64-v8a`, `armeabi-v7a` e `x86_64` (emulador).
+Um APK só serve para celular, tablet e televisão: `arm64-v8a` e `armeabi-v7a`. O emulador leva um APK só dele (`x86_64`), que não é guardado.
+
+Antes de empacotar, `tools/ci/espreme.py` comprime a arte de novo, sem perda. A pasta `publish_assets/` (material da loja) tem um `.gdignore`, para não entrar no jogo.
 
 **Assinatura.** Sem configuração, cada APK sai com uma chave de teste nova: desinstale a versão anterior antes de instalar a seguinte. Para usar a sua chave, crie estes segredos em *Settings > Secrets and variables > Actions*:
 
