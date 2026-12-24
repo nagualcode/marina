@@ -19,21 +19,24 @@ export function take(file, names) { const s = read(FONTE + file); let L = parse(
   if (left.size) throw new Error(file + ' has no ' + [...left].join(', ')); return out.join('\n'); }
 
 // a module that keeps only some of its doors, and behind them only what they need
-export function lean(file, mod, doors, extra = '') { const s = read(FONTE + file), top = parse(s).body.flatMap(n => n.type === 'VariableDeclaration' ? n.declarations : []).find(d => d.id.name === mod); if (!top) throw new Error(file + ': no ' + mod);
+export function lean(file, mod, doors, extra = '') { const s = sets(read(FONTE + file)), top = parse(s).body.flatMap(n => n.type === 'VariableDeclaration' ? n.declarations : []).find(d => d.id.name === mod); if (!top) throw new Error(file + ': no ' + mod);
   const body = top.init.callee.body.body, has = new Map(), used = new Map(), keep = new Set(), names = n => n.type === 'Identifier' ? [n.name] : n.type === 'ArrayPattern' ? n.elements.flatMap(e => e ? names(e) : []) : n.type === 'ObjectPattern' ? n.properties.flatMap(p => names(p.value || p.argument)) : n.type === 'AssignmentPattern' ? names(n.left) : [];
   const ids = n => { const o = new Set(); (function go(m, k) { if (!m || typeof m !== 'object') return; if (Array.isArray(m)) { m.forEach(x => go(x)); return; } if (m.type === 'Identifier') { o.add(m.name); return; } if (m.type === 'MemberExpression') { go(m.object); if (m.computed) go(m.property); return; } if (m.type === 'Property') { if (m.computed) go(m.key); go(m.value); return; } for (const q in m) if (q !== 'type' && q !== 'start' && q !== 'end') go(m[q]); })(n); return o; };
   const unit = []; for (const n of body) { if (n.type === 'FunctionDeclaration') unit.push({ names: [n.id.name], txt: s.slice(n.start, n.end), uses: ids(n) }); else if (n.type === 'VariableDeclaration') for (const d of n.declarations) unit.push({ names: names(d.id), txt: n.kind + ' ' + s.slice(d.start, d.end) + ';', uses: ids(d) }); }
   for (const u of unit) for (const k of u.names) has.set(k, u); const todo = [...doors]; while (todo.length) { const u = has.get(todo.pop()); if (!u || keep.has(u)) continue; keep.add(u); todo.push(...u.uses); }
   for (const k of doors) if (!has.has(k)) throw new Error(file + ': ' + mod + ' has no ' + k); return `const ${mod}=(()=>{\n${unit.filter(u => keep.has(u)).map(u => u.txt).join('\n')}\n${extra}  return {${doors.join(',')}};\n})();`; }
+// a game of memory is here only what it shows: how many things, where, their colours and the drawing (the sounds and the rules live in the app)
+function sets(s) { const keep = new Set(['n', 'col', 'pos', 'draw', 'stage', 'kind', 'names']), out = []; (function go(m) { if (!m || typeof m !== 'object') return; if (Array.isArray(m)) { m.forEach(go); return; } if (m.type === 'CallExpression' && (m.callee.name === 'recall' || m.callee.property && m.callee.property.name === 'recall') && m.arguments[0] && m.arguments[0].type === 'ObjectExpression') { out.push([m.start, m.end, '{' + m.arguments[0].properties.filter(p => keep.has(p.key.name)).map(p => s.slice(p.start, p.end)).join(',') + '}']); return; } for (const k in m) if (k !== 'type' && k !== 'start' && k !== 'end') go(m[k]); })(parse(s)); for (const [a, b, t] of out.sort((x, y) => y[0] - x[0])) s = s.slice(0, a) + t + s.slice(b); return s; }
 
 // the engine without the engine: colours and moulds. The pen itself is written in C++ (src/caneta.hpp); for the proof, the page's own is used
 function r3(proof) { const s = read(FONTE + 'r3.js'), first = between(s, 'const S3=', '\nconst R3=');
   const moulds = between(s, '  // ---------- colours ----------', '  // ---------- the pen: draws shapes into a tray ----------');
   const pen = between(s, '  const T=new Float64Array(12)', '  // ---------- the sheet of labels');
-  const api = `return {MOB:false,col,lathe,puff,blob,weld,faces,GEO,KEY,VAR,LOW,mesh:(key,a,b,f)=>add(key,0,grid(a,b,f)),geoId:k=>KEY[k],raw:(key,P,N,I)=>add(key,0,{P,N,I}),
+  const photo = `${proof ? '' : 'const pen=__pen();'} const foto=[null], snap=(c,x,y,w,h,fn,o)=>{ foto[0]=o; fn(pen,q=>R3.glass(()=>q(pen))); return true; };`;
+  const api = `return {foto,snap,MOB:false,col,lathe,puff,blob,weld,faces,GEO,KEY,VAR,LOW,mesh:(key,a,b,f)=>add(key,0,grid(a,b,f)),geoId:k=>KEY[k],raw:(key,P,N,I)=>add(key,0,{P,N,I}),
     ball:(key,a,b)=>add(key,0,grid(a,b,(u,v)=>{ const f=u*TAU, l=(v-.5)*Math.PI, x=Math.cos(l)*Math.cos(f), y=Math.cos(l)*Math.sin(f), z=Math.sin(l); return [x,y,z,0,x,y,z]; })),
     mould:k=>{ const g=need(GEO[k]); return g; }${proof ? ',tape,glass,ghost,textW,pen,sec:()=>{}' : ''}};`;
-  if (!proof) return first + `\nconst R3=(()=>{ const R2=Math.SQRT1_2, Z3=[0,0,0];\n${moulds}\n  __moldes(SPH,CAP,CYL,BOX,CUBE,TOR,VAR,KEY,GEO);\n  ${api}\n})();`;
+  if (!proof) return first + `\nconst R3=(()=>{ const R2=Math.SQRT1_2, Z3=[0,0,0];\n${moulds}\n  __moldes(SPH,CAP,CYL,BOX,CUBE,TOR,VAR,KEY,GEO);\n  ${photo}\n  ${api}\n})();`;
   let p = pen;
   p = swap(p, 'function put(k,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,a,b,c,d){ const q=out.bin(k)', 'function put(k,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,a,b,c,d){ TP.push(k,TG,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,cr,cg,cb,em,a,b,c,d,glo,sw,pat,al); return; const q=out.bin(k)');
   p = swap(p, 'spr(kind,x,y,z,w,h,c,a,o){ const q=out.sp', 'spr(kind,x,y,z,w,h,c,a,o){ { const k=c?col(c):Z3; TS.push(TP.length/26,T[0]*x+T[1]*y+T[2]*z+T[3],T[4]*x+T[5]*y+T[6]*z+T[7],T[8]*x+T[9]*y+T[10]*z+T[11],kind,w*kS,(h==null?w:h)*kS,o&&o.rot||0,o&&o.k||0,k[0],k[1],k[2],a==null?1:a); return pen; } const q=out.sp');
@@ -41,11 +44,19 @@ function r3(proof) { const s = read(FONTE + 'r3.js'), first = between(s, 'const 
   return first + `\nconst R3=(()=>{ const R2=Math.SQRT1_2, Z3=[0,0,0], FL=24; let out=null, TP=[], TS=[], TL=[], TG=0;\n${moulds}\n${p}
   function tape(fn,lk){ TP=[]; TS=[]; TL=[]; TG=0; LK=lk||1.3; pen.reset(); fn(pen); pen.reset(); return {p:TP,s:TS,l:TL}; }
   const glass=fn=>{ const g=TG; TG=1; fn(pen); TG=g; }, ghost=fn=>fn(pen), textW=(t,h)=>h*(globalThis.LETRAS&&LETRAS[t]||t.length*.55);
+  ${photo}
   ${api}\n})();`; }
 
 function land() { let s = read(FONTE + 'land3.js'); s = cut(s, '  function upload(){', '  R3.lathe(\'blade\''); s = swap(s, '    upload(); return F; }', '    return F; }'); s = swap(s, 'return {build,shadow,scatter,get F(){ return F; }', 'return {build,scatter,get F(){ return F; },get U(){ return U; },get cnt(){ return {nFull,nTop,nW,nSea}; }'); return s; }
 function items() { const s = read(FONTE + 'items3.js'); const a = s.indexOf('  const PIC=new Map();'), b = s.indexOf('\n', a); return swap(s.slice(0, a) + '  const pic=()=>null;' + s.slice(b), '  R3.onRestore.push(()=>PIC.clear());\n', ''); }
 
 export const MODULES = ['core', 'r3', 'mould3', 'land3', 'items3', 'world', 'ch2world', 'ch3world', 'ch4world', 'ch5world', 'prop3', 'ch2props3', 'city3', 'monum3', 'ch3props3', 'bahia3', 'ch4props3', 'urb3', 'ch5props3', 'people3', 'fauna3', 'ch2people3', 'ch3people3', 'ch4people3', 'ch5people3', 'amb3'];
-export function pack(proof) { return MODULES.map(m => ({ name: m, src: m === 'r3' ? r3(proof) : m === 'land3' ? land() : m === 'items3' ? items() : read(FONTE + m + '.js') })).concat([{ name: 'minis3', src: lean('minis3.js', 'MINI', ['chimes', 'front', 'sign', 'CH']) }, { name: 'ch3minis3', src: lean('ch3minis3.js', 'MINI3', ['OB', 'dial', 'PD', 'fig', 'EN']) }, { name: 'mundo', src: mundo() }]); }
-function mundo() { return read(HERE + '/../mundo.js').replace('/*GAME*/', take('game.js', ['LUX', 'trailFor', 'ent', 'G.wind'])); }
+// the pages of chapter 3 live among its rides: only they are brought, with what they need
+function cards3() { const t = take('ch3sky3.js', ['crew', 'XF', 'st3', 'window.CARDS3']).replace(/MINI3\.crew\(/g, 'crew('); return "const CARDS3=(()=>{ const sin=Math.sin, cos=Math.cos, PI=Math.PI, max=Math.max, min=Math.min, GOLD='#ffcb4a', {shot,sky,cloud,mar,cat}=ART3;\n" + t.replace('window.CARDS3=', 'const CARTAS=') + '\n  return CARTAS;\n})();'; }
+const own = f => read(HERE + '/../' + f), sound = () => "const AUDIO={LUL:" + /const LUL=(\{[^}]*\})/.exec(read(FONTE + 'audio.js'))[1] + "};\n";
+export function pack(proof) { return MODULES.map(m => ({ name: m, src: m === 'r3' ? r3(proof) : m === 'land3' ? land() : m === 'items3' ? items() : read(FONTE + m + '.js') })).concat([
+  { name: 'minis3', src: sound() + lean('minis3.js', 'MINI', ['chimes', 'front', 'sign', 'CH', 'CHC', 'SYM', 'SEQ', 'cartDraw', 'chimesPlay', 'musicbox', 'cook', 'frogs', 'boxSet']) + '\nconst BOX3=(p,g,st)=>MINI.boxSet(p,g,st);' },
+  { name: 'ch2minis3', src: lean('ch2minis3.js', 'MINI2', ['dance']) }, { name: 'ch3minis3', src: lean('ch3minis3.js', 'MINI3', ['OB', 'dial', 'PD', 'fig', 'EN', 'bells']) },
+  { name: 'art3d', src: read(FONTE + 'art3d.js') }, { name: 'cartas3', src: cards3() }, { name: 'cartas4', src: 'const CARTAS4=' + read(BAKER + 'cards.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'cartas5', src: 'const CARTAS5=' + read(BAKER + 'cards5.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'jogos', src: 'const JOGOS=' + read(BAKER + 'sets.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') },
+  { name: 'mundo', src: mundo() }, { name: 'cenas', src: own('cenas.js') }]).concat(process.env.PROVA ? [{ name: 'provacenas', src: own('conversor/prova.js') }] : []); }
+function mundo() { return own('mundo.js').replace('/*GAME*/', take('game.js', ['LUX', 'trailFor', 'ent', 'G.wind'])); }

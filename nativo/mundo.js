@@ -1,6 +1,6 @@
 // ===== the little world around the drawings: what they ask of the game, and nothing else =====
 // The page has its whole game here; the app has Godot. Both draw with the same hand, so the drawings find the same names in both.
-const G={t:0,dt:.016,ch:1,key:'',S:null,L:null,M:null,ents:[],props:[],decks:[],hots:[],trails:[],lights:[],gust:1,mini:null,stage:null,busy:0,bounds:null,cam:{s:1}};
+const G={t:0,dt:.016,ch:1,key:'',S:null,L:null,M:null,ents:[],props:[],decks:[],hots:[],trails:[],lights:[],gust:1,mini:null,stage:null,busy:0,bounds:null,cam:{s:1},lay:{vw:390,vh:844}};
 const A={G,F:{}}, window={__G:{A,G}};
 /*GAME*/
 const STORY={LOOK:'marina',tod(key){ const f=A.F, c=G.ch;
@@ -15,7 +15,7 @@ const MUNDO=(()=>{
       const C=[]; for(let i=-12;i<=12;i++) for(let j=-12;j<=12;j++) C.push([i*.25,j*.25]); C.sort((p,q)=>Math.hypot(...p)-Math.hypot(...q));
       s.props=s.props.flatMap(p=>{ if(p.t!=='tree'&&p.t!=='tree2') return [p]; const d=C.find(d=>ok(p.at[0]+d[0],p.at[1]+d[1])); return d?[{...p,at:[p.at[0]+d[0],p.at[1]+d[1]]}]:[]; }); }
     G.props=s.props.map(p=>PROP.make(p,s,G)).filter(x=>x); G.props.sort((a,b)=>(a.key||0)-(b.key||0)); G.decks=G.props.filter(p=>p.deck);
-    G.M=G.M||ent({id:'marina',look:'marina'}); const M=G.M; M.x=s.W/2; M.y=s.H/2; G.ents=[M]; G.trails=s.exits.map(x=>trailFor(s,x)).filter(x=>x); s._trails=G.trails; LAND.build(s,G.trails,G.props); return s; }
+    G.M=G.M||ent({id:'marina',look:'marina'}); const M=G.M; M.x=s.W/2; M.y=s.H/2; G.ents=[M]; G.trails=s.exits.map(x=>trailFor(s,x)).filter(x=>x); s._trails=G.trails; LAND.build(s,G.trails,G.props); AMB.reset(G); return s; }
   // the still part, thing by thing: mark tells where each one begins
   function still(p,mark){ const s=G.S; LAND.scatter(p,s); if(mark) mark('scatter',-1); PROP.extras(p,s); if(mark) mark('extras',-1); G.props.forEach((o,i)=>{ if(o.S){ p.reset(); o.S(p,G); if(mark) mark('prop',i); } }); if(s.under3){ p.reset(); s.under3(p,G); if(mark) mark('under',-1); } }
   // what moves
