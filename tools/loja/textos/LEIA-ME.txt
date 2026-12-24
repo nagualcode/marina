@@ -51,11 +51,8 @@ Público-alvo               Se marcar faixas de até 12 anos, o jogo entra na po
 Android TV                 Configurações avançadas > Formatos > adicionar Android TV
 
 
-4. PARA PENSAR ANTES DE PUBLICAR
+4. ANTES DE ENVIAR
 
 - O identificador com.nagualcode.marina não pode mudar depois da primeira publicação.
-- A última página do livro mostra o nome completo da sua filha, e o repositório no GitHub é público.
-- "Olodum" é nome e marca de um grupo real e aparece no capítulo 4. Peça autorização ou troque o nome.
-- Confirme a origem dos sons do nostalgia.sf2: alguns nomes de amostras lembram os de jogos antigos.
 - Cerca de 230 MB por aparelho: acima de 200 MB, a loja avisa quem estiver baixando pela rede do celular.
 - Prazos e regras da Google mudam: confira os avisos do próprio Play Console no dia do envio.
