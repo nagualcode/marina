@@ -9,7 +9,7 @@ const LONG: String = "Na Vila Ventania, onde o vento sopra até dentro dos bolso
 ## what to photograph: name -> what to open, in which chapter, place and moment
 var _shots: Array[Dictionary] = [
 	{"name": "abertura", "do": "title"},
-	{"name": "conversa", "say": ["vovo", "Que vento mais arteiro, hein, minha flor? Ele passou por aqui, assobiou na chaminé e *levou a Safira* no colo, lá pros lados da praia!"]},
+	{"name": "conversa", "say": ["vovo", "Ah, e dá uma olhada na *caixinha de música* da sua mãe, ali na janela. A Safira dormia sempre do ladinho dela."]},
 	{"name": "escolhas", "ask": ["broa", "Me ajuda, meu bem? Receita é que nem música: se troca a ordem, desanda. Olhe, escute e faça igual!", ["Vamos cozinhar!", "Agora não"]]},
 	{"name": "narrador", "say": ["narr", "Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir."]},
 	{"name": "dica", "do": "hint"},

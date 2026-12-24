@@ -1,5 +1,7 @@
 # Marina Está de Férias
 
+![A Marina e a Safira num morro, com o farol, o moinho, a torre e o avião ao fundo](docs/capa.jpg)
+
 Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimsonoro.com). Feita em Godot 4.8 (GL Compatibility / GLES3), a partir do protótipo HTML. Android primeiro (celular, tablet e Android TV), pronta para iOS, Steam e consoles.
 
 - **5 capítulos, 31 lugares**: *A gatinha e o vento*, *O sonho das estrelas*, *O colar do tempo* (Paris, 1906), *O mar da Bahia* (Salvador) e *O dia dos cochichos* (o bairro da Marina)
@@ -9,6 +11,12 @@ Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimso
 - **44 músicas** tocadas com o soundfont `nostalgia.sf2`, e efeitos sempre no tom da música que está tocando
 - **4 idiomas** completos (PT, EN, FR, JA)
 - **Qualidade automática**: o jogo mede os quadros e escolhe sozinho o que o aparelho aguenta
+
+| | |
+|---|---|
+| ![O menu é um livro sobre uma toalha de piquenique](docs/livro.jpg) | ![A vila do capítulo 1](docs/capitulo-1.jpg) |
+| ![A feira do planeta do sonho](docs/capitulo-2.jpg) | ![O 14-bis em Bagatelle](docs/capitulo-3.jpg) |
+| ![O Farol da Barra](docs/capitulo-4.jpg) | ![O trio de jazz na praça](docs/capitulo-5.jpg) |
 
 ## Controles
 
@@ -121,10 +129,14 @@ godot --headless --path . --export-release "Android Play AAB" builds/marina-play
 O pacote também sai do GitHub Actions: no botão *Run workflow* (opção da Google Play), com `[loja]` na mensagem do commit, ou sempre que a sua chave estiver nos segredos. Sem a sua chave ele se chama `...-CHAVE-DE-TESTE.aab`: serve para conferir o tamanho, não para enviar.
 
 ### Imagens e vídeos da loja
+O jeito fácil: **Actions > Material da loja > Run workflow**. Em uns 10 minutos o arquivo `material-da-loja` fica em *Artifacts*.
+
 `tools/loja/` faz o material da Google Play nas quatro línguas: fotos do jogo com legenda, imagem de destaque, faixa da TV, ícone e vídeos. O resultado fica em `tools/loja/pronto/`, fora do repositório.
 ```bash
 tools/loja/vitrine.sh 1080x1920 out=/tmp/loja/cel langs=pt,en,fr,ja     # as fotos (tab: 2560x1440, tv: 1920x1080 keys=remote)
 python3 tools/loja/moldura.py /tmp/loja tools/loja/pronto                # as legendas e as molduras
+tools/loja/cena.sh 1920x1080 vila pt /tmp/cenas                          # uma cena dos vídeos (a lista está em filme.gd)
+python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto                 # os vídeos, com todas as cenas gravadas
 ```
 
 ## Estrutura

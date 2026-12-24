@@ -1093,12 +1093,17 @@ func _surprise() -> void:
 	await _moment()
 	marina.mode = "scared"
 	SynthAudio.play_sfx("egg")
-	for p: Vector3 in [Vector3(5.0, 1.4, 6.0), Vector3(8.6, 1.6, 7.4), Vector3(12.0, 1.4, 6.4), Vector3(6.4, 1.5, 10.0)]:
-		fx_at(p, true)
+	# the whole room at once: the camera steps back, everybody waves and it rains paper
+	_cheer(true)
+	camera.focus_on(Vector3(8.6, 0.0, 6.6), 36.0)
+	_confetti()
 	await hud.say("dora", "SURPREEESA!")
+	await _wait(0.6)
 	await _cards([
 		{"art": 5, "title": "SURPRESA!", "text": "Acendeu a luz, e estava todo mundo ali. TODO MUNDO! Quem tinha cochichado, quem tinha disfarçado, quem tinha jurado que era só quinta-feira. Ninguém tinha esquecido. Só estava difícil de guardar."},
 	])
+	camera.resume_follow()
+	_cheer(false)
 	marina.mode = "idle"
 	marina.mood = "happy2"
 	await _talk([
@@ -1113,6 +1118,30 @@ func _surprise() -> void:
 	SynthAudio.play_sfx("lift")
 	await _say("luisa", "Hoje a matéria é aniversário. E vale nota! Quem puxa a dança das estátuas?")
 	hud.show_toast("Fale com o Nico, o baterista, para começar a dança!")
+
+
+## everybody turns to her with their arms up, and then each one goes back to what they were doing
+func _cheer(on: bool) -> void:
+	for id: String in npcs:
+		var v: VinylCharacter = npcs[id] as VinylCharacter
+		if not is_instance_valid(v) or id in ["lola", "dodo", "nico", "tereza", "mingau", "safira"]:
+			continue
+		if on:
+			v.set_meta("was", [v.mode, v.target_yaw])
+			v.mode = "dance" if id in ["bel", "alice", "cecilia", "yumi", "dora"] else "wave"
+			v.target_yaw = atan2(marina.position.x - v.position.x, marina.position.z - v.position.z)
+		elif v.has_meta("was"):
+			v.mode = v.get_meta("was")[0]
+			v.target_yaw = v.get_meta("was")[1]
+			v.remove_meta("was")
+
+
+func _confetti() -> void:
+	for k in 9:
+		if not is_inside_tree() or place_key != "escola":
+			return
+		fx_at(Vector3(3.6 + fmod(float(k) * 3.7, 10.4), 1.3 + 0.12 * float(k % 4), 3.6 + fmod(float(k) * 2.6, 6.8)), true)
+		await _wait(0.16)
 
 
 func _party_talk(id: String) -> void:

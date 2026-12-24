@@ -107,7 +107,7 @@ jobs:
       - name: Prepara
         run: |
           bash -c "$PREPARA"
-          python3 -m pip install -q --break-system-packages numpy pillow opencv-python-headless
+          python3 -m pip install -q --break-system-packages numpy pillow opencv-python-headless fonttools
       - uses: actions/download-artifact@v5
         with:
           pattern: fotos-*

@@ -7,6 +7,7 @@ import sys
 
 import cv2
 import numpy as np
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,15 +20,15 @@ CORAL, PAPER, COCOA = (238, 79, 63), (255, 252, 245), (90, 58, 70)
 
 # picture: caption in each language, and what lies around it
 CAPTIONS = {
-    'livro': (['Um livro de aventuras para jogar', 'A storybook you can play', 'Un livre d’aventures à jouer', 'あそべる、冒険の絵本'], [('br_bola', 60, 1690, 230, 0), ('estrela', 1010, 250, 130, 14), ('br_dino', 1010, 1800, 230, 0)]),
+    'livro': (['Um livro de aventuras para jogar', 'A storybook you can play', 'Un livre d’aventures à jouer', 'あそべる、旅の絵本'], [('br_bola', 60, 1690, 230, 0), ('estrela', 1010, 250, 130, 14), ('br_dino', 1010, 1800, 230, 0)]),
     'cap1': (['Siga o vento e encontre a Safira', 'Follow the wind and find Safira', 'Suis le vent et retrouve Safira', '風をおって、サフィラをさがそう'], [('laranja', 52, 330, 130, 0), ('br_carro', 1010, 1790, 250, 6), ('coroa', 40, 1800, 180, 10)]),
-    'praia': (['Explore lugares cheios de segredos', 'Explore places full of secrets', 'Explore des lieux pleins de secrets', 'ひみつがいっぱいの場所へ'], [('br_bola', 1030, 300, 180, 0), ('pic_manga', 50, 1770, 230, -20), ('estrela', 1030, 1600, 110, 8)]),
+    'praia': (['Explore lugares cheios de segredos', 'Explore places full of secrets', 'Explore des lieux pleins de secrets', 'ひみつが|いっぱいの場所へ'], [('br_bola', 1030, 300, 180, 0), ('pic_manga', 50, 1770, 230, -20), ('estrela', 1030, 1600, 110, 8)]),
     'feira': (['Dance num planeta de sonho', 'Dance on a dream planet', 'Danse sur une planète de rêve', '夢の星で、おどろう'], [('estrela', 50, 280, 150, -10), ('paoestrela', 1020, 1790, 220, 12), ('br_pandeiro', 40, 1700, 190, 0)]),
     'cap2': (['Peça uma música aos robôs DJs', 'Ask the robot DJs for a song', 'Demande une chanson aux robots DJ', 'ロボットDJの、ダンスフロア'], [('estrela', 1030, 280, 150, 10), ('paoestrela', 50, 1790, 220, 12)]),
     'voo': (['Viaje no tempo até a Paris de 1906', 'Travel in time to Paris, 1906', 'Voyage dans le Paris de 1906', '1906年のパリへ、時間の旅'], [('relogio', 1010, 330, 250, 20), ('croissant', 60, 1770, 230, 18), ('estrela', 1040, 1700, 100, 0)]),
     'farol': (['Passeie, prove e nade na Bahia', 'Stroll, taste and swim in Bahia', 'Balade-toi, goûte et nage à Bahia', 'バイーアで、さんぽと海とアイス'], [('pic_manga', 1010, 330, 230, 24), ('medalha', 50, 1760, 240, -14), ('br_bola', 1040, 1800, 190, 0)]),
     'prova': (['Nade no ritmo da música', 'Swim to the beat of the music', 'Nage au rythme de la musique', '音楽のリズムで、およごう'], [('medalha', 1000, 330, 230, 14), ('br_bola', 50, 1780, 200, 0)]),
-    'cap5': (['Descubra o que todos cochicham', 'Find out what everyone is whispering', 'Découvre ce que tous chuchotent', 'みんなのひそひそ話のわけは？'], [('br_dino', 1000, 300, 230, 0), ('br_carro', 60, 1790, 230, 4), ('br_pandeiro', 1040, 1770, 190, 0)]),
+    'cap5': (['Descubra o que todos cochicham', 'Find out what everyone is whispering', 'Découvre ce que tous chuchotent', 'みんなの|ひそひそ話のわけは？'], [('br_dino', 1000, 300, 230, 0), ('br_carro', 60, 1790, 230, 4), ('br_pandeiro', 1040, 1770, 190, 0)]),
     'castelo': (['Construa o Castelo Impossível', 'Build the Impossible Castle', 'Construis le Château Impossible', '「ふかのうなお城」を作ろう'], [('br_dino', 60, 1780, 240, 0), ('br_carro', 1010, 330, 210, 8)]),
     'desafio': (['Escute, lembre e toque de volta', 'Listen, remember and play it back', 'Écoute, retiens et rejoue', 'きいて、おぼえて、かなでよう'], [('br_pandeiro', 1010, 320, 200, 0), ('estrela', 50, 1660, 130, 10), ('paoestrela', 1030, 1800, 190, 6)]),
     'mapa': (['Cinco capítulos, 31 lugares', 'Five chapters, 31 places', 'Cinq chapitres, 31 lieux', '五つの章、31の場所'], [('relogio', 60, 1720, 260, 12), ('croissant', 1010, 320, 190, 20)]),
@@ -35,14 +36,52 @@ CAPTIONS = {
 LANGS = ['pt', 'en', 'fr', 'ja']
 
 
+FACES = {'latin': 'mplus_latin.ttf', 'cjk': 'mplus_cjk.ttf'}
+HAS = {k: TTFont(os.path.join(FONTS, f)).getBestCmap() for k, f in FACES.items()}
+
+
+class Letters:
+    """the two fonts of the game as one: each letter from the one that has it"""
+
+    def __init__(self, lang, px):
+        self.order = ['cjk', 'latin'] if lang == 'ja' else ['latin', 'cjk']
+        self.f = {k: ImageFont.truetype(os.path.join(FONTS, n), px) for k, n in FACES.items()}
+
+    def runs(self, text):
+        out = []
+        for c in text:
+            k = next((q for q in self.order if ord(c) in HAS[q]), None)
+            if k is None:
+                raise SystemExit('no letter for %r in %r' % (c, text))
+            if out and out[-1][0] == k:
+                out[-1][1] += c
+            else:
+                out.append([k, c])
+        return out
+
+    def getlength(self, text):
+        return sum(self.f[k].getlength(t) for k, t in self.runs(text))
+
+    def draw(self, d, middle, text, fill):
+        x = middle[0] - self.getlength(text) / 2
+        up, down = self.f[self.order[0]].getmetrics()
+        for k, t in self.runs(text):
+            d.text((x, middle[1] + (up - down) / 2), t, font=self.f[k], fill=fill, anchor='ls')
+            x += self.f[k].getlength(t)
+
+
 def font(lang, px):
-    return ImageFont.truetype(os.path.join(FONTS, 'mplus_cjk.ttf' if lang == 'ja' else 'mplus_latin.ttf'), px)
+    return Letters(lang, px)
 
 
 def lines(text, lang, f, wide):
-    """one line if it fits, else two as even as can be"""
+    """one line if it fits, else two: where the bar is, or as even as can be"""
+    parts = text.split('|')
+    text = ''.join(parts)
     if f.getlength(text) <= wide:
         return [text]
+    if len(parts) == 2:
+        return parts
     cuts = [i for i, c in enumerate(text) if (c == ' ' if lang != 'ja' else c in '、「')]
     best = min(cuts or [len(text) // 2], key=lambda i: abs(f.getlength(text[:i]) - f.getlength(text[i:])))
     return [text[:best + (lang == 'ja' and text[best] == '、')].strip(), text[best + (lang == 'ja' and text[best] == '、'):].strip()]
@@ -63,7 +102,7 @@ def label(text, lang):
     d.rounded_rectangle((30 * k, 30 * k, (30 + w) * k, (30 + h) * k), 42 * k, fill=PAPER + (255,))
     F = font(lang, px * k)
     for i, q in enumerate(L):
-        d.text(((30 + w / 2) * k, (30 + 27 + step * (i + .5)) * k), q, font=F, fill=CORAL + (255,), anchor='mm')
+        F.draw(d, ((30 + w / 2) * k, (30 + 27 + step * (i + .5)) * k), q, CORAL + (255,))
     im = im.rotate(1.1, resample=Image.BICUBIC)
     return im.resize((w + 60, h + 60), Image.LANCZOS)
 

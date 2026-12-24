@@ -5,7 +5,7 @@ extends Node
 const SCENES: Array[Dictionary] = [
 	{"name": "livro", "do": "book:0"},
 	{"name": "pagina", "do": "book:3"},
-	{"name": "cap1", "ch": 1, "place": "vila", "at": Vector3(8.6, 0.0, 7.6), "zoom": 0.8, "talk": "vovo", "say": ["vovo", "Que vento mais arteiro, hein, minha flor? Ele passou por aqui, assobiou na chaminé e *levou a Safira* no colo, lá pros lados da praia!"]},
+	{"name": "cap1", "ch": 1, "place": "vila", "at": Vector3(8.6, 0.0, 7.6), "zoom": 0.8, "talk": "vovo", "say": ["vovo", "Hmm. Ontem à noite o vento soprou diferente... assobiava feito criança chamando pra brincar."]},
 	{"name": "praia", "ch": 1, "place": "praia", "at": Vector3(19.6, 0.0, 7.8), "look": Vector3(20.2, 0.0, 7.0), "zoom": 0.62},
 	{"name": "cap2", "ch": 2, "place": "piramide", "flags": "festa", "at": Vector3(12.6, 0.0, 12.4), "look": Vector3(13.8, 0.0, 10.4), "mode": "dance", "zoom": 0.56},
 	{"name": "feira", "ch": 2, "place": "feira", "flags": "groove", "at": Vector3(12.4, 0.0, 9.6), "mode": "dance", "zoom": 0.6},

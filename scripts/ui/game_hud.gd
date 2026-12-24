@@ -857,10 +857,11 @@ func show_story_page(title_key: String, body_key: String, btn_key: String, art_k
 
 
 func show_story_cards(cards: Array[Dictionary]) -> void:
+	var opening: bool = cards.size() > 1 and int(cards[0].get("art", 0)) == 0          # only a chapter that opens ends with "Start"
 	for i in cards.size():
 		var c: Dictionary = cards[i]
 		var last: bool = i == cards.size() - 1
-		await show_story_page(str(c.get("title", "")), str(c.get("text", "")), "Começar" if last else "Continuar", "%d:%d" % [GameState.chapter, int(c.get("art", i))], not last)
+		await show_story_page(str(c.get("title", "")), str(c.get("text", "")), "Começar" if last and opening else "Continuar", "%d:%d" % [GameState.chapter, int(c.get("art", i))], not last)
 
 
 func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: String = "Fim do Capítulo 1", body_key: String = "A Safira voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou uma história para contar à irmãzinha. Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.", explore_key: String = "Passear pela vila") -> int:

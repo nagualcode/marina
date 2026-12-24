@@ -102,10 +102,10 @@ func _livro() -> void:
 	await _wait(1.2)
 	await _song("title", 0.1)
 	_action()
-	await _wait(1.5)
+	await _wait(1.3)
 	for n in range(1, 6):
 		t.turn_to(n)
-		await _wait(1.25 if n < 5 else 1.7)
+		await _wait(1.12 if n < 5 else 1.5)
 
 
 func _vila() -> void:
@@ -127,9 +127,11 @@ func _praia() -> void:
 func _pista() -> void:
 	await _place(2, "piramide", ["festa", "cap2"], Vector3(12.4, 0.0, 12.6), "piramide", 32.0)
 	w.marina.mode = "dance"
-	await _look([Vector3(14.6, 0.0, 9.4), 0.95])
+	var wide: bool = get_window().size.x > get_window().size.y
+	var from: Array = [Vector3(14.6, 0.0, 9.4), 0.95] if wide else [Vector3(14.0, 0.0, 10.0), 0.70]
+	await _look(from)
 	_action()
-	await _glide([Vector3(14.6, 0.0, 9.4), 0.95], [Vector3(13.0, 0.0, 11.2), 0.62], 3.8)
+	await _glide(from, [Vector3(13.0, 0.0, 11.2), 0.62] if wide else [Vector3(12.9, 0.0, 11.3), 0.54], 3.8)
 
 
 func _feira() -> void:
@@ -207,11 +209,17 @@ func _page(art_id: String, scale: float, at: Vector2, eye_foot: bool = true) -> 
 
 
 func _voo() -> void:
-	_page("aurora", 0.50, Vector2(0.50, 0.86))
+	var s: PhotoStudio = _page("aurora", 0.44, Vector2(0.60, 0.84))
+	var dots: Vector2 = Vector2(s.size)
 	await _wait(1.2)
 	await _song("voo3", 14.0)
 	_action()
-	await _wait(3.8)
+	# the camera comes nearer while they fly by
+	for k in 114:
+		var u: float = float(k) / 113.0
+		u = u * u * (3.0 - 2.0 * u)
+		s.frame(dots, dots.y * lerpf(0.44, 0.56, u), dots.x * lerpf(0.60, 0.47, u), dots.y * lerpf(0.84, 0.885, u), s.art.eye, 11.0)
+		await get_tree().process_frame
 
 
 ## the end: the cover without its book, the name and where it lives
