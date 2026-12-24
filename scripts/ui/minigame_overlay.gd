@@ -31,6 +31,11 @@ const GAMES: Dictionary = {
 	"paints": {"title": "O azul da hora azul", "notes": [60, 63, 67, 70], "rounds": [[0, 1, 2], [0, 2, 1, 3]], "names": ["Anil", "Cobalto", "Céu", "Luz"], "good": "A hora azul!", "eye": true},
 	"varnish": {"title": "Envernizar o 14-bis", "notes": [60, 62, 64, 67], "rounds": [[0, 1, 2, 3], [3, 2, 1, 0]], "names": ["Asa E", "Centro", "Asa D", "Leme"], "good": "Lisinha que nem casca de besouro!", "eye": true},
 	"watch": {"title": "Acertar o relógio de pulso", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2, 3], [0, 2, 1, 3, 0]], "names": ["12h", "3h", "6h", "9h"], "good": "Tique... taque... tique...", "eye": true},
+	"cocos": {"title": "Os cocos que cantam", "notes": [48, 52, 57, 60, 64], "rounds": [[0, 2, 1], [3, 1, 4, 0], [4, 3, 2, 1, 0]], "hear": "Toc, toc... Escute os cocos!", "play": "Agora bata você!", "bad": "Esse canta diferente... De novo!", "next": "Isso! Mais um toque-toque...", "good": "Que orquestra!"},
+	"frutas": {"title": "A banca da Dona Zefa", "notes": BOX_NOTES, "rounds": [[0, 2, 1], [3, 0, 4, 2], [1, 4, 0, 3, 2]], "names": ["Cajá", "Umbu", "Manga", "Cacau", "Banana"], "hear": "A freguesia pediu...", "play": "Separe na mesma ordem!", "bad": "Quase! A freguesia pediu outra coisa...", "next": "Isso! Chegou mais gente...", "good": "Que memória, minha flor!", "eye": true},
+	"capoeira": {"title": "Roda de capoeira", "notes": [45, 50, 52, 57], "rounds": [[0, 3, 0], [0, 2, 3, 1], [0, 1, 2, 3, 0]], "names": ["Ginga", "Aú", "Meia-lua", "Esquiva"], "hear": "Olhe o Grilo...", "play": "Responda igualzinho!", "bad": "Caiu rindo! De novo...", "next": "Boa ginga! Mais uma...", "good": "Axé! Que jogo bonito!", "eye": true},
+	# here the silences count too: after each beat, how many eighths until the next one
+	"tambores": {"title": "Aula de tambor", "notes": [43, 62, 55, 67], "rounds": [[0, 0, 1, 1], [0, 2, 0, 2, 1], [0, 3, 1, 0, 3, 1, 1]], "gaps": [[2, 2, 1, 2], [2, 1, 2, 1, 2], [1, 1, 2, 1, 1, 1, 2]], "names": ["Surdo", "Repique", "Timbal", "Caixa"], "hear": "Escute o Mestre Tião...", "play": "Agora é o seu tambor!", "bad": "Virou outro ritmo! Escute de novo...", "next": "Isso! Agora mais gente na ladeira...", "good": "Olha a Marina no Olodum!"},
 	"luminhos": {"title": "Lanterna de luminhos", "notes": [72, 74, 76, 79, 81], "rounds": []},
 }
 
@@ -310,6 +315,23 @@ func play_watch() -> bool:
 	return await _start_memory("watch")
 
 
+# Chapter 4
+func play_cocos() -> bool:
+	return await _start_memory("cocos")
+
+
+func play_frutas() -> bool:
+	return await _start_memory("frutas")
+
+
+func play_capoeira() -> bool:
+	return await _start_memory("capoeira")
+
+
+func play_tambores() -> bool:
+	return await _start_memory("tambores")
+
+
 func _open_set(kind: String) -> void:
 	_active = true
 	_run_token += 1
@@ -403,6 +425,10 @@ const VOICES: Dictionary = {
 	"paints": [["drip", 0, 0.7], ["kal", 0, 0.5], ["vibe", 0, 0.4]],
 	"varnish": [["swish", 0, 1.2], ["rub", 0, 0.7], ["pan", 0, 0.25]],
 	"watch": [["rim", 0, 0.7], ["wood", 12, 0.4], ["bell", 12, 0.4], ["pno", 0, 0.4]],
+	"cocos": [["wood", 0, 0.75], ["tom", 0, 0.5], ["kal", 0, 0.3]],
+	"frutas": [["kal", 0, 0.6], ["pan", 0, 0.35], ["wood", 12, 0.2]],
+	"capoeira": [["kal", 0, 0.9], ["shaker", 0, 0.6], ["clap", 0, 0.3]],
+	"tambores": [[["kick2", 0, 1.0], ["tom", 0, 0.8]], [["snare", 0, 0.45], ["rim", 0, 0.8]], [["tom", 7, 0.9], ["wood", 0, 0.35]], [["snare", 0, 0.8], ["shaker", 0, 0.7]]],
 }
 
 
@@ -433,10 +459,11 @@ func _play_sequence() -> void:
 	if not await _wait(0.75):
 		return
 	var seq: Array = _rounds[_round_idx] as Array
-	for item in seq:
-		_marks.append([_color(int(item)), _t])
-		_strike(int(item))
-		if not await _wait(0.62):
+	var gaps: Array = (_game["gaps"] as Array)[_round_idx] if _game.has("gaps") else []
+	for k in seq.size():
+		_marks.append([_color(int(seq[k])), _t])
+		_strike(int(seq[k]))
+		if not await _wait(0.62 if gaps.is_empty() else EIGHTH * float(gaps[k])):
 			return
 	if not await _wait(0.25):
 		return
@@ -525,7 +552,10 @@ func _on_pad_pressed(idx: int) -> void:
 			return
 		SynthAudio.play_sfx("item" if last else "ok")
 		_say(str(_game.get("good", "Muito bem!")) if last else str(_game.get("next", "Muito bem!")), true)
-		if last:
+		if last and _kind == "tambores":
+			if not await _groove():
+				return
+		elif last:
 			_party()
 		if not await _wait(1.5 if last else 1.0):
 			return
@@ -544,6 +574,24 @@ func _on_pad_pressed(idx: int) -> void:
 		if not await _wait(1.1):
 			return
 		_play_sequence()
+
+
+## the four drums together, two bars of samba-reggae: this is what she has been learning
+const GROOVE: Array[String] = ["X...X...X...X.X.", "..XX..X...XX..XX", "X..X..X.X..X..X.", ".X.X.X.X.X.X.XXX"]
+const EIGHTH: float = 0.36                  ## seconds from one eighth to the next when the master shows how it goes
+
+
+func _groove() -> bool:
+	if not await _wait(0.35):
+		return false
+	for step in 32:
+		for k in 4:
+			if GROOVE[k][step % 16] == "X":
+				_strike(k)
+		if not await _wait(0.145):
+			return false
+	_strike(0)
+	return true
 
 
 ## everything lights up once, from one side to the other

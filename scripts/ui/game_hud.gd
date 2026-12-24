@@ -15,9 +15,10 @@ signal _story_btn_picked(idx: int)
 ## the story asks for its pages by these names; here is which picture each one is
 const PAGES: Dictionary = {
 	"hill": "colina", "window": "janela", "end": "sono",
-	"1:end": "sono", "2:end": "manha", "3:end": "ferias",
+	"1:end": "sono", "2:end": "manha", "3:end": "ferias", "4:end": "voo4",
 	"2:0": "sono", "2:1": "voo", "2:2": "voo", "2:3": "manha",
 	"3:0": "chuva", "3:1": "escada", "3:2": "aurora", "3:3": "vortice",
+	"4:0": "convite", "4:1": "chegada4", "4:2": "noite4", "4:3": "podio4", "4:4": "festa4", "4:5": "mapa4", "4:6": "fita4", "4:7": "voo4",
 }
 const EDGE: float = 10.0
 
@@ -873,6 +874,11 @@ func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: St
 	var idx: int = await _story_btn_picked
 	_close_story()
 	return idx
+
+
+## in the middle of a race nobody leaves over the map
+func allow_map(yes: bool) -> void:
+	_btn_map.visible = yes
 
 
 # ---------- the pause card ----------

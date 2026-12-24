@@ -1,4 +1,4 @@
-"""Bakes the still art, the ground, the water, the light and the walking grid of the eighteen places."""
+"""Bakes the still art, the ground, the water, the light and the walking grid of every place."""
 import sys, time
 import numpy as np
 from studio import Studio, Pack, un
@@ -6,9 +6,10 @@ import still, props, movers
 
 PLACES = {1: ['vila', 'bosque', 'praia', 'tunel', 'colina'],
           2: ['cratera', 'feira', 'jardim', 'deserto', 'piramide'],
-          3: ['sotao', 'dauphine', 'cais', 'notredame', 'torres', 'marte', 'montmartre', 'bagatelle']}
+          3: ['sotao', 'dauphine', 'cais', 'notredame', 'torres', 'marte', 'montmartre', 'bagatelle'],
+          4: ['barra', 'mercado', 'pelourinho', 'porto', 'raia', 'dunas', 'aeroporto']}
 # what the story can change in the still drawings of a place
-STILL_FLAGS = {'vila': ['final'], 'bosque': ['tronco_cortado', 'final'], 'praia': ['final'], 'colina': ['final'], 'bagatelle': ['aurora']}
+STILL_FLAGS = {'vila': ['final'], 'bosque': ['tronco_cortado', 'final'], 'praia': ['final'], 'colina': ['final'], 'bagatelle': ['aurora'], 'pelourinho': ['festa']}
 LIGHT_FLAGS = {'feira': ['groove'], 'piramide': ['festa', 'portao', 'tele'], 'cratera': ['tele'], 'deserto': ['cilindro_saiu', 'rosto_acordado']}
 # still things that leave when the story takes them: place, kind, where -> when they are there
 GONE = {'praia': [('shell', (13.4, 13.6), '!has_concha')]}

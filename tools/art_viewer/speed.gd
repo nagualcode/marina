@@ -16,8 +16,8 @@ func _run() -> void:
 	PaceManager.forced_dots = float(mini(get_window().size.x, get_window().size.y)) / float(o.get("points", 393))
 	PaceManager.refresh_layout()
 	var key: String = str(o.get("place", "vila"))
-	GameState.reset_chapter(1 + int(key in Ch1Places.get_chapter_map(2)["keys"]) + 2 * int(key in Ch1Places.get_chapter_map(3)["keys"]))
-	for f in ["intro_seen", "intro2", "intro3"]:
+	GameState.reset_chapter(Ch1Places.chapter_of(key))
+	for f in ["intro_seen", "intro2", "intro3", "intro4", "viu_" + key]:
 		GameState.flags[f] = true
 	GameState.place = key
 	GameState.entry_key = "mapa"

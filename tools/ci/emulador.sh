@@ -63,7 +63,38 @@ if [ -z "$TV" ]; then
   sleep 7
   foto 8-andou-com-o-toque
 fi
+# o jogo de novo, agora pelo capítulo 4: Salvador
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
+adb shell am force-stop "$pacote"
+adb logcat -c
+adb shell monkey -p "$pacote" -c "${CATEGORIA:-android.intent.category.LAUNCHER}" 1 > /dev/null
+for _ in $(seq 60); do
+  disse "abertura na tela" && break
+  sleep 2
+done
+sleep 6
+[ -n "$TV" ] || tecla 20
+tecla 20 20 20
+sleep 2
+foto 9-anel-no-capitulo-4
+tecla 23
+sleep 25
+foto 10-convite
+tecla 23
+sleep 6
+foto 11-chegada
+tecla 23
+sleep 8
+for _ in $(seq 120); do
+  disse "barra, pode andar" && break
+  PAUSA=1 tecla 23
+done
+sleep 4
+foto 12-farol-da-barra
+anda 21 8
+sleep 1
+foto 13-calcadao
+adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F >> "$pasta/godot.log"
 adb shell pidof "$pacote" > /dev/null && echo "O jogo continua aberto." || echo "O jogo fechou!"
 adb shell dumpsys SurfaceFlinger | grep -i "GLES:" | head -2
 echo "::group::O que o Godot disse"

@@ -8858,5 +8858,2440 @@
     "Taking the Métro back to the Champ de Mars!",
     "On reprend le métro pour le Champ de Mars !",
     "メトロでシャン・ド・マルスにもどろう！"
+  ],
+  "Hmmm... Tem gosto de praia com sombra!": [
+    "Mmmm... It tastes like a beach with shade!",
+    "Mmmm... Ça a le goût d'une plage à l'ombre !",
+    "んんー……木かげのある砂浜の味！"
+  ],
+  "Escorreu até o cotovelo! É assim que se sabe que é bom.": [
+    "It dripped all the way to my elbow! That's how you know it's good.",
+    "Ça a coulé jusqu'au coude ! C'est comme ça qu'on sait que c'est bon.",
+    "ひじまでたれちゃった！ おいしいしるしだよ。"
+  ],
+  "Ui! Azedinho... depois doce... depois azedinho! Ele não decide!": [
+    "Ooh! Sour... then sweet... then sour! It can't make up its mind!",
+    "Ouh ! Acide... puis sucré... puis acide ! Il n'arrive pas à se décider !",
+    "ひゃっ！ すっぱい……あまい……またすっぱい！ どっちか決めて！"
+  ],
+  "Tem gosto de chuva num lugar onde quase não chove.": [
+    "It tastes like rain in a place where it hardly ever rains.",
+    "Ça a le goût de la pluie, là où il ne pleut presque jamais.",
+    "めったに雨のふらない土地に、ふった雨の味がする。"
+  ],
+  "É tão cremoso... Parece um segredo de fruta.": [
+    "It's so creamy... Like a secret kept by a fruit.",
+    "C'est si crémeux... On dirait un secret de fruit.",
+    "とってもクリーミー……。くだもののひみつみたい。"
+  ],
+  "Então era isto que o chocolate era quando criança!": [
+    "So this is what chocolate was like when it was little!",
+    "Alors c'était ça, le chocolat, quand il était petit !",
+    "チョコレートって、子どものころはこんな味だったんだ！"
+  ],
+  "Carimbo %d de 6 na cartela!": [
+    "Stamp %d of 6 on the card!",
+    "Tampon %d sur 6 sur la carte !",
+    "カードのスタンプ、6つのうち%dつめ！"
+  ],
+  "Seis carimbos! A cartela está cheinha. A Tia Dani precisa ver isto!": [
+    "Six stamps! The card is full. Aunt Dani has to see this!",
+    "Six tampons ! La carte est pleine. Il faut que Tata Dani voie ça !",
+    "スタンプ6つ！ カードがいっぱい。ダニおばさんに見せなくちゃ！"
+  ],
+  "Um convite com cheiro de mar": [
+    "An invitation that smells of the sea",
+    "Une invitation qui sent la mer",
+    "海のにおいのする招待状"
+  ],
+  "Chegou uma carta de papel azul: \"Marina está convidada para o Campeonato de Natação da Bahia. Trazer touca, óculos e coração.\" O Mingau já estava dentro da mala.": [
+    "A letter came on blue paper: \"Marina is invited to the Bahia Swimming Championship. Bring a cap, goggles and heart.\" Mingau was already inside the suitcase.",
+    "Une lettre est arrivée sur du papier bleu : « Marina est invitée au Championnat de Natation de Bahia. Apporter bonnet, lunettes et cœur. » Mingau était déjà dans la valise.",
+    "青い紙の手紙が届きました。「マリーナさんを、バイーア水泳大会にご招待します。持ち物は、ぼうしとゴーグル、それから勇気。」ミンガウは、もうトランクの中。"
+  ],
+  "Salvador!": [
+    "Salvador!",
+    "Salvador !",
+    "サルバドール！"
+  ],
+  "Um avião, duas pontes e nenhum enjoo depois, lá estavam eles: Marina, o Mingau, o Tio Otto e a Tia Dani, aos pés do farol listrado.": [
+    "One plane, two bridges and not a single upset tummy later, there they were: Marina, Mingau, Uncle Otto and Aunt Dani, at the foot of the striped lighthouse.",
+    "Un avion, deux ponts et pas un seul mal de cœur plus tard, les voilà : Marina, Mingau, Tonton Otto et Tata Dani, au pied du phare rayé.",
+    "飛行機に乗って、橋を二つわたって、だれも酔わずに到着です。マリーナとミンガウ、オットーおじさんとダニおばさん。しましま灯台の下に、せいぞろい。"
+  ],
+  "Programação! Hoje: passeio. Amanhã: prova. Eu trouxe um mapa, um roteiro e um roteiro reserva.": [
+    "The programme! Today: sightseeing. Tomorrow: the race. I've brought a map, a plan and a spare plan.",
+    "Le programme ! Aujourd'hui : balade. Demain : la course. J'ai apporté une carte, un plan et un plan de secours.",
+    "予定を発表します！ 今日はおさんぽ。明日はレース。地図と、計画表と、予備の計画表も持ってきたわ。"
+  ],
+  "E eu trouxe a câmera! Todo mundo junto... Olha o xis!": [
+    "And I've brought the camera! Everybody close together... Say cheese!",
+    "Et moi, l'appareil photo ! Tout le monde se serre... Ouistiti !",
+    "おじさんはカメラを持ってきたぞ！ みんな寄って……はい、チーズ！"
+  ],
+  "Tio, a tampa está na lente.": [
+    "Uncle, the lens cap is on.",
+    "Tonton, le cache est sur l'objectif.",
+    "おじさん、レンズのふた、ついてるよ。"
+  ],
+  "De novo não! Eu estava mesmo achando a Bahia meio escura...": [
+    "Not again! I did think Bahia looked a bit dark...",
+    "Encore ! Je me disais aussi que Bahia était un peu sombre...",
+    "またか！ どうりでバイーアが、ちょっと暗いと思った……。"
+  ],
+  "Para nadar no mar é preciso energia, Marina. Vá passear e prove todos os picolés que encontrar. Ordem médica. Minha.": [
+    "You need energy to swim in the sea, Marina. Go exploring and try every ice lolly you can find. Doctor's orders. Mine.",
+    "Pour nager en mer, il faut de l'énergie, Marina. Va te promener et goûte toutes les glaces que tu trouveras. Ordre du médecin. Le mien.",
+    "海で泳ぐには元気がいるの、マリーナ。おさんぽして、見つけたアイスはぜんぶ食べること。お医者さんの命令よ。私のね。"
+  ],
+  "É a melhor ordem médica do mundo!": [
+    "That's the best doctor's order in the world!",
+    "C'est la meilleure ordonnance du monde !",
+    "世界でいちばんすてきな命令！"
+  ],
+  "Blim, blim! Tem um carrinho de picolé perto do farol.": [
+    "Ding, ding! There's an ice lolly cart by the lighthouse.",
+    "Ding, ding ! Il y a un chariot de glaces près du phare.",
+    "チリン、チリン！ 灯台のそばに、アイスの屋台がいるよ。"
+  ],
+  "MARINAAA! Aqui! Olha a câmera!": [
+    "MARINAAA! Over here! Look at the camera!",
+    "MARINAAA ! Par ici ! Regarde l'appareil !",
+    "マリーナーッ！ こっちこっち！ カメラを見て！"
+  ],
+  "Sem a tampa desta vez. Eu conferi três vezes.": [
+    "No cap on this time. I checked three times.",
+    "Sans le cache, cette fois. J'ai vérifié trois fois.",
+    "今度はふたなし。三回たしかめたわ。"
+  ],
+  "Atletas, para a água! Quatro raias e um mar inteiro de respeito.": [
+    "Swimmers, to the water! Four lanes and a whole sea of respect.",
+    "Nageurs, à l'eau ! Quatre couloirs et toute une mer de respect.",
+    "選手のみなさん、水の中へ！ コースは四つ、敬意は海いっぱいに。"
+  ],
+  "A ladeira está cheia de luzinhas! E está todo mundo aqui!": [
+    "The hill is full of little lights! And everybody's here!",
+    "La rue est pleine de petites lumières ! Et tout le monde est là !",
+    "坂道があかりでいっぱい！ みんな来てる！"
+  ],
+  "Chegou quem faltava! Tem um tambor do seu tamanho esperando, menina. Vem cá!": [
+    "Now everyone's here! There's a drum just your size waiting, girl. Come on!",
+    "Il ne manquait plus que toi ! Un tambour à ta taille t'attend, petite. Viens !",
+    "待ってたよ！ おじょうちゃんにぴったりの太鼓がある。こっちへおいで！"
+  ],
+  "O bambu fez um túnel pra gente passar! Igualzinho ao verso!": [
+    "The bamboo made a tunnel for us! Just like the verse said!",
+    "Les bambous ont fait un tunnel pour nous ! Comme dans la chanson !",
+    "竹がトンネルをつくってくれた！ 歌のとおりだ！"
+  ],
+  "Chegamos! Eu sempre soube o caminho.": [
+    "We made it! I knew the way all along.",
+    "On y est ! J'ai toujours su le chemin.",
+    "着いた！ 道は最初からわかってたわ。"
+  ],
+  "Ela não sabia.": [
+    "She did not.",
+    "Elle ne savait pas.",
+    "わかってなかった。"
+  ],
+  "Olha! Veio todo mundo se despedir!": [
+    "Look! Everybody came to say goodbye!",
+    "Regarde ! Tout le monde est venu dire au revoir !",
+    "見て！ みんな、お見送りに来てくれた！"
+  ],
+  "As passagens, Marina. Entregue à comandante quando vocês estiverem prontos.": [
+    "The tickets, Marina. Hand them to the captain when you're ready.",
+    "Les billets, Marina. Donne-les à la commandante quand vous serez prêts.",
+    "はい、きっぷ。用意ができたら、機長さんにわたしてね。"
+  ],
+  "Que cheiro bom! Fruta, corda molhada e mar!": [
+    "What a lovely smell! Fruit, wet rope and sea!",
+    "Comme ça sent bon ! Le fruit, la corde mouillée et la mer !",
+    "いいにおい！ くだものと、ぬれたロープと、海！"
+  ],
+  "Ele disse que faltou peixe na lista.": [
+    "He says you left fish off the list.",
+    "Il dit que tu as oublié le poisson.",
+    "「魚がぬけてる」だって。"
+  ],
+  "As casas se vestiram para uma festa... todo dia!": [
+    "The houses are dressed up for a party... every day!",
+    "Les maisons se sont habillées pour la fête... tous les jours !",
+    "おうちがみんな、パーティーの服を着てる……毎日！"
+  ],
+  "E tem um som... tum, tum-tum. Parece que a rua tem um coração.": [
+    "And there's a sound... boom, boom-boom. As if the street had a heart.",
+    "Et il y a un son... boum, boum-boum. On dirait que la rue a un cœur.",
+    "それに、この音……ドン、ドドン。通りに心臓があるみたい。"
+  ],
+  "Que mar mansinho... Parece que está guardando lugar pra mim.": [
+    "What a gentle sea... It's as if it were saving me a place.",
+    "Quelle mer toute douce... On dirait qu'elle me garde une place.",
+    "なんておだやかな海……。わたしの場所をとっておいてくれたみたい。"
+  ],
+  "Hoje o elevador subiu sozinho. Também queria ouvir o tambor.": [
+    "The lift came up by itself tonight. It wanted to hear the drums too.",
+    "Ce soir, l'ascenseur est monté tout seul. Lui aussi voulait entendre les tambours.",
+    "今夜はエレベーターが、ひとりで上がってきたよ。太鼓を聞きたかったんだな。"
+  ],
+  "Elevador Lacerda! Setenta e dois metros em meio minuto. Dá tempo de um suspiro e meio.": [
+    "The Lacerda Elevator! Seventy-two metres in half a minute. Just long enough for a sigh and a half.",
+    "L'ascenseur Lacerda ! Soixante-douze mètres en une demi-minute. Le temps d'un soupir et demi.",
+    "ラセルダ・エレベーター！ 七十二メートルを三十秒。ため息ひとつ半ぶんだよ。"
+  ],
+  "Eu passo o dia subindo e descendo e nunca saí do lugar. É uma profissão muito viajada.": [
+    "I go up and down all day and I've never left this spot. It's a job for a traveller.",
+    "Je monte et je descends toute la journée sans jamais bouger d'ici. C'est un métier de grand voyageur.",
+    "一日じゅう上がったり下がったり、なのに一歩も動いてない。旅の多い仕事だろう？"
+  ],
+  "Me chamam de Grilo porque eu pulo. E a Pitanga, porque é pequena e ninguém consegue esquecer.": [
+    "They call me Grilo, the cricket, because I jump. And Pitanga is like the berry: small, and impossible to forget.",
+    "On m'appelle Grilo, le grillon, parce que je saute. Et Pitanga, comme la baie : petite, et impossible à oublier.",
+    "グリーロは「コオロギ」。ぴょんぴょんはねるからさ。ピタンガは赤い小さな実の名前。小さいのに、だれも忘れられないんだ。"
+  ],
+  "Quer aprender a dar um aú? É só abraçar o mundo com os pés!": [
+    "Want to learn a cartwheel? Just hug the world with your feet!",
+    "Tu veux apprendre la roue ? Il suffit d'embrasser le monde avec les pieds !",
+    "側転、おぼえたい？ 足で世界をだっこすればいいんだ！"
+  ],
+  "Na roda, quem cai rindo já levantou.": [
+    "In the circle, if you fall laughing, you're already up.",
+    "Dans la ronde, qui tombe en riant est déjà debout.",
+    "輪の中ではね、わらって転んだら、もう立ったのと同じ。"
+  ],
+  "Quer um segredo? A ginga é um passo que nunca fica pronto.": [
+    "Want to know a secret? The ginga is a step that's never finished.",
+    "Tu veux un secret ? La ginga est un pas qui n'est jamais fini.",
+    "ひみつを教えてあげる。ジンガはね、いつまでも終わらないステップなの。"
+  ],
+  "Ele deitou no meu pé! Acho que agora eu moro aqui.": [
+    "He's lying on my foot! I think I live here now.",
+    "Il s'est couché sur mon pied ! Je crois que j'habite ici, maintenant.",
+    "わたしの足の上でねちゃった！ もう、ここに住むしかないね。"
+  ],
+  "O cachorro caramelo escolheu você!": [
+    "The caramel dog chose you!",
+    "Le chien caramel t'a choisie !",
+    "キャラメル色の犬に、えらばれた！"
+  ],
+  "*abana o rabo com o corpo inteiro*": [
+    "*wags his tail with his whole body*",
+    "*remue la queue avec tout le corps*",
+    "*体ぜんぶで、しっぽをふっている*"
+  ],
+  "Piu! *bate as nadadeiras*": [
+    "Peep! *flaps her flippers*",
+    "Piou ! *agite ses nageoires*",
+    "ピィ！ *ひれをぱたぱた*"
+  ],
+  "Voltar é fácil: eu nunca me perco. É o caminho que às vezes se perde de mim.": [
+    "Going back is easy: I never get lost. It's the road that sometimes loses me.",
+    "Revenir, c'est facile : je ne me perds jamais. C'est le chemin qui, parfois, me perd de vue.",
+    "もどるのはかんたん。私は迷わないもの。道のほうが、ときどき私とはぐれるの。"
+  ],
+  "Malas, tio, gato, medalha... Conferido. Falta só coragem de ir embora.": [
+    "Suitcases, uncle, cat, medal... All checked. All that's missing is the courage to leave.",
+    "Valises, tonton, chat, médaille... Vérifié. Il ne manque que le courage de partir.",
+    "トランク、おじさん、ネコ、メダル……よし。あと足りないのは、帰る勇気だけ。"
+  ],
+  "Eu nunca me perco. O caminho é que se perde de mim.": [
+    "I never get lost. It's the road that loses me.",
+    "Je ne me perds jamais. C'est le chemin qui me perd.",
+    "私は迷わないの。道のほうが、私とはぐれるの。"
+  ],
+  "O roteiro reserva também molhou. Mas o verso, Marina, o verso ninguém molha.": [
+    "The spare plan got wet too. But the verse, Marina, nobody can get a verse wet.",
+    "Le plan de secours est mouillé aussi. Mais une chanson, Marina, ça ne se mouille pas.",
+    "予備の計画表もぬれちゃった。でも、歌はね、マリーナ、歌はぬれないの。"
+  ],
+  "Todo mundo na Kombi! Marina, você canta e a gente segue.": [
+    "Everybody in the van! Marina, you sing and we'll follow.",
+    "Tout le monde dans le combi ! Marina, tu chantes et on te suit.",
+    "みんな、ワゴンに乗って！ マリーナが歌って、私たちがついていくわ。"
+  ],
+  "*bocejo* Amanhã tem avião, Marina. Mas que noite!": [
+    "*yawn* We've a plane to catch tomorrow, Marina. But what a night!",
+    "*bâillement* Demain, on a un avion, Marina. Mais quelle nuit !",
+    "*ふわあ* 明日は飛行機よ、マリーナ。でも、なんてすてきな夜！"
+  ],
+  "Só mais uma música, tia?": [
+    "Just one more song, Auntie?",
+    "Encore une chanson, Tata ?",
+    "あと一曲だけ、ね、おばさん？"
+  ],
+  "Uma. E meia. E depois, cama!": [
+    "One. And a half. And then, bed!",
+    "Une. Et demie. Et après, au lit !",
+    "一曲。と、半分。そのあとは、おやすみよ！"
+  ],
+  "Eu coloquei \"dançar\" no roteiro. Entre as oito e as oito e meia. Já são onze.": [
+    "I put \"dancing\" in the plan. From eight to half past eight. It's eleven now.",
+    "J'ai mis « danser » dans le plan. De huit heures à huit heures et demie. Il est onze heures.",
+    "計画表に「おどる」って書いたの。八時から八時半まで。もう十一時だけど。"
+  ],
+  "Uma medalha dividida! Vou precisar de uma moldura com dois lados.": [
+    "A shared medal! I'm going to need a frame with two sides.",
+    "Une médaille partagée ! Il va me falloir un cadre à deux faces.",
+    "メダルをはんぶんこ！ 両面の額ぶちをさがさなくちゃ。"
+  ],
+  "Respire de três em três, olhe para a frente e lembre: o mar gosta de você.": [
+    "Breathe every three strokes, look ahead, and remember: the sea likes you.",
+    "Respire tous les trois mouvements, regarde devant toi, et souviens-toi : la mer t'aime bien.",
+    "三かきごとに息をして、前を見て。それから忘れないで。海はあなたが好きなのよ。"
+  ],
+  "Tia Dani, olha! Seis carimbos!": [
+    "Aunt Dani, look! Six stamps!",
+    "Tata Dani, regarde ! Six tampons !",
+    "ダニおばさん、見て！ スタンプ6つ！"
+  ],
+  "Um, dois, três, quatro, cinco... seis! Isso é energia para atravessar o oceano!": [
+    "One, two, three, four, five... six! That's enough energy to cross the ocean!",
+    "Un, deux, trois, quatre, cinq... six ! Avec ça, tu peux traverser l'océan !",
+    "一、二、三、四、五……六！ 海をわたれるくらいの元気ね！"
+  ],
+  "Então agora, cama. Amanhã bem cedo, na praia do Porto da Barra.": [
+    "So now, bed. Bright and early tomorrow, at Porto da Barra beach.",
+    "Alors maintenant, au lit. Demain, de bonne heure, à la plage de Porto da Barra.",
+    "さあ、もう寝ましょう。明日は朝早く、ポルト・ダ・バーハの浜よ。"
+  ],
+  "Ah, o seu tio guardou isto para você:": [
+    "Oh, your uncle was keeping this for you:",
+    "Ah, ton oncle gardait ceci pour toi :",
+    "そうそう、おじさんから、これ。"
+  ],
+  "Mais alguém perdido? Não? Que pena, eu tinha um mapa ótimo.": [
+    "Anyone else lost? No? What a pity, I had an excellent map.",
+    "Quelqu'un d'autre est perdu ? Non ? Dommage, j'avais une excellente carte.",
+    "ほかに迷子の人は？ いない？ ざんねん、とってもいい地図があるのに。"
+  ],
+  "A prova é amanhã, na praia do Porto da Barra. Hoje a sua tarefa é ficar feliz e bem alimentada.": [
+    "The race is tomorrow, at Porto da Barra beach. Today your job is to be happy and well fed.",
+    "La course est demain, à la plage de Porto da Barra. Aujourd'hui, ta mission, c'est d'être heureuse et bien nourrie.",
+    "レースは明日、ポルト・ダ・バーハの浜でね。今日のお仕事は、たのしく、おなかいっぱいになること。"
+  ],
+  "Está vendo este mapa? Eu nunca me perco. Quem se perde é ele, dentro da bolsa.": [
+    "See this map? I never get lost. The map does, inside my bag.",
+    "Tu vois cette carte ? Je ne me perds jamais. C'est elle qui se perd, dans mon sac.",
+    "この地図、見える？ 私は迷わないの。迷子になるのは、かばんの中の地図のほう。"
+  ],
+  "Tio, achei a tampa da câmera! Estava com um miquinho.": [
+    "Uncle, I found the lens cap! A little marmoset had it.",
+    "Tonton, j'ai retrouvé le cache ! Un petit ouistiti l'avait.",
+    "おじさん、カメラのふた、あったよ！ 小さなサルが持ってた。"
+  ],
+  "A minha tampa! Agora posso esquecer de tirar de novo. Obrigado, Marina!": [
+    "My lens cap! Now I can forget to take it off again. Thank you, Marina!",
+    "Mon cache ! Je vais pouvoir oublier de l'enlever à nouveau. Merci, Marina !",
+    "おじさんのふた！ これでまた、はずすのを忘れられるぞ。ありがとう、マリーナ！"
+  ],
+  "Eu ia guardar para amanhã, mas não aguento: abra!": [
+    "I was going to keep this for tomorrow, but I can't wait: open it!",
+    "Je voulais le garder pour demain, mais je n'y tiens plus : ouvre !",
+    "明日まで待つつもりだったけど、もうがまんできない。あけてごらん！"
+  ],
+  "Óculos de natação! Dá pra ver o tio inteiro amarelinho!": [
+    "Swimming goggles! I can see all of you in yellow, Uncle!",
+    "Des lunettes de natation ! Je vois Tonton tout en jaune !",
+    "水泳のゴーグル！ おじさんが、まるごと黄色く見える！"
+  ],
+  "Trouxe um acarajé, tio. É frio, quer dizer, sem pimenta.": [
+    "I brought you an acarajé, Uncle. It's cold. That means no chilli.",
+    "Je t'ai rapporté un acarajé, Tonton. Il est froid, ça veut dire sans piment.",
+    "おじさん、アカラジェだよ。「つめたい」の。からくないっていう意味。"
+  ],
+  "Sem pimenta? Um viajante de verdade põe... assim... um pouquinho... pronto.": [
+    "No chilli? A real traveller adds... like so... just a drop... there.",
+    "Sans piment ? Un vrai voyageur en met... comme ça... un petit peu... voilà.",
+    "からくない？ ほんものの旅人はね……こうやって……ちょっとだけ……よし。"
+  ],
+  "...! ...!! Água. Coco. Mar. QUALQUER UM!": [
+    "...! ...!! Water. Coconut. Sea. ANYTHING!",
+    "...! ...!! De l'eau. Coco. Mer. N'IMPORTE LAQUELLE !",
+    "……！ ……！！ 水。ココナッツ。海。なんでもいい！"
+  ],
+  "Anotado no roteiro: comprar leite.": [
+    "Noted in the plan: buy milk.",
+    "Noté dans le plan : acheter du lait.",
+    "計画表に追加。「牛乳を買う」。"
+  ],
+  "Revelei as fotos! Nesta aparece o meu dedo. Nesta também. E nesta, o meu dedo e o farol!": [
+    "I've developed the photos! This one shows my finger. So does this one. And this one, my finger and the lighthouse!",
+    "J'ai développé les photos ! Sur celle-ci, on voit mon doigt. Sur celle-là aussi. Et là, mon doigt et le phare !",
+    "写真ができたぞ！ これはおじさんの指。これも指。そしてこれは、指と灯台だ！"
+  ],
+  "Foto da despedida! Todo mundo chorando bonito... Xis!": [
+    "Farewell photo! Everybody cry nicely... Cheese!",
+    "La photo d'adieu ! Tout le monde pleure joliment... Ouistiti !",
+    "お別れの写真だ！ みんな、きれいに泣いて……はい、チーズ！"
+  ],
+  "Olha, um coqueiro igualzinho ao outro! ...É o mesmo coqueiro.": [
+    "Look, a palm tree just like the other one! ...It's the same palm tree.",
+    "Regarde, un cocotier tout pareil à l'autre ! ...C'est le même cocotier.",
+    "見ろ、さっきとそっくりのヤシの木だ！ ……同じ木だ。"
+  ],
+  "Perdidos, nós? Estamos passeando sem pressa de chegar.": [
+    "Lost, us? We're just strolling, in no hurry to arrive.",
+    "Perdus, nous ? On se promène, sans être pressés d'arriver.",
+    "迷子？ とんでもない。急がないおさんぽさ。"
+  ],
+  "A Kombi está pronta! Ela só anda para a frente, então escolha bem.": [
+    "The van's ready! It only goes forwards, so choose well.",
+    "Le combi est prêt ! Il ne roule qu'en marche avant, alors choisis bien.",
+    "ワゴンの準備はいいぞ！ 前にしか進まないから、よくえらんでくれよ。"
+  ],
+  "Eu estou dançando ou estou caindo? Não me conte.": [
+    "Am I dancing or am I falling? Don't tell me.",
+    "Je danse ou je tombe ? Ne me le dis pas.",
+    "おじさんはおどってるのか、転んでるのか？ 言わなくていいよ。"
+  ],
+  "Vou fotografar cada braçada! Se eu gritar, é a emoção. Se eu gritar muito, é um siri.": [
+    "I'll photograph every stroke! If I shout, it's excitement. If I shout a lot, it's a crab.",
+    "Je vais photographier chaque brasse ! Si je crie, c'est l'émotion. Si je crie très fort, c'est un crabe.",
+    "ひとかきごとに写真をとるぞ！ さけんだら、感動のしるし。大声でさけんだら、カニだ。"
+  ],
+  "Marina, a tampa da minha câmera sumiu! Deixei aqui um segundinho e...": [
+    "Marina, my lens cap has vanished! I put it down here for one second and...",
+    "Marina, mon cache d'objectif a disparu ! Je l'ai posé là une seconde et...",
+    "マリーナ、カメラのふたが消えた！ ちょっとここに置いただけなのに……。"
+  ],
+  "Eu só vi um rabo listrado correndo para a mangueira!": [
+    "All I saw was a striped tail running to the mango tree!",
+    "Je n'ai vu qu'une queue rayée filer vers le manguier !",
+    "しましまのしっぽが、マンゴーの木へ走っていくのだけ見えた！"
+  ],
+  "Vou tirar uma foto do farol. E outra do farol. E mais uma, por segurança.": [
+    "I'll take a photo of the lighthouse. And another of the lighthouse. And one more, to be safe.",
+    "Je vais prendre une photo du phare. Et une autre du phare. Et encore une, par sécurité.",
+    "灯台の写真をとろう。もう一枚、灯台。ねんのため、もう一枚。"
+  ],
+  "Cartela cheia dá direito a picolé para a vida toda. É só voltar, freguesinha!": [
+    "A full card means ice lollies for life. All you have to do is come back, my little customer!",
+    "Une carte pleine donne droit à des glaces à vie. Il suffit de revenir, ma petite cliente !",
+    "カードがいっぱいになった人は、一生アイス食べほうだい。またおいで、おじょうちゃん！"
+  ],
+  "Hoje tem sabor saudade: é de coco, com um pinguinho de mar.": [
+    "Today's flavour is \"missing you\": coconut, with a tiny drop of sea.",
+    "Aujourd'hui, parfum « tu m'as manqué » : coco, avec une goutte de mer.",
+    "今日の味は「会いたかった」。ココナッツに、海をひとしずく。"
+  ],
+  "De noite eu vendo o sabor lua cheia. É de coco também, mas não conta pra ninguém.": [
+    "At night I sell full-moon flavour. It's coconut too, but don't tell anyone.",
+    "La nuit, je vends le parfum pleine lune. C'est du coco aussi, mais ne le dis à personne.",
+    "夜は「満月味」を売ってるんだ。それもココナッツなんだけど、ないしょだよ。"
+  ],
+  "Olha o picolé! É de fruta, é de fruta boa! Bom dia, freguesinha. Vai nadar amanhã?": [
+    "Ice lollies! Made of fruit, made of good fruit! Good morning, little customer. Swimming tomorrow?",
+    "Glaces ! Glaces aux fruits, aux bons fruits ! Bonjour, ma petite cliente. Tu nages demain ?",
+    "アイスはいかが！ くだもののアイスだよ！ おはよう、おじょうちゃん。明日、泳ぐのかい？"
+  ],
+  "Vou! A minha tia disse que eu preciso de energia.": [
+    "I am! My aunt says I need energy.",
+    "Oui ! Ma tante dit qu'il me faut de l'énergie.",
+    "うん！ 元気をつけなさいって、おばさんが。"
+  ],
+  "Então é caso de cartela! Seis sabores da Bahia, seis carimbos. Quem completa, nada feito golfinho.": [
+    "Then it's a case for the card! Six flavours of Bahia, six stamps. Fill it up and you'll swim like a dolphin.",
+    "Alors il te faut la carte ! Six parfums de Bahia, six tampons. Qui la remplit nage comme un dauphin.",
+    "それならカードの出番だ！ バイーアの味が6つ、スタンプも6つ。ぜんぶ集めた子は、イルカみたいに泳げるよ。"
+  ],
+  "E quem não completa?": [
+    "And if you don't fill it up?",
+    "Et si on ne la remplit pas ?",
+    "集まらなかったら？"
+  ],
+  "Nada feito gente. Que também é bonito.": [
+    "Then you swim like a person. Which is lovely too.",
+    "On nage comme une personne. C'est beau aussi.",
+    "人みたいに泳げる。それもすてきだろう？"
+  ],
+  "Meus picolés moram com meus amigos: cada sabor com quem entende dele. O primeiro é meu, o de coco!": [
+    "My ice lollies live with my friends: each flavour with the one who knows it best. The first one is mine, the coconut!",
+    "Mes glaces habitent chez mes amis : chaque parfum chez celui qui s'y connaît. La première est à moi : la coco !",
+    "うちのアイスは、友だちの家に住んでるんだ。それぞれの味を、いちばんよく知ってる人のところにね。最初のは、私のココナッツ！"
+  ],
+  "Só preciso de um coco bem cheio, e a minha orelha já não ajuda. Escuta aqueles cocos ali para mim?": [
+    "I just need a nice full coconut, and my ears aren't what they were. Will you listen to those coconuts for me?",
+    "Il me faut juste un coco bien plein, et mon oreille ne m'aide plus. Tu écoutes ces cocos là-bas pour moi ?",
+    "水のたっぷり入ったココナッツがいるんだが、もう耳が遠くてね。あそこの実の音を、聞いてくれるかい？"
+  ],
+  "Os cocos estão ali do lado do quiosque. O cheio canta grosso, o vazio canta fino.": [
+    "The coconuts are over there by the kiosk. The full one sings low, the empty one sings high.",
+    "Les cocos sont là-bas, à côté du kiosque. Le plein chante grave, le vide chante aigu.",
+    "ココナッツは、売店のとなりだよ。中身のつまったのは低い声、からっぽのは高い声で歌うんだ。"
+  ],
+  "Manga do pé da Barra! Essa nem precisa de açúcar, precisa é de babador.": [
+    "Mangoes from the Barra tree! They don't need sugar, they need a bib.",
+    "Des mangues du manguier de Barra ! Pas besoin de sucre, il faut plutôt un bavoir.",
+    "バーハの木のマンゴーだ！ 砂糖はいらない。いるのは、よだれかけだな。"
+  ],
+  "Dez minutinhos no gelo, um palito... e pronto!": [
+    "Ten little minutes on ice, one stick... and there!",
+    "Dix petites minutes dans la glace, un bâtonnet... et voilà !",
+    "氷で十分ひやして、棒をさして……できあがり！"
+  ],
+  "Toquei tanto o sininho que ele ficou rouco! Primeiro lugar, freguesinha! Hoje o picolé é por conta do mar.": [
+    "I rang my bell so much it lost its voice! First place, little customer! Today the ice lolly is on the sea.",
+    "J'ai tellement sonné ma clochette qu'elle est enrouée ! Première place, ma petite cliente ! Aujourd'hui, c'est la mer qui offre la glace.",
+    "ベルを鳴らしすぎて、声がかれちまった！ 一位だよ、おじょうちゃん！ 今日のアイスは、海のおごりだ。"
+  ],
+  "Cartela cheia! Agora é com você e o mar, freguesinha. Eu vou estar na areia, tocando o sininho.": [
+    "A full card! Now it's between you and the sea, little customer. I'll be on the sand, ringing my bell.",
+    "Carte pleine ! Maintenant, c'est entre toi et la mer, ma petite cliente. Je serai sur le sable, à sonner ma clochette.",
+    "カードはいっぱいだ！ あとは、おじょうちゃんと海しだい。私は砂浜で、ベルを鳴らしてるからね。"
+  ],
+  "o de cajá está com a Dona Zefa, na banca do Mercado": [
+    "the cajá one is with Mrs. Zefa, at her market stall",
+    "celle au cajá est chez Madame Zefa, à son étal du marché",
+    "カジャ味は、市場のくだもの屋のゼファおばさん"
+  ],
+  "o de umbu, com o Mestre Bento, no saveiro": [
+    "the umbu one, with Master Bento, on his sailing boat",
+    "celle à l'umbu, chez Maître Bento, sur son voilier",
+    "ウンブー味は、帆船のベント船長"
+  ],
+  "o de mangaba, com a Dona Jacira, no Pelourinho": [
+    "the mangaba one, with Mrs. Jacira, in Pelourinho",
+    "celle à la mangaba, chez Madame Jacira, au Pelourinho",
+    "マンガバ味は、ペロウリーニョのジャシーラおばさん"
+  ],
+  "o de cacau, com a Mestra Andorinha, na roda de capoeira": [
+    "the cocoa one, with Mestra Andorinha, in the capoeira circle",
+    "celle au cacao, chez Mestra Andorinha, dans la ronde de capoeira",
+    "カカオ味は、カポエイラの輪のアンドリーニャ先生"
+  ],
+  "e o de manga depende daquele macaquinho ali": [
+    "and the mango one depends on that little monkey over there",
+    "et celle à la mangue dépend de ce petit singe, là-bas",
+    "マンゴー味は、あそこの小ザルしだい"
+  ],
+  "Faltam %d carimbos: %s!": [
+    "%d stamps to go: %s!",
+    "Tampons qui manquent : %d. Alors : %s !",
+    "スタンプ、のこり%dつ。%s！"
+  ],
+  "Qui-qui! *mastiga com as duas mãos*": [
+    "Eek-eek! *munches with both hands*",
+    "Kui-kui ! *mastique à deux mains*",
+    "キキッ！ *両手でもぐもぐ*"
+  ],
+  "Quiii? *gira na ponta do dedo a tampa da câmera do Tio Otto*": [
+    "Eeek? *spins Uncle Otto's lens cap on one finger*",
+    "Kuiii ? *fait tourner sur un doigt le cache de Tonton Otto*",
+    "キィ？ *オットーおじさんのカメラのふたを、指の先でくるくる*"
+  ],
+  "Ei! Isso aí é do meu tio!": [
+    "Hey! That belongs to my uncle!",
+    "Hé ! C'est à mon oncle, ça !",
+    "あっ！ それ、おじさんの！"
+  ],
+  "O Mingau disse que ele só negocia em banana.": [
+    "Mingau says he only deals in bananas.",
+    "Mingau dit qu'il ne négocie qu'en bananes.",
+    "「あいつはバナナでしか取引しない」って、ミンガウが。"
+  ],
+  "QUIII! *guarda uma, duas, três bananas... e a quarta na boca*": [
+    "EEEK! *tucks away one, two, three bananas... and the fourth in his mouth*",
+    "KUIII ! *range une, deux, trois bananes... et la quatrième dans la bouche*",
+    "キィーッ！ *バナナを一本、二本、三本しまって……四本目は口の中*"
+  ],
+  "Choveu manga! E olha: a tampa da câmera!": [
+    "It's raining mangoes! And look: the lens cap!",
+    "Il pleut des mangues ! Et regarde : le cache !",
+    "マンゴーの雨だ！ あっ、カメラのふたも！"
+  ],
+  "O Seu Nonô vai saber o que fazer com tanta manga.": [
+    "Mr. Nonô will know what to do with so many mangoes.",
+    "Monsieur Nonô saura quoi faire de toutes ces mangues.",
+    "こんなにたくさんのマンゴー、ノノーさんなら使い道を知ってるはず。"
+  ],
+  "Dança, minha flor! Quem carrega melancia o dia todo não cansa com samba!": [
+    "Dance, my flower! Someone who carries watermelons all day doesn't get tired of samba!",
+    "Danse, ma fleur ! Quand on porte des pastèques toute la journée, la samba ne fatigue pas !",
+    "おどって、かわい子ちゃん！ 一日じゅうスイカを運んでるんだもの、サンバなんてへっちゃらよ！"
+  ],
+  "Fruta boa a gente escolhe com o nariz. Gente boa também.": [
+    "You choose good fruit with your nose. Good people too.",
+    "Les bons fruits, ça se choisit avec le nez. Les bonnes personnes aussi.",
+    "いいくだものは、鼻でえらぶの。いい人もおんなじよ。"
+  ],
+  "Volte sempre, minha flor! A banca é sua. Menos o abacaxi do canto, que é meu almoço.": [
+    "Come back any time, my flower! The stall is yours. Except the pineapple in the corner, that's my lunch.",
+    "Reviens quand tu veux, ma fleur ! L'étal est à toi. Sauf l'ananas du coin, c'est mon déjeuner.",
+    "いつでもおいで、かわい子ちゃん！ お店はあんたのものよ。すみっこのパイナップル以外はね。あれは私のお昼。"
+  ],
+  "Chegue mais, minha flor! Aqui a gente chama fruta pelo nome.": [
+    "Come closer, my flower! Here we call every fruit by its name.",
+    "Approche, ma fleur ! Ici, on appelle chaque fruit par son nom.",
+    "もっとこっちへおいで、かわい子ちゃん！ うちではね、くだものを名前で呼ぶのよ。"
+  ],
+  "A senhora é amiga do Seu Nonô?": [
+    "Are you a friend of Mr. Nonô's?",
+    "Vous êtes une amie de Monsieur Nonô ?",
+    "ノノーさんのお友だちですか？"
+  ],
+  "De criança! O picolé de cajá mora no meu isopor. Mas hoje a freguesia pede tudo de uma vez só, e a minha cabeça virou vitamina!": [
+    "Since we were children! The cajá lolly lives in my cool box. But today the customers want everything at once, and my head has turned into a smoothie!",
+    "Depuis toute petite ! La glace au cajá habite dans ma glacière. Mais aujourd'hui, les clients demandent tout d'un coup, et ma tête est devenue un smoothie !",
+    "子どものころからよ！ カジャのアイスは、うちのクーラーボックスに住んでるの。でも今日は注文がいっぺんに来て、頭の中がミックスジュース！"
+  ],
+  "Me ajuda a separar os pedidos, na ordem certinha?": [
+    "Will you help me sort the orders, in just the right order?",
+    "Tu m'aides à préparer les commandes, dans le bon ordre ?",
+    "注文のくだものを、順番どおりに並べるの、手つだってくれる？"
+  ],
+  "Tem problema não. A freguesia espera, a fruta amadurece.": [
+    "No problem. The customers wait, the fruit ripens.",
+    "Ce n'est rien. Les clients attendent, les fruits mûrissent.",
+    "だいじょうぶ。お客は待つし、くだものは熟すわ。"
+  ],
+  "Que memória, menina! Nem de caderno eu preciso mais. Toma, que este é seu:": [
+    "What a memory, girl! I don't even need a notebook any more. Here, this is yours:",
+    "Quelle mémoire, petite ! Je n'ai même plus besoin de carnet. Tiens, c'est pour toi :",
+    "なんておぼえがいいの！ もう、ノートもいらないわね。はい、これはあんたの。"
+  ],
+  "E leva esta penca, que criança e macaco nunca recusam. E este dendê é da Jacira, lá do Pelourinho. Ela está me esperando faz três dias!": [
+    "And take this bunch: children and monkeys never say no. And this dendê oil is for Jacira, up in Pelourinho. She's been waiting for me for three days!",
+    "Et prends ce régime de bananes : ni les enfants ni les singes n'en refusent jamais. Et cette huile de dendê est pour Jacira, là-haut au Pelourinho. Elle m'attend depuis trois jours !",
+    "このバナナも持っていって。子どもとサルは、ぜったいことわらないから。それと、このデンデ油は、ペロウリーニョのジャシーラにね。もう三日も待たせてるの！"
+  ],
+  "O mar tem maré, o tambor também. É só saber a hora de entrar.": [
+    "The sea has its tides, and so does the drum. You just need to know when to come in.",
+    "La mer a ses marées, le tambour aussi. Il suffit de savoir quand entrer.",
+    "海には潮がある。太鼓にもな。入る時を知ることさ。"
+  ],
+  "Este saveiro tem mais anos do que eu. E reclama menos.": [
+    "This boat is older than I am. And it complains less.",
+    "Ce voilier est plus vieux que moi. Et il râle moins.",
+    "この船は、わしより年上でな。なのに、わしより文句が少ない。"
+  ],
+  "O mar da baía é santo e é manso. Mas respeite mesmo assim, que ele gosta de educação.": [
+    "The sea in the bay is holy and gentle. But respect it all the same: it likes good manners.",
+    "La mer de la baie est sainte et douce. Mais respecte-la quand même : elle aime la politesse.",
+    "湾の海は、きよらかでおだやかだ。それでも、うやまうんだぞ。海は、おぎょうぎのいい子が好きだからな。"
+  ],
+  "Boa maré, menina. Este saveiro já trouxe de um tudo para esta feira: farinha, barro, melancia... E umbu, que vem lá do sertão.": [
+    "A fair tide to you, girl. This boat has brought all sorts to this market: flour, clay pots, watermelons... And umbu, all the way from the dry backlands.",
+    "Bonne marée, petite. Ce voilier a tout apporté à ce marché : farine, poteries, pastèques... Et l'umbu, qui vient des terres sèches du sertão.",
+    "いい潮だな、おじょうちゃん。この船は、なんでも市場へ運んできた。粉に、焼きものに、スイカ……。それに、かわいた奥地からくるウンブーの実もな。"
+  ],
+  "Então é o senhor que tem o picolé de umbu!": [
+    "Then you're the one with the umbu lolly!",
+    "Alors c'est vous qui avez la glace à l'umbu !",
+    "じゃあ、ウンブーのアイスを持ってるのは、船長さんなんだ！"
+  ],
+  "Tenho, no porão, do lado do gelo. Mas a garganta está tão seca que eu nem consigo descer a escada...": [
+    "I am. It's down in the hold, next to the ice. But my throat's so dry I can't even get down the ladder...",
+    "Oui, dans la cale, à côté de la glace. Mais j'ai la gorge si sèche que je n'arrive même pas à descendre l'échelle...",
+    "ああ、船の底の、氷のとなりにな。だが、のどがからからで、はしごも下りられん……。"
+  ],
+  "Ah, se aparecesse uma água de coco, dessas do Farol da Barra...": [
+    "Ah, if only some coconut water turned up, like they have at Barra Lighthouse...",
+    "Ah, si une eau de coco pouvait apparaître, comme celles du phare de Barra...",
+    "ああ、バーハの灯台のココナッツジュースが、あらわれてくれたらなあ……。"
+  ],
+  "Serve esta? Está geladinha!": [
+    "Will this one do? It's nice and cold!",
+    "Celle-ci vous va ? Elle est bien fraîche !",
+    "これでいい？ よく冷えてるよ！"
+  ],
+  "*glub, glub, glub* Aaaah! Agora sim: voltei a ser metade água, como todo marinheiro.": [
+    "*glug, glug, glug* Aaaah! That's better: I'm half water again, like any sailor.",
+    "*glou, glou, glou* Aaaah ! Voilà : je suis de nouveau à moitié fait d'eau, comme tout marin.",
+    "*ごく、ごく、ごく* ぷはーっ！ これでよし。船乗りらしく、体の半分が水にもどった。"
+  ],
+  "A fitinha ainda está aí? Então o pedido está a caminho!": [
+    "Is the ribbon still there? Then your wish is on its way!",
+    "Le ruban est toujours là ? Alors le vœu est en route !",
+    "リボン、まだついてる？ じゃあ、ねがいごとは今こっちへ向かってるよ！"
+  ],
+  "Não pode contar o pedido, hein! Nem pro gato.": [
+    "You mustn't tell anyone your wish! Not even the cat.",
+    "Il ne faut pas dire son vœu, hein ! Même pas au chat.",
+    "ねがいごとは、言っちゃだめだよ！ ネコにもね。"
+  ],
+  "Fitinha do Bonfim, moça! Três nós, três pedidos. Quando ela cair sozinha, acontece.": [
+    "Bonfim ribbon, miss! Three knots, three wishes. When it falls off by itself, they come true.",
+    "Ruban du Bonfim, mademoiselle ! Trois nœuds, trois vœux. Quand il tombe tout seul, ils se réalisent.",
+    "ボンフィンのリボンだよ、おねえさん！ 結び目みっつに、ねがいごとみっつ。しぜんに切れたら、かなうんだ。"
+  ],
+  "E se eu cortar?": [
+    "What if I cut it?",
+    "Et si je le coupe ?",
+    "切っちゃったら？"
+  ],
+  "Aí quem cai é o pedido.": [
+    "Then it's the wish that falls off.",
+    "Alors c'est le vœu qui tombe.",
+    "ねがいごとのほうが、落っこちちゃう。"
+  ],
+  "Marina deu três nós. Um para a prova. Um para os tios nunca se perderem de verdade. E um que ela não contou nem para o Mingau.": [
+    "Marina tied three knots. One for the race. One so that her uncle and aunt would never truly get lost. And one that she didn't tell even Mingau.",
+    "Marina a fait trois nœuds. Un pour la course. Un pour que son oncle et sa tante ne se perdent jamais pour de vrai. Et un qu'elle n'a même pas dit à Mingau.",
+    "マリーナは、結び目をみっつつくりました。ひとつはレースのため。ひとつは、おじさんとおばさんが、ほんとうの迷子になりませんように。もうひとつは、ミンガウにもないしょ。"
+  ],
+  "Trouxe acarajé para a comandante. Frio, que ela ainda precisa enxergar o caminho.": [
+    "I brought acarajé for the captain. Cold: she still has to see where she's going.",
+    "J'ai apporté un acarajé pour la commandante. Froid : il faut encore qu'elle voie la route.",
+    "機長さんにアカラジェを持ってきたの。「つめたい」のよ。前が見えないとこまるから。"
+  ],
+  "Come, dança, come de novo! É assim que a noite rende.": [
+    "Eat, dance, eat again! That's how you make the most of a night.",
+    "Mange, danse, mange encore ! C'est comme ça qu'on profite d'une nuit.",
+    "食べて、おどって、また食べる！ それが夜のたのしみかたよ。"
+  ],
+  "Acarajé é segredo: feijão, cebola, dendê e alguém para dividir.": [
+    "Acarajé is a secret: beans, onion, dendê oil and someone to share it with.",
+    "L'acarajé, c'est un secret : des haricots, de l'oignon, du dendê et quelqu'un avec qui partager.",
+    "アカラジェのひみつはね、豆に、玉ねぎに、デンデ油。それから、わけっこする人。"
+  ],
+  "Volte com fome, viu? Volte com saudade, que é parecido.": [
+    "Come back hungry, won't you? Come back missing us, it's much the same.",
+    "Reviens avec la faim, hein ? Reviens avec le manque de nous, c'est pareil.",
+    "おなかをすかせて、またおいで。「会いたいな」でもいいのよ。似たようなものだから。"
+  ],
+  "Chegou quem faltava! Está com fome?": [
+    "There you are at last! Are you hungry?",
+    "Il ne manquait plus que toi ! Tu as faim ?",
+    "よく来たね！ おなか、すいてる？"
+  ],
+  "Estou com cartela!": [
+    "I have a card!",
+    "J'ai une carte !",
+    "カードを持ってます！"
+  ],
+  "Ah, a menina do Nonô! O picolé de mangaba está no meu gelo. Mas o meu tabuleiro parou: acabou o dendê, e acarajé sem dendê é só um bolinho triste.": [
+    "Ah, Nonô's girl! The mangaba lolly is on my ice. But my stall has come to a stop: I've run out of dendê oil, and acarajé without dendê is just a sad little bun.",
+    "Ah, la petite de Nonô ! La glace à la mangaba est dans ma glacière. Mais mon étal est à l'arrêt : plus de dendê, et un acarajé sans dendê, ce n'est qu'un beignet triste.",
+    "ああ、ノノーのところの子ね！ マンガバのアイスは、うちの氷の中よ。でも、お店はお休み中なの。デンデ油が切れちゃって。デンデ油のないアカラジェなんて、さびしいおだんごだもの。"
+  ],
+  "A Zefa, lá do Mercado, ficou de me mandar um dendê novinho.": [
+    "Zefa, down at the market, promised to send me some fresh dendê oil.",
+    "Zefa, en bas au marché, a promis de m'envoyer du dendê tout frais.",
+    "市場のゼファが、新しいデンデ油を送ってくれるはずなんだけど。"
+  ],
+  "Dona Jacira! A Dona Zefa mandou isto!": [
+    "Mrs. Jacira! Mrs. Zefa sent you this!",
+    "Madame Jacira ! Madame Zefa vous envoie ceci !",
+    "ジャシーラおばさん！ ゼファおばさんから、これ！"
+  ],
+  "Dendê! *o azeite cai na panela, e a ladeira inteira levanta o nariz*": [
+    "Dendê! *the oil goes into the pan, and the whole hill lifts its nose*",
+    "Du dendê ! *l'huile tombe dans la marmite, et toute la rue lève le nez*",
+    "デンデ油！ *油がなべに入ると、坂道じゅうの鼻が上を向く*"
+  ],
+  "Toma o seu picolé. E um acarajé, que ninguém sai daqui só com sobremesa. Quente ou frio?": [
+    "Here's your lolly. And an acarajé: nobody leaves here with only dessert. Hot or cold?",
+    "Tiens, ta glace. Et un acarajé : personne ne repart d'ici avec juste un dessert. Chaud ou froid ?",
+    "はい、アイス。それにアカラジェも。デザートだけで帰すわけにはいかないわ。「あつい」の？ 「つめたい」の？"
+  ],
+  "Quente!": [
+    "Hot!",
+    "Chaud !",
+    "あついの！"
+  ],
+  "Quente, aqui, quer dizer com pimenta.": [
+    "Around here, hot means with chilli.",
+    "Ici, « chaud », ça veut dire avec du piment.",
+    "ここではね、「あつい」は「からい」っていう意味よ。"
+  ],
+  "...Frio. Bem frio, por favor.": [
+    "...Cold. Very cold, please.",
+    "...Froid. Bien froid, s'il vous plaît.",
+    "……つめたいの。うんとつめたいの、ください。"
+  ],
+  "O tambor e o berimbau são primos. Um chama o corpo, o outro ensina o corpo a responder.": [
+    "The drum and the berimbau are cousins. One calls the body, the other teaches it to answer.",
+    "Le tambour et le berimbau sont cousins. L'un appelle le corps, l'autre lui apprend à répondre.",
+    "太鼓とビリンバウは、いとこなのよ。ひとつが体をよんで、もうひとつが、こたえかたを教えてくれる。"
+  ],
+  "A roda não acaba: ela só muda de lugar. Leve um pedacinho com você.": [
+    "The circle never ends: it only moves somewhere else. Take a little piece of it with you.",
+    "La ronde ne finit pas : elle change seulement de place. Emportes-en un petit morceau.",
+    "輪に終わりはないの。場所がかわるだけ。ひとかけら、持っていきなさい。"
+  ],
+  "Na roda ninguém briga: a gente conversa com o corpo. O Grilo pergunta, a Pitanga responde.": [
+    "Nobody fights in the circle: we talk with our bodies. Grilo asks, Pitanga answers.",
+    "Dans la ronde, personne ne se bat : on parle avec le corps. Grilo demande, Pitanga répond.",
+    "輪の中では、だれもけんかしない。体でおしゃべりするのよ。グリーロがたずねて、ピタンガがこたえる。"
+  ],
+  "Que conversa bonita! Eu vim por causa do picolé de cacau...": [
+    "What a beautiful conversation! I came about the cocoa lolly...",
+    "Quelle belle conversation ! Je suis venue pour la glace au cacao...",
+    "すてきなおしゃべり！ あの、カカオのアイスのことで来たんですけど……。"
+  ],
+  "O cacau é de quem entra na conversa. Olhe o Grilo e responda igualzinho.": [
+    "The cocoa is for whoever joins the conversation. Watch Grilo and answer just the same way.",
+    "Le cacao est pour qui entre dans la conversation. Regarde Grilo et réponds tout pareil.",
+    "カカオは、おしゃべりに入った子のもの。グリーロをよく見て、同じようにこたえてごらん。"
+  ],
+  "Vamos jogar? Olhe o Grilo e responda igualzinho.": [
+    "Shall we play? Watch Grilo and answer just the same way.",
+    "On joue ? Regarde Grilo et réponds tout pareil.",
+    "やってみる？ グリーロをよく見て、同じようにこたえるのよ。"
+  ],
+  "Cair também é um passo. Quando quiser, a roda está aberta.": [
+    "Falling is a step too. The circle is open whenever you like.",
+    "Tomber, c'est aussi un pas. Quand tu veux, la ronde est ouverte.",
+    "転ぶのも、ステップのひとつ。輪は、いつでもあいてるわ。"
+  ],
+  "Jogo bonito! Caiu e levantou rindo: é isso.": [
+    "A beautiful game! You fell and got up laughing: that's the way.",
+    "Beau jeu ! Tu es tombée et tu t'es relevée en riant : c'est ça.",
+    "いい動き！ 転んで、わらって立ちあがる。それでいいの。"
+  ],
+  "Leve as baquetas com carinho. E quando a saudade bater, menina, bata de volta!": [
+    "Take good care of those mallets. And when missing us beats at your heart, girl, beat right back!",
+    "Prends soin de ces baguettes. Et quand le manque frappe à ton cœur, petite, frappe en retour !",
+    "そのバチ、大事にな。さびしさが胸をたたいたら、おじょうちゃん、たたきかえしてやれ！"
+  ],
+  "Está ouvindo? Já não dá para saber onde acaba o tambor e onde começa a rua.": [
+    "Hear that? You can't tell any more where the drum ends and the street begins.",
+    "Tu entends ? On ne sait plus où finit le tambour et où commence la rue.",
+    "聞こえるかい？ どこまでが太鼓で、どこからが通りなのか、もうわからないだろう。"
+  ],
+  "Primeiro você escuta. O surdo é o chão. O repique é a faísca. O timbal conversa, e a caixa faz cócegas.": [
+    "First, you listen. The surdo is the ground. The repique is the spark. The timbal chats, and the snare tickles.",
+    "D'abord, tu écoutes. Le surdo, c'est le sol. Le repique, c'est l'étincelle. Le timbal bavarde, et la caisse chatouille.",
+    "まずは、よく聞くこと。スルドは大地。ヘピキは火花。チンバウはおしゃべりで、カイシャはくすぐり役だ。"
+  ],
+  "E se eu errar?": [
+    "And if I get it wrong?",
+    "Et si je me trompe ?",
+    "まちがえたら？"
+  ],
+  "Aí vira ritmo novo. Vamos!": [
+    "Then it becomes a new rhythm. Let's go!",
+    "Alors ça devient un nouveau rythme. Allons-y !",
+    "新しいリズムが生まれるのさ。いくぞ！"
+  ],
+  "O tambor espera. Ele é bom nisso: vive de pausa.": [
+    "The drum can wait. It's good at that: it lives on pauses.",
+    "Le tambour attendra. Il est doué pour ça : il vit de silences.",
+    "太鼓は待ってくれる。待つのは得意なんだ。休みがあってこその太鼓だからな。"
+  ],
+  "Cada vez melhor! Vou ter que comprar mais tambor.": [
+    "Better every time! I'll have to buy more drums.",
+    "De mieux en mieux ! Je vais devoir acheter d'autres tambours.",
+    "どんどんうまくなるな！ 太鼓を買いたさなくちゃ。"
+  ],
+  "A noite inteira num tambor": [
+    "A whole night in one drum",
+    "Toute la nuit dans un tambour",
+    "太鼓の中の長い夜"
+  ],
+  "Primeiro o surdo, que é o chão. Depois o repique, que é a faísca. E quando a Marina entrou, a ladeira inteira virou um coração só: tum, tum-tum.": [
+    "First the surdo, which is the ground. Then the repique, which is the spark. And when Marina came in, the whole hill became a single heart: boom, boom-boom.",
+    "D'abord le surdo, qui est le sol. Puis le repique, qui est l'étincelle. Et quand Marina est entrée, toute la rue n'a plus fait qu'un seul cœur : boum, boum-boum.",
+    "はじめに、大地のスルド。つぎに、火花のヘピキ。そしてマリーナがくわわると、坂道ぜんぶが、ひとつの心臓になりました。ドン、ドドン。"
+  ],
+  "Agora você é do Olodum também! Estas baquetas já conhecem a sua mão. São suas.": [
+    "Now you belong to Olodum too! These mallets already know your hands. They're yours.",
+    "Maintenant, toi aussi, tu es de l'Olodum ! Ces baguettes connaissent déjà ta main. Elles sont à toi.",
+    "これで、きみもオロドゥンの仲間だ！ このバチは、もうきみの手をおぼえてる。持っていきな。"
+  ],
+  "Eu ainda estou tremendo de feliz! Parece que o tambor continua aqui dentro!": [
+    "I'm still trembling with joy! It's as if the drum were still going, in here!",
+    "Je tremble encore de bonheur ! On dirait que le tambour continue là-dedans !",
+    "うれしくて、まだふるえてる！ 太鼓が、わたしの中で鳴ってるみたい！"
+  ],
+  "Voltou! Eu sabia: quem aprende o caminho pelo ouvido não se perde. Vamos tocar?": [
+    "You're back! I knew it: whoever learns the way by ear never gets lost. Shall we play?",
+    "Te revoilà ! Je le savais : qui apprend le chemin à l'oreille ne se perd pas. On joue ?",
+    "帰ってきたな！ わかってたよ。耳で道をおぼえた子は、迷わないんだ。さあ、たたくかい？"
+  ],
+  "Bom dia, menina do tambor! Vamos tocar mais uma antes do avião?": [
+    "Good morning, drum girl! Shall we play one more before your plane?",
+    "Bonjour, la petite au tambour ! On en joue une dernière avant l'avion ?",
+    "おはよう、太鼓のおじょうちゃん！ 飛行機の前に、もう一曲やるかい？"
+  ],
+  "Que som é esse? A rua inteira está batendo no mesmo coração!": [
+    "What's that sound? The whole street is beating with one heart!",
+    "C'est quoi, ce son ? Toute la rue bat du même cœur !",
+    "この音、なあに？ 通りぜんぶが、同じ心臓で動いてるみたい！"
+  ],
+  "Este é o Olodum, menina! Samba-reggae. Nasceu nesta ladeira, e hoje o mundo inteiro balança.": [
+    "This is Olodum, girl! Samba-reggae. It was born on this hill, and today the whole world sways to it.",
+    "C'est l'Olodum, petite ! Le samba-reggae. Il est né dans cette rue, et aujourd'hui le monde entier se balance.",
+    "これがオロドゥンだ、おじょうちゃん！ サンバ・レゲエさ。この坂道で生まれて、いまや世界じゅうがゆれてる。"
+  ],
+  "Eu posso tocar?": [
+    "Can I play?",
+    "Je peux jouer ?",
+    "わたしも、たたいていい？"
+  ],
+  "Tambor se toca de corpo descansado e alma cheia. Nade primeiro. Depois volte, com medalha ou sem: tambor não pergunta em que lugar você chegou.": [
+    "You play the drum with a rested body and a full soul. Swim first. Then come back, medal or no medal: a drum never asks what place you came in.",
+    "Le tambour se joue le corps reposé et l'âme pleine. Nage d'abord. Ensuite reviens, avec ou sans médaille : un tambour ne demande jamais à quelle place on est arrivé.",
+    "太鼓はな、体を休めて、心をいっぱいにしてたたくものだ。まずは泳いでおいで。それから、メダルがあってもなくても、もどっておいで。太鼓は、何位だったかなんて聞かないよ。"
+  ],
+  "Nade primeiro, menina. O tambor não foge: ele é pesado.": [
+    "Swim first, girl. The drum won't run away: it's heavy.",
+    "Nage d'abord, petite. Le tambour ne s'enfuira pas : il est lourd.",
+    "まずは泳いでおいで。太鼓はにげないよ。重たいからな。"
+  ],
+  "Se você errar, erre com força! Aí todo mundo acha que é de propósito.": [
+    "If you make a mistake, make it loud! Then everyone thinks you meant it.",
+    "Si tu te trompes, trompe-toi fort ! Tout le monde croira que c'est exprès.",
+    "まちがえるときは、思いっきりね！ そしたら、わざとだと思ってもらえるから。"
+  ],
+  "Eu toco desde os três anos. Antes disso eu só batia nas panelas da minha avó.": [
+    "I've been playing since I was three. Before that I only banged on my gran's pans.",
+    "Je joue depuis mes trois ans. Avant, je tapais seulement sur les casseroles de ma grand-mère.",
+    "三つのときから、たたいてるんだ。その前は、おばあちゃんのおなべだけだった。"
+  ],
+  "Eu carrego o surdo e o surdo me carrega. A gente reveza.": [
+    "I carry the surdo and the surdo carries me. We take turns.",
+    "Je porte le surdo et le surdo me porte. On se relaie.",
+    "ぼくがスルドをささえて、スルドがぼくをささえる。交代でね。"
+  ],
+  "O segredo do repique é rir com a mão direita.": [
+    "The secret of the repique is to laugh with your right hand.",
+    "Le secret du repique, c'est de rire avec la main droite.",
+    "ヘピキのこつはね、右手でわらうこと。"
+  ],
+  "Tacatá-tacatá-tum! Isso é o meu nome, em tambor.": [
+    "Taka-ta-taka-ta-boom! That's my name, in drum.",
+    "Tacata-tacata-boum ! C'est mon nom, en tambour.",
+    "タカタッ、タカタッ、ドン！ 太鼓の言葉で、あたしの名前よ。"
+  ],
+  "Verde da mata, amarelo do ouro, vermelho do coração e preto da nossa gente. O tambor já nasce contando história.": [
+    "Green for the forest, yellow for gold, red for the heart and black for our people. A drum is born telling stories.",
+    "Vert de la forêt, jaune de l'or, rouge du cœur et noir de notre peuple. Un tambour naît en racontant des histoires.",
+    "緑は森、黄色は金、赤は心、黒はぼくらのなかま。太鼓は、生まれたときから物語をかたってるんだ。"
+  ],
+  "O surdo só tem uma palavra. Mas que palavra!": [
+    "The surdo knows only one word. But what a word!",
+    "Le surdo ne connaît qu'un mot. Mais quel mot !",
+    "スルドが知ってる言葉は、ひとつだけ。でも、すごい言葉さ！"
+  ],
+  "O mar está uma delícia. Quer nadar de novo?": [
+    "The sea is lovely today. Do you want to swim again?",
+    "La mer est délicieuse. Tu veux nager encore ?",
+    "海がとっても気持ちいいよ。もう一度泳ぐ？"
+  ],
+  "Seu melhor tempo é de %d segundos. Quer nadar de novo?": [
+    "Your best time is %d seconds. Do you want to swim again?",
+    "Ton meilleur temps est de %d secondes. Tu veux nager encore ?",
+    "きみの最高記録は%d秒。もう一度泳ぐ？"
+  ],
+  "Oi! Eu sou a Nara, a juíza. O campeonato é amanhã. Hoje a gente só arruma o mar.": [
+    "Hi! I'm Nara, the referee. The championship is tomorrow. Today we're just tidying up the sea.",
+    "Salut ! Je suis Nara, l'arbitre. Le championnat, c'est demain. Aujourd'hui, on range juste la mer.",
+    "やあ！ 審判のナラよ。大会は明日。今日は、海をかたづけてるだけ。"
+  ],
+  "O mar dá trabalho?": [
+    "Is the sea a lot of work?",
+    "La mer donne du travail ?",
+    "海って、手がかかるの？"
+  ],
+  "Dá. Ele nunca fica onde a gente põe.": [
+    "It is. It never stays where you put it.",
+    "Oui. Elle ne reste jamais là où on la met.",
+    "かかるの。置いたところに、じっとしててくれないから。"
+  ],
+  "Marina, certo? Raia dois. Nade no compasso do coração: quando o anel se fechar em volta de você, é a hora da braçada.": [
+    "Marina, right? Lane two. Swim in time with your heart: when the ring closes around you, it's time for a stroke.",
+    "Marina, c'est ça ? Couloir deux. Nage au rythme de ton cœur : quand l'anneau se referme autour de toi, c'est le moment de la brasse.",
+    "マリーナね？ 二コースよ。心臓のリズムで泳いで。輪がきゅっとしまったら、そこでひとかき！"
+  ],
+  "Suba e desça na raia para pegar as estrelas do mar, que dão fôlego. E desvie dos troncos e das águas-vivas!": [
+    "Move up and down your lane to catch the starfish: they give you breath. And steer clear of logs and jellyfish!",
+    "Monte et descends dans ton couloir pour attraper les étoiles de mer : elles donnent du souffle. Et évite les troncs et les méduses !",
+    "コースの上や下によって、ヒトデをつかまえて。元気が出るから。丸太とクラゲは、よけるのよ！"
+  ],
+  "Pronta para nadar?": [
+    "Ready to swim?",
+    "Prête à nager ?",
+    "泳ぐ準備はいい？"
+  ],
+  "Pronta!": [
+    "Ready!",
+    "Prête !",
+    "いいよ！"
+  ],
+  "Só mais um minutinho": [
+    "Just one more minute",
+    "Encore une petite minute",
+    "もうちょっとだけ"
+  ],
+  "Mingau, segura a minha toalha!": [
+    "Mingau, hold my towel!",
+    "Mingau, tiens ma serviette !",
+    "ミンガウ、タオル持ってて！"
+  ],
+  "O mar não tem pressa. Eu tenho um pouquinho.": [
+    "The sea isn't in a hurry. I am, a little.",
+    "La mer n'est pas pressée. Moi, un petit peu.",
+    "海は急がないわ。私は、ちょっと急いでるけど。"
+  ],
+  "Ano que vem, mesmo mar?": [
+    "Next year, same sea?",
+    "L'année prochaine, même mer ?",
+    "来年も、この海で？"
+  ],
+  "Mesmo mar! Empate de novo?": [
+    "Same sea! A tie again?",
+    "Même mer ! Encore ex æquo ?",
+    "この海で！ また、同着？"
+  ],
+  "Nem pensar.": [
+    "No way.",
+    "Pas question.",
+    "ぜったい、いや。"
+  ],
+  "Na água eu ganho de você. Aqui, dança comigo!": [
+    "In the water I'll beat you. Here, dance with me!",
+    "Dans l'eau, je te bats. Ici, danse avec moi !",
+    "水の中なら負けないよ。でも、ここでは、いっしょにおどろ！"
+  ],
+  "A medalha fica com você nos dias pares e comigo nos ímpares. Combinado?": [
+    "You keep the medal on even days and I keep it on odd ones. Deal?",
+    "Tu gardes la médaille les jours pairs, et moi les jours impairs. D'accord ?",
+    "メダルは、偶数の日はあなた、奇数の日はあたし。いいよね？"
+  ],
+  "Boa prova, Marina. De verdade. Mas eu vou nadar com toda a força.": [
+    "Have a good race, Marina. I mean it. But I'm going to swim my hardest.",
+    "Bonne course, Marina. Vraiment. Mais je vais nager de toutes mes forces.",
+    "がんばってね、マリーナ。ほんとうだよ。でも、あたしも本気で泳ぐから。"
+  ],
+  "Você é a menina de fora? Eu sou a Iara. Nado aqui desde antes de andar.": [
+    "Are you the girl from out of town? I'm Iara. I've been swimming here since before I could walk.",
+    "C'est toi, la fille d'ailleurs ? Moi, c'est Iara. Je nage ici depuis avant de savoir marcher.",
+    "よそから来た子って、あなた？ あたしはイアーラ。歩くより先に、ここで泳いでたの。"
+  ],
+  "Eu nado desde antes de saber.": [
+    "I've been swimming since before I knew how.",
+    "Moi, je nage depuis avant de savoir.",
+    "わたしは、泳げるようになる前から泳いでた。"
+  ],
+  "...Gostei de você. Amanhã eu ganho mesmo assim.": [
+    "...I like you. I'm still going to win tomorrow.",
+    "...Je t'aime bien. Demain, je gagne quand même.",
+    "……気に入った。明日は、それでもあたしが勝つけどね。"
+  ],
+  "Está vendo aquelas boias? Eu conheço todas pelo nome.": [
+    "See those buoys? I know them all by name.",
+    "Tu vois ces bouées ? Je les connais toutes par leur nom.",
+    "あのブイ、見える？ あたし、ぜんぶの名前を知ってるの。"
+  ],
+  "Aqui não tem peixe. Que lugar maravilhoso!": [
+    "There are no fish here. What a wonderful place!",
+    "Ici, il n'y a pas de poissons. Quel endroit merveilleux !",
+    "ここには魚がいない。なんてすてきな場所なんだ！"
+  ],
+  "Terceiro lugar! E nenhum peixe encostou em mim. Melhor dia da minha vida!": [
+    "Third place! And not one fish touched me. Best day of my life!",
+    "Troisième place ! Et aucun poisson ne m'a touché. Le plus beau jour de ma vie !",
+    "三位だ！ しかも、魚に一度もさわられなかった。人生最高の日だよ！"
+  ],
+  "Eu nado muito rápido. É que eu tenho medo de peixe.": [
+    "I swim very fast. It's because I'm scared of fish.",
+    "Je nage très vite. C'est que j'ai peur des poissons.",
+    "ぼく、すっごく速く泳げるんだ。魚がこわいからね。"
+  ],
+  "Será que o peixe também tem medo de mim? A gente podia combinar alguma coisa.": [
+    "Do you think the fish are scared of me too? We could come to some arrangement.",
+    "Tu crois que les poissons ont peur de moi aussi ? On pourrait s'arranger.",
+    "魚のほうも、ぼくがこわいのかな？ だったら、話しあえるかも。"
+  ],
+  "Miau. *olha para o mar, olha para você, olha para o mar*": [
+    "Meow. *looks at the sea, looks at you, looks at the sea*",
+    "Miaou. *regarde la mer, te regarde, regarde la mer*",
+    "ニャー。 *海を見て、きみを見て、また海を見る*"
+  ],
+  "Ele disse que já cheirou esta pedra.": [
+    "He says he's already sniffed this stone.",
+    "Il dit qu'il a déjà reniflé cette pierre.",
+    "「この石のにおいは、もうかいだ」だって。"
+  ],
+  "Miau! *confere se a toalha está quentinha*": [
+    "Meow! *checks that the towel is nice and warm*",
+    "Miaou ! *vérifie que la serviette est bien chaude*",
+    "ニャー！ *タオルがあったかいか、たしかめている*"
+  ],
+  "Miau! *o focinho dele está geladinho de picolé*": [
+    "Meow! *his nose is cold from the ice lolly*",
+    "Miaou ! *il a le museau tout froid de glace*",
+    "ニャー！ *鼻の先が、アイスでひんやり*"
+  ],
+  "Prrr... *férias, na opinião dele, deviam ser o ano inteiro*": [
+    "Purr... *in his opinion, holidays should last all year*",
+    "Rrron... *à son avis, les vacances devraient durer toute l'année*",
+    "ごろごろ…… *お休みは一年じゅうあるべきだ、というご意見*"
+  ],
+  "Uma pirâmide de cocos! Quem empilhou isto tem muita paciência.": [
+    "A pyramid of coconuts! Whoever stacked these has a lot of patience.",
+    "Une pyramide de cocos ! Celui qui l'a montée a beaucoup de patience.",
+    "ココナッツのピラミッド！ 積んだ人は、よっぽど気が長いね。"
+  ],
+  "Toc, toc... Eles ainda estão afinados.": [
+    "Knock, knock... They're still in tune.",
+    "Toc, toc... Ils sont toujours accordés.",
+    "コン、コン……。まだちゃんと音が合ってる。"
+  ],
+  "Uma orquestra de cocos!": [
+    "A coconut orchestra!",
+    "Un orchestre de cocos !",
+    "ココナッツのオーケストラだ！"
+  ],
+  "Este aqui! Ele canta mais grosso que o Vovô de manhã.": [
+    "This one! It sings lower than Grandpa in the morning.",
+    "Celui-là ! Il chante plus grave que Papi le matin.",
+    "これだ！ 朝のおじいちゃんより、低い声で歌ってる。"
+  ],
+  "Cheinho até a tampa! Dá um picolé e ainda sobra água para a viagem. Que ouvido, freguesinha!": [
+    "Full to the brim! Enough for a lolly, and there's still some water to take with you. What an ear, little customer!",
+    "Plein à ras bord ! De quoi faire une glace, et il reste de l'eau pour la route. Quelle oreille, ma petite cliente !",
+    "ふちまでいっぱいだ！ アイスを作っても、まだおみやげのジュースがのこるよ。いい耳だねえ、おじょうちゃん！"
+  ],
+  "Os outros sabores estão com meus amigos do Mercado Modelo e do Pelourinho. Siga o calçadão das ondas!": [
+    "The other flavours are with my friends at Mercado Modelo and in Pelourinho. Follow the promenade with the waves!",
+    "Les autres parfums sont chez mes amis du Mercado Modelo et du Pelourinho. Suis la promenade aux vagues !",
+    "ほかの味は、メルカド・モデロとペロウリーニョの友だちのところだ。波もようの遊歩道を行ってごらん！"
+  ],
+  "Água de coco direto do coco! O copo já vem pronto e ainda é redondo.": [
+    "Coconut water straight from the coconut! It comes with its own cup, and a round one too.",
+    "De l'eau de coco directement dans le coco ! Le verre est fourni, et en plus il est rond.",
+    "ココナッツから、そのままジュース！ コップもついてて、しかもまんまる。"
+  ],
+  "Um, dois... e uma pausa. Um, dois... Ele está dizendo \"oi\"! Oi, farol!": [
+    "One, two... and a pause. One, two... It's saying \"hi\"! Hi, lighthouse!",
+    "Un, deux... et une pause. Un, deux... Il dit « salut » ! Salut, le phare !",
+    "いち、に……お休み。いち、に……。「やあ」って言ってるんだ！ やあ、灯台さん！"
+  ],
+  "O farol respondeu ao seu aceno!": [
+    "The lighthouse waved back!",
+    "Le phare a répondu à ton signe !",
+    "灯台が、へんじをしてくれた！"
+  ],
+  "Que farol comprido! Listrado que nem camisa de marinheiro. Será que ele responde se eu acenar?": [
+    "What a tall lighthouse! Striped like a sailor's shirt. I wonder if it answers when I wave?",
+    "Quel grand phare ! Rayé comme une marinière. Tu crois qu'il répond si je lui fais signe ?",
+    "のっぽの灯台！ 水夫さんのシャツみたいに、しましま。手をふったら、へんじしてくれるかな？"
+  ],
+  "Obrigada, mangueira! Prometo plantar um caroço.": [
+    "Thank you, mango tree! I promise to plant a stone.",
+    "Merci, manguier ! Je promets de planter un noyau.",
+    "ありがとう、マンゴーの木！ 種を植えるって、約束するね。"
+  ],
+  "Tem um siri morando na torre mais alta! Bom dia, seu rei.": [
+    "There's a crab living in the tallest tower! Good morning, Your Majesty.",
+    "Un crabe habite dans la plus haute tour ! Bonjour, Votre Majesté.",
+    "いちばん高い塔に、カニが住んでる！ おはようございます、王さま。"
+  ],
+  "O rei do castelo tem duas pinças!": [
+    "The king of the castle has two claws!",
+    "Le roi du château a deux pinces !",
+    "お城の王さまには、はさみが二つ！"
+  ],
+  "Um castelo com vista para o mar. Será que tem gente em casa?": [
+    "A castle with a sea view. I wonder if anyone's home?",
+    "Un château avec vue sur la mer. Il y a quelqu'un ?",
+    "海の見えるお城。だれか、いるのかな？"
+  ],
+  "Nas pocinhas moram peixes do tamanho de uma vírgula.": [
+    "In the rock pools live fish the size of a comma.",
+    "Dans les petites mares vivent des poissons gros comme une virgule.",
+    "水たまりには、「、」くらいの魚が住んでる。"
+  ],
+  "Um ouriço! Ele também acordou com o cabelo em pé.": [
+    "A sea urchin! It woke up with its hair on end too.",
+    "Un oursin ! Lui aussi s'est réveillé les cheveux en pétard.",
+    "ウニだ！ この子も、ねぐせがすごいね。"
+  ],
+  "Quantos pedidos amarrados juntos... O vento deve ler um por um.": [
+    "So many wishes tied together... The wind must read them one by one.",
+    "Tous ces vœux noués ensemble... Le vent doit les lire un par un.",
+    "ねがいごとが、こんなにたくさん……。風が、ひとつずつ読んでるんだね。"
+  ],
+  "Aquela carranca de madeira fez uma careta... e eu fiz outra. Empate!": [
+    "That wooden figurehead pulled a face... and I pulled one back. It's a draw!",
+    "Cette figure de proue en bois a fait une grimace... et j'en ai fait une autre. Égalité !",
+    "あの木の船首像が、へんな顔をした……から、わたしもした。引き分け！"
+  ],
+  "A carranca do Mercado achou graça!": [
+    "The market figurehead was amused!",
+    "La figure de proue du marché a bien ri !",
+    "市場の船首像が、わらってくれた！"
+  ],
+  "Renda, rede, berimbau, pimenta... O Mercado inteiro cheira a presente de viagem.": [
+    "Lace, hammocks, berimbaus, chillies... The whole market smells of holiday presents.",
+    "Dentelle, hamacs, berimbaus, piments... Tout le marché sent le cadeau de voyage.",
+    "レースに、ハンモックに、ビリンバウに、とうがらし……。市場ぜんぶが、旅のおみやげのにおい。"
+  ],
+  "Miau! *uma patinha na água, um peixinho muito surpreso*": [
+    "Meow! *one paw in the water, one very surprised little fish*",
+    "Miaou ! *une patte dans l'eau, un petit poisson très surpris*",
+    "ニャー！ *前足を水にぽちゃん。小さな魚がびっくり*"
+  ],
+  "Mingau pescou! ...E devolveu. Era só para dizer oi.": [
+    "Mingau caught one! ...And put it back. He only wanted to say hi.",
+    "Mingau en a pêché un ! ...Et il l'a remis. C'était juste pour dire bonjour.",
+    "ミンガウがつかまえた！ ……で、かえしてあげた。あいさつしたかっただけだって。"
+  ],
+  "O Mingau pescou e devolveu!": [
+    "Mingau went fishing and put it back!",
+    "Mingau a pêché, puis relâché !",
+    "ミンガウ、つってかえす！"
+  ],
+  "Uma canoa amarela, balançando que nem berço.": [
+    "A yellow canoe, rocking like a cradle.",
+    "Une pirogue jaune, qui se balance comme un berceau.",
+    "黄色いカヌー。ゆりかごみたいに、ゆらゆら。"
+  ],
+  "Azul do céu com janelas verdes. Acho que ela foi pintada de dentro de um sonho.": [
+    "Sky blue with green windows. I think it was painted from inside a dream.",
+    "Bleu ciel avec des fenêtres vertes. Je crois qu'on l'a peinte de l'intérieur d'un rêve.",
+    "空色に、緑の窓。きっと、夢の中からぬったんだね。"
+  ],
+  "Os sinos estão quietos. Devem estar ouvindo os tambores também.": [
+    "The bells are quiet. They must be listening to the drums too.",
+    "Les cloches se taisent. Elles doivent écouter les tambours, elles aussi.",
+    "鐘がしずか。きっと、いっしょに太鼓を聞いてるんだね。"
+  ],
+  "Dim, dim, dom! Um arco, um arame e uma cabaça: e cabe uma música inteira.": [
+    "Ding, ding, dong! A bow, a wire and a gourd: and a whole song fits inside.",
+    "Ding, ding, dong ! Un arc, un fil et une calebasse : et une chanson entière tient dedans.",
+    "ディン、ディン、ドン！ 弓と、針金と、ひょうたん。それだけで、歌がまるごと入ってる。"
+  ],
+  "Você tocou o berimbau!": [
+    "You played the berimbau!",
+    "Tu as joué du berimbau !",
+    "ビリンバウをひいた！"
+  ],
+  "Berimbaus! Será que eu consigo tirar um som?": [
+    "Berimbaus! I wonder if I can get a sound out of one?",
+    "Des berimbaus ! Tu crois que j'arriverais à en tirer un son ?",
+    "ビリンバウだ！ わたしにも鳴らせるかな？"
+  ],
+  "Este quadro tem uma menina de vermelho e um gato branco... Mas a gente acabou de chegar!": [
+    "This painting has a girl in red and a white cat... But we've only just arrived!",
+    "Sur ce tableau, il y a une fille en rouge et un chat blanc... Mais on vient juste d'arriver !",
+    "この絵、赤い服の女の子と、白いネコがいる……。でも、わたしたち、来たばっかりだよ！"
+  ],
+  "Alguém pintou vocês antes da viagem!": [
+    "Somebody painted you before the trip!",
+    "Quelqu'un vous a peints avant le voyage !",
+    "旅の前から、絵になってた！"
+  ],
+  "Casinhas, coqueiros, sol. Cada quadro é uma janela que dá para dentro.": [
+    "Little houses, palm trees, sun. Every painting is a window that opens inwards.",
+    "Petites maisons, cocotiers, soleil. Chaque tableau est une fenêtre qui donne vers l'intérieur.",
+    "おうちに、ヤシの木に、お日さま。どの絵も、内がわにひらく窓みたい。"
+  ],
+  "Tum! Senti no pé antes de ouvir.": [
+    "Boom! I felt it in my feet before I heard it.",
+    "Boum ! Je l'ai senti dans le pied avant de l'entendre.",
+    "ドン！ 聞こえるより先に、足にひびいた。"
+  ],
+  "Verde, amarelo, vermelho e preto. Até parados eles parecem tocar.": [
+    "Green, yellow, red and black. Even when they're still, they seem to be playing.",
+    "Vert, jaune, rouge et noir. Même immobiles, on dirait qu'ils jouent.",
+    "緑、黄色、赤、黒。じっとしてても、鳴ってるみたい。"
+  ],
+  "Um lugar bom para sentar e contar janelas. Quarenta e sete... Quarenta e oito...": [
+    "A good place to sit and count windows. Forty-seven... Forty-eight...",
+    "Un bon endroit pour s'asseoir et compter les fenêtres. Quarante-sept... Quarante-huit...",
+    "すわって窓をかぞえるのに、ちょうどいい場所。四十七……四十八……。"
+  ],
+  "Amanhã eu vou pular daqui. Hoje eu só aviso os peixes.": [
+    "Tomorrow I'll dive from here. Today I'm just warning the fish.",
+    "Demain, je saute d'ici. Aujourd'hui, je préviens juste les poissons.",
+    "明日は、ここからとびこむの。今日は、魚たちにお知らせするだけ。"
+  ],
+  "Este degrau é grande... Cabem duas pessoas, se ficarem amigas.": [
+    "This step is big... There's room for two, if they become friends.",
+    "Cette marche est grande... On y tient à deux, si on devient amis.",
+    "この段、広いね……。なかよしになれば、二人で立てる。"
+  ],
+  "Eu subi só para ver como é o vento lá de cima.": [
+    "I only climbed up to see what the wind is like up there.",
+    "Je suis montée juste pour voir comment est le vent, là-haut.",
+    "上の風がどんなのか、ちょっとたしかめただけ。"
+  ],
+  "Correio do Mar, assinado: Mochibu!": [
+    "Sea Mail, signed: Mochibu!",
+    "Courrier de la Mer, signé : Mochibu !",
+    "海のゆうびん。差出人は、モチブ！"
+  ],
+  "A letra é do Mochibu! \"Entrega especial: um abraço da Vila Ventania. Favor devolver a garrafa.\"": [
+    "It's Mochibu's handwriting! \"Special delivery: a hug from Windy Village. Please return the bottle.\"",
+    "C'est l'écriture de Mochibu ! « Livraison spéciale : un câlin du Village des Vents. Merci de rendre la bouteille. »",
+    "モチブの字だ！ 「とくべつ便。かぜの村から、ぎゅーっをひとつ。びんはおかえしください。」"
+  ],
+  "Uma garrafa com um papelzinho dentro! A rolha está dura... Puxa...": [
+    "A bottle with a little note inside! The cork is stiff... Pull...",
+    "Une bouteille avec un petit papier dedans ! Le bouchon est dur... Tire...",
+    "びんの中に、小さな紙が入ってる！ せんがかたい……。うーん……。"
+  ],
+  "Um forte pequenininho. Deve ter protegido a praia de piratas pequenininhos.": [
+    "A teeny-tiny fort. It must have protected the beach from teeny-tiny pirates.",
+    "Un tout petit fort. Il a dû protéger la plage de tout petits pirates.",
+    "ちっちゃなとりで。きっと、ちっちゃな海ぞくから、浜を守ったんだね。"
+  ],
+  "A boia está dormindo. Bom sinal.": [
+    "The lifebelt is asleep. That's a good sign.",
+    "La bouée dort. C'est bon signe.",
+    "浮き輪がねむってる。いいことだね。"
+  ],
+  "Lá de cima dá para cuidar de todo mundo. Que emprego bonito.": [
+    "From up there you can look after everyone. What a beautiful job.",
+    "De là-haut, on peut veiller sur tout le monde. Quel beau métier.",
+    "あの上から、みんなを見守るんだ。すてきなお仕事。"
+  ],
+  "Eles já guardaram lugar para amanhã. Isso é que é torcida!": [
+    "They've already saved their seats for tomorrow. Now that's what I call fans!",
+    "Ils ont déjà réservé leur place pour demain. Ça, ce sont des supporters !",
+    "もう明日の席をとってる。ほんものの応援団だ！"
+  ],
+  "Quanta gente! E todo mundo de chapéu novo.": [
+    "So many people! And everyone in a new hat.",
+    "Que de monde ! Et tous avec un chapeau neuf.",
+    "すごい人！ みんな、新しいぼうしをかぶってる。"
+  ],
+  "A areia branca cai na água escura e não suja. Dizem que a lagoa guarda todas as canções das lavadeiras.": [
+    "The white sand falls into the dark water and never muddies it. They say the lagoon keeps every song the washerwomen ever sang.",
+    "Le sable blanc tombe dans l'eau sombre sans la troubler. On dit que la lagune garde toutes les chansons des lavandières.",
+    "白い砂が、暗い水に落ちても、にごらない。洗たくをする人たちの歌を、この湖はぜんぶしまっているんだって。"
+  ],
+  "A lagoa do Abaeté cantou baixinho!": [
+    "The Abaeté lagoon sang softly!",
+    "La lagune d'Abaeté a chanté tout bas !",
+    "アバエテの湖が、そっと歌った！"
+  ],
+  "A lagoa do Abaeté! A água é escura feito café e limpinha feito manhã.": [
+    "The Abaeté lagoon! The water is as dark as coffee and as clear as morning.",
+    "La lagune d'Abaeté ! L'eau est sombre comme le café et claire comme le matin.",
+    "アバエテの湖だ！ 水はコーヒーみたいに暗くて、朝みたいにすんでる。"
+  ],
+  "A placa gira com o vento. Hoje o aeroporto fica para todos os lados.": [
+    "The signpost spins in the wind. Today the airport is in every direction.",
+    "Le panneau tourne avec le vent. Aujourd'hui, l'aéroport est dans toutes les directions.",
+    "道しるべが、風でくるくる。今日の空港は、どっちにもある。"
+  ],
+  "Shhh... Os bambus estão contando a viagem de cada um que já passou por aqui.": [
+    "Shhh... The bamboos are telling the journey of everyone who ever came through here.",
+    "Chut... Les bambous racontent le voyage de tous ceux qui sont passés par ici.",
+    "しーっ……。竹が、ここを通った人たちの旅を、ひとりずつ話してる。"
+  ],
+  "Você ouviu a conversa dos bambus!": [
+    "You overheard the bamboos talking!",
+    "Tu as entendu parler les bambous !",
+    "竹のおしゃべりを聞いた！"
+  ],
+  "Os bambus dos dois lados deram as mãos lá em cima.": [
+    "The bamboos on both sides are holding hands up there.",
+    "Les bambous des deux côtés se donnent la main, là-haut.",
+    "両がわの竹が、上で手をつないでる。"
+  ],
+  "Um telhado em forma de onda. Até o aeroporto daqui queria ser mar.": [
+    "A roof shaped like a wave. Even the airport here wanted to be the sea.",
+    "Un toit en forme de vague. Ici, même l'aéroport voulait être la mer.",
+    "波のかたちの屋根。ここでは、空港まで海になりたかったんだね。"
+  ],
+  "Uma destas malas ronrona. Ah, não, é o Mingau atrás dela.": [
+    "One of these suitcases is purring. Oh, no, it's Mingau behind it.",
+    "Une de ces valises ronronne. Ah non, c'est Mingau, derrière.",
+    "トランクがひとつ、ごろごろ言ってる。あ、ちがった。うしろにミンガウがいるんだ。"
+  ],
+  "A Kombi espera, com o pisca-pisca ligado e o Tio Otto cantando.": [
+    "The van is waiting, indicator blinking and Uncle Otto singing.",
+    "Le combi attend, clignotant allumé, avec Tonton Otto qui chante.",
+    "ワゴンが待ってる。ウインカーはちかちか、オットーおじさんはるんるん。"
+  ],
+  "Vamos voltar, Kombi!": [
+    "Let's go back, van!",
+    "On rentre, petit combi !",
+    "帰ろう、ワゴン！"
+  ],
+  "Dunas de Itapuã": [
+    "Itapuã Dunes",
+    "Dunes d'Itapuã",
+    "イタプアンの砂丘"
+  ],
+  "Ficar por aqui": [
+    "Stay here",
+    "Rester ici",
+    "ここにいる"
+  ],
+  "Para onde vamos de Kombi?": [
+    "Where shall we go in the van?",
+    "Où va-t-on en combi ?",
+    "ワゴンで、どこへ行く？"
+  ],
+  "Todos a bordo! Marina na janela, Mingau no colo, tia no mapa. Quer dizer... tia no banco.": [
+    "All aboard! Marina by the window, Mingau on a lap, Aunt on the map. I mean... Aunt on the seat.",
+    "Tout le monde à bord ! Marina à la fenêtre, Mingau sur les genoux, Tata à la carte. Enfin... Tata sur le siège.",
+    "みんな乗って！ マリーナは窓ぎわ、ミンガウはひざの上、おばさんは地図の係。じゃなくて……座席の係。"
+  ],
+  "A Kombi do Tio Otto! Tem uma prancha, duas malas e uma boia em forma de rosquinha em cima.": [
+    "Uncle Otto's van! It has a surfboard, two suitcases and a doughnut-shaped float on top.",
+    "Le combi de Tonton Otto ! Il y a une planche, deux valises et une bouée en forme de donut sur le toit.",
+    "オットーおじさんのワゴンだ！ 屋根の上に、サーフボードと、トランク二つと、ドーナツの浮き輪。"
+  ],
+  "A Kombi está dormindo de farol apagado.": [
+    "The van is asleep with its lights off.",
+    "Le combi dort, phares éteints.",
+    "ワゴンは、ライトを消しておやすみ中。"
+  ],
+  "Na véspera": [
+    "The night before",
+    "La veille",
+    "レースの前の夜"
+  ],
+  "Dormiram na casa de uma amiga da tia, de rede na varanda. A lua fez uma raia prateada no mar, e Marina nadou nela a noite inteira, de olhos fechados.": [
+    "They slept at the house of a friend of Aunt Dani's, in hammocks on the veranda. The moon drew a silver lane on the sea, and Marina swam in it all night long, with her eyes closed.",
+    "Ils ont dormi chez une amie de Tata Dani, dans des hamacs, sur la véranda. La lune a tracé un couloir d'argent sur la mer, et Marina y a nagé toute la nuit, les yeux fermés.",
+    "その夜は、おばさんのお友だちの家のベランダで、ハンモックにゆられました。月が海に、銀色のコースをひきます。マリーナは一晩じゅう、目をとじたまま、そこを泳いでいました。"
+  ],
+  "%d estrelas em %d segundos!": [
+    "%d stars in %d seconds!",
+    "%d étoiles en %d secondes !",
+    "星%dこ、%d秒！"
+  ],
+  "Duas no primeiro lugar": [
+    "Two in first place",
+    "Deux à la première place",
+    "一位は、ふたり"
+  ],
+  "A Nara olhou o relógio, olhou de novo e riu: \"Chegaram juntas!\" No degrau mais alto cabiam as duas. A tartaruguinha ficou com o segundo lugar.": [
+    "Nara looked at her watch, looked again and laughed: \"You arrived together!\" There was room for both of them on the highest step. The baby turtle took second place.",
+    "Nara a regardé sa montre, l'a regardée encore, et elle a ri : « Vous êtes arrivées ensemble ! » Sur la plus haute marche, il y avait de la place pour deux. La petite tortue a pris la deuxième place.",
+    "ナラは時計を見て、もう一度見て、わらいました。「同着！」 いちばん高い段は、ふたりで立てる広さでした。二位は、ちびガメです。"
+  ],
+  "Eu vi você parar por causa da tartaruguinha. Aí não tinha graça ganhar sozinha.": [
+    "I saw you stop for the baby turtle. After that, winning alone was no fun.",
+    "Je t'ai vue t'arrêter pour la petite tortue. Après ça, gagner toute seule, ce n'était plus drôle.",
+    "ちびガメのために止まるの、見てたんだ。そしたら、ひとりで勝ってもつまんないなって。"
+  ],
+  "A gente divide?": [
+    "Shall we share?",
+    "On partage ?",
+    "はんぶんこ、する？"
+  ],
+  "A medalha, sim. O picolé, cada uma com o seu!": [
+    "The medal, yes. As for lollies, one each!",
+    "La médaille, oui. La glace, chacune la sienne !",
+    "メダルはね。アイスは、ひとり一本！"
+  ],
+  "Saiu na foto! As duas! E só um pedacinho do meu dedo!": [
+    "Got you in the photo! Both of you! And only a tiny bit of my finger!",
+    "Vous êtes sur la photo ! Toutes les deux ! Et juste un petit bout de mon doigt !",
+    "写真にとれたぞ！ ふたりともだ！ 指は、ほんのちょっぴりしか写ってない！"
+  ],
+  "Eu ouvi os gritos lá do Pelourinho! Menina que divide o primeiro lugar já sabe tocar em grupo.": [
+    "I heard the cheering all the way from Pelourinho! A girl who shares first place already knows how to play in a group.",
+    "J'ai entendu les cris depuis le Pelourinho ! Une fille qui partage la première place sait déjà jouer en groupe.",
+    "歓声が、ペロウリーニョまで聞こえたぞ！ 一位をわけあえる子は、もう、みんなとたたける子だ。"
+  ],
+  "Hoje à noite o tambor é de vocês. Vamos subir a ladeira!": [
+    "Tonight the drums are yours. Let's go up the hill!",
+    "Ce soir, les tambours sont à vous. On monte la rue !",
+    "今夜の太鼓は、きみたちのものだ。坂道をのぼろう！"
+  ],
+  "Bom dia! Já botei as malas na Kombi, já botei o Mingau na Kombi e já botei o mapa... Onde foi que eu botei o mapa?": [
+    "Good morning! I've put the suitcases in the van, I've put Mingau in the van, and I've put the map... Where did I put the map?",
+    "Bonjour ! J'ai mis les valises dans le combi, j'ai mis Mingau dans le combi, et j'ai mis la carte... Où est-ce que j'ai mis la carte ?",
+    "おはよう！ トランクはワゴンに入れた。ミンガウもワゴンに入れた。地図は……地図は、どこに入れたっけ？"
+  ],
+  "Otto. O mapa está dentro da sua água de coco.": [
+    "Otto. The map is in your coconut water.",
+    "Otto. La carte est dans ton eau de coco.",
+    "オットー。地図なら、あなたのココナッツジュースの中よ。"
+  ],
+  "O mapa que virou sopa": [
+    "The map that turned into soup",
+    "La carte devenue soupe",
+    "スープになった地図"
+  ],
+  "Do mapa sobrou o mar, que já era molhado mesmo, e a palavra AEROPORTO, boiando de costas.": [
+    "All that was left of the map was the sea, which was wet already, and the word AIRPORT, floating on its back.",
+    "De la carte, il ne restait que la mer, qui était déjà mouillée, et le mot AÉROPORT, qui faisait la planche.",
+    "地図にのこったのは、もともとぬれていた海と、あおむけで浮かぶ「空港」の文字だけでした。"
+  ],
+  "E agora? O avião sai hoje!": [
+    "Now what? The plane leaves today!",
+    "Et maintenant ? L'avion part aujourd'hui !",
+    "どうしよう？ 飛行機は今日なのに！"
+  ],
+  "Mapa molhado não faz falta, minha filha. Caminho bom a gente aprende cantando. Escute:": [
+    "Who needs a wet map, my dear? A good road is learned by singing. Listen:",
+    "Une carte mouillée, on s'en passe, ma fille. Un bon chemin, ça s'apprend en chantant. Écoute :",
+    "ぬれた地図なんて、いらないわ。いい道はね、歌でおぼえるの。よくお聞き。"
+  ],
+  "Se o coqueiro se curva, eu me curvo também; se há três fitas na estaca, é ali que convém...": [
+    "Where the palm tree bows down, I bow and I go; where three ribbons are tied, that's the way, now I know...",
+    "Si le palmier s'incline, je m'incline à mon tour ; si trois rubans m'attendent, j'y vais sans détour...",
+    "ヤシの木がおじぎをしたら、わたしもおじぎ。リボンが三本むすんであれば、そっちがいい道……。"
+  ],
+  "...se o bem-te-vi canta, eu vou com o cantar; e o bambu faz um túnel pra gente passar.": [
+    "...where the kiskadee sings, I go with his song; and the bamboo's a tunnel to help us along.",
+    "...si le quiquivi chante, je suis sa chanson ; et le bambou fait un tunnel jusqu'à l'avion.",
+    "……ベンテビーが歌ったら、歌についていこう。竹がトンネルをつくって、通してくれるよ。"
+  ],
+  "Coqueiro curvo, três fitas, bem-te-vi, bambu. Decorei! Vamos de Kombi!": [
+    "Bowing palm, three ribbons, kiskadee, bamboo. I've learned it by heart! To the van!",
+    "Palmier penché, trois rubans, quiquivi, bambou. Je la sais par cœur ! En combi !",
+    "おじぎのヤシ、三本のリボン、ベンテビー、竹。おぼえた！ ワゴンで行こう！"
+  ],
+  "Quanta areia branca! E quatro estradas iguaizinhas...": [
+    "So much white sand! And four roads that look just the same...",
+    "Que de sable blanc ! Et quatre routes toutes pareilles...",
+    "まっ白な砂がいっぱい！ それに、そっくりな道が四本……。"
+  ],
+  "Pelos meus cálculos, é por ali. Ou por ali. Ou pelos outros dois.": [
+    "By my calculations, it's that way. Or that way. Or the other two.",
+    "D'après mes calculs, c'est par là. Ou par là. Ou par les deux autres.",
+    "私の計算では、あっち。それか、あっち。でなければ、のこりの二つ。"
+  ],
+  "\"Se o coqueiro se curva, eu me curvo também...\" Tio, vou na frente procurar um coqueiro educado!": [
+    "\"Where the palm tree bows down, I bow and I go...\" Uncle, I'll go ahead and look for a polite palm tree!",
+    "« Si le palmier s'incline, je m'incline à mon tour... » Tonton, je pars devant chercher un palmier poli !",
+    "「ヤシの木がおじぎをしたら、わたしもおじぎ……」 おじさん、おぎょうぎのいいヤシの木を、先にさがしてくる！"
+  ],
+  "Olha, um cruzamento igualzinho ao outro! ...É o mesmo cruzamento.": [
+    "Look, a crossroads just like the other one! ...It's the same crossroads.",
+    "Regarde, un carrefour tout pareil à l'autre ! ...C'est le même carrefour.",
+    "見ろ、さっきとそっくりの十字路だ！ ……同じ十字路だ。"
+  ],
+  "Miau. *esta pedra ele já cheirou*": [
+    "Meow. *he has sniffed this stone before*",
+    "Miaou. *cette pierre, il l'a déjà reniflée*",
+    "ニャー。 *この石のにおいは、もうかいだ*"
+  ],
+  "Não estamos perdidos. Estamos conhecendo melhor.": [
+    "We're not lost. We're getting to know the place better.",
+    "On n'est pas perdus. On fait mieux connaissance.",
+    "迷子じゃない。もっとくわしくなってるだけさ。"
+  ],
+  "Era este! E agora: \"se há três fitas na estaca, é ali que convém...\"": [
+    "That was the one! And now: \"where three ribbons are tied, that's the way, now I know...\"",
+    "C'était le bon ! Et maintenant : « si trois rubans m'attendent, j'y vais sans détour... »",
+    "あたり！ つぎは、「リボンが三本むすんであれば、そっちがいい道……」"
+  ],
+  "Certo de novo! \"Se o bem-te-vi canta, eu vou com o cantar...\" Todo mundo quietinho!": [
+    "Right again! \"Where the kiskadee sings, I go with his song...\" Everybody quiet!",
+    "Encore gagné ! « Si le quiquivi chante, je suis sa chanson... » Tout le monde se tait !",
+    "また、あたり！ 「ベンテビーが歌ったら、歌についていこう……」 みんな、しーっ！"
+  ],
+  "Quando quiser voar de novo, é só chamar. O céu fica aberto a noite inteira.": [
+    "Whenever you want to fly again, just call. The sky stays open all night.",
+    "Quand tu voudras voler encore, il suffit d'appeler. Le ciel reste ouvert toute la nuit.",
+    "また飛びたくなったら、いつでもよんで。空は、一晩じゅうあいてるわ。"
+  ],
+  "Boa tarde! Comandante Rosa. Hoje temos vento a favor, céu limpo e um gato a bordo.": [
+    "Good afternoon! Captain Rosa speaking. Today we have a tailwind, a clear sky and one cat on board.",
+    "Bonjour ! Commandante Rosa. Aujourd'hui, nous avons vent arrière, ciel dégagé et un chat à bord.",
+    "こんにちは！ 機長のローザです。本日は追い風、空は晴れ、ネコが一ぴき乗っております。"
+  ],
+  "Ele prefere a janela.": [
+    "He prefers the window seat.",
+    "Il préfère le hublot.",
+    "窓がわの席がいいんですって。"
+  ],
+  "Já se despediu de todo mundo? Podemos embarcar?": [
+    "Have you said goodbye to everyone? Shall we board?",
+    "Tu as dit au revoir à tout le monde ? On peut embarquer ?",
+    "みんなに、さよならは言えた？ そろそろ乗りましょうか？"
+  ],
+  "Vamos para casa": [
+    "Let's go home",
+    "On rentre à la maison",
+    "おうちに帰ろう"
+  ],
+  "Falta um abraço": [
+    "One more hug",
+    "Encore un câlin",
+    "あと一回、ぎゅーっ"
+  ],
+  "Tchau, Bahia! Obrigada por se perder com a gente!": [
+    "Bye, Bahia! Thank you for getting lost with us!",
+    "Au revoir, Bahia ! Merci de t'être perdue avec nous !",
+    "さよなら、バイーア！ いっしょに迷子になってくれて、ありがとう！"
+  ],
+  "Tchau, pessoal! Eu volto! Guardem o meu mar!": [
+    "Bye, everyone! I'll be back! Look after my sea!",
+    "Au revoir, tout le monde ! Je reviendrai ! Gardez-moi ma mer !",
+    "みんな、さよなら！ また来るね！ わたしの海を、とっておいて！"
+  ],
+  "O terceiro pedido": [
+    "The third wish",
+    "Le troisième vœu",
+    "みっつめのねがい"
+  ],
+  "Quando as rodas deixaram o chão, a fitinha se soltou do braço, sozinha: três nós, três pedidos. No bolso da poltrona havia um bilhete sem assinatura: \"Eu vi tudo, lá de cima. Você nadou feito quem voa.\" Marina conhecia aquela letra.": [
+    "When the wheels left the ground, the ribbon slipped off her wrist all by itself: three knots, three wishes. In the seat pocket there was a note with no signature: \"I saw everything from up here. You swam like someone who flies.\" Marina knew that handwriting.",
+    "Quand les roues ont quitté le sol, le ruban s'est détaché de son bras, tout seul : trois nœuds, trois vœux. Dans la poche du siège, il y avait un mot sans signature : « J'ai tout vu, de là-haut. Tu as nagé comme on vole. » Marina connaissait cette écriture.",
+    "車輪が地面をはなれたとき、リボンがひとりでに、うでからほどけました。結び目みっつ、ねがいごとみっつ。座席のポケットには、名前のない手紙。「ぜんぶ、空から見ていたよ。まるで飛ぶみたいに泳いでいたね。」 マリーナは、その字を知っていました。"
+  ],
+  "Quando as rodas deixaram o chão, Marina encostou o nariz na janela. No bolso da poltrona havia um bilhete sem assinatura: \"Eu vi tudo, lá de cima. Você nadou feito quem voa.\" Marina conhecia aquela letra.": [
+    "When the wheels left the ground, Marina pressed her nose to the window. In the seat pocket there was a note with no signature: \"I saw everything from up here. You swam like someone who flies.\" Marina knew that handwriting.",
+    "Quand les roues ont quitté le sol, Marina a collé son nez au hublot. Dans la poche du siège, il y avait un mot sans signature : « J'ai tout vu, de là-haut. Tu as nagé comme on vole. » Marina connaissait cette écriture.",
+    "車輪が地面をはなれたとき、マリーナは窓に鼻をくっつけました。座席のポケットには、名前のない手紙。「ぜんぶ、空から見ていたよ。まるで飛ぶみたいに泳いでいたね。」 マリーナは、その字を知っていました。"
+  ],
+  "Para casa": [
+    "Homewards",
+    "Vers la maison",
+    "おうちへ"
+  ],
+  "Lá embaixo, o farol piscou. Ela piscou de volta. O Mingau já sonhava com peixe, e o mar da Bahia foi junto, guardado em seis palitos de picolé.": [
+    "Down below, the lighthouse winked. She winked back. Mingau was already dreaming of fish, and the sea of Bahia went with them, tucked away in six ice lolly sticks.",
+    "Tout en bas, le phare a fait un clin d'œil. Elle le lui a rendu. Mingau rêvait déjà de poisson, et la mer de Bahia est partie avec eux, rangée dans six bâtonnets de glace.",
+    "はるか下で、灯台がウインクしました。マリーナも、ウインクをかえします。ミンガウは、もう魚の夢の中。バイーアの海も、いっしょに帰ります。六本のアイスの棒に、そっとしまって。"
+  ],
+  "Fim do Capítulo 4": [
+    "End of Chapter 4",
+    "Fin du Chapitre 4",
+    "第4章 おわり"
+  ],
+  "Marina provou seis sabores, dividiu o primeiro lugar, tocou com o Olodum e descobriu que se perder também é um jeito de chegar.": [
+    "Marina tasted six flavours, shared first place, played with Olodum and found out that getting lost is a way of getting there too.",
+    "Marina a goûté six parfums, partagé la première place, joué avec l'Olodum et découvert que se perdre est aussi une façon d'arriver.",
+    "マリーナは6つの味を食べて、一位をわけあって、オロドゥンと太鼓をたたいて、迷子になるのもたどりつく方法だと知りました。"
+  ],
+  "Passear por Salvador": [
+    "Stroll around Salvador",
+    "Flâner dans Salvador",
+    "サルバドールをさんぽ"
+  ],
+  "Cartela dos sabores": [
+    "Flavour card",
+    "Carte des parfums",
+    "味のスタンプカード"
+  ],
+  "Seis sabores da Bahia, seis carimbos. Quem completa, nada feito golfinho.": [
+    "Six flavours of Bahia, six stamps. Fill it up and you'll swim like a dolphin.",
+    "Six parfums de Bahia, six tampons. Qui la remplit nage comme un dauphin.",
+    "バイーアの味が6つ、スタンプも6つ。ぜんぶ集めた子は、イルカみたいに泳げるよ。"
+  ],
+  "Picolé de coco": [
+    "Coconut ice lolly",
+    "Glace à la coco",
+    "ココナッツのアイス"
+  ],
+  "Tem gosto de praia com sombra.": [
+    "Tastes like a beach with shade.",
+    "Le goût d'une plage à l'ombre.",
+    "木かげのある砂浜の味。"
+  ],
+  "Picolé de manga": [
+    "Mango ice lolly",
+    "Glace à la mangue",
+    "マンゴーのアイス"
+  ],
+  "Escorre até o cotovelo. É assim que se sabe que é bom.": [
+    "It drips all the way to your elbow. That's how you know it's good.",
+    "Ça coule jusqu'au coude. C'est comme ça qu'on sait que c'est bon.",
+    "ひじまでたれてくる。おいしいしるし。"
+  ],
+  "Picolé de cajá": [
+    "Cajá ice lolly",
+    "Glace au cajá",
+    "カジャのアイス"
+  ],
+  "Azedinho, depois doce, depois azedinho. Ele não decide.": [
+    "Sour, then sweet, then sour. It can't make up its mind.",
+    "Acide, puis sucré, puis acide. Il n'arrive pas à se décider.",
+    "すっぱくて、あまくて、またすっぱい。どっちか決められない味。"
+  ],
+  "Picolé de umbu": [
+    "Umbu ice lolly",
+    "Glace à l'umbu",
+    "ウンブーのアイス"
+  ],
+  "Picolé de mangaba": [
+    "Mangaba ice lolly",
+    "Glace à la mangaba",
+    "マンガバのアイス"
+  ],
+  "Cremoso feito um segredo de fruta.": [
+    "Creamy, like a secret kept by a fruit.",
+    "Crémeuse comme un secret de fruit.",
+    "くだもののひみつみたいに、クリーミー。"
+  ],
+  "Picolé de cacau": [
+    "Cocoa ice lolly",
+    "Glace au cacao",
+    "カカオのアイス"
+  ],
+  "Era isto que o chocolate era quando criança.": [
+    "This is what chocolate was like when it was little.",
+    "C'était ça, le chocolat, quand il était petit.",
+    "チョコレートの、子どものころの味。"
+  ],
+  "Água de coco": [
+    "Coconut water",
+    "Eau de coco",
+    "ココナッツジュース"
+  ],
+  "Geladinha, com canudo e guarda-sol. Mata a sede até de quem mora no mar.": [
+    "Ice cold, with a straw and a parasol. It quenches even the thirst of those who live at sea.",
+    "Bien fraîche, avec une paille et un parasol. Elle désaltère même ceux qui vivent en mer.",
+    "よく冷えて、ストローと日がさつき。海で暮らす人の、のどのかわきもとまる。"
+  ],
+  "Penca de bananas": [
+    "Bunch of bananas",
+    "Régime de bananes",
+    "バナナのふさ"
+  ],
+  "\"Criança e macaco nunca recusam\", disse a Dona Zefa.": [
+    "\"Children and monkeys never say no\", said Mrs. Zefa.",
+    "« Ni les enfants ni les singes n'en refusent jamais », a dit Madame Zefa.",
+    "「子どもとサルは、ぜったいことわらない」って、ゼファおばさんが言ってた。"
+  ],
+  "Azeite de dendê": [
+    "Dendê oil",
+    "Huile de dendê",
+    "デンデ油"
+  ],
+  "Cor de pôr do sol. É para a Dona Jacira, lá no Pelourinho.": [
+    "The colour of sunset. It's for Mrs. Jacira, up in Pelourinho.",
+    "Couleur de coucher de soleil. C'est pour Madame Jacira, là-haut au Pelourinho.",
+    "夕やけの色。ペロウリーニョの、ジャシーラおばさんのところへ。"
+  ],
+  "Acarajé": [
+    "Acarajé",
+    "Acarajé",
+    "アカラジェ"
+  ],
+  "Frio, que aqui quer dizer sem pimenta. O Tio Otto acha que é valente.": [
+    "Cold, which here means no chilli. Uncle Otto thinks he's brave.",
+    "Froid, ce qui veut dire ici : sans piment. Tonton Otto se croit courageux.",
+    "「つめたい」の。ここでは「からくない」っていう意味。オットーおじさんは、自分を勇者だと思ってる。"
+  ],
+  "Tampa da câmera": [
+    "Lens cap",
+    "Cache d'objectif",
+    "カメラのふた"
+  ],
+  "Com marquinhas de dentes bem pequenininhos.": [
+    "With the marks of some very tiny teeth.",
+    "Avec les marques de toutes petites dents.",
+    "ちっちゃなちっちゃな歯のあとつき。"
+  ],
+  "Fita do Bonfim": [
+    "Bonfim ribbon",
+    "Ruban du Bonfim",
+    "ボンフィンのリボン"
+  ],
+  "Três nós, três pedidos. Quando ela cair sozinha, acontece.": [
+    "Three knots, three wishes. When it falls off by itself, they come true.",
+    "Trois nœuds, trois vœux. Quand il tombe tout seul, ils se réalisent.",
+    "結び目みっつに、ねがいごとみっつ。しぜんに切れたら、かなう。"
+  ],
+  "Óculos de natação": [
+    "Swimming goggles",
+    "Lunettes de natation",
+    "水泳のゴーグル"
+  ],
+  "Para ver o fundo do mar sem ele entrar nos olhos.": [
+    "For seeing the bottom of the sea without it getting in your eyes.",
+    "Pour voir le fond de la mer sans qu'elle entre dans les yeux.",
+    "海の底を見るため。海が目に入らないように。"
+  ],
+  "Medalha": [
+    "Medal",
+    "Médaille",
+    "メダル"
+  ],
+  "Metade minha, metade da Iara. Brilha igual dos dois lados.": [
+    "Half mine, half Iara's. It shines the same on both sides.",
+    "Moitié à moi, moitié à Iara. Elle brille pareil des deux côtés.",
+    "半分はわたしの、半分はイアーラの。どっちがわも、同じようにひかる。"
+  ],
+  "Baquetas": [
+    "Drum mallets",
+    "Baguettes",
+    "太鼓のバチ"
+  ],
+  "\"Quando a saudade bater, bata de volta\", disse o Mestre Tião.": [
+    "\"When missing us beats at your heart, beat right back\", said Master Tião.",
+    "« Quand le manque frappe à ton cœur, frappe en retour », a dit Maître Tião.",
+    "「さびしさが胸をたたいたら、たたきかえせ」って、チアォン師匠が言ってた。"
+  ],
+  "Verso do caminho": [
+    "The road verse",
+    "La chanson du chemin",
+    "道の歌"
+  ],
+  "Se o coqueiro se curva, eu me curvo também; se há três fitas na estaca, é ali que convém; se o bem-te-vi canta, eu vou com o cantar; e o bambu faz um túnel pra gente passar.": [
+    "Where the palm tree bows down, I bow and I go; where three ribbons are tied, that's the way, now I know; where the kiskadee sings, I go with his song; and the bamboo's a tunnel to help us along.",
+    "Si le palmier s'incline, je m'incline à mon tour ; si trois rubans m'attendent, j'y vais sans détour ; si le quiquivi chante, je suis sa chanson ; et le bambou fait un tunnel jusqu'à l'avion.",
+    "ヤシの木がおじぎをしたら、わたしもおじぎ。リボンが三本むすんであれば、そっちがいい道。ベンテビーが歌ったら、歌についていこう。竹がトンネルをつくって、通してくれるよ。"
+  ],
+  "Passagens": [
+    "Tickets",
+    "Billets",
+    "きっぷ"
+  ],
+  "Três assentos e uma caixinha de gato, janela.": [
+    "Three seats and one cat box, by the window.",
+    "Trois sièges et une petite caisse à chat, côté hublot.",
+    "座席が三つと、ネコのかごが一つ。窓がわ。"
+  ],
+  "Salvador inteira, e o mar bem quentinho. Isto sim é férias.": [
+    "All of Salvador, and a nice warm sea. Now this is a holiday.",
+    "Tout Salvador, et la mer bien chaude. Ça, ce sont des vacances.",
+    "サルバドールをまるごと、あったかい海つき。これぞお休み。"
+  ],
+  "O avião está logo ali. Mas primeiro, um abraço em cada um.": [
+    "The plane is just over there. But first, a hug for everyone.",
+    "L'avion est juste là. Mais d'abord, un câlin à chacun.",
+    "飛行機は、すぐそこ。でもその前に、みんなとぎゅーっ。"
+  ],
+  "O verso diz: três fitas na estaca. Três, e não uma.": [
+    "The verse says: three ribbons tied. Three, not one.",
+    "La chanson dit : trois rubans sur le piquet. Trois, pas un.",
+    "歌では、リボンは三本。一本じゃなくて、三本。"
+  ],
+  "Agora é com o ouvido: o bem-te-vi que canta mostra o caminho.": [
+    "Now use your ears: the kiskadee that sings shows the way.",
+    "Maintenant, à toi d'écouter : le quiquivi qui chante montre le chemin.",
+    "こんどは耳をすまして。歌っているベンテビーが、道を教えてくれる。"
+  ],
+  "O verso começa pelo coqueiro que se curva. Qual deles está fazendo reverência?": [
+    "The verse starts with the palm tree that bows. Which one is taking a bow?",
+    "La chanson commence par le palmier qui s'incline. Lequel fait la révérence ?",
+    "歌のはじめは、おじぎするヤシの木。おじぎしてるのは、どれかな？"
+  ],
+  "A Kombi do Tio Otto está pronta. Com o verso, a gente chega no aeroporto.": [
+    "Uncle Otto's van is ready. With the verse, we'll get to the airport.",
+    "Le combi de Tonton Otto est prêt. Avec la chanson, on arrivera à l'aéroport.",
+    "オットーおじさんのワゴンは、準備ばっちり。歌があれば、空港に着けるはず。"
+  ],
+  "O Tio Otto está perto da Kombi, procurando alguma coisa...": [
+    "Uncle Otto is by the van, looking for something...",
+    "Tonton Otto est près du combi, il cherche quelque chose...",
+    "オットーおじさんが、ワゴンのそばで何かをさがしてる……。"
+  ],
+  "Que festa! A Tia Dani já está bocejando. Acho que é hora de dormir.": [
+    "What a party! Aunt Dani is already yawning. I think it's bedtime.",
+    "Quelle fête ! Tata Dani bâille déjà. Je crois qu'il est l'heure de dormir.",
+    "なんてたのしいパーティー！ ダニおばさんが、あくびしてる。そろそろ寝る時間かな。"
+  ],
+  "O Mestre Tião prometeu: hoje eu vou aprender a tocar tambor!": [
+    "Master Tião promised: today I'm going to learn the drum!",
+    "Maître Tião l'a promis : aujourd'hui, j'apprends le tambour !",
+    "チアォン師匠と約束したの。今日は、太鼓をおしえてもらうんだ！"
+  ],
+  "É hoje! A Nara, de boné branco, está chamando os nadadores na praia.": [
+    "It's today! Nara, in the white cap, is calling the swimmers on the beach.",
+    "C'est aujourd'hui ! Nara, en casquette blanche, appelle les nageurs sur la plage.",
+    "ついに今日！ 白いぼうしのナラが、浜で選手をよんでる。"
+  ],
+  "Que sino é esse? Tem um carrinho de picolé perto do farol!": [
+    "What's that bell? There's an ice lolly cart by the lighthouse!",
+    "C'est quoi, cette clochette ? Il y a un chariot de glaces près du phare !",
+    "あのベルはなに？ 灯台のそばに、アイスの屋台がいる！"
+  ],
+  "Seis carimbos! A Tia Dani vai querer ver isso, lá no Farol da Barra.": [
+    "Six stamps! Aunt Dani will want to see this, over at Barra Lighthouse.",
+    "Six tampons ! Tata Dani voudra voir ça, là-bas, au phare de Barra.",
+    "スタンプ6つ！ バーハの灯台にいるダニおばさんに、見せてあげよう。"
+  ],
+  "Os cocos ao lado do quiosque... O mais cheio canta mais grosso.": [
+    "The coconuts by the kiosk... The fullest one sings the lowest.",
+    "Les cocos à côté du kiosque... Le plus plein chante le plus grave.",
+    "売店のとなりのココナッツ……。いちばん中身がつまったのが、いちばん低い声。"
+  ],
+  "Mais sabores... A Dona Zefa, da banca de frutas do Mercado, guarda um deles.": [
+    "More flavours... Mrs. Zefa, at the market fruit stall, is keeping one of them.",
+    "D'autres parfums... Madame Zefa, à l'étal de fruits du marché, en garde un.",
+    "ほかの味は……。市場のくだもの屋のゼファおばさんが、ひとつ持ってるはず。"
+  ],
+  "Bananas! Aquele miquinho da mangueira, no Farol, vai querer negociar.": [
+    "Bananas! That little marmoset in the mango tree by the lighthouse will want to make a deal.",
+    "Des bananes ! Le petit ouistiti du manguier, près du phare, voudra négocier.",
+    "バナナだ！ 灯台のマンゴーの木の小ザルが、取引したがるよ。"
+  ],
+  "Choveu manga! O Seu Nonô sabe o que fazer com elas.": [
+    "It rained mangoes! Mr. Nonô knows what to do with them.",
+    "Il a plu des mangues ! Monsieur Nonô sait quoi en faire.",
+    "マンゴーがふってきた！ 使い道は、ノノーさんが知ってる。"
+  ],
+  "O Mestre Bento, do saveiro, está morrendo de sede. Eu tenho água de coco!": [
+    "Master Bento, on the sailing boat, is dying of thirst. I have coconut water!",
+    "Maître Bento, sur son voilier, meurt de soif. J'ai de l'eau de coco !",
+    "帆船のベント船長が、のどからから。ココナッツジュースなら、持ってる！"
+  ],
+  "O umbu vem de saveiro. O Mestre Bento fica na beira do cais do Mercado.": [
+    "Umbu comes by boat. Master Bento is at the edge of the market quay.",
+    "L'umbu arrive en voilier. Maître Bento est au bord du quai du marché.",
+    "ウンブーは、帆船でとどくの。ベント船長は、市場の岸ぺきにいるよ。"
+  ],
+  "O dendê é da Dona Jacira. É só subir o Elevador até o Pelourinho!": [
+    "The dendê oil is for Mrs. Jacira. Just take the Elevator up to Pelourinho!",
+    "Le dendê est pour Madame Jacira. Il suffit de prendre l'Ascenseur jusqu'au Pelourinho !",
+    "デンデ油は、ジャシーラおばさんのもの。エレベーターで、ペロウリーニョへ上がろう！"
+  ],
+  "Lá no Pelourinho tem uma baiana que faz acarajé. Ela é amiga do Seu Nonô.": [
+    "Up in Pelourinho there's a baiana who makes acarajé. She's a friend of Mr. Nonô's.",
+    "Là-haut, au Pelourinho, une baiana prépare des acarajés. C'est une amie de Monsieur Nonô.",
+    "ペロウリーニョに、アカラジェを作るおばさんがいる。ノノーさんのお友だちなんだって。"
+  ],
+  "O cacau é de quem entra na roda de capoeira, no Pelourinho.": [
+    "The cocoa is for whoever joins the capoeira circle, in Pelourinho.",
+    "Le cacao est pour qui entre dans la ronde de capoeira, au Pelourinho.",
+    "カカオは、ペロウリーニョの、カポエイラの輪に入った子のもの。"
+  ],
+  "Ainda falta um carimbo. O miquinho da mangueira está de olho em bananas.": [
+    "One stamp to go. The little marmoset in the mango tree has his eye on bananas.",
+    "Il manque encore un tampon. Le petit ouistiti du manguier rêve de bananes.",
+    "スタンプは、あとひとつ。マンゴーの木の小ザルが、バナナをねらってる。"
+  ],
+  "Os cocos que cantam": [
+    "The singing coconuts",
+    "Les cocos qui chantent",
+    "歌うココナッツ"
+  ],
+  "Toc, toc... Escute os cocos!": [
+    "Knock, knock... Listen to the coconuts!",
+    "Toc, toc... Écoute les cocos !",
+    "コン、コン……。ココナッツの音を聞いて！"
+  ],
+  "Agora bata você!": [
+    "Now you knock!",
+    "À toi de toquer !",
+    "こんどは、きみの番！"
+  ],
+  "Esse canta diferente... De novo!": [
+    "That one sings differently... Again!",
+    "Celui-là chante autrement... Encore !",
+    "それは、ちがう声だよ……。もう一回！"
+  ],
+  "Isso! Mais um toque-toque...": [
+    "That's it! One more knock-knock...",
+    "C'est ça ! Encore un toc-toc...",
+    "そう！ もうひとつ、コンコン……。"
+  ],
+  "Que orquestra!": [
+    "What an orchestra!",
+    "Quel orchestre !",
+    "すごいオーケストラ！"
+  ],
+  "A banca da Dona Zefa": [
+    "Mrs. Zefa's stall",
+    "L'étal de Madame Zefa",
+    "ゼファおばさんのお店"
+  ],
+  "Cajá": [
+    "Cajá",
+    "Cajá",
+    "カジャ"
+  ],
+  "Umbu": [
+    "Umbu",
+    "Umbu",
+    "ウンブー"
+  ],
+  "Manga": [
+    "Mango",
+    "Mangue",
+    "マンゴー"
+  ],
+  "Cacau": [
+    "Cocoa",
+    "Cacao",
+    "カカオ"
+  ],
+  "Banana": [
+    "Banana",
+    "Banane",
+    "バナナ"
+  ],
+  "A freguesia pediu...": [
+    "The customers asked for...",
+    "Les clients demandent...",
+    "お客さんの注文は……"
+  ],
+  "Separe na mesma ordem!": [
+    "Pick them in the same order!",
+    "Prépare-les dans le même ordre !",
+    "同じ順番で、えらんでね！"
+  ],
+  "Quase! A freguesia pediu outra coisa...": [
+    "Almost! The customers asked for something else...",
+    "Presque ! Les clients voulaient autre chose...",
+    "おしい！ 注文は、ちがうのだったよ……。"
+  ],
+  "Isso! Chegou mais gente...": [
+    "That's it! More people are coming...",
+    "C'est ça ! Il arrive encore du monde...",
+    "そう！ お客さんがふえてきた……。"
+  ],
+  "Que memória, minha flor!": [
+    "What a memory, my flower!",
+    "Quelle mémoire, ma fleur !",
+    "よくおぼえたわね、かわい子ちゃん！"
+  ],
+  "Roda de capoeira": [
+    "Capoeira circle",
+    "Ronde de capoeira",
+    "カポエイラの輪"
+  ],
+  "Ginga": [
+    "Ginga",
+    "Ginga",
+    "ジンガ"
+  ],
+  "Aú": [
+    "Cartwheel",
+    "Roue",
+    "側転"
+  ],
+  "Meia-lua": [
+    "Half-moon",
+    "Demi-lune",
+    "半月"
+  ],
+  "Esquiva": [
+    "Dodge",
+    "Esquive",
+    "よける"
+  ],
+  "Olhe o Grilo...": [
+    "Watch Grilo...",
+    "Regarde Grilo...",
+    "グリーロをよく見て……"
+  ],
+  "Responda igualzinho!": [
+    "Answer just the same!",
+    "Réponds tout pareil !",
+    "同じようにこたえて！"
+  ],
+  "Caiu rindo! De novo...": [
+    "You fell laughing! Again...",
+    "Tombée en riant ! Encore...",
+    "わらって転んだ！ もう一回……"
+  ],
+  "Boa ginga! Mais uma...": [
+    "Nice ginga! One more...",
+    "Belle ginga ! Encore une...",
+    "いいジンガ！ もうひとつ……"
+  ],
+  "Axé! Que jogo bonito!": [
+    "Axé! What a beautiful game!",
+    "Axé ! Quel beau jeu !",
+    "アシェー！ すばらしい動き！"
+  ],
+  "Aula de tambor": [
+    "Drum lesson",
+    "Leçon de tambour",
+    "太鼓のレッスン"
+  ],
+  "Surdo": [
+    "Surdo",
+    "Surdo",
+    "スルド"
+  ],
+  "Repique": [
+    "Repique",
+    "Repique",
+    "ヘピキ"
+  ],
+  "Timbal": [
+    "Timbal",
+    "Timbal",
+    "チンバウ"
+  ],
+  "Caixa": [
+    "Snare",
+    "Caisse",
+    "カイシャ"
+  ],
+  "Escute o Mestre Tião...": [
+    "Listen to Master Tião...",
+    "Écoute Maître Tião...",
+    "チアォン師匠の音を聞いて……"
+  ],
+  "Agora é o seu tambor!": [
+    "Now it's your drum!",
+    "À ton tambour !",
+    "さあ、きみの太鼓だ！"
+  ],
+  "Virou outro ritmo! Escute de novo...": [
+    "That turned into another rhythm! Listen again...",
+    "C'est devenu un autre rythme ! Écoute encore...",
+    "べつのリズムになっちゃった！ もう一回聞いて……"
+  ],
+  "Isso! Agora mais gente na ladeira...": [
+    "That's it! Now with more people on the hill...",
+    "C'est ça ! Maintenant, avec plus de monde dans la rue...",
+    "そう！ 坂道に、もっと人が集まってきた……"
+  ],
+  "Olha a Marina no Olodum!": [
+    "Look at Marina in Olodum!",
+    "Regardez Marina dans l'Olodum !",
+    "マリーナがオロドゥンにいる！"
+  ],
+  "Tio Otto": [
+    "Uncle Otto",
+    "Tonton Otto",
+    "オットーおじさん"
+  ],
+  "Tia Dani": [
+    "Aunt Dani",
+    "Tata Dani",
+    "ダニおばさん"
+  ],
+  "Seu Nonô": [
+    "Mr. Nonô",
+    "Monsieur Nonô",
+    "ノノーさん"
+  ],
+  "Dona Zefa": [
+    "Mrs. Zefa",
+    "Madame Zefa",
+    "ゼファおばさん"
+  ],
+  "Mestre Bento": [
+    "Master Bento",
+    "Maître Bento",
+    "ベント船長"
+  ],
+  "Seu Valdir": [
+    "Mr. Valdir",
+    "Monsieur Valdir",
+    "ヴァルジールさん"
+  ],
+  "Juca": [
+    "Juca",
+    "Juca",
+    "ジュカ"
+  ],
+  "Dona Jacira": [
+    "Mrs. Jacira",
+    "Madame Jacira",
+    "ジャシーラおばさん"
+  ],
+  "Mestre Tião": [
+    "Master Tião",
+    "Maître Tião",
+    "チアォン師匠"
+  ],
+  "Nina": [
+    "Nina",
+    "Nina",
+    "ニーナ"
+  ],
+  "Dudu": [
+    "Dudu",
+    "Dudu",
+    "ドゥドゥ"
+  ],
+  "Caco": [
+    "Caco",
+    "Caco",
+    "カコ"
+  ],
+  "Mestra Andorinha": [
+    "Mestra Andorinha",
+    "Mestra Andorinha",
+    "アンドリーニャ先生"
+  ],
+  "Grilo": [
+    "Grilo",
+    "Grilo",
+    "グリーロ"
+  ],
+  "Pitanga": [
+    "Pitanga",
+    "Pitanga",
+    "ピタンガ"
+  ],
+  "Nara": [
+    "Nara",
+    "Nara",
+    "ナラ"
+  ],
+  "Iara": [
+    "Iara",
+    "Iara",
+    "イアーラ"
+  ],
+  "Kauê": [
+    "Kauê",
+    "Kauê",
+    "カウエ"
+  ],
+  "Comandante Rosa": [
+    "Captain Rosa",
+    "Commandante Rosa",
+    "ローザ機長"
+  ],
+  "Chiclete": [
+    "Bubblegum",
+    "Chewing-gum",
+    "ガムちゃん"
+  ],
+  "Caramelo": [
+    "Caramel",
+    "Caramel",
+    "キャラメル"
+  ],
+  "Tartaruguinha": [
+    "Baby turtle",
+    "Bébé tortue",
+    "ちびガメ"
+  ],
+  "Bem-te-vi": [
+    "Kiskadee",
+    "Quiquivi",
+    "ベンテビー"
+  ],
+  "Bia": [
+    "Bia",
+    "Bia",
+    "ビア"
+  ],
+  "Seu Raul": [
+    "Mr. Raul",
+    "Monsieur Raul",
+    "ラウルさん"
+  ],
+  "Já!": [
+    "Go!",
+    "Partez !",
+    "スタート！"
+  ],
+  "Perfeito!": [
+    "Perfect!",
+    "Parfait !",
+    "かんぺき！"
+  ],
+  "Que braçada!": [
+    "What a stroke!",
+    "Quelle brasse !",
+    "すごいひとかき！"
+  ],
+  "Correnteza!": [
+    "A current!",
+    "Le courant !",
+    "海流だ！"
+  ],
+  "Ui! Fez cócegas!": [
+    "Ooh! That tickles!",
+    "Ouh ! Ça chatouille !",
+    "ひゃっ！ くすぐったい！"
+  ],
+  "Opa! Um tronco!": [
+    "Oops! A log!",
+    "Oups ! Un tronc !",
+    "おっと！ 丸太だ！"
+  ],
+  "UM PEIXE! UM PEIXEEE!": [
+    "A FISH! A FIIISH!",
+    "UN POISSON ! UN POISSOOON !",
+    "魚だ！ さかなーっ！"
+  ],
+  "Piu... piiiu...": [
+    "Peep... peeep...",
+    "Piou... piiiou...",
+    "ピィ……ピィィ……"
+  ],
+  "Tem uma tartaruguinha presa nesta rede! Calma, pequenininha. Eu te ajudo!": [
+    "There's a baby turtle caught in this net! Easy, little one. I'll help you!",
+    "Une petite tortue est prise dans ce filet ! Du calme, toute petite. Je vais t'aider !",
+    "ちびガメが、あみにからまってる！ だいじょうぶ。今、たすけるからね！"
+  ],
+  "Toque várias vezes para soltar a rede!": [
+    "Tap again and again to loosen the net!",
+    "Touche plusieurs fois pour défaire le filet !",
+    "何度もタッチして、あみをほどこう！"
+  ],
+  "Espera, Marina! Eu seguro deste lado. Um, dois e...": [
+    "Wait, Marina! I'll hold this side. One, two and...",
+    "Attends, Marina ! Je tiens de ce côté. Un, deux et...",
+    "待って、マリーナ！ こっちはあたしが持つ。いち、にの……"
+  ],
+  "Soltou! Vai, pequenininha!": [
+    "It's loose! Off you go, little one!",
+    "Ça y est ! Va, toute petite !",
+    "ほどけた！ 行っていいよ、おちびさん！"
+  ],
+  "A mãe dela! E olha: ela trouxe a correnteza junto!": [
+    "Her mother! And look: she's brought the current with her!",
+    "Sa maman ! Et regarde : elle a amené le courant avec elle !",
+    "お母さんだ！ 見て、海流までつれてきてくれた！"
+  ],
+  "Chegada!": [
+    "Finish!",
+    "Arrivée !",
+    "ゴール！"
+  ],
+  "Mapa de Salvador": [
+    "Map of Salvador",
+    "Plan de Salvador",
+    "サルバドールの地図"
+  ],
+  "onde a baía encontra o mar aberto": [
+    "where the bay meets the open sea",
+    "où la baie rencontre la pleine mer",
+    "湾と大海原が出会うところ"
+  ],
+  "frutas, fitas e saveiros": [
+    "fruit, ribbons and sailing boats",
+    "fruits, rubans et voiliers",
+    "くだものと、リボンと、帆船"
+  ],
+  "ladeiras, cores e tambores": [
+    "hills, colours and drums",
+    "ruelles, couleurs et tambours",
+    "坂道と、色と、太鼓"
+  ],
+  "água mansa para nadar": [
+    "gentle water for swimming",
+    "une eau douce pour nager",
+    "泳ぐのにいい、おだやかな海"
+  ],
+  "coração, fôlego e braçada": [
+    "heart, breath and stroke",
+    "du cœur, du souffle, des brasses",
+    "心と、息と、ひとかき"
+  ],
+  "areia branca, água escura": [
+    "white sand, dark water",
+    "sable blanc, eau sombre",
+    "白い砂と、暗い水"
+  ],
+  "no fim do túnel de bambu": [
+    "at the end of the bamboo tunnel",
+    "au bout du tunnel de bambou",
+    "竹のトンネルをぬけて"
+  ],
+  "Farol da Barra": [
+    "Barra Lighthouse",
+    "Phare de Barra",
+    "バーハの灯台"
+  ],
+  "Mercado Modelo": [
+    "Mercado Modelo",
+    "Mercado Modelo",
+    "メルカド・モデロ"
+  ],
+  "A prova": [
+    "The race",
+    "La course",
+    "レース"
+  ],
+  "Estrada da lagoa": [
+    "Lagoon road",
+    "Route de la lagune",
+    "湖の道"
+  ],
+  "Estrada das dunas": [
+    "Dune road",
+    "Route des dunes",
+    "砂丘の道"
+  ],
+  "Estrada dos coqueiros": [
+    "Palm tree road",
+    "Route des cocotiers",
+    "ヤシの木の道"
+  ],
+  "Aeroporto": [
+    "Airport",
+    "Aéroport",
+    "空港"
+  ],
+  "Pelourinho": [
+    "Pelourinho",
+    "Pelourinho",
+    "ペロウリーニョ"
+  ],
+  "Porto da Barra": [
+    "Porto da Barra",
+    "Porto da Barra",
+    "ポルト・ダ・バーハ"
+  ],
+  "O mar da Bahia": [
+    "The sea of Bahia",
+    "La mer de Bahia",
+    "バイーアの海"
+  ],
+  "Barra": [
+    "Barra",
+    "Barra",
+    "バーハ"
+  ],
+  "EMBARQUE": [
+    "DEPARTURES",
+    "DÉPARTS",
+    "出発"
+  ],
+  "ÁGUA DE COCO": [
+    "COCONUT WATER",
+    "EAU DE COCO",
+    "ココナッツ"
+  ],
+  "TÁXI": [
+    "TAXI",
+    "TAXI",
+    "タクシー"
+  ],
+  "CHEGADA": [
+    "FINISH",
+    "ARRIVÉE",
+    "ゴール"
+  ],
+  "RENDAS": [
+    "LACE",
+    "DENTELLES",
+    "レース編み"
+  ],
+  "REDES": [
+    "HAMMOCKS",
+    "HAMACS",
+    "ハンモック"
+  ],
+  "ACARAJÉ": [
+    "ACARAJÉ",
+    "ACARAJÉ",
+    "アカラジェ"
+  ],
+  "AEROPORTO": [
+    "AIRPORT",
+    "AÉROPORT",
+    "空港"
+  ],
+  "MERCADO": [
+    "MARKET",
+    "MARCHÉ",
+    "市場"
+  ],
+  "CESTOS": [
+    "BASKETS",
+    "PANIERS",
+    "かご"
+  ],
+  "ELEVADOR": [
+    "ELEVATOR",
+    "ASCENSEUR",
+    "エレベーター"
+  ],
+  "LARGADA": [
+    "START",
+    "DÉPART",
+    "スタート"
+  ],
+  "Mercado": [
+    "Market",
+    "Marché",
+    "市場"
+  ],
+  "TAMBORES": [
+    "DRUMS",
+    "TAMBOURS",
+    "太鼓"
+  ],
+  "Elevador": [
+    "Elevator",
+    "Ascenseur",
+    "エレベーター"
+  ],
+  "Agora!": [
+    "Now!",
+    "Maintenant !",
+    "いま！"
   ]
 }

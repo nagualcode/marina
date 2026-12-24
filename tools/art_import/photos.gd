@@ -5,7 +5,7 @@ extends "res://tools/art_import/import_art.gd"
 
 const OUT: String = "res://tools/art_baker/out/photos/"
 const SIDE: float = 640.0
-const TURN: Dictionary = {"machadinha": -1.15, "pena": -1.0, "penaazul": -1.0, "toras": 0.5, "manivela": -0.9}
+const SPIN: Dictionary = {"machadinha": -1.15, "pena": -1.0, "penaazul": -1.0, "toras": 0.5, "manivela": -0.9}
 
 var _studio: PhotoStudio
 
@@ -21,16 +21,19 @@ func _ready() -> void:
 	_studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_studio)
 	var faces: bool = OS.get_cmdline_user_args().has("faces")
+	var some: PackedStringArray = OS.get_cmdline_user_args()              # only these: item_fita face_marina5
 	for f in DirAccess.get_files_at("res://art/toys") if not faces else PackedStringArray():
 		if f.begins_with("item_") and f.ends_with(".res"):
 			var what: String = f.trim_suffix(".res")
+			if not some.is_empty() and not some.has(what):
+				continue
 			var n: MeshInstance3D = ToyModels.toy(what)
-			n.rotation.y = -(PI * 0.25 + float(TURN.get(what.trim_prefix("item_"), 0.0)))
+			n.rotation.y = -(PI * 0.25 + float(SPIN.get(what.trim_prefix("item_"), 0.0)))
 			_studio.show_thing(n, 0.6)
 			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.28, SIDE * 0.5, SIDE * 0.5125, 0.42)
 			await _shoot(what)
 	for f in DirAccess.get_files_at(SRC) if not faces else PackedStringArray():
-		if f.begins_with("page_mini_") and f.ends_with(".json"):
+		if f.begins_with("page_mini_") and f.ends_with(".json") and (some.is_empty() or some.has(f.trim_prefix("page_").trim_suffix(".json"))):
 			var j: Dictionary = _read(f.trim_suffix(".json"))
 			var n: MeshInstance3D = MeshInstance3D.new()
 			n.mesh = _model(j["model"])
@@ -39,15 +42,19 @@ func _ready() -> void:
 			_studio.show_thing(n, 1.5, Vector3(0.0, 0.5, 0.0))
 			_studio.frame(Vector2(SIDE, SIDE), SIDE * 0.44, SIDE * 0.5, SIDE * 0.72, 0.42, 10.0)
 			await _shoot(f.trim_prefix("page_").trim_suffix(".json"))
-	for who: String in ["marina", "marina2", "marina3", "marina4"]:
+	for who: String in ["marina", "marina2", "marina3", "marina4", "marina5", "marina6", "marina7"]:
+		if not some.is_empty() and not faces and not some.has("face_" + who):
+			continue
 		clock.time = 1.2                   # the moment when she looks at us with her eyes open
 		var c: VinylCharacter = VinylCharacter.new()
 		c.in_studio = true
 		c.setup(who, 1.0)
 		c.mood = "happy"
 		_studio.show_person(c, "marina", Vector2(SIDE, SIDE))
-		if who == "marina4":               # room for the beret
+		if who in ["marina4", "marina6"]:                 # room for the beret and for the cap
 			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.24, SIDE * 0.5, SIDE * 1.5, 0.12)
+		elif who in ["marina5", "marina7"]:               # and for the wide straw hat
+			_studio.frame(Vector2(SIDE, SIDE), SIDE * 1.12, SIDE * 0.5, SIDE * 1.39, 0.12)
 		await _shoot("face_" + who)
 	get_tree().quit()
 

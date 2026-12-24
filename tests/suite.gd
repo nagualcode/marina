@@ -162,7 +162,7 @@ func _sound(audio: Node, gs: Node) -> void:
 		var loop: float = 60.0 * ogg.beat_count / ogg.bpm
 		if not ogg.loop or absf(ogg.get_length() - loop - 8192.0 / 44100.0) > 0.03 or not ogg.tags.has("looplength"):
 			short.append(id)
-	_assert(songs.size() == 25 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
+	_assert(songs.size() == 35 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
 	var mute: Array[String] = []
 	gs.call("reset_chapter", 1)
 	for flags: Array in [[], ["final", "final_pico", "groove", "festa", "cap2", "envernizado"], ["cap3"]]:
@@ -273,14 +273,72 @@ func _usability(w: WorldScene, gs: Node) -> void:
 	w._stop_walking()
 
 
+## chapter 4: its places and people, the hints from the first ice lolly to the plane, the race and the crossroads
+func _bahia(w: WorldScene, gs: Node) -> void:
+	gs.call("reset_chapter", 4)
+	_assert(int(gs.get("chapter")) == 4 and str(gs.get("place")) == "barra", "GameState reset_chapter(4) starts at barra")
+	_assert(w.story4 != null and w.race != null, "WorldScene mounted Ch4Story and the race")
+	for pk: String in ["barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto"]:
+		w._build_place_contents(pk, "mapa")
+		await tree.process_frame
+		_assert(w.current_place == pk and w.terrain.is_walkable(w.marina.position) or pk == "raia", "WorldScene switched cleanly to Ch4 place '%s'" % pk)
+		_assert((root.get_node("SynthAudio").get("SONGS") as Dictionary).has(str(gs.call("get_music_for_place", pk))), "'%s' has a song" % pk)
+	for who: String in ["otto", "dani", "nono", "zefa", "bento", "valdir", "juca", "jacira", "tiao", "nina", "dudu", "caco", "andorinha", "grilo", "pitanga", "nara", "iara", "kaue", "bia", "raul", "rosa4", "mico", "caramelo", "pingo", "bemtevi", "golfinho", "marina5", "marina6", "marina7"]:
+		var v: VinylCharacter = VinylCharacter.new()
+		v.setup(who, 1.0)
+		_assert(v.get_child_count() > 0 and ResourceLoader.exists("res://art/actors/%s.res" % who), "Ch4 VinylCharacter '%s' has a drawing of its own" % who)
+		v.free()
+	# a hint for every step of the way, and never the same one for ever
+	gs.call("reset_chapter", 4)
+	var hints: Dictionary = {}
+	for f: String in ["", "nono1", "s_coco", "s_caja", "s_manga", "s_umbu", "s_mangaba", "s_cacau", "dia_prova", "prova_ok", "festa", "tambores_ok", "manha", "verso"]:
+		if f != "":
+			gs.call("set_flag", f, true)
+		if f == "manha":
+			gs.call("set_flag", "festa", false)
+		hints[str(gs.call("get_hint"))] = true
+	_assert(hints.size() >= 11 and not hints.has(""), "Ch4 always has something to suggest (%d hints)" % hints.size())
+	_assert(int(gs.call("ch4_stamps")) == 6, "Six flavours fill the card")
+	# whoever presses on the beat wins breath; whoever does nothing gets there as well
+	gs.call("reset_chapter", 4)
+	w._build_place_contents("raia", "mapa")
+	await tree.process_frame
+	var times: Array[float] = []
+	for skilled: bool in [true, false]:
+		var out: Array = []
+		var go: Callable = func() -> void: out.append(await w.race.run(false))
+		go.call()
+		var since: int = Time.get_ticks_msec()
+		Engine.time_scale = 12.0
+		while out.is_empty() and Time.get_ticks_msec() - since < 30000:
+			await tree.process_frame
+			if skilled and w.race._swim and absf(w.race._off_beat()) < SwimRace.PERFECT:
+				w.race._stroke()
+		Engine.time_scale = 1.0
+		times.append(float((out[0] as Dictionary)["time"]) if not out.is_empty() else -1.0)
+	_assert(times[0] > 20.0 and times[1] > times[0] + 8.0, "The race always ends, sooner for whoever swims in time (%s)" % str(times))
+	# the crossroads: the right road goes on, the wrong one comes back to the same step
+	gs.call("set_flag", "enc", 1)
+	w._build_place_contents("dunas", "start")
+	await tree.process_frame
+	var ids: Array = w._exits.map(func(e: Dictionary) -> String: return str(e["id"]))
+	var roads: int = 0
+	for step: int in Ch4Story.CROSSINGS:
+		roads += int(ids.has(str(Ch4Story.CROSSINGS[step]["way"])))
+	_assert(Ch4Story.CROSSINGS.size() == 3 and roads == 3, "Each crossing has a road that exists (%s)" % str(ids))
+	gs.call("reset_chapter", 1)
+	w._build_place_contents("vila", "start")
+	await tree.process_frame
+
+
 ## every text of the stories exists in the four languages, in letters that the fonts have
 func _texts(i18n: Node) -> void:
 	i18n.call("_ensure_dict_loaded")
 	var dict: Dictionary = i18n.get("_dict")
-	var say: RegEx = RegEx.create_from_string("(?:_say\\(\"\\w+\", (?:I18n\\.t\\()?|show_toast\\((?:\"★ \" \\+ )?|_egg\\(\"\\w+\", |\"(?:text|title|name|desc)\": |return |ask\\(\"\\w+\", )\"((?:[^\"\\\\]|\\\\.)*)\"")
+	var say: RegEx = RegEx.create_from_string("(?:\\t\"\\w+\", |_say\\(\"\\w+\", (?:I18n\\.t\\()?|show_toast\\((?:\"★ \" \\+ )?|_egg\\(\"\\w+\", |\"(?:text|title|name|desc)\": |return |ask\\(\"\\w+\", )\"((?:[^\"\\\\]|\\\\.)*)\"")
 	var missing: PackedStringArray = PackedStringArray()
 	var many: int = 0
-	for f: String in ["story/ch1_story", "story/ch2_story", "story/ch3_story", "core/game_state"]:
+	for f: String in ["story/ch1_story", "story/ch2_story", "story/ch3_story", "story/ch4_story", "world/swim_race", "core/game_state"]:
 		for m: RegExMatch in say.search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % f)):
 			var t: String = m.get_string(1).c_unescape()
 			if not t.contains(" ") or t.contains("://") or t.begins_with("★"):
@@ -491,7 +549,7 @@ func run(p_tree: SceneTree) -> void:
 		_assert(str(i18n_n.call("tf", "Capítulo {n}", {"n": 1})) == "第1章", "I18n.tf JA substitutes 'Capítulo {n}' -> '第1章'")
 		_assert(str(i18n_n.call("t", "Dó")) == "ド", "I18n JA translates music note 'Dó' -> 'ド'")
 		i18n_n.call("set_lang", "pt")
-	# 12. v0.5.0 Chapter 2 & Chapter 3 completeness tests (all 18 places, cast, songs, props, stories)
+	# 12. Chapters 2 and 3: places, cast, songs, props, stories
 	var ch23_places: Array[String] = ["cratera", "feira", "jardim", "deserto", "piramide", "sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"]
 	for pk in ch23_places:
 		w_inst.call("_build_place_contents", pk, "mapa")
@@ -523,6 +581,8 @@ func run(p_tree: SceneTree) -> void:
 		gs.call("reset_chapter", 1)
 
 	await _usability(w_inst as WorldScene, gs)
+	if gs != null:
+		await _bahia(w_inst as WorldScene, gs)
 	w_inst.queue_free()
 	await tree.process_frame
 	await _controls(gs, i18n_node)

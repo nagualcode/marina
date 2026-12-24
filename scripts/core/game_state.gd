@@ -1,5 +1,5 @@
 extends Node
-## Persistent multi-chapter progress (Chapters 1, 2 & 3), inventory, quest flags, 10 secrets/chapter, and contextual hints.
+## Persistent multi-chapter progress (Chapters 1 to 4), inventory, quest flags, 10 secrets/chapter, and contextual hints.
 
 signal inventory_changed()
 signal flag_changed(key: String, value: Variant)
@@ -18,6 +18,10 @@ const ITEM_ORDER: Array[String] = [
 	# Chapter 3
 	"colar", "relogio", "pedra", "croissant", "sardinha", "chapeu",
 	"encomenda", "foto", "lampada", "bilhete", "verniz", "corda", "seda",
+	# Chapter 4
+	"cartela", "agua", "banana", "dende", "acaraje", "lente", "fita", "oculos",
+	"medalha", "baquetas", "verso", "passagem",
+	"pic_coco", "pic_manga", "pic_caja", "pic_umbu", "pic_mangaba", "pic_cacau",
 ]
 
 const ITEMS: Dictionary = {
@@ -55,6 +59,25 @@ const ITEMS: Dictionary = {
 	"seda": {"name": "Seda da Mimi", "desc": "Leve como um segredo. Sobrou de uma saia de dançar.", "color": "#ff9ec2"},
 	"pedra": {"name": "Pedra da hora azul", "desc": "Tem a cor do céu quando o dia já foi e a noite ainda não chegou.", "color": "#5894f0"},
 	"relogio": {"name": "Relógio mágico", "desc": "Um relógio de pulso que sabe a hora de voltar para casa.", "color": "#ffd23f"},
+	# ---- Chapter 4: O mar da Bahia ----
+	"cartela": {"name": "Cartela dos sabores", "desc": "Seis sabores da Bahia, seis carimbos. Quem completa, nada feito golfinho.", "color": "#38b8c9"},
+	"pic_coco": {"name": "Picolé de coco", "desc": "Tem gosto de praia com sombra.", "color": "#fffaf0"},
+	"pic_manga": {"name": "Picolé de manga", "desc": "Escorre até o cotovelo. É assim que se sabe que é bom.", "color": "#ffa83a"},
+	"pic_caja": {"name": "Picolé de cajá", "desc": "Azedinho, depois doce, depois azedinho. Ele não decide.", "color": "#ffd23f"},
+	"pic_umbu": {"name": "Picolé de umbu", "desc": "Tem gosto de chuva num lugar onde quase não chove.", "color": "#b8d86a"},
+	"pic_mangaba": {"name": "Picolé de mangaba", "desc": "Cremoso feito um segredo de fruta.", "color": "#f7b08a"},
+	"pic_cacau": {"name": "Picolé de cacau", "desc": "Era isto que o chocolate era quando criança.", "color": "#8a5034"},
+	"agua": {"name": "Água de coco", "desc": "Geladinha, com canudo e guarda-sol. Mata a sede até de quem mora no mar.", "color": "#8ab84a"},
+	"banana": {"name": "Penca de bananas", "desc": "\"Criança e macaco nunca recusam\", disse a Dona Zefa.", "color": "#ffd84a"},
+	"dende": {"name": "Azeite de dendê", "desc": "Cor de pôr do sol. É para a Dona Jacira, lá no Pelourinho.", "color": "#ee7a2a"},
+	"acaraje": {"name": "Acarajé", "desc": "Frio, que aqui quer dizer sem pimenta. O Tio Otto acha que é valente.", "color": "#c9762c"},
+	"lente": {"name": "Tampa da câmera", "desc": "Com marquinhas de dentes bem pequenininhos.", "color": "#4a525c"},
+	"fita": {"name": "Fita do Bonfim", "desc": "Três nós, três pedidos. Quando ela cair sozinha, acontece.", "color": "#ff5f7e"},
+	"oculos": {"name": "Óculos de natação", "desc": "Para ver o fundo do mar sem ele entrar nos olhos.", "color": "#ffc93a"},
+	"medalha": {"name": "Medalha", "desc": "Metade minha, metade da Iara. Brilha igual dos dois lados.", "color": "#ffc93a"},
+	"baquetas": {"name": "Baquetas", "desc": "\"Quando a saudade bater, bata de volta\", disse o Mestre Tião.", "color": "#e0b878"},
+	"verso": {"name": "Verso do caminho", "desc": "Se o coqueiro se curva, eu me curvo também; se há três fitas na estaca, é ali que convém; se o bem-te-vi canta, eu vou com o cantar; e o bambu faz um túnel pra gente passar.", "color": "#fff0cc"},
+	"passagem": {"name": "Passagens", "desc": "Três assentos e uma caixinha de gato, janela.", "color": "#4fc3e8"},
 }
 
 var chapter: int = 1
@@ -79,6 +102,8 @@ static func save_path_for(ch: int) -> String:
 			return "user://marina_cap2_v1.save"
 		3:
 			return "user://marina_cap3_v1.save"
+		4:
+			return "user://marina_cap4_v1.save"
 		_:
 			return SAVE_PATH
 
@@ -89,6 +114,8 @@ static func start_place_for(ch: int) -> String:
 			return "cratera"
 		3:
 			return "sotao"
+		4:
+			return "barra"
 		_:
 			return "vila"
 
@@ -99,6 +126,8 @@ static func start_pos_for(ch: int) -> Vector3:
 			return Vector3(11.0, 0.0, 10.6)
 		3:
 			return Vector3(6.6, 0.0, 6.6)
+		4:
+			return Vector3(13.2, 0.0, 12.0)
 		_:
 			return Vector3(7.6, 0.0, 5.3)
 
@@ -210,6 +239,10 @@ func get_music_for_place(place_key: String) -> String:
 			return "piramide" if has_flag("festa") else "piramide0"
 		"bagatelle":
 			return "aurora" if has_flag("envernizado") and not has_flag("cap3") else "bagatelle"
+		"pelourinho":
+			return "olodum" if has_flag("festa") else "pelourinho"
+		"raia":
+			return "prova"
 	return place_key
 
 
@@ -246,7 +279,18 @@ func ch3_parts_count() -> int:
 	return c
 
 
+## how many of the six flavours of Bahia are already stamped on the card
+func ch4_stamps() -> int:
+	var c: int = 0
+	for k in ["coco", "manga", "caja", "umbu", "mangaba", "cacau"]:
+		if has_flag("s_" + k):
+			c += 1
+	return c
+
+
 func get_hint() -> String:
+	if chapter == 4:
+		return _get_hint_ch4()
 	if chapter == 2:
 		return _get_hint_ch2()
 	if chapter == 3:
@@ -379,6 +423,51 @@ func _get_hint_ch3() -> String:
 	return "Procure pistas sobre o inventor que voa pela Place Dauphine e pelo Cais do Relógio!"
 
 
+func _get_hint_ch4() -> String:
+	if has_flag("cap4"):
+		return "Salvador inteira, e o mar bem quentinho. Isto sim é férias."
+	if place == "aeroporto":
+		return "O avião está logo ali. Mas primeiro, um abraço em cada um."
+	if place == "dunas":
+		match int(flags.get("enc", 1)):
+			2:
+				return "O verso diz: três fitas na estaca. Três, e não uma."
+			3:
+				return "Agora é com o ouvido: o bem-te-vi que canta mostra o caminho."
+		return "O verso começa pelo coqueiro que se curva. Qual deles está fazendo reverência?"
+	if has_flag("manha"):
+		return "A Kombi do Tio Otto está pronta. Com o verso, a gente chega no aeroporto." if has_item("verso") else "O Tio Otto está perto da Kombi, procurando alguma coisa..."
+	if has_flag("tambores_ok"):
+		return "Que festa! A Tia Dani já está bocejando. Acho que é hora de dormir."
+	if has_flag("festa"):
+		return "O Mestre Tião prometeu: hoje eu vou aprender a tocar tambor!"
+	if has_flag("dia_prova"):
+		return "É hoje! A Nara, de boné branco, está chamando os nadadores na praia."
+	if not has_flag("nono1"):
+		return "Que sino é esse? Tem um carrinho de picolé perto do farol!"
+	if ch4_stamps() >= 6:
+		return "Seis carimbos! A Tia Dani vai querer ver isso, lá no Farol da Barra."
+	if not has_flag("s_coco"):
+		return "Os cocos ao lado do quiosque... O mais cheio canta mais grosso."
+	if not has_flag("s_caja"):
+		return "Mais sabores... A Dona Zefa, da banca de frutas do Mercado, guarda um deles."
+	if has_item("banana") and not has_flag("mico_ok"):
+		return "Bananas! Aquele miquinho da mangueira, no Farol, vai querer negociar."
+	if has_flag("mico_ok") and not has_flag("s_manga"):
+		return "Choveu manga! O Seu Nonô sabe o que fazer com elas."
+	if has_item("agua") and not has_flag("s_umbu"):
+		return "O Mestre Bento, do saveiro, está morrendo de sede. Eu tenho água de coco!"
+	if not has_flag("s_umbu"):
+		return "O umbu vem de saveiro. O Mestre Bento fica na beira do cais do Mercado."
+	if has_item("dende"):
+		return "O dendê é da Dona Jacira. É só subir o Elevador até o Pelourinho!"
+	if not has_flag("s_mangaba"):
+		return "Lá no Pelourinho tem uma baiana que faz acarajé. Ela é amiga do Seu Nonô."
+	if not has_flag("s_cacau"):
+		return "O cacau é de quem entra na roda de capoeira, no Pelourinho."
+	return "Ainda falta um carimbo. O miquinho da mangueira está de olho em bananas."
+
+
 func has_save(ch: int = -1) -> bool:
 	var target: int = chapter if ch < 0 else ch
 	var p: String = save_path_for(target)
@@ -425,7 +514,7 @@ func save_game() -> void:
 
 
 func load_game(ch: int = -1) -> bool:
-	var target: int = chapter if ch < 0 else clampi(ch, 1, 3)
+	var target: int = chapter if ch < 0 else clampi(ch, 1, 4)
 	var path: String = save_path_for(target)
 	if target == 1 and not FileAccess.file_exists(path) and FileAccess.file_exists("user://marina_cap1_v1.save"):
 		path = "user://marina_cap1_v1.save"
@@ -440,7 +529,7 @@ func load_game(ch: int = -1) -> bool:
 	if not (parsed is Dictionary):
 		return false
 	var d: Dictionary = parsed as Dictionary
-	chapter = clampi(int(d.get("ch", target)), 1, 3)
+	chapter = clampi(int(d.get("ch", target)), 1, 4)
 	var def_place: String = start_place_for(chapter)
 	place = str(d.get("place", def_place))
 	entry_key = str(d.get("entry", "start"))
@@ -475,7 +564,7 @@ func load_game(ch: int = -1) -> bool:
 
 
 func reset_chapter(ch: int = -1) -> void:
-	chapter = clampi(chapter if ch < 0 else ch, 1, 3)
+	chapter = clampi(chapter if ch < 0 else ch, 1, 4)
 	place = start_place_for(chapter)
 	entry_key = "start"
 	player_pos = start_pos_for(chapter)

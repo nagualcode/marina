@@ -221,6 +221,16 @@ SONGS = {
     'bagatelle': dict(reed='musette'),
     'aurora': dict(sax='trompa', brass='trompa', reed='musette', flute='pan_flauta'),
     'voo3': dict(sax='violino', brass='trompa', reed='musette'),
+    'barra': dict(sax='gaita'),
+    'mercado': dict(sax='trompa'),
+    'pelourinho': dict(sax='trompa', flute='pan_flauta'),
+    'olodum': dict(brass='metais', sax='trompa'),
+    'porto': dict(sax='trompa'),
+    'prova': dict(brass='metais'),
+    'dunas': dict(sax='pan_flauta'),
+    'aeroporto': dict(sax='corne'),
+    'noite': dict(flute='pan_flauta'),
+    'voo4': dict(sax='gaita', str='violino'),
 }
 # the drums: which key of which kit, how it is rounded, how long it may sound
 DRUMS = {
@@ -230,6 +240,8 @@ DRUMS = {
     'brush': dict(k=(0, 69), tone=4200, ring=0.25), 'conga': dict(k=(0, 63), tone=3800, ring=0.6, tuned=60), 'bongo': dict(k=(0, 60), tone=4600, ring=0.4, tuned=67),
     'clave': dict(k=(0, 75), tone=5200, ring=0.3), 'tom': dict(k=(0, 41), tone=1600, ring=0.8, tuned=43), 'rim': dict(k=(0, 85), tone=3600, ring=0.2),
     'cowbell': dict(k=(0, 56), tone=4000, ring=0.4),
+    # Bahia: the surdos are the timpani of the bank with a hand on the skin (they are tuned, so the drums sing the bass notes of the song)
+    'surdo': dict(p=47, tone=780, ring=0.9, skin=0.24), 'pand': dict(k=(0, 54), tone=8200, ring=0.16),
 }
 # where they sit (left -1, right 1), how much goes to the hall and to the echo, and whether they breathe with the kick
 SEAT = {
@@ -239,7 +251,7 @@ SEAT = {
     'vox': (0, .45, .22, 1), 'str': (0, .45, 0, 1), 'brass': (.1, .3, 0, 0), 'sax': (.06, .4, .15, 0), 'pno': (-.12, .28, 0, 0), 'vibe': (.16, .42, .18, 0),
     'bass': (0, .06, 0, 0), 'brush': (.22, .16, 0, 0), 'swish': (.22, .16, 0, 0), 'ride': (.32, .18, 0, 0), 'kick2': (0, .02, 0, 0), 'snare': (.05, .18, 0, 0),
     'clap': (0, .25, 0, 0), 'hat': (.3, .05, 0, 0), 'ohat': (.3, .05, 0, 0), 'shaker': (-.35, .06, 0, 0), 'conga': (-.25, .2, 0, 0), 'bongo': (.3, .2, 0, 0),
-    'clave': (.4, .2, 0, 0), 'cowbell': (.2, .1, 0, 0), 'tom': (0, .3, 0, 0), 'drip': (0, .6, .4, 0), 'rim': (.2, .1, 0, 0), 'whisper': (0, .6, 0, 0), 'prato': (.25, .3, 0, 0),
+    'surdo': (0, .14, 0, 0), 'tri': (.36, .2, 0, 0), 'pand': (.28, .16, 0, 0), 'clave': (.4, .2, 0, 0), 'cowbell': (.2, .1, 0, 0), 'tom': (0, .3, 0, 0), 'drip': (0, .6, .4, 0), 'rim': (.2, .1, 0, 0), 'whisper': (0, .6, 0, 0), 'prato': (.25, .3, 0, 0),
 }
 SUSTAINED = {'sub', 'fbass', 'sax', 'flute', 'reed', 'lead', 'organ', 'wah', 'vox', 'str', 'pad', 'brass', 'seq', 'clav'}
 
@@ -326,7 +338,20 @@ def drum(ins, note, d, v):
         x = read(g, 64, n / SR)[:n] * 0.6 + NOISE[:n] * 0.5
         fr = np.interp(np.arange(0, n, 64) / SR, [0, L * 0.6, L], [500, 1800, 900])
         return (swept(x, fr, 3.0, 'band') * np.interp(t, [0, L * 0.4, L], [0, 1, 0])).astype(np.float32)
+    if ins == 'tri':                  # the triangle of the baião: open on 60, held in the hand on 72
+        n = int((0.55 if note < 66 else 0.09) * SR)
+        t = np.arange(n) / SR
+        fall = 0.17 if note < 66 else 0.018
+        x = sum(a * np.sin(2 * np.pi * f * t + k) * np.exp(-t / (fall * q)) for k, (f, a, q) in enumerate([(2570, .5, 1.3), (4630, .8, 1.0), (6890, 1.0, .8), (9240, .6, .6), (11480, .35, .45)]))
+        return (x * np.minimum(t / 0.0008, 1.0) * np.minimum((n - np.arange(n)) / (0.01 * SR), 1.0)).astype(np.float32)
     w = DRUMS[ins]
+    if 'p' in w:                      # a drum with a pitch of its own
+        g = BANK.voices(0, w['p'], note)[0]
+        y = read(g, note, w['ring'])
+        t = np.arange(len(y)) / SR
+        y = y * np.exp(-t / w['skin'])
+        y[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR), dtype=np.float32)
+        return lowpass(y.astype(np.float32), w['tone'] * (0.6 + 0.8 * min(v, 1.0)), 1)
     kit, key = w['k']
     total = None
     for g in BANK.voices(128, kit, key):

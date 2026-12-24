@@ -17,12 +17,16 @@ var _shots: Array[Dictionary] = [
 	{"name": "fim-1", "do": "end", "ch": 1, "flags": "final"},
 	{"name": "fim-2", "do": "end", "ch": 2},
 	{"name": "fim-3", "do": "end", "ch": 3},
+	{"name": "fim-4", "do": "end", "ch": 4},
 	{"name": "pausa", "do": "menu", "items": "lanternaacesa,concha,machadinha,laranja,bolinho"},
 	{"name": "mochila", "items": "lanternaacesa,concha,machadinha,laranja,bolinho,pena,toras"},
 	{"name": "presente", "do": "got:lanternaacesa"},
 	{"name": "mapa-1", "do": "map", "ch": 1},
 	{"name": "mapa-2", "do": "map", "ch": 2, "place": "feira"},
 	{"name": "mapa-3", "do": "map", "ch": 3, "place": "marte"},
+	{"name": "mapa-4", "do": "map", "ch": 4, "place": "pelourinho"},
+	{"name": "conversa-4", "ch": 4, "place": "barra", "say": ["nono", "Então é caso de cartela! Seis sabores da Bahia, seis carimbos. Quem completa, nada feito golfinho."]},
+	{"name": "mochila-4", "ch": 4, "place": "mercado", "items": "cartela,pic_coco,pic_manga,pic_caja,pic_umbu,pic_mangaba,pic_cacau,fita"},
 	{"name": "estrela-pessoa", "at": Vector3(7.7, 0.0, 6.6), "group": "teclas"},
 	{"name": "estrela-coisa", "at": Vector3(14.6, 0.0, 12.0), "group": "teclas"},
 	{"name": "estrela-sonho", "ch": 2, "place": "cratera", "at": Vector3(10.3, 0.0, 10.0), "group": "teclas"},
@@ -69,8 +73,11 @@ func _run() -> void:
 	_dir = ProjectSettings.globalize_path(str(_o.get("out", DEFAULT_DIR)))
 	DirAccess.make_dir_recursive_absolute(_dir)
 	for k: String in Ch1Places.ALL_KEYS:
-		_shots.append({"name": "lugar-" + k, "group": "lugares", "place": k, "ch": 1 + int(k in Ch1Places.get_chapter_map(2)["keys"]) + 2 * int(k in Ch1Places.get_chapter_map(3)["keys"])})
+		_shots.append({"name": "lugar-" + k, "group": "lugares", "place": k, "ch": Ch1Places.chapter_of(k)})
 	_shots.append({"name": "vila-festa", "group": "lugares", "place": "vila", "flags": "final"})
+	_shots.append({"name": "pelourinho-festa", "group": "lugares", "place": "pelourinho", "ch": 4, "flags": "festa"})
+	for k in 8:                              # the painted pages of chapter 4
+		_shots.append({"name": "pagina-4-%d" % k, "group": "paginas", "do": "card:%d" % k, "ch": 4, "place": "barra"})
 	for g: String in MinigameOverlay.GAMES:
 		_shots.append({"name": "desafio-" + g, "group": "desafios", "do": "game:" + g})
 	var only: PackedStringArray = str(_o.get("only", "")).split(",", false)
@@ -83,7 +90,7 @@ func _run() -> void:
 func _take(s: Dictionary) -> void:
 	var ch: int = int(s.get("ch", 1))
 	GameState.reset_chapter(ch)
-	for f in ["intro_seen", "intro2", "intro3"]:
+	for f in ["intro_seen", "intro2", "intro3", "intro4", "viu_barra", "viu_mercado", "viu_pelourinho", "viu_porto", "viu_dunas", "viu_aeroporto"]:
 		GameState.flags[f] = true
 	for f in str(s.get("flags", "")).split(",", false):
 		GameState.flags[f] = true
@@ -124,7 +131,11 @@ func _take(s: Dictionary) -> void:
 		match ch:
 			1: w.hud.show_end_card(48, 7, GameState.TOTAL_EGGS)
 			2: w.hud.show_end_card(35, 4, GameState.TOTAL_EGGS, "Fim do Capítulo 2", "A nave-caixinha voou de volta para casa e um grão de areia rosa ficou brilhando na tampa.", "Passear pelo sonho")
+			4: w.hud.show_end_card(41, 6, GameState.TOTAL_EGGS, "Fim do Capítulo 4", "Marina provou seis sabores, dividiu o primeiro lugar, tocou com o Olodum e descobriu que se perder também é um jeito de chegar.", "Passear por Salvador")
 			3: w.hud.show_end_card(52, 10, GameState.TOTAL_EGGS, "Fim do Capítulo 3", "Marina devolveu a pedra azul à Vovó Celeste e voou nos céus de Paris de 1906 no 14-bis!", "Passear por Paris")
+	elif what.begins_with("card:"):
+		var first: Array[Dictionary] = [{"art": int(what.trim_prefix("card:")), "title": "Salvador, Bahia", "text": "A cidade apareceu inteira de uma vez: o mar de um lado, o farol na ponta e casinhas de todas as cores subindo a ladeira."}]
+		w.hud.show_story_cards(first)
 	elif what == "menu":
 		w.hud.open_menu()
 	elif what == "bag":

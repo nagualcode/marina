@@ -2,10 +2,10 @@
 
 Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimsonoro.com). Feita em Godot 4.8 (GL Compatibility / GLES3), a partir do protótipo HTML. Android primeiro (celular, tablet e Android TV), pronta para iOS, Steam e consoles.
 
-- **3 capítulos, 18 lugares**: *O gatinho e o vento*, *O sonho das estrelas* e *O colar do tempo* (Paris, 1906)
-- **86 personagens, bichos e figurinos** animados, com expressões e fala
-- **18 desafios** de memória musical e visual, 30 segredos, mapas com viagem rápida
-- **25 músicas** tocadas com o soundfont `nostalgia.sf2`, e efeitos sempre no tom da música que está tocando
+- **4 capítulos, 25 lugares**: *O gatinho e o vento*, *O sonho das estrelas*, *O colar do tempo* (Paris, 1906) e *O mar da Bahia* (Salvador)
+- **115 personagens, bichos e figurinos** animados, com expressões e fala
+- **22 desafios** de memória musical e visual, uma prova de natação no ritmo da música, 40 segredos, mapas com viagem rápida
+- **35 músicas** tocadas com o soundfont `nostalgia.sf2`, e efeitos sempre no tom da música que está tocando
 - **4 idiomas** completos (PT, EN, FR, JA)
 - **Qualidade automática**: o jogo mede os quadros e escolhe sozinho o que o aparelho aguenta
 
@@ -70,7 +70,7 @@ O guia dos sons, com o que combina com cada coisa e o passo a passo de uma músi
 # suíte automática
 godot --headless --path . --script res://tests/run_tests.gd
 
-# um robô joga o capítulo inteiro (ch=1..3); hand=keys usa só o teclado, hand=remote só as setas de um controle
+# um robô joga o capítulo inteiro (ch=1..4); hand=keys usa só o teclado, hand=remote só as setas de um controle
 godot --headless --fixed-fps 30 --path . res://tools/art_viewer/bot.tscn -- ch=1 most=9000 hand=remote
 
 # fotografa todas as telas (Xvfb + Mesa), em qualquer tamanho e língua
@@ -120,7 +120,7 @@ godot --headless --path . --export-release "Android Play AAB" builds/marina-play
 - `scripts/art/`: lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
 - `scripts/core/`: `game_state.gd`, `i18n.gd`, `pace_manager.gd` (qualidade adaptativa e medidas da tela), `pilot.gd` (controles)
 - `scripts/world/`: `world_scene.gd`, a janela do mundo com a lente de miniatura, câmera, elenco e objetos de cada lugar, efeitos
-- `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`
+- `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`, `ch4_story.gd` (a prova de natação está em `scripts/world/swim_race.gd`)
 - `scripts/ui/`: interface, mapa, desafios, abertura
 - `scripts/audio/`: `synth_audio.gd` (músicas, efeitos e notas), `note_bank.gd`
 - `scripts/characters/`, `scripts/data/`, `scripts/proc3d/`

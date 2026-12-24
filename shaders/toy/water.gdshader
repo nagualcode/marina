@@ -45,13 +45,15 @@ void fragment() {
 		c += net * mix(0.17, 0.05, smoothstep(0.1, 0.9, q)) * vec3(0.8, 1.0, 1.0);
 		c *= 0.95 + 0.1 * br;
 		float n = texture(r3_det, p * 0.19 + vec2(t * 0.01, 0.0)).r, e = q + (n - 0.5) * 0.16, z = e + 0.018 * sin(t * 1.3 + n * 8.0);
+		float cove = 0.0;
 		if (z < 0.075) {
 			float lace = textureLod(r3_det, p * 0.21 + vec2(t * 0.006, -t * 0.004), 0.0).a, rim = 1.0 - smoothstep(0.012, 0.026, abs(z - 0.046));
-			foam = max(rim, (1.0 - smoothstep(0.03, 0.06, z)) * (0.2 + 0.62 * (1.0 - smoothstep(0.02, 0.2, lace))));
-			c = mix(c, vec3(0.62, 0.80, 0.72), (1.0 - smoothstep(0.0, 0.07, z)) * 0.45);
+			cove = smoothstep(thr - 0.004, thr + 0.02, f.g);        // where a beach goes in, wet sand behind the foam
+			foam = max(rim, (1.0 - smoothstep(0.03, 0.06, z)) * (0.2 + 0.62 * (1.0 - smoothstep(0.02, 0.2, lace)))) * (1.0 - 0.72 * cove);
+			c = mix(mix(c, vec3(0.62, 0.80, 0.72), (1.0 - smoothstep(0.0, 0.07, z)) * 0.45), vec3(0.74, 0.70, 0.47), cove * 0.86);
 		}
 		float bd = fract(e * 4.2 + t * 0.13 + (n - 0.5) * 0.5);
-		foam = max(foam, smoothstep(0.9, 0.95, bd) * (1.0 - smoothstep(0.97, 1.0, bd)) * (1.0 - smoothstep(0.16, 0.62, e)) * step(0.42, texture(r3_det, p * 0.13 + 3.0).r) * 0.75);
+		foam = max(foam, smoothstep(0.9, 0.95, bd) * (1.0 - smoothstep(0.97, 1.0, bd)) * (1.0 - smoothstep(0.16, 0.62, e)) * step(0.42, texture(r3_det, p * 0.13 + 3.0).r) * (0.75 - 0.6 * cove));
 	} else {
 		float q = clamp((f.b - 0.5) * 2.0, 0.0, 1.0);
 		highp vec2 fl = normalize(flow.xy), pr = vec2(-fl.y, fl.x);

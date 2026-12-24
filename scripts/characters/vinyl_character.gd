@@ -62,6 +62,32 @@ const LOOKS: Dictionary = {
 	"lulu": {"name": "Lulu"},
 	"pipo": {"name": "Pipo"},
 	"narr": {"name": ""},
+	# chapter 4
+	"otto": {"name": "Tio Otto"},
+	"dani": {"name": "Tia Dani"},
+	"nono": {"name": "Seu Nonô"},
+	"zefa": {"name": "Dona Zefa"},
+	"bento": {"name": "Mestre Bento"},
+	"valdir": {"name": "Seu Valdir"},
+	"juca": {"name": "Juca"},
+	"jacira": {"name": "Dona Jacira"},
+	"tiao": {"name": "Mestre Tião"},
+	"nina": {"name": "Nina"},
+	"dudu": {"name": "Dudu"},
+	"caco": {"name": "Caco"},
+	"andorinha": {"name": "Mestra Andorinha"},
+	"grilo": {"name": "Grilo"},
+	"pitanga": {"name": "Pitanga"},
+	"nara": {"name": "Nara"},
+	"iara": {"name": "Iara"},
+	"kaue": {"name": "Kauê"},
+	"rosa4": {"name": "Comandante Rosa"},
+	"mico": {"name": "Chiclete"},
+	"caramelo": {"name": "Caramelo"},
+	"pingo": {"name": "Tartaruguinha"},
+	"bemtevi": {"name": "Bem-te-vi"},
+	"bia": {"name": "Bia"},
+	"raul": {"name": "Seu Raul"},
 }
 
 const SPEAKER_COLORS: Dictionary = {
@@ -124,6 +150,31 @@ const SPEAKER_COLORS: Dictionary = {
 	"guarda": Color("#3a4a78"),
 	"lulu": Color("#d86a8a"),
 	"pipo": Color("#5a8a5a"),
+	"otto": Color("#d9742e"),
+	"dani": Color("#24907f"),
+	"nono": Color("#2f8fa3"),
+	"zefa": Color("#c9741c"),
+	"bento": Color("#2f7fa8"),
+	"valdir": Color("#b5483c"),
+	"juca": Color("#2f8fc4"),
+	"jacira": Color("#c2688a"),
+	"tiao": Color("#2f8a48"),
+	"nina": Color("#c98a14"),
+	"dudu": Color("#d0443a"),
+	"caco": Color("#2f8a4a"),
+	"andorinha": Color("#b5483c"),
+	"grilo": Color("#4a8f45"),
+	"pitanga": Color("#d0443a"),
+	"nara": Color("#2f84b4"),
+	"iara": Color("#24897a"),
+	"kaue": Color("#3f6fd0"),
+	"rosa4": Color("#26467a"),
+	"mico": Color("#8a7664"),
+	"caramelo": Color("#b8742c"),
+	"pingo": Color("#3f8a72"),
+	"bemtevi": Color("#b88a14"),
+	"bia": Color("#e0607a"),
+	"raul": Color("#3f8f7a"),
 }
 
 ## the story's names for some of them, and the drawing each one wears
@@ -137,6 +188,7 @@ const POSES: Dictionary = {
 	"talk": ["talk", "idle"], "chop": ["chop", "work"], "kite": ["kite", "wave"], "lift": ["lift", "wave"], "hold": ["hold", "work"],
 	"push": ["push", "work"], "play": ["play", "work"], "swim": ["swim", "idle"], "sleep": ["sleep", "sit", "idle"], "fly": ["fly", "idle"],
 	"sing": ["sing", "idle"], "fan": ["fan", "idle"], "flee": ["flee", "walk"], "peek": ["peek", "idle"], "sly": ["sly", "idle"], "run": ["run", "walk"],
+	"drum": ["drum", "work"], "ginga": ["ginga", "dance"], "photo": ["photo", "hold"], "float": ["float", "swim", "idle"],
 	"stand": ["stand", "idle"], "listen": ["listen", "idle"], "dance": ["dance", "talk"], "happy": ["idle"],
 }
 const MELT: float = 0.2
@@ -200,7 +252,7 @@ static func tidy_shelf() -> void:
 				d.erase(k)
 
 
-## what Marina wears depends on the story: pyjamas for the dream, the necklace, the beret
+## what Marina wears depends on the story: pyjamas for the dream, the necklace, the beret, a straw hat, a swimming cap
 static func marina_look() -> String:
 	match GameState.chapter:
 		2:
@@ -210,6 +262,10 @@ static func marina_look() -> String:
 				return "marina4"
 			if GameState.has_flag("colar") or GameState.has_flag("intro3") and GameState.place != "sotao":
 				return "marina3"
+		4:
+			if GameState.has_flag("maio"):
+				return "marina6"
+			return "marina7" if GameState.has_flag("medalha") else "marina5"
 	return "marina"
 
 

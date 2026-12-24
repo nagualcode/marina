@@ -56,6 +56,23 @@ CAST = {
     'filomena': dict(ch=3, at='torres', id='filomena', clips=dict(idle=M('idle', 8), sleep=M('sleep', 8), talk=C(4, set=dict(mode='idle', talk=1)))),
     'cuigno': dict(ch=3, at='bagatelle', id='cuigno', clips=beast(1.0, True)), 'pavao': dict(ch=3, at='bagatelle', id='pavao', clips=beast(.8, fan=C(6, set=dict(fan=1.0)))),
 }
+# chapter 4: summer in Bahia. She swims, she drums, she learns the sway of capoeira
+HER4 = {k: HER[k] for k in ('idle', 'walk', 'run', 'wave', 'sit', 'dance', 'hug', 'scared', 'lift', 'hold', 'push', 'play', 'listen')}
+HER4.update(drum=M('drum', 2), ginga=M('ginga', 3), work=HER['work'])
+for k, c in HER4.items():
+    c.setdefault('spring', 1)
+SWIM = {k: HER[k] for k in ('idle', 'walk', 'run', 'wave', 'lift', 'dance', 'hug', 'scared')}
+SWIM.update(swim=M('swim', 2.6, spring=1), float=M('float', 3, spring=1))
+CAST.update(marina5=dict(ch=4, at='barra', look='marina5', clips=HER4, face='folk'), marina6=dict(ch=4, at='porto', look='marina6', clips=SWIM, face='folk'), marina7=dict(ch=4, at='pelourinho', look='marina7', clips=HER4, face='folk'),
+            mico=dict(ch=4, at='barra', id='mico', clips=beast(0, True)), caramelo=dict(ch=4, at='pelourinho', id='caramelo', clips=beast(1.6, True)), bemtevi=dict(ch=4, at='dunas', id='bemtevi', clips=beast(0, True, sing=M('sing', 5), fly=C(1, 60, set=dict(z=1.0)))),
+            pingo=dict(ch=4, at='porto', id='tartaruga', clips=beast(0, True, swim=M('swim', 4))), golfinho=dict(ch=4, at='raia', id='golfinho', clips=dict(idle=C(3.4))))
+FOLK4 = {k: FOLK[k] for k in ('idle', 'walk', 'wave', 'work', 'dance', 'hug', 'scared')}
+DRUM = dict(FOLK4, drum=M('drum', 2))
+GINGA = dict(FOLK4, ginga=M('ginga', 3))
+for n, at, c in [('otto', 'barra', dict(FOLK4, photo=M('photo', 4))), ('dani', 'barra', FOLK4), ('nono', 'barra', FOLK4), ('zefa', 'mercado', FOLK4), ('bento', 'mercado', FOLK4), ('valdir', 'mercado', FOLK4), ('juca', 'mercado', FOLK4), ('jacira', 'pelourinho', FOLK4),
+                 ('tiao', 'pelourinho', DRUM), ('nina', 'pelourinho', DRUM), ('dudu', 'pelourinho', DRUM), ('caco', 'pelourinho', DRUM), ('andorinha', 'pelourinho', dict(FOLK4, play=M('play', 3))), ('grilo', 'pelourinho', GINGA), ('pitanga', 'pelourinho', GINGA),
+                 ('nara', 'porto', FOLK4), ('iara', 'porto', dict(FOLK4, swim=M('swim', 2.6), float=M('float', 3), lift=M('lift', 4))), ('kaue', 'porto', dict(FOLK4, swim=M('swim', 2.6), float=M('float', 3), lift=M('lift', 4))), ('rosa4', 'aeroporto', FOLK4), ('bia', 'mercado', dict(idle=FOLK['idle'], walk=WALK, wave=FOLK['wave'])), ('raul', 'mercado', dict(idle=FOLK['idle'], walk=WALK, wave=FOLK['wave']))]:
+    CAST[n] = dict(ch=4, at=at, look=n, clips=c, face='folk')
 for n, at in [('celeste', 'sotao'), ('celestinha', 'sotao'), ('santos0', 'sotao'), ('danca1', 'sotao'), ('danca2', 'sotao'), ('danca3', 'sotao'), ('margot', 'dauphine'), ('gaspard', 'dauphine'), ('anatole', 'dauphine'), ('aristides', 'dauphine'), ('dama1', 'dauphine'), ('senhor1', 'dauphine'),
               ('odette', 'cais'), ('maurice', 'cais'), ('loire', 'cais'), ('jeanne', 'cais'), ('senhor2', 'cais'), ('dama2', 'cais'), ('violeta', 'notredame'), ('anselmo', 'notredame'), ('guarda', 'notredame'), ('felix', 'marte'), ('hipolito', 'marte'), ('lulu', 'marte'), ('pipo', 'marte'),
               ('berta', 'montmartre'), ('claude', 'montmartre'), ('mimi', 'montmartre'), ('santos', 'bagatelle'), ('chapin', 'bagatelle')]:

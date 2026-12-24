@@ -25,12 +25,16 @@ var down: Dictionary = {}                  ## keys held
 var lift: Array[int] = []                  ## keys to let go in the next frame
 var beat: float = 0.0
 var tries: int = 0
+var was_on: String = ""
 var trip: String = ""                      ## a place to go over the map
 var lost: Dictionary = {}
 var last_what: String = ""
 var patience: int = 2                      ## how many times it tries the same thing: grows while nothing new happens
 var visits: int = 0
 var stuck: float = 0.0
+var pull_t: float = -1.0
+var side_t: float = -1.0
+var stroke_n: int = -1
 
 
 func _ready() -> void:
@@ -112,6 +116,9 @@ func _process(delta: float) -> void:
 		else:
 			_click(hud._dlg_catcher, Vector2.ZERO)
 		stuck = 0.0
+		return
+	if w.race != null and w.race.on:
+		_race()
 		return
 	if hud._story_backdrop.visible and hud._story_btns.get_child_count() > 0:
 		quiet = 0.0
@@ -199,6 +206,17 @@ func _leave() -> void:
 	var X: Array = w._exits if w.get("_exits") != null else []
 	var keys: Array = Ch1Places.get_chapter_map(ch)["keys"]
 	var known: Array = keys.filter(func(k: String) -> bool: return bool(GameState.seen_places.get(k, false)) and k != w.current_place)
+	# at the crossroads it knows the verse, but now and then it sings it wrong
+	if w.current_place == "dunas" and not GameState.has_flag("cap4") and rng.randf() < 0.75:
+		var way_on: String = str(Ch4Story.CROSSINGS[clampi(int(GameState.flags.get("enc", 1)), 1, 3)]["way"])
+		for ex: Dictionary in X:
+			if str(ex["id"]) == way_on:
+				last_what = "encruzilhada " + way_on
+				if hand != "":
+					_aim({"exit": ex})
+				else:
+					w._interact({"exit": ex})
+				return
 	# through a road when there is one, over the map now and then
 	if not X.is_empty() and (known.is_empty() or rng.randf() < 0.75):
 		var ex: Dictionary = X[rng.randi() % X.size()]
@@ -215,6 +233,52 @@ func _leave() -> void:
 		w.load_place(known[rng.randi() % known.size()])
 	else:
 		touched.clear()
+
+
+## the race: strokes when the ring closes, towards the stars, and a hand for whoever is in the net
+func _race() -> void:
+	quiet = 0.0
+	stuck = 0.0
+	_let_go()
+	goal = {}
+	var r: SwimRace = w.race
+	if r._race_t > 0.0 and not told.has("prova"):
+		told["prova"] = true
+		_say("prova: a largada")
+	if r._pull >= 0:
+		if clock - pull_t > 0.22:
+			pull_t = clock
+			_stroke_at(Vector2.ZERO)
+		return
+	if not r._swim:
+		return
+	var want: int = r._side
+	for q: Dictionary in r._things:
+		if not bool(q["taken"]) and float(q["x"]) > r._x + 0.2 and str(q["what"]) in ["estrela", "corrente"]:
+			want = int(q["side"])
+			break
+	if want != r._side and clock - side_t > 0.3:
+		side_t = clock
+		if hand != "":
+			_tap(KEY_DOWN if want > r._side else KEY_UP)
+			return
+		_stroke_at(r.camera.to_screen(Vector3(r._x, SwimRace.SEA, r._z + 0.8 * signf(float(want - r._side)))))
+		return
+	var n: int = int(roundf(r._t / SwimRace.BEAT))
+	if n != stroke_n and absf(r._off_beat()) < 0.12:
+		stroke_n = n
+		_stroke_at(r.camera.to_screen(Vector3(r._x, SwimRace.SEA, r._z)))
+
+
+func _stroke_at(p: Vector2) -> void:
+	if hand != "":
+		_tap(KEY_ENTER)
+		return
+	var e: InputEventMouseButton = InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = p
+	w.race._gui_input(e)
 
 
 func _end(why: String) -> void:
@@ -269,6 +333,9 @@ func _by_keys(delta: float) -> void:
 		if beat > 0.1:
 			beat = 0.0
 			_tap(KEY_ENTER)
+		return
+	if w.race != null and w.race.on:
+		_race()
 		return
 	if hud._story_backdrop.visible and hud._story_btns.get_child_count() > 0:
 		if stuck > 1.0:
@@ -344,8 +411,11 @@ func _towards(id: String) -> void:
 		if str(c["id"]) == id or id.length() < 2 and str(c["id"]).begins_with(id):
 			var d: Vector2 = (c["rect"] as Rect2).get_center() - a.get_center()
 			var flat: bool = absf(d.x) > absf(d.y)
-			if tries % 5 == 4:
+			if str(Pilot._chosen.get("id", "")) == was_on:          # that way there was nothing: the other one
 				flat = not flat
+				was_on = ""
+			else:
+				was_on = str(Pilot._chosen.get("id", ""))
 			_tap((KEY_RIGHT if d.x > 0.0 else KEY_LEFT) if flat else (KEY_DOWN if d.y > 0.0 else KEY_UP))
 			return
 

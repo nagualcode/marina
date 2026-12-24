@@ -1,5 +1,5 @@
 class_name Ch1Places
-## The eighteen places of the three chapters: names, ways in and out, what can be used and from where.
+## Every place of the four chapters: names, ways in and out, what can be used and from where.
 ## Where things stand comes from the web version, like the art (tools/art_baker), so that a tap finds what the eye sees.
 ## Exits with a "road" (which way it leaves, where the land ends, across which line) go on past the edge of the screen.
 
@@ -8,6 +8,7 @@ const ALL_KEYS: Array[String] = [
 	"vila", "bosque", "praia", "tunel", "colina",
 	"cratera", "feira", "jardim", "deserto", "piramide",
 	"sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle",
+	"barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto",
 ]
 const MAP_LINKS: Array = [
 	["vila", "bosque"],
@@ -81,6 +82,21 @@ const CHAPTER_MAPS: Dictionary = {
 		},
 		"colors": {"bagatelle": "#82be58", "marte": "#e6d4a6", "montmartre": "#8e78b8", "cais": "#78a8c4", "dauphine": "#e8c8a2", "notredame": "#d4c8b4", "torres": "#c4bcb0"},
 	},
+	4: {
+		"title": "Mapa de Salvador",
+		"bg": Color("#8fe0ea"),
+		"keys": ["barra", "mercado", "pelourinho", "porto", "dunas", "aeroporto"],
+		"links": [["barra", "porto"], ["barra", "mercado"], ["mercado", "pelourinho"], ["pelourinho", "dunas"], ["dunas", "aeroporto"]],
+		"spots": {
+			"barra": Vector2(0.35, 0.80), "porto": Vector2(0.24, 0.58), "mercado": Vector2(0.27, 0.37),
+			"pelourinho": Vector2(0.52, 0.23), "dunas": Vector2(0.76, 0.55), "aeroporto": Vector2(0.80, 0.29),
+		},
+		"wide": {
+			"barra": Vector2(0.30, 0.79), "porto": Vector2(0.15, 0.56), "mercado": Vector2(0.31, 0.38),
+			"pelourinho": Vector2(0.52, 0.35), "dunas": Vector2(0.67, 0.69), "aeroporto": Vector2(0.84, 0.40),
+		},
+		"colors": {"barra": "#8fd45c", "mercado": "#e8cfa8", "pelourinho": "#f0b890", "porto": "#ffe2a0", "dunas": "#fff2d8", "aeroporto": "#a9d47c"},
+	},
 }
 
 const SUBTITLES: Dictionary = {
@@ -105,11 +121,27 @@ const SUBTITLES: Dictionary = {
 	"marte": "a Torre amarela",
 	"montmartre": "a hora azul",
 	"bagatelle": "onde um avião aprende a voar",
+	# Chapter 4
+	"barra": "onde a baía encontra o mar aberto",
+	"mercado": "frutas, fitas e saveiros",
+	"pelourinho": "ladeiras, cores e tambores",
+	"porto": "água mansa para nadar",
+	"raia": "coração, fôlego e braçada",
+	"dunas": "areia branca, água escura",
+	"aeroporto": "no fim do túnel de bambu",
 }
 
 
 static func get_chapter_map(ch: int) -> Dictionary:
 	return CHAPTER_MAPS.get(ch, CHAPTER_MAPS[1]) as Dictionary
+
+
+## the chapter a place belongs to
+static func chapter_of(key: String) -> int:
+	for ch: int in CHAPTER_MAPS:
+		if (CHAPTER_MAPS[ch]["keys"] as Array).has(key):
+			return ch
+	return 4 if key == "raia" else 1
 
 
 static func has_place(key: String) -> bool:
@@ -431,6 +463,140 @@ const PLACES: Dictionary = {
 		],
 		"spots": [
 			{"id": "aero", "pos": Vector3(15.0, 0.62, 16.4), "r": 60.0, "stand": Vector3(13.4, 0.0, 14.4)},
+		],
+	},
+	# ---------- chapter 4 ----------
+	"barra": {
+		"key": "barra", "name": "Farol da Barra", "biome": "orla", "music": "barra",
+		"W": 27, "H": 21, "cave": false, "sky": false, "space": false, "city": false,
+		"entries": {
+			"start": Vector3(13.2, 0.0, 12.0),
+			"mercado": Vector3(2.8, 0.0, 11.8),
+			"porto": Vector3(24.2, 0.0, 11.8),
+			"mapa": Vector3(13.2, 0.0, 12.0),
+		},
+		"exits": [
+			{"id": "exit_mercado", "pos": Vector3(0.9, 0.0, 11.8), "to": "mercado", "entry": "barra", "label": "Mercado Modelo", "road": Vector4(-1.0, 0.0, 0.0, 11.8)},
+			{"id": "exit_porto", "pos": Vector3(26.1, 0.0, 11.8), "to": "porto", "entry": "barra", "label": "Porto da Barra", "road": Vector4(1.0, 0.0, 27.0, 11.8)},
+		],
+		"spots": [
+			{"id": "farol", "pos": Vector3(15.5, 0.6, 7.3), "r": 58.0, "stand": Vector3(15.6, 0.0, 8.8)},
+			{"id": "cocos", "pos": Vector3(8.1, 0.35, 9.7), "r": 46.0, "stand": Vector3(8.6, 0.0, 10.9)},
+			{"id": "quiosque", "pos": Vector3(6.2, 0.8, 8.8), "r": 58.0, "stand": Vector3(6.6, 0.0, 10.6)},
+			{"id": "mangueira", "pos": Vector3(20.6, 1.7, 7.4), "r": 64.0, "stand": Vector3(20.9, 0.0, 9.3)},
+			{"id": "castelinho", "pos": Vector3(10.6, 0.2, 16.2), "r": 40.0, "stand": Vector3(10.7, 0.0, 15.3)},
+			{"id": "pedras", "pos": Vector3(24.6, 0.15, 15.7), "r": 44.0, "stand": Vector3(23.5, 0.0, 14.0)},
+		],
+	},
+	"mercado": {
+		"key": "mercado", "name": "Mercado Modelo", "biome": "salvador", "music": "mercado",
+		"W": 28, "H": 20, "cave": false, "sky": false, "space": false, "city": true,
+		"entries": {
+			"barra": Vector3(2.8, 0.0, 9.4),
+			"pelourinho": Vector3(5.2, 0.0, 6.4),
+			"mapa": Vector3(12.6, 0.0, 10.0),
+		},
+		"exits": [
+			{"id": "exit_barra", "pos": Vector3(0.9, 0.0, 9.4), "to": "barra", "entry": "mercado", "label": "Farol da Barra", "road": Vector4(-1.0, 0.0, 0.0, 9.4)},
+			{"id": "exit_pelourinho", "pos": Vector3(5.2, 0.0, 4.5), "to": "pelourinho", "entry": "mercado", "label": "Pelourinho"},
+		],
+		"spots": [
+			{"id": "banca", "pos": Vector3(9.4, 0.55, 8.5), "r": 58.0, "stand": Vector3(9.2, 0.0, 9.9)},
+			{"id": "fitas", "pos": Vector3(17.8, 0.5, 7.2), "r": 50.0, "stand": Vector3(17.6, 0.0, 8.1)},
+			{"id": "modelo", "pos": Vector3(15.3, 0.7, 4.8), "r": 56.0, "stand": Vector3(15.3, 0.0, 5.8)},
+			{"id": "saveiro", "pos": Vector3(20.8, 0.1, 14.8), "r": 60.0, "stand": Vector3(20.6, 0.0, 11.9)},
+			{"id": "canoinha", "pos": Vector3(14.0, -0.5, 14.6), "r": 46.0, "stand": Vector3(14.0, 0.0, 12.1)},
+		],
+	},
+	"pelourinho": {
+		"key": "pelourinho", "name": "Pelourinho", "biome": "salvador", "music": "pelourinho",
+		"W": 24, "H": 24, "cave": false, "sky": false, "space": false, "city": true,
+		"entries": {
+			"mercado": Vector3(21.2, 0.0, 3.8),
+			"dunas": Vector3(7.4, 0.0, 19.0),
+			"mapa": Vector3(11.0, 0.0, 9.6),
+			"festa": Vector3(10.2, 0.0, 13.8),
+		},
+		"exits": [
+			{"id": "exit_mercado", "pos": Vector3(23.1, 0.0, 3.8), "to": "mercado", "entry": "pelourinho", "label": "Mercado Modelo", "road": Vector4(1.0, 0.0, 24.0, 3.8)},
+		],
+		"spots": [
+			{"id": "igreja", "pos": Vector3(11.0, 0.8, 2.6), "r": 60.0, "stand": Vector3(11.0, 0.0, 3.7)},
+			{"id": "berims", "pos": Vector3(12.0, 0.6, 6.2), "r": 44.0, "stand": Vector3(11.9, 0.0, 7.1)},
+			{"id": "quadros", "pos": Vector3(3.0, 0.5, 12.0), "r": 48.0, "stand": Vector3(4.1, 0.0, 12.0)},
+			{"id": "tambores", "pos": Vector3(8.6, 0.4, 15.7), "r": 54.0, "stand": Vector3(9.0, 0.0, 14.4)},
+			{"id": "cruzeiro", "pos": Vector3(17.6, 1.2, 5.6), "r": 52.0, "stand": Vector3(17.4, 0.0, 7.0)},
+			{"id": "kombi", "pos": Vector3(5.8, 0.6, 20.8), "r": 62.0, "stand": Vector3(7.2, 0.0, 19.8)},
+		],
+	},
+	"porto": {
+		"key": "porto", "name": "Porto da Barra", "biome": "orla", "music": "porto",
+		"W": 28, "H": 25, "cave": false, "sky": false, "space": false, "city": false,
+		"entries": {
+			"barra": Vector3(2.9, 0.0, 4.3),
+			"mapa": Vector3(13.8, 0.0, 7.6),
+			"largada": Vector3(15.4, 0.0, 13.6),
+			"podio": Vector3(10.6, 0.0, 9.8),
+		},
+		"exits": [
+			{"id": "exit_barra", "pos": Vector3(0.9, 0.0, 4.3), "to": "barra", "entry": "porto", "label": "Farol da Barra", "road": Vector4(-1.0, 0.0, 0.0, 4.3)},
+		],
+		"spots": [
+			{"id": "largada", "pos": Vector3(15.4, 0.1, 15.2), "r": 58.0, "stand": Vector3(15.4, 0.0, 14.2)},
+			{"id": "podio", "pos": Vector3(9.0, 0.45, 8.6), "r": 48.0, "stand": Vector3(10.3, 0.0, 8.9)},
+			{"id": "garrafa", "pos": Vector3(1.6, 0.15, 13.0), "r": 40.0, "stand": Vector3(2.3, 0.0, 12.5)},
+			{"id": "fortim", "pos": Vector3(23.6, 0.8, 10.8), "r": 56.0, "stand": Vector3(23.4, 0.0, 11.7)},
+			{"id": "salva", "pos": Vector3(19.4, 1.0, 11.8), "r": 46.0, "stand": Vector3(19.2, 0.0, 12.9)},
+			{"id": "arquib", "pos": Vector3(4.6, 0.6, 8.6), "r": 56.0, "stand": Vector3(4.8, 0.0, 10.0)},
+		],
+	},
+	"raia": {
+		"key": "raia", "name": "A prova", "biome": "orla", "music": "prova",
+		"W": 76, "H": 18, "cave": false, "sky": false, "space": false, "city": false,
+		"entries": {
+			"start": Vector3(7.4, 0.0, 7.9),
+			"mapa": Vector3(7.4, 0.0, 7.9),
+		},
+		"exits": [],
+		"spots": [],
+	},
+	"dunas": {
+		"key": "dunas", "name": "Dunas de Itapuã", "biome": "duna", "music": "dunas",
+		"W": 24, "H": 22, "cave": false, "sky": false, "space": false, "city": true,
+		"entries": {
+			"start": Vector3(9.8, 0.0, 10.6),
+			"pelourinho": Vector3(3.0, 0.0, 11.0),
+			"aeroporto": Vector3(12.0, 0.0, 12.6),
+			"mapa": Vector3(11.4, 0.0, 11.4),
+		},
+		"exits": [
+			{"id": "exit_volta", "pos": Vector3(0.9, 0.0, 11.0), "to": "pelourinho", "entry": "dunas", "label": "Pelourinho", "road": Vector4(-1.0, 0.0, 0.0, 11.0)},
+			{"id": "exit_norte", "pos": Vector3(12.0, 0.0, 0.9), "to": "aeroporto", "entry": "dunas", "label": "Estrada da lagoa", "road": Vector4(0.0, -1.0, 0.0, 12.0)},
+			{"id": "exit_leste", "pos": Vector3(23.1, 0.0, 11.0), "to": "aeroporto", "entry": "dunas", "label": "Estrada das dunas", "road": Vector4(1.0, 0.0, 24.0, 11.0)},
+			{"id": "exit_sul", "pos": Vector3(12.0, 0.0, 21.1), "to": "aeroporto", "entry": "dunas", "label": "Estrada dos coqueiros", "road": Vector4(0.0, 1.0, 22.0, 12.0)},
+		],
+		"spots": [
+			{"id": "lagoa", "pos": Vector3(7.6, 0.1, 6.8), "r": 56.0, "stand": Vector3(9.3, 0.0, 8.6)},
+			{"id": "placa", "pos": Vector3(13.9, 0.95, 9.2), "r": 46.0, "stand": Vector3(13.1, 0.0, 9.9)},
+			{"id": "kombi", "pos": Vector3(9.6, 0.6, 12.9), "r": 56.0, "stand": Vector3(10.4, 0.0, 11.8)},
+		],
+	},
+	"aeroporto": {
+		"key": "aeroporto", "name": "Aeroporto", "biome": "aero", "music": "aeroporto",
+		"W": 28, "H": 20, "cave": false, "sky": false, "space": false, "city": true,
+		"entries": {
+			"dunas": Vector3(3.0, 0.0, 9.1),
+			"mapa": Vector3(13.4, 0.0, 9.6),
+			"start": Vector3(3.0, 0.0, 9.1),
+		},
+		"exits": [
+			{"id": "exit_dunas", "pos": Vector3(0.9, 0.0, 9.1), "to": "dunas", "entry": "aeroporto", "label": "Dunas de Itapuã", "road": Vector4(-1.0, 0.0, 0.0, 9.1)},
+		],
+		"spots": [
+			{"id": "bambu", "pos": Vector3(4.2, 1.3, 7.0), "r": 56.0, "stand": Vector3(4.6, 0.0, 8.8)},
+			{"id": "terminal", "pos": Vector3(16.1, 0.7, 4.7), "r": 58.0, "stand": Vector3(16.1, 0.0, 6.5)},
+			{"id": "malas", "pos": Vector3(20.2, 0.4, 8.5), "r": 46.0, "stand": Vector3(19.8, 0.0, 9.5)},
+			{"id": "aviao", "pos": Vector3(25.6, 0.9, 9.0), "r": 84.0, "stand": Vector3(23.4, 0.0, 9.1)},
 		],
 	},
 }

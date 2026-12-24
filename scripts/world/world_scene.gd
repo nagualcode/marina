@@ -1,7 +1,7 @@
 class_name WorldScene
 extends Node3D
 ## The adventure: one place at a time, alive. The stage lights it, the cast lives in it, Marina walks where the finger
-## says, the camera and the lens look on, and the stories of the three chapters are told over it.
+## says, the camera and the lens look on, and the stories of the four chapters are told over it.
 
 const WALK: float = 2.5
 const RUN: float = 4.4
@@ -20,6 +20,8 @@ var fx: FxManager
 var story: Ch1Story
 var story2: Ch2Story
 var story3: Ch3Story
+var story4: Ch4Story
+var race: SwimRace                      ## the sea of chapter 4, when she swims
 
 var marina: VinylCharacter
 var npcs: Dictionary = {}
@@ -173,6 +175,8 @@ func _on_quality_changed(tier: int, cfg: Dictionary) -> void:
 
 # ---------- the screens and the stories ----------
 func _setup_ui_and_story() -> void:
+	race = SwimRace.new()
+	add_child(race)
 	hud = GameHUD.new()
 	hud.name = "GameHUD"
 	add_child(hud)
@@ -189,7 +193,16 @@ func _setup_ui_and_story() -> void:
 	story2.name = "Ch2Story"
 	story3 = Ch3Story.new()
 	story3.name = "Ch3Story"
-	for s: Node in [story, story2, story3]:
+	story4 = Ch4Story.new()
+	story4.name = "Ch4Story"
+	story4.cast = cast
+	story4.race = race
+	race.hud = hud
+	race.marina = marina
+	race.camera = camera_rig
+	race.fx = fx
+	race.terrain = terrain
+	for s: Node in [story, story2, story3, story4]:
 		s.set("hud", hud)
 		s.set("minigames", minigames)
 		s.set("marina", marina)
@@ -228,7 +241,7 @@ func _setup_ui_and_story() -> void:
 
 
 func _is_story_busy() -> bool:
-	return story != null and (story.busy or story2.busy or story3.busy)
+	return story != null and (story.busy or story2.busy or story3.busy or story4.busy)
 
 
 func _notification(what: int) -> void:
@@ -239,10 +252,10 @@ func _notification(what: int) -> void:
 func _begin_play() -> void:
 	GameState.is_playing = not preview_mode
 	PaceManager.rest(1.0)
-	var default_place: String = "vila" if GameState.chapter == 1 else ("cratera" if GameState.chapter == 2 else "sotao")
+	var default_place: String = GameState.start_place_for(GameState.chapter)
 	var start_place: String = GameState.place if Ch1Places.has_place(GameState.place) else default_place
 	var start_entry: String = GameState.entry_key
-	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1") or GameState.has_flag("intro2") or GameState.has_flag("intro3")
+	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1") or GameState.has_flag("intro2") or GameState.has_flag("intro3") or GameState.has_flag("intro4")
 	var override_pos: Variant = GameState.player_pos if use_saved_pos else null
 	_build_place_contents(start_place, start_entry, override_pos)
 	SynthAudio.play_song(GameState.get_music_for_place(start_place))
@@ -256,6 +269,11 @@ func _begin_play() -> void:
 			story3.play_opening()
 		else:
 			story3.on_arrive(start_place)
+	elif GameState.chapter == 4:
+		if not GameState.has_flag("intro4") and start_place == "barra":
+			story4.play_opening()
+		else:
+			story4.on_arrive(start_place)
 	else:
 		if not GameState.has_flag("intro_seen") and not GameState.has_flag("vovo1") and start_place == "vila":
 			story.run_opening_if_needed()
@@ -305,6 +323,8 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 			await story2.on_arrive(place_key)
 		elif GameState.chapter == 3 and story3 != null:
 			await story3.on_arrive(place_key)
+		elif GameState.chapter == 4 and story4 != null:
+			await story4.on_arrive(place_key)
 		elif story != null:
 			await story.on_arrive(place_key, first_visit)
 
@@ -392,6 +412,7 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 		story.setup_scene_refs(place_key, npcs, cast.hens, cast.frogs, cast.luminhos, cast.bats, cast.goats)
 		story2.setup_scene_refs(place_key, npcs)
 		story3.setup_scene_refs(place_key, npcs)
+		story4.setup_scene_refs(place_key, npcs)
 
 	var art: PlaceArt = stage.place
 	camera_rig.bounds = art.bounds
@@ -664,6 +685,7 @@ const ON_SIGNS: Dictionary = {
 	"vila": "Vila", "bosque": "Bosque", "praia": "Praia", "tunel": "Mina", "feira": "Feira", "cratera": "Cratera",
 	"piramide": "Pirâmide", "deserto": "Deserto", "bagatelle": "Bagatelle", "marte": "Champ de Mars",
 	"cais": "Cais do Relógio", "notredame": "Notre-Dame",
+	"barra": "Barra|Farol da Barra", "mercado": "Mercado|Elevador", "porto": "Porto da Barra", "pelourinho": "Pelourinho",
 }
 
 ## which way each exit leaves, and where its sign stands
@@ -682,7 +704,7 @@ func _read_exits(entries: Dictionary, words: Array) -> void:
 		for q: Dictionary in words:
 			var m: Array = q["m"]
 			var c: Vector3 = Vector3(m[3], m[11], m[7])
-			if str(q["t"]) == str(ON_SIGNS.get(ex["to"], "")) and Vector2(c.x - p.x, c.z - p.z).length() < 3.6:
+			if str(q["t"]) in str(ON_SIGNS.get(ex["to"], "?")).split("|") and Vector2(c.x - p.x, c.z - p.z).length() < 3.6:
 				var h: float = absf(float(q["h"]))
 				if ex.has("road"):
 					ex["gate"] = minf(-0.3, _out_of(ex, c).x + 0.25)
@@ -852,6 +874,7 @@ func _arrive() -> void:
 const KNOWN: Dictionary = {
 	2: ["bolinha", "tumtum", "grave", "parafuso", "quitute", "vodisco", "tuti", "calmo", "bebe", "pernalta", "duna", "lux", "volt", "mingau"],
 	3: ["celeste", "gaspard", "margot", "anatole", "aristides", "odette", "maurice", "loire", "jeanne", "anselmo", "violeta", "filomena", "felix", "hipolito", "berta", "claude", "mimi", "santos", "chapin", "cuigno", "mingau"],
+	4: ["otto", "dani", "nono", "mico", "zefa", "bento", "valdir", "juca", "jacira", "andorinha", "grilo", "pitanga", "tiao", "nina", "dudu", "caco", "nara", "iara", "kaue", "rosa4", "caramelo", "pingo", "mingau"],
 }
 
 
@@ -874,8 +897,10 @@ func _dispatch_npc(nid: String) -> void:
 		s.body.face_toward(marina.global_position)
 	if GameState.chapter == 2:
 		story2.interact("npc", nid)
-	else:
+	elif GameState.chapter == 3:
 		story3.interact("npc", nid)
+	else:
+		story4.interact("npc", nid)
 
 
 func _dispatch_hotspot(hid: String) -> void:
@@ -887,14 +912,16 @@ func _dispatch_hotspot(hid: String) -> void:
 				story.interact_hotspot(hid)
 		2:
 			story2.interact("prop", hid)
-		_:
+		3:
 			story3.interact("prop", hid)
+		_:
+			story4.interact("prop", hid)
 
 
 func _dispatch_exit(ex: Dictionary) -> void:
 	if GameState.chapter == 1:
 		story.interact_exit(ex)
-	else:
+	elif GameState.chapter != 4 or not story4.leave_by(ex):
 		load_place(str(ex["to"]), str(ex.get("entry", "mapa")))
 
 

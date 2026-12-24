@@ -47,9 +47,12 @@ var souls: Array[Soul] = []
 var place_key: String = ""
 var story_on: bool = false             ## a scene is being played: nobody wanders off
 var _gulls: Array[Node3D] = []
+var _over: Vector2 = Vector2(12.0, 9.0)  ## what the gulls fly around
 var _signs: MultiMeshInstance3D        ## the stars over the heads of those who have something to say
 var dark_feet: bool = false            ## a round shade under everybody, when there are no pictures of moving shadows
 var _feet: MultiMeshInstance3D
+var _singer: Soul = null               ## the kiskadee that knows the way
+var _song_t: float = 0.0
 var _whale: Node3D
 var _whale_up: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -71,6 +74,7 @@ func clear() -> void:
 	souls.clear()
 	_gulls.clear()
 	_whale = null
+	_singer = null
 
 
 func soul_of(id: String) -> Soul:
@@ -150,6 +154,45 @@ func _flock(n: int, cx: float, cy: float, rx: float, ry: float, area: Rect2) -> 
 		_beast("pombo%d" % k, "pigeon", cx + cos(a) * q * rx, cy + sin(a) * q * ry, area, {"shy": 1.9, "fast": 4.2, "slow": 0.6, "kind": "bird"})
 
 
+func _seagulls(n: int, over: Vector2 = Vector2(12.0, 9.0)) -> void:
+	_over = over
+	for k in n:
+		var g: MeshInstance3D = ToyModels.toy("gaivota")
+		if g != null:
+			g.layers = 1
+			add_child(g)
+			_gulls.append(g)
+
+
+## what stands beside a road at the crossroads of the dunes, while the verse is being followed
+func put_mark(what: String, at: Vector3) -> void:
+	match what:
+		"canta", "quieto":
+			var post: MeshInstance3D = ToyModels.toy("fitas1")
+			var b: Soul = _put("bemtevi" if what == "canta" else "passaro%d" % souls.size(), "bemtevi", at.x, at.z, Vector2(-1, 0.3), {"kind": "still", "z": 0.0, "mode": "sing" if what == "canta" else "idle"})
+			b.body.scale = Vector3.ONE * 1.7
+			b.body.position.y = 0.72
+			b.y0 = 0.72
+			if post != null:
+				post.free()
+			var stump: MeshInstance3D = ToyModels.toy("tronco")
+			if stump != null:
+				stump.position = Vector3(at.x, 0.42, at.z)
+				stump.rotation = Vector3(0.0, 0.6, PI * 0.5)
+				add_child(stump)
+			if what == "canta":
+				_singer = b
+		_:
+			var n: MeshInstance3D = ToyModels.toy(what)
+			if n == null:
+				return
+			n.position = Vector3(at.x, 0.0, at.z)
+			n.scale = Vector3.ONE * (0.82 if what in ["torto", "reto"] else 1.35)
+			add_child(n)
+	terrain.register_obstacle_circle(Vector2(at.x, at.z), 0.3)
+	terrain.rebuild_nav()
+
+
 func populate(key: String, f: Dictionary) -> void:
 	clear()
 	if _signs == null:
@@ -212,12 +255,7 @@ func populate(key: String, f: Dictionary) -> void:
 			_who("mare", 20.9, 6.5)
 			for q: Vector2 in [Vector2(9.4, 13.6), Vector2(14.6, 14.4), Vector2(6.0, 11.6)]:
 				crabs.append(_beast("siri%d" % crabs.size(), "crab", q.x, q.y, Rect2(4.6, 10.6, 11.4, 4.8), {"shy": 1.3, "fast": 2.2}).body)
-			for k in 3:
-				var g: MeshInstance3D = ToyModels.toy("gaivota")
-				if g != null:
-					g.layers = 1
-					add_child(g)
-					_gulls.append(g)
+			_seagulls(3)
 		"tunel":
 			for q: Vector2 in [Vector2(16.6, 2.0), Vector2(17.6, 3.4), Vector2(18.4, 2.2), Vector2(15.8, 3.2), Vector2(17.2, 1.4)]:
 				bats.append(_put("bat%d" % bats.size(), "bat", q.x, q.y, Vector2(1, 1), {"z": 1.25, "kind": "bat", "named": false, "seed": _r(0, 9)}).body)
@@ -344,6 +382,97 @@ func populate(key: String, f: Dictionary) -> void:
 			_who("chapin", 9.8, 8.4, Vector2(0.2, 1), {"mode": "work"})
 			_who("cuigno", 19.4, 12.4, Vector2(-1, 0.5), {"solid": 0.6})
 			_put("pavao", "pavao", 21.6, 13.2, Vector2(1, 1), {"kind": "peacock", "area": Rect2(19.4, 11.4, 5.0, 5.0), "slow": 0.5})
+		"barra":
+			_cat()
+			_who("dani", 11.4, 13.0, Vector2(1, -0.5), {"sign": not bool(f.get("dia_prova", false)) or bool(f.get("cap4", false))})
+			_who("otto", 15.2, 12.8, Vector2(-0.4, -1), {"mode": "photo"})
+			_who("nono", 12.5, 10.8, Vector2(0.2, 1), {"mode": "wave"})
+			_who("mico", 19.7, 9.1, Vector2(0.4, 1), {"kind": "still", "solid": 0.3, "sign": not bool(f.get("mico_ok", false))})
+			_walker("bia", [Vector2(4.4, 12.6), Vector2(9.8, 11.4), Vector2(18.6, 12.6), Vector2(23.4, 11.2)])
+			_walker("raul", [Vector2(22.6, 12.4), Vector2(17.8, 10.9), Vector2(6.8, 12.4)])
+			for q: Vector2 in [Vector2(8.0, 16.2), Vector2(13.6, 16.4)]:
+				crabs.append(_beast("siri%d" % crabs.size(), "crab", q.x, q.y, Rect2(5.4, 14.6, 12.0, 2.2), {"shy": 1.3, "fast": 2.2}).body)
+			_seagulls(3, Vector2(13.0, 9.0))
+		"mercado":
+			_cat()
+			_who("zefa", 11.2, 9.2, Vector2(-0.1, 1), {"mode": "work"})
+			_who("bento", 22.2, 11.4, Vector2(-1, -0.4))
+			_who("valdir", 3.4, 5.4, Vector2(0.8, 1))
+			_who("juca", 18.9, 8.3, Vector2(-0.4, 1), {"sign": not bool(f.get("fita", false)), "mode": "wave"})
+			_walker("bia", [Vector2(13.0, 6.0), Vector2(20.8, 6.6), Vector2(24.6, 9.8), Vector2(16.0, 10.4)])
+			_walker("raul", [Vector2(3.8, 8.4), Vector2(11.4, 11.2), Vector2(17.8, 9.8)])
+			_flock(7, 15.4, 9.6, 1.5, 0.9, Rect2(12.6, 8.6, 7.0, 3.0))
+			_seagulls(3, Vector2(15.0, 13.0))
+		"pelourinho":
+			_cat()
+			if bool(f.get("festa", false)):
+				_who("tiao", 9.6, 14.2, Vector2(0.6, 1), {"mode": "drum"})
+				_who("nina", 7.2, 13.9, Vector2(0.8, 1), {"mode": "drum"})
+				_who("dudu", 10.9, 16.0, Vector2(-0.2, 1), {"mode": "drum"})
+				_who("caco", 6.9, 17.0, Vector2(1, 0.6), {"mode": "drum"})
+				_who("dani", 13.2, 14.6, Vector2(-0.6, 1), {"mode": "dance", "sign": bool(f.get("tambores_ok", false))})
+				_who("otto", 14.6, 13.2, Vector2(-1, 0.6), {"mode": "dance"})
+				_who("jacira", 8.8, 9.8, Vector2(0.4, 1), {"mode": "dance"})
+				_who("andorinha", 12.8, 7.6, Vector2(0.4, 1), {"mode": "play"})
+				_who("grilo", 13.8, 9.2, Vector2(1, 0), {"mode": "ginga"})
+				_who("pitanga", 15.3, 9.2, Vector2(-1, 0), {"mode": "ginga"})
+				_who("iara", 12.2, 17.2, Vector2(-0.4, -1), {"mode": "dance"})
+				_who("kaue", 13.8, 16.4, Vector2(-1, 0.2), {"mode": "dance"})
+				_who("nono", 16.2, 15.0, Vector2(-1, 0.4), {"mode": "wave"})
+				_who("zefa", 16.8, 11.2, Vector2(-0.6, 1), {"mode": "dance"})
+				_who("bento", 18.4, 12.6, Vector2(-1, 0.6))
+				_who("valdir", 19.0, 7.6, Vector2(-0.6, 1), {"mode": "dance"})
+			else:
+				var leaving: bool = bool(f.get("manha", false))
+				_who("jacira", 8.9, 9.8, Vector2(0.3, 1), {"mode": "work"})
+				_who("andorinha", 12.8, 7.5, Vector2(0.5, 1), {"mode": "play"})
+				_who("grilo", 13.7, 8.9, Vector2(1, 0), {"mode": "ginga"})
+				_who("pitanga", 15.2, 8.9, Vector2(-1, 0), {"mode": "ginga"})
+				_who("tiao", 10.4, 14.8, Vector2(0.4, 1))
+				_who("nina", 6.8, 14.4, Vector2(1, 0.8), {"mode": "drum", "sign": false})
+				_who("dudu", 7.4, 17.2, Vector2(1, 0.2), {"mode": "drum", "sign": false})
+				if leaving:
+					_who("otto", 7.8, 21.2, Vector2(1, -0.4))
+					_who("dani", 8.4, 19.6, Vector2(-0.2, 1))
+				_walker("bia", [Vector2(5.4, 5.6), Vector2(11.4, 5.0), Vector2(20.0, 5.0), Vector2(19.0, 10.6)])
+				_walker("raul", [Vector2(16.6, 14.6), Vector2(10.6, 17.8), Vector2(5.4, 12.6)])
+				_flock(6, 16.6, 16.6, 1.4, 1.0, Rect2(14.4, 14.8, 5.4, 4.4))
+			_put("caramelo", "caramelo", 10.2, 12.0, Vector2(1, 0.4), {"kind": "still", "solid": 0.32, "turns": true})
+		"porto":
+			_cat()
+			var today: bool = bool(f.get("dia_prova", false))
+			_who("nara", 13.3, 12.6, Vector2(0.5, -1), {"mode": "wave" if today else "idle"})
+			_who("iara", 17.8, 12.6, Vector2(-0.4, -1))
+			_who("kaue", 18.6, 10.2, Vector2(-1, 0.4))
+			if today and not bool(f.get("cap4", false)):
+				_who("otto", 11.7, 9.6, Vector2(0.6, 1), {"mode": "photo"})
+				_who("dani", 15.4, 8.8, Vector2(-0.2, 1), {"mode": "wave"})
+				_who("nono", 21.6, 10.4, Vector2(-1, 0.4), {"mode": "wave"})
+				if bool(f.get("prova_ok", false)):
+					_who("tiao", 12.6, 11.0, Vector2(-0.6, -0.4))
+			for q: Vector2 in [Vector2(6.0, 12.6), Vector2(21.6, 13.4), Vector2(12.0, 13.6)]:
+				crabs.append(_beast("siri%d" % crabs.size(), "crab", q.x, q.y, Rect2(4.6, 11.8, 18.0, 2.0), {"shy": 1.3, "fast": 2.2}).body)
+			_walker("bia", [Vector2(5.0, 4.4), Vector2(14.0, 4.8), Vector2(24.0, 4.2)])
+			_seagulls(3, Vector2(14.0, 12.0))
+		"dunas":
+			_cat()
+			_who("otto", 8.2, 11.2, Vector2(1, 0.2))
+			_who("dani", 11.2, 13.4, Vector2(0.4, -1))
+			if bool(f.get("cap4", false)):
+				_put("bemtevi", "bemtevi", 14.0, 13.6, Vector2(-1, 0.4), {"kind": "still", "mode": "sing"})
+		"aeroporto":
+			_cat()
+			var gone: bool = bool(f.get("cap4", false))
+			_who("rosa4", 21.6, 9.4, Vector2(-1, 0.3), {"mode": "wave"})
+			if not gone:
+				_who("otto", 9.8, 10.8, Vector2(1, 0), {"mode": "photo"})
+				_who("dani", 18.6, 9.0, Vector2(-1, 0.4))
+				_who("nono", 12.2, 11.0, Vector2(0.4, -1), {"mode": "wave"})
+				_who("jacira", 14.2, 11.4, Vector2(0.2, -1), {"mode": "wave"})
+				_who("tiao", 12.0, 8.0, Vector2(0.6, 1), {"mode": "drum"})
+				_who("iara", 16.2, 11.0, Vector2(-0.4, -1), {"mode": "wave"})
+				_who("juca", 15.4, 7.6, Vector2(0, 1), {"mode": "wave"})
+			_walker("raul", [Vector2(11.0, 6.4), Vector2(17.0, 7.0), Vector2(20.4, 11.6)])
 	terrain.rebuild_nav()
 
 
@@ -408,9 +537,10 @@ func _process(delta: float) -> void:
 	for k in _gulls.size():
 		var q: Vector2 = [Vector2(0.0, 0.0), Vector2(-0.35, 0.25), Vector2(0.32, 0.4)][k]
 		var a: float = t * 0.16 + q.x
-		_gulls[k].position = Vector3(12.0 + cos(a) * (7.0 + q.y), 3.3 + q.y + sin(a * 2.0) * 0.3, 9.0 + sin(a) * (5.4 + q.y))
+		_gulls[k].position = Vector3(_over.x + cos(a) * (7.0 + q.y), 3.3 + q.y + sin(a * 2.0) * 0.3, _over.y + sin(a) * (5.4 + q.y))
 		_gulls[k].rotation.y = -atan2(cos(a) * 5.4, -sin(a) * 7.0)
 		((_gulls[k] as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("shift", 0.0)
+	_sing(delta)
 	_raise_signs()
 	if dark_feet or _feet != null:
 		_shade_feet()
@@ -419,6 +549,24 @@ func _process(delta: float) -> void:
 		_whale_up = sin(ph / 0.3 * PI) if ph < 0.3 else 0.0
 		_whale.visible = _whale_up > 0.02
 		_whale.position.y = (_whale_up - 1.0) * 0.72
+
+
+## the one that knows the way sings its own name now and then
+func _sing(delta: float) -> void:
+	if _singer == null or not is_instance_valid(_singer.body):
+		return
+	_song_t -= delta
+	if _song_t > 0.0:
+		return
+	_song_t = 3.4
+	var at: Vector3 = _singer.body.global_position + Vector3(0, 0.6, 0)
+	var near: float = clampf(1.0 - at.distance_to(marina.global_position) / 16.0, 0.25, 1.0) if is_instance_valid(marina) else 0.6
+	for q: Array in [[0.0, 79], [0.22, 84], [0.44, 81]]:
+		get_tree().create_timer(maxf(0.01, q[0])).timeout.connect(func() -> void:
+			if is_instance_valid(_singer.body) if _singer != null else false:
+				SynthAudio.play_note("bell", q[1], 0.5 * near)
+				if fx != null:
+					fx.note(at, Color("#e0a020")))
 
 
 func _raise_signs() -> void:

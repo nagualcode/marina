@@ -258,6 +258,7 @@ func _place_words() -> void:
 	else:
 		_hint.size = Vector2(_size.x - 36.0, 20)
 		_hint.position = Vector2(18, _size.y - 27)
+	UiTheme.fit_text(_hint, 12, _hint.size.x, 9)
 
 
 func _refresh() -> void:
@@ -274,8 +275,9 @@ func _refresh() -> void:
 	var m: ShaderMaterial = _sheet.material as ShaderMaterial
 	m.set_shader_parameter("kind", 1 if space else (2 if paris else 0))
 	m.set_shader_parameter("dots", _size)
-	m.set_shader_parameter("col_a", Color("#2a1f5c") if space else (Color("#f6e8cc") if paris else Color("#c4ebf5")))
-	m.set_shader_parameter("col_b", Color("#54307c") if space else (Color("#e6cb9c") if paris else Color("#79c4e6")))
+	var warm: bool = GameState.chapter == 4        # a warmer sea
+	m.set_shader_parameter("col_a", Color("#2a1f5c") if space else (Color("#f6e8cc") if paris else (Color("#a6ebe6") if warm else Color("#c4ebf5"))))
+	m.set_shader_parameter("col_b", Color("#54307c") if space else (Color("#e6cb9c") if paris else (Color("#43bccb") if warm else Color("#79c4e6"))))
 	m.set_shader_parameter("col_c", Color("#a8407e"))
 	_place_words()
 	_art.queue_redraw()
@@ -310,6 +312,8 @@ func _draw_art() -> void:
 	var space: bool = GameState.chapter == 2
 	if GameState.chapter == 3:
 		_paint_paris()
+	elif GameState.chapter == 4:
+		_paint_bahia(d)
 	else:
 		for pk: String in d["keys"]:
 			_paint_land(pk, d, space)
@@ -557,6 +561,10 @@ func _paint_paris() -> void:
 	_art.draw_set_transform(Vector2.ZERO)
 	# a compass in the corner
 	var cc: Vector2 = Vector2(46.0, 84.0) if not lying else Vector2(_size.x * 0.035 + 14.0, _size.y - 38.0)
+	_compass(cc)
+
+
+func _compass(cc: Vector2) -> void:
 	_art.draw_circle(cc, 19.0, Color(1, 0.985, 0.94, 0.9), true, -1.0, true)
 	_art.draw_arc(cc, 19.0, 0.0, TAU, 40, Color("#b98f5c"), 1.8, true)
 	for k in 4:
@@ -565,3 +573,102 @@ func _paint_paris() -> void:
 		var v: Vector2 = Vector2(-u.y, u.x)
 		_art.draw_colored_polygon(PackedVector2Array([cc + u * 16.0, cc + v * 4.0, cc]), Color("#d8574a") if k == 0 else Color("#8a6a4c"))
 		_art.draw_colored_polygon(PackedVector2Array([cc + u * 16.0, cc - v * 4.0, cc]), Color("#ee7a6a") if k == 0 else Color("#b9966c"))
+
+
+# ---------- Bahia: the city on its tongue of land, between the bay and the open sea ----------
+## a closed line that goes softly through the points given (in parts of the sheet)
+func _round(ring: Array) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	var n: int = ring.size()
+	for i in n:
+		var q: Array = [ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n], ring[(i + 2) % n]].map(func(v: Array) -> Vector2: return Vector2(v[0], v[1]) * _size)
+		for k in 12:
+			out.append((q[1] as Vector2).cubic_interpolate(q[2], q[0], q[3], float(k) / 12.0).clamp(Vector2(7, 7), _size - Vector2(7, 7)))
+	return out
+
+
+func _grown(p: PackedVector2Array, by: float, col: Color, down: float = 0.0) -> void:
+	for q: PackedVector2Array in Geometry2D.offset_polygon(p, by, Geometry2D.JOIN_ROUND):
+		if down != 0.0:
+			for i in q.size():
+				q[i].y += down
+		_shape(_art, q, col)
+
+
+func _palm(p: Vector2, s: float, lean: float) -> void:
+	var top: Vector2 = p + Vector2(lean * 5.0, -17.0) * s
+	_art.draw_set_transform(p, 0.0, Vector2(1.0, 0.4))
+	_art.draw_circle(Vector2.ZERO, 6.5 * s, Color(0.2, 0.25, 0.1, 0.2), true, -1.0, true)
+	_art.draw_set_transform(Vector2.ZERO)
+	_art.draw_polyline(PackedVector2Array([p, p + Vector2(lean * 1.4, -9.0) * s, top]), Color("#9a6a40"), 2.6 * s, true)
+	for k in 6:
+		var a: float = -PI * 0.5 + (float(k) - 2.5) * 0.92
+		var u: Vector2 = Vector2(cos(a), sin(a) * 0.72)
+		var leaf: PackedVector2Array = PackedVector2Array([top, top + u * 5.5 * s + Vector2(0, -2.6) * s, top + u * 11.0 * s + Vector2(0, 2.4) * s, top + u * 5.0 * s + Vector2(0, 1.0) * s])
+		_art.draw_colored_polygon(leaf, Color("#3f9a4a") if k % 2 == 0 else Color("#5cb84e"))
+
+
+func _boat(p: Vector2, s: float, sail: Color) -> void:
+	_art.draw_polyline(PackedVector2Array([p + Vector2(-13, 7) * s, p + Vector2(-4, 8.5) * s, p + Vector2(5, 7) * s, p + Vector2(14, 8.5) * s]), Color(1, 1, 1, 0.75), 1.6, true)
+	_art.draw_colored_polygon(PackedVector2Array([p + Vector2(-10, 0) * s, p + Vector2(11, 0) * s, p + Vector2(7, 6) * s, p + Vector2(-7, 6) * s]), Color("#b4683c"))
+	_art.draw_line(p + Vector2(-10, 0) * s, p + Vector2(11, 0) * s, Color("#fff4dc"), 1.8 * s, true)
+	_art.draw_line(p, p + Vector2(0, -20) * s, Color("#7a4a30"), 1.6 * s, true)
+	_art.draw_colored_polygon(PackedVector2Array([p + Vector2(1, -20) * s, p + Vector2(12, -3) * s, p + Vector2(1, -2) * s]), sail)
+	_art.draw_colored_polygon(PackedVector2Array([p + Vector2(-1, -17) * s, p + Vector2(-1, -2) * s, p + Vector2(-8, -3) * s]), sail.lightened(0.35))
+
+
+func _paint_bahia(d: Dictionary) -> void:
+	var lying: bool = _size.x > _size.y * 1.15
+	var land: PackedVector2Array = _round([[0.17, 0.26], [0.33, 0.19], [0.6, 0.16], [0.88, 0.17], [0.955, 0.36], [0.945, 0.58], [0.83, 0.79], [0.66, 0.9], [0.5, 0.86], [0.4, 0.93], [0.27, 0.96], [0.17, 0.86], [0.06, 0.72], [0.045, 0.5], [0.13, 0.39]] if lying \
+		else [[0.15, 0.2], [0.35, 0.115], [0.66, 0.1], [0.9, 0.135], [0.95, 0.33], [0.93, 0.56], [0.78, 0.7], [0.6, 0.76], [0.54, 0.86], [0.4, 0.925], [0.23, 0.9], [0.13, 0.76], [0.06, 0.62], [0.085, 0.48], [0.1, 0.33]])
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 411
+	# the shallows
+	_grown(land, 22.0, Color(0.62, 0.95, 0.93, 0.35))
+	_grown(land, 13.0, Color(0.74, 0.98, 0.95, 0.55))
+	_grown(land, 6.5, Color(1, 1, 1, 0.8))
+	# waves all over the rest of the sea
+	var far: Array = Geometry2D.offset_polygon(land, 27.0, Geometry2D.JOIN_ROUND)
+	var y: float = 52.0
+	var odd: int = 0
+	while y < _size.y - 34.0:
+		var x: float = 22.0 + 21.0 * float(odd % 2)
+		while x < _size.x - 26.0:
+			var c: Vector2 = Vector2(x + rng.randf_range(-6, 6), y + rng.randf_range(-4, 4))
+			var free: bool = true
+			for q: PackedVector2Array in far:
+				free = free and not Geometry2D.is_point_in_polygon(c, q)
+			if free:
+				_art.draw_arc(c + Vector2(-5, 0), 5.0, PI * 1.12, PI * 1.88, 10, Color(1, 1, 1, 0.62), 1.7, true)
+				_art.draw_arc(c + Vector2(4.4, 0), 5.0, PI * 1.12, PI * 1.88, 10, Color(1, 1, 1, 0.62), 1.7, true)
+			x += 42.0
+		y += 25.0
+		odd += 1
+	# sand, grass, and the light in the middle of it
+	_grown(land, 1.0, Color("#c9a868"), 4.0)
+	_grown(land, 0.0, Color("#f8e8bc"))
+	_grown(land, -9.0, Color("#8fc25e"), 1.8)
+	_grown(land, -9.0, Color("#a9d873"))
+	_grown(land, -24.0, Color("#b9e287"))
+	# the high city and the low city: a green wall between them
+	var wall: Array = [[0.425, 0.235], [0.42, 0.42], [0.395, 0.6]] if lying else [[0.4, 0.13], [0.405, 0.3], [0.37, 0.45]]
+	_river(wall, 11.0, Color("#6fae4e"))
+	_river(wall, 5.0, Color("#86c25c"))
+	# the white dunes and the dark lake
+	var r: float = _radius()
+	var c0: Vector2 = _spots["dunas"]
+	for q: Array in [[-0.95, 0.42, 0.66], [0.85, 0.5, 0.62], [0.0, 0.1, 1.12], [0.55, -0.55, 0.6], [-0.7, -0.4, 0.62]]:
+		var at: Vector2 = c0 + Vector2(q[0], q[1]) * r
+		for z: Array in [[2.5, Color("#e2cfa4")], [0.0, Color("#fff6e2")]]:
+			for part: PackedVector2Array in Geometry2D.intersect_polygons(_blob(at + Vector2(0, float(z[0])), r * float(q[2]), 1.3, at.x, 0.05), land):
+				_shape(_art, part, z[1])
+	for pk: String in d["keys"]:
+		if pk != "dunas":
+			_shape(_art, _blob(_spots[pk], r * 0.94, 1.24, (_spots[pk] as Vector2).x * 0.03, 0.05), Color(Color(str((d["colors"] as Dictionary)[pk])), 0.72))
+	# palm trees along the open sea, boats in the bay
+	for q: Array in ([[0.24, 0.29, 1.0], [0.62, 0.27, -0.6], [0.7, 0.24, 0.8], [0.9, 0.62, 1.0], [0.79, 0.79, 0.9], [0.5, 0.79, -0.8], [0.45, 0.72, 0.5], [0.07, 0.68, -0.9], [0.2, 0.88, -0.8]] if lying \
+		else [[0.2, 0.2, -0.8], [0.7, 0.165, 0.6], [0.62, 0.42, -0.5], [0.9, 0.44, 0.9], [0.62, 0.7, 0.8], [0.52, 0.66, -0.5], [0.52, 0.8, 0.9], [0.13, 0.7, -0.9], [0.5, 0.46, 0.5]]):
+		_palm(Vector2(q[0], q[1]) * _size, 1.0 if _size.x > 330.0 else 0.85, float(q[2]))
+	for q: Array in ([[0.05, 0.27, "#ffd45e"], [0.93, 0.88, "#ff8a6a"], [0.56, 0.955, "#ffffff"]] if lying else [[0.85, 0.8, "#ff8a6a"], [0.07, 0.86, "#ffd45e"], [0.68, 0.9, "#ffffff"]]):
+		_boat(Vector2(q[0], q[1]) * _size, 1.0, Color(str(q[2])))
+	_compass(Vector2(_size.x - 42.0, _size.y - 62.0) if not lying else Vector2(_size.x * 0.035 + 14.0, _size.y - 38.0))

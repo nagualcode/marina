@@ -8,14 +8,18 @@ import movers, props
 
 LK, FPS, SECS = 2.0, 30, 26
 CARDS = {'colina': 'ART3.hill', 'janela': 'ART3.window1', 'sono': 'ART3.asleep', 'voo': 'ART3.fly', 'manha': 'ART3.bed', 'ferias': 'CARDS3.ferias', 'chuva': 'CARDS3.chuva',
-         'vortice': 'CARDS3.vortice', 'conta': 'CARDS3.conta', 'aurora': 'CARDS3.aurora', 'abraco': 'CARDS3.abraco', 'escada': 'escada'}
-CHAPTER = {'sono': 2, 'voo': 2, 'manha': 2, 'ferias': 3, 'chuva': 3, 'vortice': 3, 'conta': 3, 'aurora': 3, 'abraco': 3, 'escada': 3}
-PLACES = {1: ['vila', 'bosque', 'praia', 'tunel', 'colina'], 2: ['cratera', 'feira', 'jardim', 'deserto', 'piramide'], 3: ['dauphine', 'cais', 'notredame', 'torres', 'marte', 'montmartre', 'bagatelle']}
+         'vortice': 'CARDS3.vortice', 'conta': 'CARDS3.conta', 'aurora': 'CARDS3.aurora', 'abraco': 'CARDS3.abraco', 'escada': 'escada',
+         'convite': 'convite', 'chegada4': 'chegada4', 'noite4': 'noite4', 'podio4': 'podio4', 'festa4': 'festa4', 'mapa4': 'mapa4', 'fita4': 'fita4', 'voo4': 'voo4'}
+CHAPTER = {'sono': 2, 'voo': 2, 'manha': 2, 'ferias': 3, 'chuva': 3, 'vortice': 3, 'conta': 3, 'aurora': 3, 'abraco': 3, 'escada': 3,
+           'convite': 4, 'chegada4': 4, 'noite4': 4, 'podio4': 4, 'festa4': 4, 'mapa4': 4, 'fita4': 4, 'voo4': 4}
+PLACES = {1: ['vila', 'bosque', 'praia', 'tunel', 'colina'], 2: ['cratera', 'feira', 'jardim', 'deserto', 'piramide'], 3: ['dauphine', 'cais', 'notredame', 'torres', 'marte', 'montmartre', 'bagatelle'],
+          4: ['barra', 'mercado', 'pelourinho', 'porto', 'dunas', 'aeroporto']}
 # the name of the challenge in the Godot game, its chapter, the place where it happens, what opens it
 SETS = {'musicbox': (1, 'vila', 'MINI.musicbox()'), 'cook': (1, 'vila', 'MINI.cook()'), 'frogs': (1, 'bosque', 'MINI.frogs()'), 'chimes': (1, 'colina', 'MINI.chimesPlay()'), 'luminhos': (1, 'bosque', None),
         'rhythm': (2, 'feira', None), 'dance': (2, 'feira', 'MINI2.dance()'), 'breathe': (2, 'jardim', None), 'crank': (2, 'cratera', None), 'dunes': (2, 'deserto', None), 'floor': (2, 'piramide', None),
         'trunk': (3, 'sotao', None), 'bochas': (3, 'dauphine', None), 'bell_chimes': (3, 'torres', 'MINI3.bells()'), 'rings': (3, 'marte', None), 'paints': (3, 'montmartre', None), 'varnish': (3, 'bagatelle', None),
-        'watch': (3, 'bagatelle', None)}
+        'watch': (3, 'bagatelle', None),
+        'cocos': (4, 'barra', None), 'frutas': (4, 'mercado', None), 'capoeira': (4, 'pelourinho', None), 'tambores': (4, 'pelourinho', None)}
 
 # sets that show more of their sides on an upright screen than the web version did
 WIDER = {'bell_chimes': 4.7, 'musicbox': 3.9}
@@ -37,7 +41,7 @@ def main(page, only):
     for name, code in CARDS.items():
         if not want('cards', name):
             continue
-        at(CHAPTER.get(name, 1), {1: 'vila', 2: 'cratera', 3: 'sotao'}[CHAPTER.get(name, 1)])
+        at(CHAPTER.get(name, 1), {1: 'vila', 2: 'cratera', 3: 'sotao', 4: 'barra'}[CHAPTER.get(name, 1)])
         r = S.js('a=>BK.filmPage(...a)', [code, 1.5, FPS * SECS, FPS, 1.5])
         fr, sp = unfilm(r, un)
         rest, m, st = movers.model(S, names, fr, sp, [0, 0, 0], FPS, longest=12.5, keep_still=True, tol=.006)

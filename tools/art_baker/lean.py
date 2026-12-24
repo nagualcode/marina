@@ -23,7 +23,7 @@ FINE = .0026             # how far a facet may fall from the round shape, in til
 FEW = 12000              # a group with fewer triangles than this melts into the block
 HEAVY = 42000            # a group with more than this is cut in two, so that the half that is not seen costs nothing
 WIDE = 60000             # points in a block: with fewer than 65536 its triangles take half the room
-CALLED = {'moinho', 'laranjeira'}      # moving things that the stories shake or hurry by name
+CALLED = {'moinho', 'laranjeira', 'mangueira'}      # moving things that the stories shake or hurry by name
 PLAIN, SKIN, WALL, GLASS = 'block', 'block_skin', 'block_walls', 'block_glass'
 
 _s = json.load(open(os.path.join(OUT, 'shapes.json')))['shapes']

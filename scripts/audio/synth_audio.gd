@@ -15,12 +15,14 @@ const SONGS: Dictionary = {
 	"title": [0, false], "vila": [7, false], "festa": [7, false], "bosque": [2, true], "praia": [5, false], "tunel": [4, true], "colina": [3, false],
 	"cratera": [9, false], "feira0": [4, true], "feira": [4, true], "jardim": [2, true], "deserto": [4, false], "piramide0": [9, true], "piramide": [9, true], "voo": [0, false],
 	"sotao": [2, false], "dauphine": [5, false], "cais": [9, false], "notredame": [2, true], "torres": [4, false], "marte": [0, false], "montmartre": [0, true], "bagatelle": [7, false], "aurora": [2, false], "voo3": [2, false],
+	"barra": [2, false], "mercado": [7, false], "pelourinho": [4, true], "olodum": [9, true], "porto": [10, false], "prova": [2, false], "dunas": [9, false], "aeroporto": [0, false], "noite": [0, false], "voo4": [2, false],
 }
 const JOY: Array[int] = [0, 2, 4, 7, 9]
 const BLUE: Array[int] = [0, 3, 5, 7, 10]
 const STEPS: Dictionary = {1: 0, 2: 1, 3: 2, 5: 3, 6: 4}      ## the degrees of the scale the effects are written in
 const VOICES: int = 14
 const QUIET: float = -60.0
+const UPBEAT: float = 6144.0 / 44100.0       ## every song is recorded from a little before its first note (EARLY, in gravar.py)
 
 var enabled: bool = true
 var ducked: bool = false
@@ -137,6 +139,14 @@ func stop_song() -> void:
 	set_process(false)
 	for k in 2:
 		_leave(k, 0.3)
+
+
+## how many seconds into the song the ears are (counted from its first beat); -1 while there is nothing to hear
+func song_clock() -> float:
+	var d: AudioStreamPlayer = _decks[_deck] if not _headless else null
+	if d == null or _asked != "" or not d.playing or d.stream_paused or AudioServer.get_driver_name() == "Dummy":
+		return -1.0
+	return d.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() - UPBEAT
 
 
 ## Round and round without a seam: the file goes on for a moment after its last bar and begins out of nothing, and the engine

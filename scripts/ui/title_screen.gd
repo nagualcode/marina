@@ -248,20 +248,27 @@ func _build_ui() -> void:
 	_build_confirm_modal(cl)
 
 
+## the chapters: their name, the little model beside it and how far up it sits, the colour behind it and the colour of the button
+const CHAPTERS: Dictionary = {
+	1: ["O gatinho e o vento", "mini_vila", -26.0, "#bfe8f4", ""],
+	2: ["O sonho das estrelas", "mini_cratera", -25.0, "#4a3a86", "#7c4ec8"],
+	3: ["O colar do tempo", "mini_marte", -22.0, "#f3e0bd", "#2f6b5a"],
+	4: ["O mar da Bahia", "mini_barra", -25.0, "#8fe0e2", "#0d7f96"],
+}
 var _ch_cards: Dictionary = {}
 var _pending_new_chapter: int = 1
+var _slim: bool = false            ## low screens: the four chapters sit closer together
 
 
 func _build_chapter_cards(parent: VBoxContainer) -> void:
 	_ch_cards.clear()
-	for ch in [1, 2, 3]:
+	for ch: int in CHAPTERS:
 		_ch_cards[ch] = _make_chapter_card(parent, ch)
 
 
 func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	var card: PanelContainer = PanelContainer.new()
 	card.custom_minimum_size = Vector2(364, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.paper(22, 9, 8, 4))
 	parent.add_child(card)
 
 	var h: HBoxContainer = HBoxContainer.new()
@@ -269,13 +276,11 @@ func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	card.add_child(h)
 
 	# a little model of where the chapter begins
+	var look: Array = CHAPTERS[ch] as Array
 	var tile: Panel = Panel.new()
-	tile.custom_minimum_size = Vector2(56, 52)
-	tile.add_theme_stylebox_override("panel", UiTheme.box([Color("#bfe8f4"), Color("#4a3a86"), Color("#f3e0bd")][ch - 1], 15, Color.TRANSPARENT, 0, 0, 0, 0))
+	tile.add_theme_stylebox_override("panel", UiTheme.box(Color(str(look[3])), 15, Color.TRANSPARENT, 0, 0, 0, 0))
 	h.add_child(tile)
-	var pic: TextureRect = UiTheme.photo_rect(["mini_vila", "mini_cratera", "mini_marte"][ch - 1], 82.0)
-	pic.position = Vector2(-13, [-26, -25, -22][ch - 1])
-	pic.size = Vector2(82, 82)
+	var pic: TextureRect = UiTheme.photo_rect(str(look[1]), 82.0)
 	tile.add_child(pic)
 
 	var txt: VBoxContainer = VBoxContainer.new()
@@ -298,11 +303,10 @@ func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	h.add_child(btns)
 
 	var has_save: bool = GameState.has_save(ch)
-	var btn_col: Color = UiTheme.COL_CORAL if ch == 1 else (Color("#7c4ec8") if ch == 2 else Color("#2f6b5a"))
+	var btn_col: Color = UiTheme.COL_CORAL if ch == 1 else Color(str(look[4]))
 	var btn_border: Color = UiTheme.COL_CORAL_DARK if ch == 1 else btn_col.darkened(0.24)
 
 	var btn_cont: Button = Button.new()
-	btn_cont.custom_minimum_size = Vector2(104, 42)
 	UiTheme.style_button(btn_cont, btn_col, Color("#ffffff"), 18, btn_border, 2, 15, 12, 6)
 	btn_cont.visible = has_save
 	btn_cont.pressed.connect(func() -> void: _launch_chapter(ch, false))
@@ -320,13 +324,12 @@ func _make_chapter_card(parent: VBoxContainer, ch: int) -> Dictionary:
 	btns.add_child(btn_new)
 
 	var btn_start: Button = Button.new()
-	btn_start.custom_minimum_size = Vector2(96, 42)
 	UiTheme.style_button(btn_start, btn_col, Color("#ffffff"), 20, btn_border, 2, 16, 14, 6)
 	btn_start.visible = not has_save
 	btn_start.pressed.connect(func() -> void: _launch_chapter(ch, true))
 	btns.add_child(btn_start)
 
-	return {"card": card, "small": sm, "title": ti, "cont": btn_cont, "new": btn_new, "start": btn_start}
+	return {"card": card, "tile": tile, "pic": pic, "up": float(look[2]), "small": sm, "title": ti, "cont": btn_cont, "new": btn_new, "start": btn_start}
 
 
 func _build_language_bar(parent: VBoxContainer) -> void:
@@ -447,6 +450,8 @@ func _on_layout_changed(info: Dictionary) -> void:
 	_title_room = sz.x - l - 20.0 if is_portrait else sz.x - l - 364.0 - 60.0
 	_title_high = 104.0 if is_portrait and sz.y > 760.0 else 84.0
 	_card_wide = minf(sz.x - l, 460.0) if is_portrait else 364.0
+	_slim = sz.y < (720.0 if is_portrait else 470.0)
+	_right_col.add_theme_constant_override("separation", 5 if _slim else 8)
 	_size_logo()
 	_fit_cards()
 
@@ -460,9 +465,17 @@ var _card_wide: float = 364.0
 
 ## the names of the chapters fit beside their buttons in any language, on the narrowest phone
 func _fit_cards() -> void:
+	var side: float = 42.0 if _slim else 52.0
 	for ch in _ch_cards:
 		var card: Control = _ch_cards[ch]["card"] as Control
 		card.custom_minimum_size.x = _card_wide
+		card.add_theme_stylebox_override("panel", UiTheme.paper(18, 8, 5, 3) if _slim else UiTheme.paper(22, 9, 8, 4))
+		var pic: Control = _ch_cards[ch]["pic"] as Control
+		(_ch_cards[ch]["tile"] as Control).custom_minimum_size = Vector2(56.0, side)
+		pic.size = Vector2.ONE * (60.0 if _slim else 82.0)
+		pic.position = Vector2(-2.0, -15.0 + (float(_ch_cards[ch]["up"]) + 26.0) * 0.7) if _slim else Vector2(-13.0, float(_ch_cards[ch]["up"]))
+		(_ch_cards[ch]["cont"] as Control).custom_minimum_size = Vector2(104.0, side - (4.0 if _slim else 10.0))
+		(_ch_cards[ch]["start"] as Control).custom_minimum_size = Vector2(96.0, side - (4.0 if _slim else 10.0))
 		var btns: Control = (_ch_cards[ch]["start"] as Control).get_parent() as Control
 		UiTheme.fit_text(_ch_cards[ch]["title"] as Label, 17, _card_wide - 56.0 - 22.0 - 20.0 - btns.get_combined_minimum_size().x)
 
@@ -479,17 +492,12 @@ func _refresh_labels() -> void:
 	_size_logo()
 	(_btn_sound.get_node("Icon") as UiIcon).kind = "sound" if SynthAudio.enabled else "mute"
 
-	var ch_titles: Dictionary = {
-		1: "O gatinho e o vento",
-		2: "O sonho das estrelas",
-		3: "O colar do tempo",
-	}
-	for ch in [1, 2, 3]:
+	for ch: int in CHAPTERS:
 		var refs: Dictionary = _ch_cards.get(ch, {}) as Dictionary
 		if refs.is_empty():
 			continue
 		(refs["small"] as Label).text = I18n.tf("Capítulo {n}", {"n": ch})
-		(refs["title"] as Label).text = I18n.t(str(ch_titles[ch]))
+		(refs["title"] as Label).text = I18n.t(str(CHAPTERS[ch][0]))
 		(refs["cont"] as Button).text = I18n.t("Continuar")
 		(refs["new"] as Button).tooltip_text = I18n.t("Novo jogo")
 		(refs["start"] as Button).text = I18n.t("Começar")

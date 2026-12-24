@@ -4,7 +4,7 @@ Tudo o que se ouve no jogo é tocado com `nostalgia.sf2` (4,2 MB, 114 sons e 2 b
 
 | O que o jogo usa | Onde está | Formato |
 |---|---|---|
-| 25 músicas em volta contínua (36 min, 19 MB) | `audio/musicas/*.ogg` | Ogg Vorbis estéreo, 44,1 kHz, −18 LUFS |
+| 35 músicas em volta contínua (55 min, 27 MB) | `audio/musicas/*.ogg` | Ogg Vorbis estéreo, 44,1 kHz, −18 LUFS |
 | 168 notas soltas para a interface e os desafios (2 MB) | `audio/notas.res` | QOA mono, 32 kHz (a taxa do próprio soundfont) |
 
 Por que gravar antes: um sintetizador de soundfont calcula dezenas de vozes durante o jogo. A gravação pronta gasta só a leitura do arquivo, cabe reverb e coro sem custo, e a música nunca tropeça quando a imagem fica lenta.
@@ -31,9 +31,9 @@ Escolhidos medindo cada amostra do banco: afinação, firmeza do trecho que se r
 
 | Som | Programa | Serve para | Já toca em |
 |---|---|---|---|
-| Trompa | 60 | canto quente, noturno, mistério | Bosque, Jardim, Cais, Alvorada |
-| Pan Flute | 75 | ar, altura, infância | Colina, Torres, Alvorada |
-| Gaita | 22 | rua, sol, saudade | Praia, Festa |
+| Trompa | 60 | canto quente, noturno, mistério | Bosque, Jardim, Cais, Alvorada, Mercado, Porto |
+| Pan Flute | 75 | ar, altura, infância | Colina, Torres, Alvorada, Pelourinho, Dunas |
+| Gaita | 22 | rua, sol, saudade | Praia, Festa, Farol da Barra, voo sobre a baía |
 | Corne inglês (Oboé) | 68 | caverna, melancolia | Mina, Torres |
 | Flauta | 73 | leveza por cima de tudo | quase todas |
 | Trompete com surdina | 56 | cabaré, madrugada | Montmartre |
@@ -41,7 +41,7 @@ Escolhidos medindo cada amostra do banco: afinação, firmeza do trecho que se r
 | Violino (cordas) | 48 | valsa, voo | Place Dauphine, voo do 14-bis |
 | Voz sintética | 53 | sonho, espaço, robô | Cratera, voo da nave, Pirâmide |
 | Onda quadrada | 80 | solo de brinquedo, sequências | capítulo 2 |
-| Metais | 61 | funk, festa | Feira, Pirâmide |
+| Metais | 61 | funk, festa | Feira, Pirâmide, Olodum, prova de natação |
 
 **Harmonia**
 
@@ -61,6 +61,10 @@ Escolhidos medindo cada amostra do banco: afinação, firmeza do trecho que se r
 **Baixo:** contrabaixo (32) com o corpo do 87 por baixo, slap (36) para o funk.
 
 **Bateria:** kit 0 para jazz, bossa e valsa; kit 16 (*Powerful*) para funk e pista.
+
+**Bahia:** o banco não tem surdo, mas o tímpano (47) abafado com a mão vira um, e afinado: os três surdos do samba-reggae tocam as notas do baixo da música (`surdo`, no `banda.py`). O repique é o bongô, o timbal é a conga, o agogô (113) faz o ijexá. O triângulo do baião (`tri`: 60 aberto, 72 preso na mão) é calculado, e o pandeiro (`pand`) é a tecla 54 do kit 0. Na partitura do capítulo 4, `olodum()`, `ijexa()`, `baiao()`, `bossa()` e `choro()` já trazem a levada pronta.
+
+**Música de compasso com o jogo:** `SynthAudio.song_clock()` diz em que segundo da música o ouvido está. A prova de natação usa isso: a 100 batidas por minuto, o anel da braçada (1,2 s) fecha no primeiro e no terceiro tempo.
 
 ## Cuidados
 
