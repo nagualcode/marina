@@ -162,6 +162,7 @@ func _sound(audio: Node, gs: Node) -> void:
 		var loop: float = 60.0 * ogg.beat_count / ogg.bpm
 		if not ogg.loop or absf(ogg.get_length() - loop - 8192.0 / 44100.0) > 0.03 or not ogg.tags.has("looplength"):
 			short.append(id)
+	_only_the_game()
 	_assert(songs.size() == 44 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
 	var mute: Array[String] = []
 	gs.call("reset_chapter", 1)
@@ -439,6 +440,16 @@ func _zoom(w: WorldScene, gs: Node) -> void:
 	gs.call("reset_chapter", 1)
 	w._build_place_contents("vila", "start")
 	await tree.process_frame
+
+
+## a folder with pictures that the engine can see goes into the app, whole: whatever is not the game needs a .gdignore
+func _only_the_game() -> void:
+	var known: PackedStringArray = ["art", "assets", "audio", "data", "scenes", "scripts", "shaders", "tests", "tools", "android", "addons"]
+	var strays: PackedStringArray = []
+	for d: String in DirAccess.get_directories_at("res://"):
+		if not (d in known) and not d.begins_with(".") and not FileAccess.file_exists("res://%s/.gdignore" % d):
+			strays.append(d)
+	_assert(strays.is_empty(), "No folder of the project goes into the app by accident %s" % strays)
 
 
 ## every text of the stories exists in the four languages, in letters that the fonts have
