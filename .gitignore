@@ -57,3 +57,7 @@ override.cfg
 # The page (html): its letters come from npm
 html/fonte/.fontes/
 html/fonte/__pycache__/
+
+# made by nativo/conversor
+nativo/gerado/
+nativo/build/
