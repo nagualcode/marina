@@ -1,0 +1,150 @@
+// ===== Marina — the songs of chapter 3: Paris in October 1906, in the colours that Debussy and Ravel had just taught to music =====
+// Whole-tone scales, five-note scales, church modes, chords that glide side by side without asking permission, harps, a waltz that sways.
+// Every tune here is new. One of them runs through all the places: the song of the necklace (la, si, fa sharp, mi, la, re),
+// which the bells ask for and the flight finally sings at the top of its voice.
+SONGBOOK.more(({S,compose:compose0,trio,block,segs,at,deep,broken,low,mel,chord})=>{
+  // here the bows, the horns, the organ and the accordion sit in front, not behind a jazz group
+  const MIX={reed:3.1,str:2.5,brass:2.7,organ:2.8,pad:1.5,vox:1.25}, compose=(o,f)=>compose0(Object.assign({mix:MIX},o),f);
+  // chords that glide: every note of the tune carries the same shape under it, whatever the key says
+  const glide=(X,bar,str,shape,ins,v,o)=>{ o=o||{}; for(const [u,m0,d] of mel(str).notes){ const m=m0+(o.tr||0); X.put(bar*X.B+u,ins,m,d*(o.leg||.97),v,o.tune===0?0:1); for(const i of shape) X.put(bar*X.B+u,ins,m+i,d*(o.leg||.97),v*(o.k||.62)); } };
+  // a harp that runs up and comes back down inside a chord: n notes from the bottom, step by step
+  const wave=(X,b,L,k,ins,center,step,v,shape)=>{ const n=Math.round(X.B/step); for(let q=0;q<n;q++){ const vs=broken(at(L,k*X.B+q*step,X.B),center), i=shape?shape[q%shape.length]:(q<n/2?q:n-q), m=vs[((i%vs.length)+vs.length)%vs.length]+12*Math.floor(i/vs.length); X.put(b*X.B+q*step,ins,m,step*4,v*(q===0?1.25:q%2?.8:1)); } };
+  // strings under everything, and a soft plucked bass
+  const bow=(X,bar,L,v,c,ins)=>segs(L,X.B).forEach((list,k)=>{ let u=0; for(const [s,len] of list){ X.pad(bar+k,s,len,v,c||60,ins||'str',u); u+=len; } });
+  const pluck=(X,bar,L,v,o)=>segs(L,X.B).forEach((list,k)=>{ let u=0; for(const [s,len] of list){ const r=deep(s); X.put((bar+k)*X.B+u,'bass',r,Math.min(len,2.6)*.95,v); if(!o&&len>=2.9) X.put((bar+k)*X.B+u+len-1,'bass',r+(chord(s).iv.includes(6)&&!chord(s).iv.includes(7)?6:7),.9,v*.55); u+=len; } });
+
+  // ---- the attic: rain on the roof tiles, a music box, and something humming at the bottom of the trunk ----
+  S.sotao=()=>compose({gain:1.35,bpm:84,meter:3,bars:44,key:2,tone:4400,air:7000,title:'Chuva no Sótão',human:1,seed:211},X=>{
+    const CA=['Dmaj9','Bm9','Gmaj9','A7sus4','Dmaj9','F#m7',[['Gmaj9',2],['Em9',1]],[['A13',2],['A7b9',1]]], CB=['Bbmaj9','Bbmaj9','Fmaj9','Fmaj9','Gm9','C13','A7sus4','A7b9'], CT=['Dmaj9#11','E9','Dmaj9#11','C9','Bbmaj9#11','C9','E9','A7sus4'];
+    const MA="F#5:1.5 A5:.5 B5:1 | A5:2 F#5:1 | E5:1 F#5:.5 E5:.5 D5:1 | E5:3 | F#5:1.5 A5:.5 B5:1 | C#6:2 A5:1 | B5:1 A5:.5 F#5:.5 G5:1 | E5:3",
+      MB="D6:1 C6:.5 A5:.5 F5:1 | G5:1.5 A5:.5 D5:1 | C6:1 A5:.5 G5:.5 E5:1 | F5:1.5 G5:.5 A5:1 | Bb5:1 A5:.5 G5:.5 D5:1 | E5:1 G5:.5 Bb5:.5 D6:1 | E6:2 D6:1 | C#6:3",
+      TH="A5:1 B5:1 F#5:1 | E5:2 r:1 | A5:1 D5:2 | r:3 | A5:1 Bb5:1 F5:1 | E5:2 r:1 | B5:1 D5:2 | E5:3", AN="r:2 D5:1 | C#5:3 | B4:2 D5:1 | D5:3 | r:2 F#5:1 | E5:3 | D5:2 E5:1 | C#5:3";
+    const rain=(bar,L,v)=>L.forEach((c,k)=>wave(X,bar+k,L,k,'pno',77,.25,v,[4,1,3,0,5,2,4,1,3,2,1,0])); const drops=(b,n)=>{ for(let q=0;q<n;q++) if(X.R()<.6) X.put(b*3+Math.floor(X.R()*6)*.5,'drip',[74,78,81,83,86,90][Math.floor(X.R()*6)],.3,.12+X.R()*.1); };
+    for(let b=0;b<44;b++) drops(b,b<4||b>39?3:1);
+    rain(0,CA.slice(0,2),.13); X.put(0,'swish',60,1,.5);
+    rain(2,CA,.10); bow(X,2,CA,.16,58,'pad'); X.mel(2,MA,'bell',.42,{tr:12}); X.mel(2,MA,'kal',.22); pluck(X,6,CA.slice(4),.34);
+    rain(10,CA,.09); bow(X,10,CA,.2,58); pluck(X,10,CA,.42); X.mel(10,MA,'flute',.42); X.mel(10,AN,'vibe',.2);
+    rain(18,CB,.09); bow(X,18,CB,.24,58); pluck(X,18,CB,.44); X.mel(18,MB,'reed',.36); X.mel(18,MB,'bell',.12,{tr:12});
+    // the necklace: whole-tone air, no floor under it
+    CT.forEach((c,k)=>{ wave(X,26+k,CT,k,'harp',66,.25,.2,[0,1,2,3,4,5,6,5,4,3,2,1]); X.pad(26+k,c,3,.2,60,'str'); if(k%2===0) X.put((26+k)*3,'sub',low(c,2),5.6,.34); }); X.mel(26,TH,'bell',.46,{tr:12}); X.mel(26,TH,'vibe',.22); X.mel(26,TH,'vox',.1);
+    rain(34,CA,.10); bow(X,34,CA,.2,58,'pad'); pluck(X,34,CA,.4); block(X,34,MA,CA,'pno',.28,{oct:0}); X.mel(34,MA,'bell',.16,{tr:12,fade:.3}); X.mel(34,AN,'flute',.18); rain(42,CA.slice(0,2),.12); });
+
+  // ---- Place Dauphine: a waltz for chestnut leaves, an accordion that has read poetry ----
+  const DA="C5:1 A5:2 | G5:1 F5:1 A5:1 | C6:1.5 B5:.5 G5:1 | F#5:3 | Bb5:1 A5:1 D6:1 | C6:1 Bb5:1 E5:1 | G5:2 A5:1 | G5:2 r:1 | C5:1 A5:2 | G5:1 A5:1 C6:1 | D6:1.5 C6:.5 A5:1 | G5:2 F5:1 | E5:1 G5:1 C6:1 | Eb6:1 C6:1 A5:1 | Bb5:1 A5:1 E5:1 | F5:2 r:1",
+    DB="Eb6:2 C6:1 | Bb5:1 Ab5:1 G5:1 | F5:1 Ab5:1 C6:1 | Db6:1 C6:1 G5:1 | Bb5:2 G5:1 | Ab5:1 G5:1 C5:1 | Db5:1 F5:1 Bb5:1 | C6:1 Bb5:1 G5:1 | A5:2 C6:1 | B5:1 G5:1 E5:1 | D5:1 F5:1 A5:1 | Bb5:1 A5:1 D6:1 | C6:2 A5:1 | F5:1 A5:1 D6:1 | D6:1 Bb5:1 E5:1 | G5:3",
+    DC="A4:3 | C5:3 | E5:2 D5:1 | Eb5:3 | D5:3 | D5:2 Db5:1 | C5:3 | Bb4:3 | A4:3 | F5:2 E5:1 | D5:3 | D5:3 | C5:3 | C5:3 | D5:2 Db5:1 | C5:3",
+    CDA=['Fmaj9','Fmaj9','Am9','D7b9','Gm9','C13','Fmaj9','C7sus4','Fmaj9','Dm9','Bbmaj9','Ebmaj7#11','Am7','D7b9',[['Gm9',2],['C13',1]],'F69'], CDB=['Abmaj9','Fm9','Dbmaj9','Eb13','Abmaj9','Fm9','Gbmaj7#11','C7b9','Fmaj9','Am9','Gm9','C13','Fmaj9','Bbmaj9',[['Gm9',2],['C7b9',1]],'C7sus4'];
+  const waltz=(X,bar,L,o)=>{ o=Object.assign({bv:.56,cv:.13,ins:'pno',c:62,br:.8},o); segs(L,3).forEach((list,k)=>{ const b=(bar+k)*3; let u=0; for(const [s,len] of list){ X.put(b+u,'bass',deep(s)+(k%2&&!u?(chord(s).iv.includes(7)?7:6)-(deep(s)>35?12:0):0),.95,o.bv*(u?.6:1)); u+=len; } for(const q of [1,2]) X.ch(b+q,o.ins,at([list],q,3),o.c,o.len||.42,o.cv*(q===1?1:.8),4); if(o.br){ X.put(b,'swish',60,.3,.5*o.br); X.put(b+1,'brush',60,.2,.5*o.br); X.put(b+2,'brush',60,.2,.38*o.br); X.put(b,'ride',60,.3,.3*o.br); X.put(b+2,'ride',60,.3,.2*o.br); } if(o.harp&&k%2===0) wave(X,bar+k,[list],0,'harp',70,.25,o.harp,[0,1,2,3,4,5,6,7,8,9,10,11]); }); };
+  S.dauphine=()=>compose({gain:1.32,bpm:150,meter:3,bars:76,key:5,tone:5800,air:9200,title:'Valsa das Castanheiras',human:1,swing:.08,seed:221},X=>{
+    waltz(X,0,['Fmaj9','Dm9','Gm9','C13'],{br:.4,cv:.16,harp:.13}); X.mel(0,"C6:1 D6:1 A5:1 | G5:1 C6:1 F5:1 | r:1 Bb5:1 A5:1 | G5:3",'bell',.26,{tr:12});
+    waltz(X,4,CDA); X.mel(4,DA,'reed',.56); X.mel(4,DC,'str',.16);
+    waltz(X,20,CDA,{ins:'harp',cv:.2,len:.8}); bow(X,20,CDA,.15,60); X.mel(20,DA,'vibe',.42); X.mel(20,DA,'flute',.24,{tr:12}); X.mel(20,DC,'reed',.18);
+    waltz(X,36,CDB,{cv:.12,harp:.10}); bow(X,36,CDB,.2,60); X.mel(36,DB,'sax',.5); X.mel(44,"C6:3 | D6:3 | A5:3 | E6:3 | E6:3 | C6:3 | A5:3 | F6:3",'flute',.18);
+    waltz(X,52,CDA,{bv:.7}); X.mel(52,DA,'reed',.48); block(X,52,DA,CDA,'pno',.27,{oct:0}); X.mel(52,DA,'bell',.12,{tr:12}); X.mel(52,DC,'str',.2,{tr:12});
+    waltz(X,68,['Fmaj9','Dbmaj9','Fmaj9','Dbmaj9','Fmaj9','Dm9','Gm9','C7sus4'],{br:.4,cv:.15,harp:.13}); X.mel(68,"C6:1 D6:1 A5:1 | Ab5:1 Db6:1 F5:1 | C6:1 D6:1 A5:1 | Ab5:1 C6:1 Eb6:1 | C6:2 A5:1 | F5:3 | A5:2 D6:1 | C6:3",'vibe',.28); X.mel(72,"C6:1 D6:1 A5:1 | G5:1 C6:1 F5:1 | r:3 | r:3",'bell',.2,{tr:12}); });
+
+  // ---- the quay: a barcarolle; the river rocks in the harp and two old hands count the hours on wood ----
+  S.cais=()=>compose({gain:1.3,bpm:108,meter:3,bars:60,key:9,tone:5000,air:8600,title:'Barcarola dos Ponteiros',human:1,seed:231},X=>{
+    const CA=['Amaj9','Amaj9','F#m9','F#m9','Dmaj9#11','Dmaj9#11','E7sus4','E9','Amaj9','C#m9','F#m9','F#m9','Dmaj9#11','Bm9','E7sus4','E9'], CB=['Cmaj9','Am9','Fmaj9#11','G13','Cmaj9','Ebmaj9','Abmaj9','E7sus4'];
+    const MA="E5:1.5 C#5:.5 B4:1 | C#5:2 E5:1 | A5:1.5 G#5:.5 E5:1 | F#5:3 | F#5:1.5 A5:.5 C#6:1 | B5:2 G#5:1 | A5:1 F#5:1 E5:1 | B5:3 | C#6:1.5 B5:.5 G#5:1 | G#5:2 E5:1 | G#5:1.5 F#5:.5 C#5:1 | E5:3 | D5:1 F#5:1 G#5:1 | C#6:2 A5:1 | B5:1.5 A5:.5 E5:1 | F#5:3",
+      MB="E6:1.5 D6:.5 B5:1 | C6:2 G5:1 | A5:1.5 B5:.5 E6:1 | D6:3 | B5:1.5 G5:.5 E5:1 | F5:1 G5:1 Bb5:1 | C6:1.5 Bb5:.5 G5:1 | A5:3", LO="C#5:3 | B4:3 | A4:3 | C#5:3 | A4:3 | C#5:3 | D5:3 | D5:3 | E5:3 | E5:3 | C#5:3 | A4:3 | F#4:3 | D5:3 | A4:3 | G#4:3";
+    const bed=(bar,L,o)=>{ o=o||{}; L.forEach((c,k)=>{ const b=bar+k; wave(X,b,L,k,'harp',o.c||60,.25,o.h||.2,k%2?[7,6,5,4,3,2,1,0,1,2,3,4]:[0,1,2,3,4,5,6,7,8,7,6,5]); X.put(b*3,'bass',deep(c),1.4,.5*(o.b==null?1:o.b)); X.put(b*3+1.5,'bass',deep(c)+7,1.2,.34*(o.b==null?1:o.b)); if(o.str) X.pad(b,c,3,o.str,60,'str'); X.put(b*3,'wood',76,.2,.12); X.put(b*3+1.5,'wood',72,.2,.10); if(o.br) { X.put(b*3,'swish',60,.6,o.br); X.put(b*3+1.5,'swish',60,.6,o.br*.6); } if(k%8===0){ X.put(b*3,'pan',45,5,.26); X.put(b*3,'bell',69,5,.13); } }); };
+    bed(0,CA.slice(0,4),{b:.6}); bed(4,CA,{str:.12}); X.mel(4,MA,'flute',.42); X.mel(4,LO,'vibe',.14);
+    bed(20,CB,{str:.2,br:.4,c:63}); X.mel(20,MB,'str',.3); X.mel(20,MB,'vibe',.28);
+    bed(28,CA,{str:.14,br:.5}); X.mel(28,MA,'reed',.34); X.mel(28,MA,'bell',.10,{tr:12}); X.mel(28,LO,'flute',.16,{tr:12});
+    bed(44,CB,{str:.2,br:.5,c:63}); X.mel(44,MB,'sax',.46); X.mel(44,"G5:3 | E5:3 | E6:3 | F5:3 | D6:3 | G5:3 | Eb6:3 | D6:3",'flute',.16);
+    // the oldest clock of the city says its hour, in the notes of the necklace
+    bed(52,['Amaj9','Fmaj9#11','Amaj9','Fmaj9#11','Amaj9','C#m9','Dmaj9#11','E7sus4'],{b:.8}); X.mel(52,"E6:1.5 F#6:1.5 | C6:1.5 B5:1.5 | E6:1.5 A5:1.5 | r:3 | E6:1.5 F#6:1.5 | C#6:1.5 B5:1.5 | E6:1.5 A5:1.5 | r:3",'bell',.3,{tr:0}); X.mel(56,"E5:3 | G#5:3 | F#5:3 | B4:3",'flute',.2); });
+
+  // ---- Notre-Dame: an old church tune in open fifths walks out of the mist, the rose window lights up, and the mist comes back ----
+  S.notredame=()=>compose({gain:1.3,bpm:80,meter:6,bars:22,key:2,minor:1,tone:3600,air:7200,title:'Catedral na Névoa',human:1,seed:241},X=>{
+    const CH="D5:2 F5:1 E5:1 D5:1 C5:1 | D5:4 r:2 | F5:2 G5:1 A5:1 G5:1 E5:1 | F5:4 r:2 | A5:2 C6:1 B5:1 A5:1 G5:1 | A5:3 E5:3 | F5:1 G5:1 E5:2 C5:2 | D5:6", RO="G5:3 A5:3 | B5:2 A5:1 F#5:3 | A5:3 B5:3 | C#6:2 B5:1 G#5:3 | B5:3 C#6:3 | D#6:2 C#6:1 A#5:3";
+    const toll=(b,m,v)=>{ X.put(b*6,'bell',m,6,v); X.put(b*6,'pan',m-12,6,v*.9); X.put(b*6+3,'bell',m+7,4,v*.4); }, floor=(b,n,m,v)=>{ X.put(b*6,'sub',m,n*6*.98,v); X.put(b*6,'str',m+24,n*6*.98,v*.5); X.put(b*6,'str',m+31,n*6*.98,v*.45); };
+    X.put(0,'swish',60,3,.5); floor(0,2,26,.42); toll(0,50,.56); toll(1,50,.42); wave(X,1,['D5','D5'],0,'harp',62,.5,.2,[0,1,2,3,4,5]);
+    // far away, very soft
+    floor(2,4,26,.42); glide(X,2,CH.split('|').slice(0,4).join('|'),[-5,-12],'organ',.29); toll(4,50,.32); floor(6,2,33,.36); floor(8,1,29,.36); floor(9,1,26,.4); glide(X,6,CH.split('|').slice(4).join('|'),[-5,-12],'organ',.31); X.mel(6,"r:6 | r:3 C6:1 D6:1 E6:1 | D6:3 G5:3 | A5:6",'flute',.25); toll(8,48,.28);
+    // the rose: major ninths, side by side, one step higher each time, with every colour of the glass
+    const RC=['Gmaj9','Gmaj9','Amaj9','Amaj9','Bmaj9','Bmaj9']; RC.forEach((c,k)=>{ const b=10+k; wave(X,b,RC,k,'harp',66,.25,.17,[0,1,2,3,4,5,6,7,8,9,8,7,6,5,4,3,2,1,2,3,4,3,2,1]); X.pad(b,c,6,.24,62,'str'); X.put(b*6,'bass',deep(c),3,.5); for(let q=0;q<3;q++) X.put(b*6+[1,2.5,4.5][q],'bell',broken(c,90)[(q*2+k)%4],3,.09); }); X.mel(10,RO,'vibe',.34); X.mel(10,RO,'vox',.17); X.mel(10,RO,'flute',.16,{tr:12});
+    // near, with the whole organ
+    for(let q=0;q<4;q++) floor(16+q,1,[26,24,29,26][q],.5); glide(X,16,"D5:2 F5:1 E5:1 D5:1 C5:1 | D5:4 C5:2 | F5:2 G5:1 A5:1 G5:1 E5:1 | A5:6",[-3.0,-7,-12].map(i=>i===-3?-5:i),'organ',.36); X.mel(16,"D5:2 F5:1 E5:1 D5:1 C5:1 | D5:4 C5:2 | F5:2 G5:1 A5:1 G5:1 E5:1 | A5:6",'brass',.26); toll(16,50,.5); toll(17,48,.4); toll(18,53,.44); toll(19,50,.46); X.put(19*6,'prato',60,3,.14);
+    floor(20,2,26,.4); X.mel(20,"A5:1 B5:1 F#5:1 E5:1 A5:1 D5:1 | r:6",'bell',.3); X.mel(20,"A5:1 B5:1 F#5:1 E5:1 A5:1 D5:1 | r:6",'vibe',.12); X.pad(20,'Dmaj9',6,.18,62,'str'); X.pad(21,'Dmaj9',6,.14,62,'str'); });
+
+  // ---- above the roofs: a flute alone with the wind; lydian chords slide down like shadows on the slates ----
+  S.torres=()=>compose({gain:1.35,bpm:100,meter:5,bars:32,key:4,tone:5000,air:9000,title:'Acima dos Telhados',human:1,seed:251},X=>{
+    const CA=['Emaj9#11','Emaj9#11','Dmaj9#11','Dmaj9#11','Cmaj9#11','Cmaj9#11','B7sus4','B9'], CB=['Gmaj9','Gmaj9','Bbmaj9#11','Bbmaj9#11','C#m9','F#13','B7sus4','B7b9'];
+    const MA="B5:1.5 A#5:.5 G#5:1 F#5:2 | G#5:1 B5:1 D#6:3 | A5:1.5 G#5:.5 F#5:1 E5:2 | F#5:1 A5:1 C#6:3 | G5:1.5 F#5:.5 E5:1 D5:2 | E5:1 G5:1 B5:3 | A5:1 B5:1 E6:1 D6:2 | C#6:3 B5:2",
+      MB="D6:2 B5:1 A5:2 | F#5:1 A5:1 B5:3 | C6:2 A5:1 F5:2 | E5:1 G5:1 D6:3 | E6:2 D#6:1 B5:2 | A#5:1 C#6:1 E6:1 D#6:2 | B5:1 A5:1 F#5:1 E5:2 | F#5:3 A5:2", LO="G#4:3 F#4:2 | B4:5 | F#4:3 E4:2 | A4:5 | E4:3 D4:2 | G4:5 | F#4:3 A4:2 | D#5:3 F#4:2";
+    const bed=(bar,L,o)=>{ o=o||{}; L.forEach((c,k)=>{ const b=bar+k; X.pad(b,c,5,o.s||.17,o.sc||66,'str'); X.put(b*5,'bass',deep(c),2.6,.46*(o.b==null?1:o.b)); X.put(b*5+3,'bass',deep(c)+7,1.6,.3*(o.b==null?1:o.b)); wave(X,b,L,k,'harp',68,.5,.17,[0,2,4,3,5,4,6,5,3,1]); if(k%2===0) X.put(b*5,'whisper',60,8,.34); for(let j=0;j<2;j++) if(X.R()<.6){ const q=Math.floor(X.R()*10)*.5; X.put(b*5+q,'bell',broken(c,92)[Math.floor(X.R()*4)],3,.05+X.R()*.05); } if(o.br){ X.put(b*5,'swish',60,.5,o.br); X.put(b*5+3,'swish',60,.5,o.br*.7); X.put(b*5+1,'brush',60,.2,o.br*.6); X.put(b*5+2,'brush',60,.2,o.br*.5); X.put(b*5+4,'brush',60,.2,o.br*.6); } }); };
+    X.put(0,'whisper',60,9,.5); bed(0,CA,{b:.5}); X.mel(0,MA,'flute',.46); bed(8,CA,{br:.5}); X.mel(8,MA,'vibe',.36); X.mel(8,LO,'sax',.3,{tr:0});
+    bed(16,CB,{br:.6,s:.2}); X.mel(16,MB,'reed',.32); X.mel(16,MB,'flute',.2,{tr:12});
+    bed(24,CA,{b:.7}); X.mel(24,MA,'flute',.4,{fade:.3}); X.mel(24,"B6:1 C#7:1 G#6:1 F#6:1 B6:1 | E6:5 | r:5 | r:5 | r:5 | r:5 | F#6:1 A6:1 E6:1 D6:1 A6:1 | F#6:5",'bell',.14,{tr:-12}); });
+
+  // ---- the Champ de Mars: the barrel organ of the carousel, a little drunk with sugar; at the end it winds itself up a semitone ----
+  const RA="G5:1 E5:1 C5:1 | G5:1 A5:1 G5:1 | C6:2 B5:1 | A5:3 | F5:1 A5:1 C6:1 | B5:1 G5:1 E5:1 | D5:1 E5:1 F5:1 | G5:3 | G5:1 E5:1 C5:1 | G5:1 A5:1 Bb5:1 | A5:2 F5:1 | D6:3 | C6:1 A5:1 F#5:1 | G5:1 E5:1 A5:1 | F5:1 D5:1 B4:1 | C5:2 r:1",
+    RAC=['C69','C69','Am7','Fmaj9','Dm9','Em7','Dm7','G7sus4','C69','C9','Fmaj9','Bb13','D9','Em7',[['Dm7',2],['G7b9',1]],'C69'],
+    RB="Eb6:1 C6:1 Ab5:1 | Eb6:1 F6:1 Eb6:1 | Db6:1 Bb5:1 G5:1 | F5:3 | C6:1 Ab5:1 Eb5:1 | A5:1 C6:1 Eb6:1 | Db6:2 C6:1 | Bb5:3 | B5:1 G#5:1 E5:1 | B5:1 C#6:1 B5:1 | A5:1 F#5:1 D#5:1 | C#5:3 | C5:1 E5:1 G5:1 | Bb5:1 A5:1 F5:1 | E5:1 F5:1 G#5:1 | B5:3",
+    RBC=['Ab69','Ab69','Eb13','Eb13','Ab69','F7b9','Bbm9','Eb9','E69','E69','B9','F#m9','C69','F9','Dm9','G13'];
+  const SEMI={C:'Db',Db:'D',D:'Eb',Eb:'E',E:'F',F:'F#','F#':'G',G:'Ab',Ab:'A',A:'Bb',Bb:'B',B:'C'}, up1=L=>L.map(c=>{ const f=q=>q.replace(/^([A-G](?:#|b)?)/,m=>SEMI[m]||m); return Array.isArray(c)?c.map(([q,l])=>[f(q),l]):f(c); });
+  S.marte=()=>compose({gain:1.55,bpm:186,meter:3,bars:88,key:0,tone:6800,air:11000,title:'Carrossel Amarelo',human:1,seed:261},X=>{
+    const pump=(bar,L,o)=>{ o=o||{}; segs(L,3).forEach((list,k)=>{ const b=(bar+k)*3; let u=0; for(const [s,len] of list){ if(!u||len>1) X.put(b+u,'bass',deep(s)+(k%2&&!u?7-(deep(s)>35?12:0):0),.8,.62); u+=len; } for(const q of [1,2]) X.ch(b+q,o.ins||'organ',at([list],q,3),64,.34,(o.v||.17)*(q===1?1:.85),3); if(!o.bare){ X.put(b,'tom',41,.4,.2); X.put(b+1,'hat',60,.2,.13); X.put(b+2,'hat',60,.2,.10); if(k%8===7) X.put(b,'prato',60,1,.08); if(o.rim) X.drum(bar+k,'rim','..x.xx',.11); } }); };
+    // it needs a turn to get going
+    pump(0,['C69','C69','G7sus4','G7sus4'],{bare:1,v:.13}); X.mel(0,"r:3 | r:1 G5:1 A5:1 | G5:1 F5:1 D5:1 | B4:2 r:1",'bell',.2,{tr:12});
+    pump(4,RAC); X.mel(4,RA,'flute',.4); X.mel(4,RA,'bell',.2,{tr:12});
+    pump(20,RAC,{rim:1}); block(X,20,RA,RAC,'reed',.34,{oct:0}); X.mel(20,"E6:3 | D6:3 | E6:3 | C6:3 | A5:3 | B5:3 | F6:1 E6:1 D6:1 | C6:1 B5:1 A5:1 | E6:3 | C6:3 | C6:3 | F6:3 | E6:3 | B5:3 | A5:2 G#5:1 | E6:3",'flute',.2);
+    pump(36,RBC,{ins:'pno',v:.22}); X.mel(36,RB,'vibe',.4); X.mel(36,RB,'reed',.2,{tr:-12}); bow(X,36,RBC,.12,62);
+    pump(52,RAC,{rim:1}); X.mel(52,RA,'reed',.4); X.mel(52,RA,'bell',.18,{tr:12}); X.mel(52,"C5:3 | E5:3 | E5:3 | F5:3 | A4:3 | G4:3 | A4:3 | C5:3 | C5:3 | E5:3 | C5:3 | Ab4:3 | A4:3 | B4:3 | A4:2 G#4:1 | G4:3",'brass',.16);
+    pump(68,up1(RAC),{rim:1}); X.mel(68,RA,'flute',.4,{tr:1}); X.mel(68,RA,'reed',.3,{tr:1}); X.mel(68,RA,'bell',.18,{tr:13});
+    pump(84,['Db69','D69','Ab7sus4','G7sus4'],{bare:1,v:.14}); X.mel(84,"Ab5:1 F5:1 Db5:1 | A5:1 F#5:1 D5:1 | Ab5:1 Gb5:1 Db5:1 | D5:2 r:1",'bell',.22,{tr:12}); });
+
+  // ---- Montmartre: the blue hour. A pianist who misses the sea, an alto that knows why ----
+  S.montmartre=()=>compose({gain:1.2,bpm:84,meter:4,bars:36,key:3,minor:1,tone:4600,air:8000,title:'A Hora Azul',human:1,swing:.26,seed:271},X=>{
+    const CA=['Cm9','Abmaj7#11','Fm9','Dbmaj9','Ebmaj9','Cm9',[['Fm9',2],['Bb13',2]],[['Ebmaj9',2],['G7#9',2]]], CB=['Bmaj9','G#m9','Emaj9','F#13','Bmaj9','Dmaj9','Fm9','G7b9'];
+    const MA="G5:1.5 Eb5:.5 D5:1 C5:1 | D5:1 Eb5:.5 G5:.5 C6:2 | Bb5:1.5 Ab5:.5 G5:1 F5:1 | Eb5:.5 F5:.5 Ab5:1 C6:2 | Bb5:1 G5:.5 F5:.5 D5:1 Bb4:1 | Eb5:1.5 D5:.5 G5:2 | Ab5:1 C6:.5 Ab5:.5 G5:1 D5:1 | F5:2 B4:1 D5:1",
+      MB="F#5:1 D#5:.5 F#5:.5 C#6:2 | B5:1 A#5:.5 F#5:.5 D#5:2 | G#5:1 B5:.5 D#6:.5 F#6:2 | E6:1 D#6:.5 A#5:.5 G#5:2 | F#5:1 A#5:.5 C#6:.5 D#6:2 | C#6:1 A5:.5 F#5:.5 E5:2 | G5:1 Ab5:.5 C6:.5 Eb6:2 | D6:1 B5:.5 Ab5:.5 G5:2",
+      SO="r:.5 G5:.5 Bb5:.5 C6:.5 Eb6:1 D6:.5 Bb5:.5 | C6:.5 D6:.5 G5:.5 Eb5:.5 D5:1 r:.5 G5:.5 | Ab5:.5 C6:.5 Eb6:.5 G6:.5 F6:1 C6:1 | F6:.5 Eb6:.5 C6:.5 Ab5:.5 F5:1 r:1 | G5:.5 Bb5:.5 D6:.5 F6:.5 Eb6:.5 D6:.5 Bb5:1 | C6:.5 Bb5:.5 G5:.5 Eb5:.5 D5:2 | C6:.5 Ab5:.5 G5:.5 F5:.5 D6:.5 C6:.5 G5:1 | Bb5:1.5 G5:.5 B5:.5 D6:.5 F6:1";
+    const night=(bar,L,o)=>trio(X,bar,L,Object.assign({g:[2,2],cv:.17,bv:.66,br:.8,ride:.7,c:58,len:1.2,hits:[[1,.9],[2.5,.7]],pad:.16,padIns:'str'},o));
+    night(0,CA.slice(0,2),{br:.5}); X.mel(1,"r:2 D6:.5 C6:.5 G5:1",'vibe',.22);
+    night(2,CA); X.mel(2,MA,'pno',.42); X.mel(2,MA,'pno',.15,{tr:-12}); night(10,CA,{walk:1}); X.mel(10,MA,'sax',.56); X.mel(10,"r:2 r:1 Bb5:.5 G5:.5 | r:4 | r:3 C6:.5 Ab5:.5 | r:4 | r:3 F5:.5 G5:.5 | r:2 Bb5:1 D6:1 | r:4 | r:2 F6:.5 Eb6:.5 D6:1",'vibe',.2);
+    // the bridge is a habanera with its eyes closed
+    segs(CB,4).forEach((list,k)=>{ const b=18+k, c=list[0][0], r=deep(c); for(const [q,i,v] of [[0,0,.62],[1.5,7,.4],[2,12,.44],[3,7,.44]]) X.put(b*4+q,'bass',r+i-(r+i>48?12:0),q===0?1.4:.8,v); wave(X,b,CB,k,'harp',66,.5,.17,[0,1,2,3,4,3,2,1]); X.pad(b,c,4,.22,60,'str'); X.drum(b,'brush','x..xx.x.',.4); X.put(b*4+3.5,'rim',60,.2,.1); }); X.mel(18,MB,'flute',.34); X.mel(18,MB,'pno',.24,{tr:-12});
+    night(26,CA,{walk:1,cv:.13}); X.mel(26,SO,'pno',.36); night(34,['Cm9','Abmaj7#11'],{br:.5}); X.mel(34,"G5:1.5 Eb5:.5 D5:1 C5:1 | D5:2 r:2",'sax',.4); X.mel(35,"r:2 D6:.5 C6:.5 G5:1",'vibe',.2); });
+
+  // ---- Bagatelle: a maxixe, because the man in the crumpled hat hums one when he tightens screws; Brazil by way of a Paris piano ----
+  S.bagatelle=()=>compose({gain:1.12,bpm:90,meter:2,bars:68,key:7,tone:6200,air:10000,title:'Maxixe de Seda',human:1,swing:.06,unit:.25,seed:281},X=>{
+    const CA=['Gmaj9','E7b9','Am9','D13','Gmaj9','Em9',[['Am9',1],['D13',1]],'G69'], CA2=['Gmaj9','E7b9','Am9','D13','Bm7','E7b9',[['Am9',1],['D7b9',1]],'G69'], CB=['Em9','B7b9','Em9','A13','Cmaj9','F#m7b5','B7b9','Em9'], CC=['Cmaj9','Am9','Dm9','G13','Ebmaj9','Cm9','D13','D7b9'];
+    const MA="D5:.25 G5:.5 B5:.25 A5:.25 G5:.5 F#5:.25 | G#5:.25 B5:.5 D6:.25 C6:.25 B5:.5 G#5:.25 | A5:.25 C6:.5 E6:.25 D6:.25 C6:.5 B5:.25 | A5:.25 F#5:.5 A5:.25 C6:1 | B5:.25 D6:.5 G6:.25 F#6:.25 D6:.5 B5:.25 | E6:.25 D6:.5 B5:.25 G5:.25 A5:.5 B5:.25 | C6:.25 A5:.5 E5:.25 F#5:.25 A5:.5 C6:.25 | B5:.5 G5:.5 r:1",
+      MA2="D5:.25 G5:.5 B5:.25 A5:.25 G5:.5 F#5:.25 | G#5:.25 B5:.5 D6:.25 C6:.25 B5:.5 G#5:.25 | A5:.25 C6:.5 E6:.25 D6:.25 C6:.5 B5:.25 | C6:.25 A5:.5 F#5:.25 E6:1 | D6:.25 F#6:.5 D6:.25 B5:.25 A5:.5 F#5:.25 | G#5:.25 B5:.5 D6:.25 F6:.25 E6:.5 D6:.25 | C6:.25 B5:.5 A5:.25 F#5:.25 Eb5:.5 F#5:.25 | G5:.75 D5:.25 G5:1",
+      MB="B5:.75 G5:.25 F#5:.5 G5:.5 | A5:.75 F#5:.25 D#5:.5 F#5:.5 | G5:.25 B5:.5 E6:.25 D6:.25 B5:.5 G5:.25 | C#6:.75 B5:.25 G5:.5 E5:.5 | E6:.75 D6:.25 B5:.5 G5:.5 | A5:.25 C6:.5 E6:.25 D6:.25 C6:.5 A5:.25 | B5:.25 A5:.5 F#5:.25 D#5:.25 F#5:.5 A5:.25 | G5:1 r:1",
+      MC="E5:1 G5:.5 B5:.5 | C6:1 B5:.5 G5:.5 | A5:.75 F5:.25 E5:1 | D5:.5 E5:.5 A5:1 | G5:1 Bb5:.5 D6:.5 | Eb6:1 D6:.5 C6:.5 | B5:.75 A5:.25 F#5:1 | A5:.5 C6:.5 Eb6:1";
+    const LM="D5:2 | D5:2 | C5:2 | C5:1.5 B4:.5 | B4:2 | B4:2 | C5:1 C5:1 | B4:2";
+    const roda=(bar,L,o)=>{ o=Object.assign({cv:.24,pd:1,ins:'pno'},o); segs(L,2).forEach((list,k)=>{ const b=(bar+k)*2, c=q=>at([list],q,2), r=deep(c(0)), r1=deep(c(1)); X.put(b,'bass',r,.7,.66); X.put(b+.75,'bass',r+(chord(c(0)).iv.includes(7)?7:6)-(r>38?12:0),.24,.42); X.put(b+1,'bass',list.length>1?r1:r+12-(r>38?12:0),.6,.5); if(k%2) X.put(b+1.75,'bass',deep(at(L,(k+1)*2,2))-1,.22,.36);
+        for(const [q,v] of [[.25,1],[.75,.8],[1.25,.6],[1.5,.95]]) X.ch(b+q,o.ins,c(q),63,.2,o.cv*v,4); if(o.pd){ X.drum(bar+k,'shaker',k%2?'XooxXoxo':'XooxXoox',.34*o.pd); X.put(b+1,'conga',55,.4,.34*o.pd); X.put(b+1.75,'conga',62,.2,.2*o.pd); if(k%4===3) X.drum(bar+k,'rim','..x.x.x.',.16*o.pd); } }); };
+    roda(0,['Gmaj9','D13','Gmaj9','D13'],{pd:.6}); X.mel(2,"r:1 D5:.25 E5:.25 F#5:.25 A5:.25 | B5:.25 A5:.25 F#5:.25 E5:.25 D5:1",'pno',.3);
+    roda(4,CA); roda(12,CA2); X.mel(4,MA,'flute',.46); X.mel(12,MA2,'flute',.46); X.mel(4,LM,'reed',.18); X.mel(12,LM,'reed',.18);
+    roda(20,CB,{ins:'harp',cv:.3}); X.mel(20,MB,'reed',.4); X.mel(20,MB,'vibe',.18); roda(28,CA2); X.mel(28,MA2,'pno',.36); X.mel(28,MA2,'pno',.15,{tr:-12}); X.mel(28,LM,'flute',.2,{tr:12});
+    // the trio: he looks up, and the harmony floats
+    segs(CC.concat(CC),2).forEach((list,k)=>{ const b=36+k, c=list[0][0]; X.pad(b,c,2,.2,60,'str'); X.put(b*2,'bass',deep(c),1.6,.5); wave(X,b,CC.concat(CC),k,'harp',68,.25,.16,[0,2,1,3,2,4,3,5]); X.put(b*2+1,'conga',55,.4,.16); X.drum(b,'shaker','x.o.x.o.',.16); }); X.mel(36,MC,'str',.3); X.mel(36,MC,'vibe',.2,{tr:0}); X.mel(44,MC,'sax',.5); X.mel(44,"B5:2 | E6:2 | F6:2 | E6:2 | D6:2 | G6:2 | E6:2 | F#6:1 A6:1",'flute',.14);
+    roda(52,CA); roda(60,CA2); X.mel(52,MA,'reed',.38); X.mel(52,MA,'bell',.12,{tr:12}); X.mel(60,MA2,'flute',.44); X.mel(60,MA2,'reed',.24); X.mel(52,LM,'flute',.16,{tr:12}); });
+
+  // ---- before the sun: birds, a stream of harp, strings that climb a stair in the dark and find the light at the top ----
+  S.aurora=()=>compose({gain:1.75,bpm:66,meter:3,bars:30,key:2,tone:5200,air:9200,title:'Antes do Primeiro Sol',human:1,seed:291},X=>{
+    const CA=['Dmaj9','Bm9','Gmaj9','A7sus4','Em9','F#m7','Gmaj9','A13'], CS=['Dmaj9','Dmaj9','Fmaj9','Fmaj9','Abmaj9','Abmaj9','Bmaj9','Bmaj9','Em9','A13'];
+    const UP="A4:3 | B4:2 D5:1 | F#5:3 | E5:2 D5:1 | B4:2 D5:1 | E5:2 F#5:1 | A5:3 | F#5:1.5 E5:1.5", TH="A5:1.5 B5:1.5 | F#5:3 | C6:1.5 D6:1.5 | A5:3 | Eb6:1.5 F6:1.5 | C6:3 | F#6:1.5 G#6:1.5 | D#6:3 | B5:1 D6:1 F#6:1 | E6:3";
+    const stream=(b,L,k,v)=>wave(X,b,L,k,'harp',66,.125,v,[0,1,2,3,4,5,6,7,8,9,8,7,6,5,4,3,2,1,2,3,4,3,2,1]), bird=b=>{ if(X.R()<.6){ const q=Math.floor(X.R()*5)*.5, m=[86,88,90,93][Math.floor(X.R()*4)]; X.put(b*3+q,'flute',m,.1,.12); X.put(b*3+q+.125,'flute',m+2,.1,.1); X.put(b*3+q+.25,'flute',m,.22,.11); } };
+    for(let k=0;k<4;k++){ stream(k,CA,k,.10); X.pad(k,CA[k],3,.12,64,'str'); bird(k); } X.put(0,'whisper',60,8,.4);
+    CA.forEach((c,k)=>{ const b=4+k; stream(b,CA,k,.12); X.pad(b,c,3,.14+k*.012,60,'str'); X.put(b*3,'bass',deep(c),2.6,.4); bird(b); }); X.mel(4,UP,'sax',.42,{tr:-12}); X.mel(4,UP,'str',.2,{tr:-12});
+    CA.forEach((c,k)=>{ const b=12+k; stream(b,CA,k,.13); X.pad(b,c,3,.2+k*.012,62,'str'); X.put(b*3,'bass',deep(c),2.6,.5); bird(b); }); X.mel(12,UP,'reed',.3); X.mel(12,UP,'vibe',.26,{tr:12}); X.mel(16,"G5:3 | A5:3 | B5:3 | C#6:3",'flute',.22);
+    CS.forEach((c,k)=>{ const b=20+k; stream(b,CS,k,.16); X.pad(b,c,3,.3,62,'str'); X.pad(b,c,3,.16,55,'pad'); X.put(b*3,'bass',deep(c),2.6,.62); X.put(b*3,'sub',low(c,2),2.8,.36); if(k%2===0) X.put(b*3,'prato',60,2,.07); }); X.mel(20,TH,'brass',.26); X.mel(20,TH,'vibe',.3); X.mel(20,TH,'bell',.13,{tr:12}); });
+
+  // ---- the flight: the song of the necklace, grown up, with the whole city under its wings ----
+  S.voo3=()=>compose({gain:1.05,bpm:140,meter:3,bars:76,key:2,tone:8200,air:12500,title:'O Voo da Pega',human:1,seed:301},X=>{
+    const CA=['Dmaj9','Bm9','Gmaj9#11','Dmaj9','F#m7','Bm9','Em9','A13','Dmaj9','Bm9','Em9','A7sus4','Bm9','F#m7',[['Gmaj9',2],['A13',1]],'D69'], CB=['Fmaj9#11','Fmaj9#11','Abmaj9#11','Abmaj9#11','Bmaj9','Bmaj9','Em9','A13'], CU=CA.map(c=>{ const f=q=>q.replace(/^([A-G](?:#|b)?)/,m=>({D:'E',B:'C#',G:'A','F#':'G#',E:'F#',A:'B'}[m]||m)); return Array.isArray(c)?c.map(([q,l])=>[f(q),l]):f(c); });
+    const TA="A5:2 B5:1 | F#5:3 | E5:2 A5:1 | D5:3 | A5:2 B5:1 | D6:2 F#6:1 | E6:3 | D6:1 C#6:1 B5:1 | A5:2 B5:1 | F#5:3 | G5:2 B5:1 | E5:3 | F#5:1 A5:1 D6:1 | C#6:2 A5:1 | B5:1 C#6:1 E6:1 | D6:3",
+      TB="C6:2 A5:1 | G5:1 B5:1 E6:1 | Eb6:2 C6:1 | Bb5:1 D6:1 G6:1 | F#6:2 D#6:1 | C#6:1 A#5:1 F#5:1 | G5:1 B5:1 D6:1 | E6:3", TC="F#5:3 | D5:3 | C#5:3 | F#5:2 A5:1 | C#6:3 | B5:3 | B5:2 D6:1 | G5:3 | F#5:3 | D5:3 | D5:3 | A5:3 | B5:3 | E5:3 | D5:2 G5:1 | F#5:3";
+    const wing=(bar,L,o)=>{ o=Object.assign({h:.17,s:.24,b:.66,dr:1},o); segs(L,3).forEach((list,k)=>{ const b=bar+k; wave(X,b,L,k,'harp',o.c||66,.25,o.h,k%2?[8,7,6,5,4,3,2,1,2,3,4,5]:[0,1,2,3,4,5,6,7,8,7,6,7]); let u=0; for(const [s,len] of list){ X.pad(b,s,len,o.s,61,'str',u); X.put(b*3+u,'bass',deep(s),Math.min(1.8,len),o.b*(u?.7:1)); u+=len; } if(list.length===1) X.put(b*3+2,'bass',deep(list[0][0])+7,.8,o.b*.6); if(o.dr){ X.put(b*3,'swish',60,.4,.5*o.dr); X.put(b*3+1,'brush',60,.2,.5*o.dr); X.put(b*3+2,'brush',60,.2,.6*o.dr); X.drum(b,'shaker','x.xxx.xxx.xx',.12*o.dr); X.drum(b,'ride','x...x.x.x...',.2*o.dr); X.put(b*3,'kick',0,.2,.36*o.dr); if(k%2) X.put(b*3+2,'tom',45,.4,.16*o.dr); if(k%8===0) X.put(b*3,'prato',60,2,.09*o.dr); } }); };
+    wing(0,['Dmaj9','Dmaj9','Gmaj9#11','Gmaj9#11'],{dr:.5,s:.16}); X.mel(2,"r:3 | r:1 F#6:1 G#6:1",'flute',.16);
+    wing(4,CA,{dr:.8}); X.mel(4,TA,'flute',.4); X.mel(4,TA,'vibe',.3); wing(20,CA); X.mel(20,TA,'str',.36); X.mel(20,TA,'sax',.44); X.mel(20,TA,'bell',.12,{tr:12}); X.mel(20,TC,'flute',.18,{tr:12});
+    wing(36,CB,{c:68,s:.26}); X.mel(36,TB,'reed',.34); X.mel(36,TB,'vibe',.26); wing(44,CB,{c:68,s:.26}); X.mel(44,TB,'str',.34); X.mel(44,TB,'brass',.18); X.mel(44,"E6:3 | D6:3 | G6:3 | F6:3 | A#5:3 | D#6:3 | B5:3 | C#6:3",'flute',.18);
+    wing(52,CU,{dr:1.1,s:.26,b:.74}); X.mel(52,TA,'brass',.24,{tr:2}); X.mel(52,TA,'str',.36,{tr:2}); X.mel(52,TA,'vibe',.24,{tr:14}); X.mel(52,TC,'sax',.3,{tr:2});
+    wing(68,['Emaj9','C#m9','Amaj9#11','Emaj9','Dmaj9','Bm9','Gmaj9#11','A7sus4'],{dr:.6,s:.2}); X.mel(68,"B5:2 C#6:1 | G#5:3 | F#5:2 B5:1 | E5:3 | A5:2 B5:1 | F#5:3 | E5:2 A5:1 | D5:3",'bell',.3,{tr:12}); X.mel(72,"A5:2 B5:1 | F#5:3 | E5:2 A5:1 | D5:3",'flute',.2); });
+});

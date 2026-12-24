@@ -1,0 +1,2917 @@
+{
+"Você ganhou": [
+"You got",
+"Tu as reçu",
+"手に入れた"
+],
+"Capítulo {n}": [
+"Chapter {n}",
+"Chapitre {n}",
+"第{n}章"
+],
+"A aventura salva do Capítulo {n} será apagada.": [
+"The saved adventure of Chapter {n} will be erased.",
+"L'aventure sauvegardée du chapitre {n} sera effacée.",
+"第{n}章のセーブデータは消えてしまいます。"
+],
+"Ops!": [
+"Oops!",
+"Oups !",
+"おっと！"
+],
+"Este jogo precisa de gráficos 3D (WebGL 2), e este navegador não oferece. Tente abrir no Safari, no Chrome ou no Edge atualizados.": [
+"This game needs 3D graphics (WebGL 2), and this browser doesn't offer them. Try opening it in an up-to-date Safari, Chrome or Edge.",
+"Ce jeu a besoin de la 3D (WebGL 2), et ce navigateur ne la propose pas. Essaie avec une version à jour de Safari, Chrome ou Edge.",
+"このゲームには3Dグラフィックス（WebGL 2）が必要ですが、このブラウザでは使えません。最新のSafari、Chrome、Edgeで開いてみてください。"
+],
+"Segredo encontrado!": [
+"Secret found!",
+"Secret trouvé !",
+"ひみつを見つけた！"
+],
+"{n} de {m}": [
+"{n} of {m}",
+"{n} sur {m}",
+"{m}こ中 {n}こ"
+],
+"Vila Ventania": [
+"Windy Village",
+"Village des Vents",
+"かぜの村"
+],
+"Bosque": [
+"Woods",
+"Bois",
+"森"
+],
+"Praia": [
+"Beach",
+"Plage",
+"浜辺"
+],
+"Bosque dos Sussurros": [
+"Whispering Woods",
+"Bois des Murmures",
+"ささやきの森"
+],
+"Praia dos Búzios": [
+"Seashell Beach",
+"Plage des Coquillages",
+"貝がらの浜"
+],
+"Vila": [
+"Village",
+"Village",
+"村"
+],
+"Mina": [
+"Mine",
+"Mine",
+"鉱山"
+],
+"Túnel da Velha Mina": [
+"Old Mine Tunnel",
+"Tunnel de la Vieille Mine",
+"古い鉱山のトンネル"
+],
+"Colina dos Ventos": [
+"Hill of Winds",
+"Colline des Vents",
+"風の丘"
+],
+"Pico": [
+"Peak",
+"Pic",
+"風の峰"
+],
+"Cratera do Pouso": [
+"Landing Crater",
+"Cratère de l'Atterrissage",
+"着陸クレーター"
+],
+"Feira": [
+"Fair",
+"Foire",
+"いちば"
+],
+"Feira Funk": [
+"Funk Fair",
+"Foire Funk",
+"ファンクいちば"
+],
+"Cratera": [
+"Crater",
+"Cratère",
+"クレーター"
+],
+"Jardim dos Gigantes": [
+"Garden of Giants",
+"Jardin des Géants",
+"巨人の庭"
+],
+"Deserto": [
+"Desert",
+"Désert",
+"砂漠"
+],
+"Deserto Rosa": [
+"Pink Desert",
+"Désert Rose",
+"ピンク砂漠"
+],
+"Pirâmide": [
+"Pyramid",
+"Pyramide",
+"ピラミッド"
+],
+"Pirâmide do Ritmo": [
+"Pyramid of Rhythm",
+"Pyramide du Rythme",
+"リズムのピラミッド"
+],
+"PADARIA": [
+"BAKERY",
+"BOULANGERIE",
+"パン屋さん"
+],
+"FERRAMENTAS": [
+"TOOLS",
+"OUTILS",
+"道具店"
+],
+"CORREIO": [
+"POST",
+"POSTE",
+"郵便局"
+],
+"MARCENARIA": [
+"CARPENTER",
+"MENUISERIE",
+"木工所"
+],
+"↗ VEIO VELHO": [
+"↗ OLD VEIN",
+"↗ VIEUX FILON",
+"↗ 古い鉱脈"
+],
+"↘ SAÍDA DO MORRO": [
+"↘ WAY OUT",
+"↘ SORTIE",
+"↘ 山の出口"
+],
+"MINA VELHA": [
+"OLD MINE",
+"VIEILLE MINE",
+"古い鉱山"
+],
+"OFICINA": [
+"WORKSHOP",
+"ATELIER",
+"修理工場"
+],
+"BOLHÔNIBUS": [
+"BUBBLEBUS",
+"BULLOBUS",
+"あわバス"
+],
+"RITMO": [
+"RHYTHM",
+"RYTHME",
+"リズム"
+],
+"TUM": [
+"TUM",
+"TOUM",
+"TUM"
+],
+"Marina": [
+"Marina",
+"Marina",
+"マリーナ"
+],
+"Vovô Tonico": [
+"Grandpa Tonico",
+"Papi Tonico",
+"トニコおじいちゃん"
+],
+"Tito": [
+"Tito",
+"Tito",
+"ティト"
+],
+"Lia": [
+"Lia",
+"Lia",
+"リア"
+],
+"Dona Broa": [
+"Mrs. Broa",
+"Madame Broa",
+"ブロアおばさん"
+],
+"Seu Prego": [
+"Mr. Prego",
+"Monsieur Prego",
+"プレゴさん"
+],
+"Mestre Cepilho": [
+"Master Cepilho",
+"Maître Cepilho",
+"セピーリョ親方"
+],
+"Dona Flor": [
+"Mrs. Flor",
+"Madame Flor",
+"フロールおばさん"
+],
+"Mochibu": [
+"Mochibu",
+"Mochibu",
+"モチブ"
+],
+"Seu Anzol": [
+"Mr. Anzol",
+"Monsieur Anzol",
+"アンゾルさん"
+],
+"Dona Maré": [
+"Mrs. Maré",
+"Madame Maré",
+"マレおばさん"
+],
+"Capitão": [
+"Captain",
+"Capitaine",
+"キャプテン"
+],
+"Raposa": [
+"Fox",
+"Renarde",
+"きつね"
+],
+"Dona Tartaruga": [
+"Mrs. Tortoise",
+"Madame Tortue",
+"カメさん"
+],
+"Zeca": [
+"Zeca",
+"Zeca",
+"ゼカ"
+],
+"Sopro": [
+"Puff",
+"Souffle",
+"そよ"
+],
+"Mingau": [
+"Mingau",
+"Mingau",
+"ミンガウ"
+],
+"Galinha": [
+"Hen",
+"Poule",
+"にわとり"
+],
+"Cabra": [
+"Goat",
+"Chèvre",
+"ヤギ"
+],
+"Biscoito": [
+"Biscuit",
+"Biscuit",
+"ビスケット"
+],
+"Laranja": [
+"Orange",
+"Orange",
+"オレンジ"
+],
+"Três laranjas cheirosas da Dona Laranjona. Moeda oficial do Seu Prego.": [
+"Three sweet-smelling oranges from Big Orange Lady. Mr. Prego's official currency.",
+"Trois oranges parfumées de Dame Grosse-Orange. La monnaie officielle de monsieur Prego.",
+"オレンジ夫人のいい香りのオレンジ三つ。プレゴさんのお店のお金がわり。"
+],
+"Uma laranja madura. O Seu Prego quer três.": [
+"A ripe orange. Mr. Prego wants three.",
+"Une orange bien mûre. Monsieur Prego en veut trois.",
+"よく熟れたオレンジ。プレゴさんは三つほしいんだって。"
+],
+"Machadinha": [
+"Hatchet",
+"Hachette",
+"手おの"
+],
+"Uma machadinha leve e afiada. Vovô sempre diz: corta pra frente, nunca na direção do dedo.": [
+"A light, sharp hatchet. Grandpa always says: chop away from you, never toward your fingers.",
+"Une hachette légère et bien affûtée. Papi dit toujours : on coupe loin de soi, jamais vers les doigts.",
+"軽くてよく切れる手おの。おじいちゃんがいつも言ってる。刃は向こうへ、指の方へはぜったいだめ。"
+],
+"Toras de madeira": [
+"Logs",
+"Bûches",
+"丸太"
+],
+"Toras secas do tronco caído. Cheiram a floresta. O Mestre Cepilho vai adorar.": [
+"Dry logs from the fallen tree. They smell of the forest. Master Cepilho will love them.",
+"Des bûches sèches du tronc couché. Elles sentent la forêt. Maître Cepilho va les adorer.",
+"倒れた木からとった、よく乾いた丸太。森の香りがする。セピーリョ親方がよろこぶよ。"
+],
+"Broinha de milho": [
+"Little corn loaf",
+"Petit pain de maïs",
+"とうもろこしパン"
+],
+"Uma broinha quentinha da Dona Broa. Dá vontade de comer... mas as galinhas da vila iam gostar ainda mais das migalhas.": [
+"A warm little loaf from Mrs. Broa. It makes me want to eat it... but the village hens would like the crumbs even more.",
+"Un petit pain tout chaud de madame Broa. J'ai envie de le manger... mais les poules du village aimeraient encore plus les miettes.",
+"ブロアおばさんの焼きたてパン。食べちゃいたいけど……パンくずをもらったら、村のにわとりはもっとよろこぶだろうな。"
+],
+"Bolinhos de chuva": [
+"Rain fritters",
+"Beignets de pluie",
+"雨の日ドーナツ"
+],
+"Bolinhos de chuva que eu fiz com a Dona Broa! As galinhas da vila iam adorar as migalhas.": [
+"Rain fritters I made with Mrs. Broa! The village hens would love the crumbs.",
+"Des beignets de pluie que j'ai faits avec madame Broa ! Les poules du village adoreraient les miettes.",
+"ブロアおばさんと作った雨の日ドーナツ！ 村のにわとりは、このくずが大好きなはず。"
+],
+"Pena de galinha": [
+"Hen feather",
+"Plume de poule",
+"にわとりの羽根"
+],
+"Uma pena branquinha e macia. Perfeita pra fazer cócegas em alguém.": [
+"A soft little white feather. Perfect for tickling somebody.",
+"Une petite plume blanche et douce. Parfaite pour chatouiller quelqu'un.",
+"白くてやわらかい羽根。だれかをくすぐるのにぴったり。"
+],
+"Lanterna da mina": [
+"Mine lantern",
+"Lanterne de la mine",
+"鉱山のランタン"
+],
+"A lanterna do avô da Dona Maré. Não usa vela nem óleo: só acende com luminhos.": [
+"The lantern of Mrs. Maré's grandfather. No candle, no oil: it only lights with glowlings.",
+"La lanterne du grand-père de madame Maré. Ni bougie ni huile : elle ne s'allume qu'avec des luminons.",
+"マレおばさんのおじいさんのランタン。ろうそくも油もいらない。ひかりんでだけ灯るの。"
+],
+"Lanterna de luminhos": [
+"Glowling lantern",
+"Lanterne aux luminons",
+"ひかりんのランタン"
+],
+"Cinco luminhos dançam aqui dentro. Ela faz tlim-tlim quando eu ando.": [
+"Five glowlings are dancing in here. It goes ting-ting when I walk.",
+"Cinq luminons dansent là-dedans. Elle fait ting-ting quand je marche.",
+"中で五ひきのひかりんが踊ってる。歩くとチリンチリンって鳴るの。"
+],
+"Concha cantante": [
+"Singing shell",
+"Coquillage chanteur",
+"歌う貝がら"
+],
+"Se eu encosto no ouvido, ouço o mar... e alguém cantarolando bem longe.": [
+"If I hold it to my ear, I hear the sea... and someone humming, far away.",
+"Si je le mets contre mon oreille, j'entends la mer... et quelqu'un qui fredonne, très loin.",
+"耳に当てると海の音がする……それから、ずっと遠くでだれかの鼻歌も。"
+],
+"Pena do Vento": [
+"Wind Feather",
+"Plume du Vent",
+"風の羽根"
+],
+"O presente do Sopro. Leve como um assobio. Quando eu seguro, sinto um ventinho na mão.": [
+"A present from Puff. Light as a whistle. When I hold it, I feel a little breeze in my hand.",
+"Le cadeau de Souffle. Légère comme un sifflement. Quand je la tiens, je sens une petite brise dans ma main.",
+"そよからの贈り物。口笛みたいに軽い。持っていると、手のひらに小さな風を感じる。"
+],
+"Carta da mamãe": [
+"Mum's letter",
+"Lettre de maman",
+"お母さんの手紙"
+],
+"\"Quando as pipas do outono voarem, procure o Porto das Nuvens. Estarei esperando.\" Eu já sei de cor.": [
+"\"When the autumn kites fly, look for the Cloud Harbour. I'll be waiting.\" I know it by heart already.",
+"« Quand les cerfs-volants d'automne s'envoleront, cherche le Port des Nuages. Je t'attendrai. » Je la connais déjà par cœur.",
+"「秋の凧が飛ぶころ、雲の港を探してね。待っています。」もう、そらで言えるよ。"
+],
+"Hmm, não dá pra chegar lá por aqui.": [
+"Hmm, I can't get there from here.",
+"Hmm, on ne peut pas y aller par ici.",
+"うーん、ここからは行けないみたい。"
+],
+"Por ali não passa nem gato. Bom... talvez passe.": [
+"Not even a cat could get through there. Well... maybe a cat could.",
+"Même un chat ne passerait pas par là. Enfin... peut-être un chat.",
+"あそこはねこだって通れない。……ううん、ねこなら通れるかも。"
+],
+"Não consigo chegar até lá.": [
+"I can't reach that.",
+"Je n'arrive pas à aller jusque-là.",
+"あそこまでは行けないなあ。"
+],
+"O Porto das Nuvens... Será que a mamãe sabe que o Mingau voltou?": [
+"The Cloud Harbour... Does Mum know that Mingau came back?",
+"Le Port des Nuages... Est-ce que maman sait que Mingau est revenu ?",
+"雲の港……ミンガウが帰ってきたこと、お母さんは知ってるかな？"
+],
+"Os trilhos agora vão pra saída do morro. Vamos de trolinho!": [
+"The tracks lead to the way out now. Let's take the cart!",
+"Les rails mènent à la sortie, maintenant. En wagonnet !",
+"線路は山の出口につながった。トロッコで行こう！"
+],
+"O trolinho anda nos trilhos... mas pra que lado fica a saída? Aquela placa velha deve saber.": [
+"The cart runs on the tracks... but which way is out? That old sign should know.",
+"Le wagonnet suit les rails... mais la sortie est de quel côté ? Ce vieux panneau doit le savoir.",
+"トロッコは線路を走る……でも出口はどっち？ あの古い看板が知っていそう。"
+],
+"Aquele menino com as cabras deve saber do Mingau!": [
+"That boy with the goats must know about Mingau!",
+"Ce garçon avec ses chèvres doit savoir où est Mingau !",
+"ヤギを連れたあの男の子なら、ミンガウのことを知ってるはず！"
+],
+"O Mingau está no Pico do Vento, do outro lado da ponte de cordas.": [
+"Mingau is on Wind Peak, across the rope bridge.",
+"Mingau est au Pic du Vent, de l'autre côté du pont de cordes.",
+"ミンガウは、つり橋の向こうの風の峰にいる。"
+],
+"A canção dos sinos... é a canção da caixinha de música da mamãe! Preciso ouvi-la de novo, lá em casa, na janela.": [
+"The song of the chimes... it's the song from Mum's music box! I need to hear it again, at home, by the window.",
+"La chanson des carillons... c'est celle de la boîte à musique de maman ! Je dois la réécouter, à la maison, près de la fenêtre.",
+"鈴の歌……お母さんのオルゴールの曲だ！ おうちの窓辺で、もう一度聞かなくちゃ。"
+],
+"A canção da caixinha: amarelo, verde, azul... Vou tocar nos sinos do Pico!": [
+"The music box song: yellow, green, blue... I'll play it on the chimes at the Peak!",
+"La chanson de la boîte : jaune, vert, bleu... Je vais la jouer sur les carillons du Pic !",
+"オルゴールの歌は、黄、緑、青……。峰の鈴で鳴らそう！"
+],
+"O Vovô está no banco lá fora. Ele sempre sabe por onde começar.": [
+"Grandpa is on the bench outside. He always knows where to begin.",
+"Papi est sur le banc, dehors. Il sait toujours par où commencer.",
+"おじいちゃんは外のベンチにいる。何から始めたらいいか、いつも知ってるの。"
+],
+"Alguém na vila deve ter visto o Mingau... O Tito e a Lia vivem soltando pipa lá no alto do moinho!": [
+"Someone in the village must have seen Mingau... Tito and Lia are always flying their kite up by the windmill!",
+"Quelqu'un au village a sûrement vu Mingau... Tito et Lia sont toujours là-haut, au moulin, avec leur cerf-volant !",
+"村のだれかがミンガウを見たはず……ティトとリアはいつも、上の風車のところで凧あげしてる！"
+],
+"A praia fica do outro lado do rio, descendo pela ponte.": [
+"The beach is on the other side of the river, down past the bridge.",
+"La plage est de l'autre côté de la rivière, en descendant par le pont.",
+"浜辺は川の向こう側。橋を渡って下ったところ。"
+],
+"Toras! O Mestre Cepilho precisa delas pra consertar a ponte.": [
+"Logs! Master Cepilho needs them to fix the bridge.",
+"Des bûches ! Maître Cepilho en a besoin pour réparer le pont.",
+"丸太だ！ セピーリョ親方が橋を直すのにいるって言ってた。"
+],
+"A ponte quebrou... Quem conserta coisas de madeira aqui na vila?": [
+"The bridge is broken... Who mends wooden things here in the village?",
+"Le pont est cassé... Qui répare les choses en bois au village ?",
+"橋が壊れてる……村で木の物を直してくれるのはだれだっけ？"
+],
+"Com a machadinha, dá pra cortar o tronco seco lá no Bosque.": [
+"With the hatchet I can cut the dry log in the Woods.",
+"Avec la hachette, je peux couper le tronc sec, au Bois.",
+"手おのがあれば、森の枯れた丸太を切れるね。"
+],
+"O Mestre Cepilho disse que tem um tronco seco caído no Bosque, perto da trilha.": [
+"Master Cepilho said there's a fallen dry log in the Woods, near the trail.",
+"Maître Cepilho a dit qu'il y a un tronc sec couché au Bois, près du sentier.",
+"森の小道の近くに枯れた丸太が倒れてるって、セピーリョ親方が言ってた。"
+],
+"Preciso de uma ferramenta pra cortar o tronco. A loja do Seu Prego tem de tudo!": [
+"I need a tool to cut the log. Mr. Prego's shop has everything!",
+"Il me faut un outil pour couper le tronc. Monsieur Prego a de tout dans sa boutique !",
+"丸太を切る道具がいるなあ。プレゴさんのお店なら何でもあるよ！"
+],
+"Já tenho três laranjas! Agora é trocar com o Seu Prego.": [
+"I've got three oranges! Time to trade with Mr. Prego.",
+"J'ai trois oranges ! Il n'y a plus qu'à faire l'échange avec monsieur Prego.",
+"オレンジが三つそろった！ プレゴさんと交換しよう。"
+],
+"Laranjas... O pomar da Dona Flor fica perto do rio. Melhor pedir antes de pegar.": [
+"Oranges... Mrs. Flor's orchard is near the river. Better ask before picking.",
+"Des oranges... Le verger de madame Flor est près de la rivière. Il vaut mieux demander avant de cueillir.",
+"オレンジ……フロールおばさんの果樹園は川の近く。もらう前に、ちゃんと聞かなきゃね。"
+],
+"A Dona Flor deixou: é só chacoalhar a Dona Laranjona, a laranjeira grande!": [
+"Mrs. Flor said yes: just shake Big Orange Lady, the big orange tree!",
+"Madame Flor est d'accord : il suffit de secouer Dame Grosse-Orange, le grand oranger !",
+"フロールおばさんがいいって。オレンジ夫人、あの大きな木をゆさゆさすればいいんだ！"
+],
+"A ponte está pronta! Na praia, alguém deve ter visto o Mingau.": [
+"The bridge is ready! Someone at the beach must have seen Mingau.",
+"Le pont est prêt ! À la plage, quelqu'un a sûrement vu Mingau.",
+"橋が直った！ 浜辺のだれかがミンガウを見たはず。"
+],
+"Com a lanterna acesa, o túnel da mina não me assusta mais. Quase.": [
+"With the lantern lit, the mine tunnel doesn't scare me any more. Almost.",
+"Avec la lanterne allumée, le tunnel de la mine ne me fait plus peur. Presque plus.",
+"ランタンが灯っていれば、鉱山のトンネルはもうこわくない。……ほとんど。"
+],
+"O Seu Anzol disse que o Mingau entrou no Túnel da Velha Mina, nas pedras da praia.": [
+"Mr. Anzol said Mingau went into the Old Mine Tunnel, in the rocks by the beach.",
+"Monsieur Anzol a dit que Mingau est entré dans le Tunnel de la Vieille Mine, dans les rochers de la plage.",
+"ミンガウは浜の岩場にある、古い鉱山のトンネルに入ったって、アンゾルさんが言ってた。"
+],
+"O túnel é escuro demais... A Dona Maré, do farol, cuida de luzes a vida inteira.": [
+"The tunnel is too dark... Mrs. Maré, at the lighthouse, has looked after lights all her life.",
+"Le tunnel est trop sombre... Madame Maré, au phare, s'occupe de lumières depuis toujours.",
+"トンネルは暗すぎる……灯台のマレおばさんは、ずっと明かりの番をしてきた人。"
+],
+"Os luminhos vivem na ilha do lago, no Bosque. Será que dá pra chegar lá?": [
+"The glowlings live on the island in the lake, in the Woods. Can I get there somehow?",
+"Les luminons vivent sur l'île du lac, au Bois. Est-ce qu'on peut y aller ?",
+"ひかりんは森の湖の島に住んでる。どうやったら行けるかな？"
+],
+"Uma pena! Perfeita pra fazer cócegas no nariz da Dona Tartaruga.": [
+"A feather! Perfect for tickling Mrs. Tortoise's nose.",
+"Une plume ! Parfaite pour chatouiller le nez de madame Tortue.",
+"羽根だ！ カメさんの鼻をくすぐるのにぴったり。"
+],
+"As galinhas fogem de mim... mas com umas migalhas de bolinho elas chegam pertinho!": [
+"The hens run away from me... but for a few fritter crumbs they come right up!",
+"Les poules me fuient... mais pour quelques miettes de beignet, elles viennent tout près !",
+"にわとりはわたしから逃げちゃう……でもドーナツのくずがあれば、すぐそばまで来てくれる！"
+],
+"Cócegas no nariz da Dona Tartaruga! Uma pena seria perfeita... As galinhas da vila têm um monte, mas fogem de mim. Com migalhas dos *bolinhos de chuva* da Dona Broa...": [
+"Tickling Mrs. Tortoise's nose! A feather would be perfect... The village hens have plenty, but they run away from me. With crumbs from Mrs. Broa's *rain fritters*...",
+"Chatouiller le nez de madame Tortue ! Une plume serait parfaite... Les poules du village en ont plein, mais elles me fuient. Avec des miettes des *beignets de pluie* de madame Broa...",
+"カメさんの鼻をくすぐるの！ 羽根があれば……。村のにわとりはたくさん持ってるけど、逃げちゃうんだ。ブロアおばさんの*雨の日ドーナツ*のくずがあったらなあ……"
+],
+"A ilha fica no meio do lago... Aquela pedra enorme na beira da água é mesmo uma pedra?": [
+"The island is in the middle of the lake... Is that huge rock by the water really a rock?",
+"L'île est au milieu du lac... Cet énorme rocher au bord de l'eau, c'est vraiment un rocher ?",
+"島は湖のまん中……水ぎわのあの大きな岩、ほんとに岩なのかな？"
+],
+"A Dona Tartaruga dorme tão fundo... Cócegas no nariz! Uma pena seria perfeita. As galinhas da vila têm um monte.": [
+"Mrs. Tortoise sleeps so deeply... A tickle on the nose! A feather would be perfect. The village hens have plenty.",
+"Madame Tortue dort si profondément... Une chatouille sur le nez ! Une plume serait parfaite. Les poules du village en ont plein.",
+"カメさんはぐっすり……そうだ、鼻をくすぐろう！ 羽根がぴったり。村のにわとりがたくさん持ってるよ。"
+],
+"Os luminhos estão na ilha. Vou pedir um pouquinho de luz pra lanterna!": [
+"The glowlings are on the island. I'll ask them for a little light for the lantern!",
+"Les luminons sont sur l'île. Je vais leur demander un peu de lumière pour la lanterne !",
+"ひかりんは島にいる。ランタンに少し光を分けてもらおう！"
+],
+"Miau! (prrrr...)": [
+"Meow! (purrrr...)",
+"Miaou ! (rrrron...)",
+"ニャー！（ゴロゴロ……）"
+],
+"Estou entalhando um passarinho de madeira. Já é o terceiro. Os outros dois voaram... pro fogão.": [
+"I'm carving a little wooden bird. It's my third. The other two flew off... into the stove.",
+"Je sculpte un petit oiseau en bois. C'est déjà le troisième. Les deux autres se sont envolés... dans le poêle.",
+"木の小鳥を彫っているんだ。もう三羽目だよ。前の二羽は飛んでいった……かまどの中へね。"
+],
+"Cenoura conversa, sabia? Mas só fala de terra.": [
+"Carrots talk, did you know? But only about soil.",
+"Les carottes parlent, tu sais ? Mais seulement de terre.",
+"にんじんはしゃべるんだぞ、知っていたかい？ 土の話ばかりだがね。"
+],
+"O vento sopra diferente quando alguém vai embora... e diferente quando alguém volta.": [
+"The wind blows differently when someone leaves... and differently when someone comes back.",
+"Le vent souffle autrement quand quelqu'un s'en va... et autrement quand quelqu'un revient.",
+"だれかが旅立つと風が変わる……だれかが帰ってくる時も、また変わるんだ。"
+],
+"Sua mãe também subia em tudo quando tinha a sua idade. Uma vez dormiu em cima do moinho.": [
+"Your mother climbed everything too, at your age. Once she fell asleep on top of the windmill.",
+"Ta maman aussi grimpait partout, à ton âge. Un jour, elle s'est endormie tout en haut du moulin.",
+"お母さんもおまえの年ごろには、何にでものぼったものだよ。風車のてっぺんで寝てしまったこともある。"
+],
+"A ponte nova balança quando a gente pula! Não conta pro Mestre Cepilho.": [
+"The new bridge wobbles when we jump on it! Don't tell Master Cepilho.",
+"Le nouveau pont tremble quand on saute dessus ! Ne le dis pas à maître Cepilho.",
+"新しい橋、とびはねるとゆれるんだ！ セピーリョ親方にはないしょだよ。"
+],
+"Hoje a pipa subiu até as nuvens. Nenhuma tinha olhinho.": [
+"Today the kite went up to the clouds. None of them had little eyes.",
+"Aujourd'hui, le cerf-volant est monté jusqu'aux nuages. Aucun n'avait de petits yeux.",
+"今日は凧が雲までとどいたよ。目のある雲はなかったけど。"
+],
+"Você vai mesmo atrás da nuvenzinha? Que inveja!": [
+"Are you really going after the little cloud? Lucky you!",
+"Tu vas vraiment suivre le petit nuage ? Quelle chance !",
+"ほんとに小さな雲を追いかけるの？ いいなあ！"
+],
+"O Mingau foi pra praia! Pela ponte! A gente viu com esses olhos aqui.": [
+"Mingau went to the beach! Over the bridge! We saw it with these very eyes.",
+"Mingau est parti à la plage ! Par le pont ! On l'a vu de nos propres yeux.",
+"ミンガウは浜辺へ行ったよ！ 橋を渡って！ この目で見たんだから。"
+],
+"A nossa pipa se chama Esperança. A outra se chamava Teimosa, mas ela fugiu.": [
+"Our kite is called Hope. The other one was called Stubborn, but she ran away.",
+"Notre cerf-volant s'appelle Espérance. L'autre s'appelait Têtue, mais elle s'est sauvée.",
+"この凧の名前は「のぞみ」。もう一つは「いじっぱり」だったけど、逃げちゃった。"
+],
+"Lia, segura a linha direito! — Tô segurando, Tito!": [
+"Lia, hold the string properly! — I am holding it, Tito!",
+"Lia, tiens bien la ficelle ! — Mais je la tiens, Tito !",
+"「リア、ちゃんと糸を持って！」「持ってるってば、ティト！」"
+],
+"Pão doce, pão de mel, pão de ló... e pão-duro é o Seu Prego.": [
+"Sweet bread, honey bread, sponge cake... and the only crusty one around here is Mr. Prego.",
+"Pain au lait, pain d'épices, pain perdu... et le seul vieux croûton du village, c'est monsieur Prego.",
+"菓子パン、はちみつパン、カステラ……カチカチなのはプレゴさんのお財布だけよ。"
+],
+"O segredo da massa é paciência. E manteiga. Mais manteiga que paciência.": [
+"The secret of the dough is patience. And butter. More butter than patience.",
+"Le secret de la pâte, c'est la patience. Et le beurre. Plus de beurre que de patience.",
+"生地のひけつは、がまん強さ。それとバター。がまんよりバターを多めにね。"
+],
+"Ontem o forno assobiou a noite toda. Nunca vi forno assobiar.": [
+"Last night the oven whistled all night long. I've never known an oven to whistle.",
+"Hier, le four a sifflé toute la nuit. Je n'ai jamais vu un four siffler.",
+"ゆうべはかまどが一晩中、口笛を吹いてたの。そんなかまど、初めてよ。"
+],
+"E então, me ajuda com os bolinhos de chuva? É só lembrar a ordem!": [
+"So, will you help me with the rain fritters? You just have to remember the order!",
+"Alors, tu m'aides pour les beignets de pluie ? Il suffit de retenir l'ordre !",
+"どう、雨の日ドーナツを手伝ってくれる？ 順番をおぼえるだけよ！"
+],
+"Me ajuda, meu bem? Receita é que nem música: se troca a ordem, desanda. Olhe, escute e faça igual!": [
+"Will you help me, sweetheart? A recipe is like music: change the order and it falls apart. Look, listen and do the same!",
+"Tu m'aides, ma chérie ? Une recette, c'est comme la musique : change l'ordre et tout s'écroule. Regarde, écoute et fais pareil !",
+"手伝ってくれる？ お料理は音楽と同じ。順番をまちがえたら台なしなの。よく見て、よく聞いて、まねしてね！"
+],
+"Vamos cozinhar!": [
+"Let's cook!",
+"On cuisine !",
+"作ろう！"
+],
+"Agora não": [
+"Not now",
+"Pas maintenant",
+"あとで"
+],
+"E a machadinha? Cortou bem? Corta pra frente, nunca na direção do dedo!": [
+"How's the hatchet? Did it cut well? Chop away from you, never toward your fingers!",
+"Et la hachette ? Elle a bien coupé ? On coupe loin de soi, jamais vers les doigts !",
+"手おのはどうだい？ よく切れたかな？ 刃は向こうへ、指の方へはぜったいだめ！"
+],
+"Com três laranjas eu fiz um suco que me deu ideia pra um martelo novo.": [
+"With three oranges I made a juice that gave me an idea for a new hammer.",
+"Avec trois oranges, j'ai fait un jus qui m'a donné l'idée d'un nouveau marteau.",
+"オレンジ三つでジュースを作ったら、新しいかなづちのアイデアがわいてきたよ。"
+],
+"Martelo, prego, serrote... e paciência, que é a ferramenta mais cara.": [
+"Hammer, nails, saw... and patience, which is the most expensive tool of all.",
+"Marteau, clous, scie... et la patience, l'outil le plus cher de tous.",
+"かなづち、くぎ、のこぎり……それに根気。こいつが一番高い道具だ。"
+],
+"Esta semana: promoção de parafusos. Leve dez, pague dez.": [
+"This week only: screws on offer. Take ten, pay for ten.",
+"Cette semaine : promotion sur les vis. Dix vis pour le prix de dix.",
+"今週はネジの特売だ。十本買えば、お代は十本ぶん！"
+],
+"Meu bigode é minha ferramenta mais antiga. Herdei do meu pai. O bigode, não... a ideia.": [
+"My moustache is my oldest tool. I inherited it from my father. Not the moustache... the idea.",
+"Ma moustache est mon plus vieil outil. Je l'ai héritée de mon père. Pas la moustache... l'idée.",
+"このひげは一番古い道具でね。父から受けついだんだ。ひげじゃなくて……考え方をさ。"
+],
+"A ponte ficou tão bonita que dá vontade de atravessar duas vezes.": [
+"The bridge turned out so pretty it makes you want to cross it twice.",
+"Le pont est si joli qu'on a envie de le traverser deux fois.",
+"橋があんまりきれいで、二回渡りたくなるね。"
+],
+"Madeira boa é igual amigo: quanto mais velha, melhor.": [
+"Good wood is like a friend: the older, the better.",
+"Le bon bois, c'est comme un ami : plus il est vieux, meilleur il est.",
+"いい木は友だちと同じさ。古いほどいい。"
+],
+"Lixei tanto hoje que fiquei com as mãos lisas de saudade.": [
+"I've sanded so much today that my hands are smooth with longing.",
+"J'ai tant poncé aujourd'hui que j'en ai les mains toutes lisses de nostalgie.",
+"今日は磨きすぎて、手がつるつるだ。なつかしい気持ちまで磨いちまった。"
+],
+"Converso com as plantas todo dia. A Laranjona é a única que responde. Com laranjas.": [
+"I talk to the plants every day. Big Orange Lady is the only one who answers. With oranges.",
+"Je parle aux plantes tous les jours. Dame Grosse-Orange est la seule à répondre. Avec des oranges.",
+"毎日、草や木に話しかけるの。返事をくれるのはオレンジ夫人だけ。オレンジでね。"
+],
+"Rega pouco, conversa muito. Esse é o segredo.": [
+"Water a little, chat a lot. That's the secret.",
+"Arroser peu, bavarder beaucoup. Voilà le secret.",
+"水は少し、おしゃべりはたっぷり。それがひけつ。"
+],
+"Se cair laranja na sua cabeça, é sinal de sorte. Ou de laranja.": [
+"If an orange falls on your head, it's a sign of good luck. Or of oranges.",
+"Si une orange te tombe sur la tête, c'est signe de chance. Ou d'orange.",
+"オレンジが頭に落ちてきたら、幸運のしるし。それか、ただのオレンジ。"
+],
+"Carta registrada, carta urgente, carta de amor... A minha preferida é carta que ninguém esperava.": [
+"Registered letters, urgent letters, love letters... My favourite is the letter nobody was expecting.",
+"Lettre recommandée, lettre urgente, lettre d'amour... Ma préférée, c'est celle que personne n'attendait.",
+"書留、速達、ラブレター……ぼくが一番好きなのは、だれも待っていなかった手紙。"
+],
+"Oinc! Esse vento de hoje tem cheiro de mar e de saudade.": [
+"Oink! Today's wind smells of the sea and of missing someone.",
+"Groin ! Le vent d'aujourd'hui sent la mer et le manque de quelqu'un.",
+"ブヒ！ 今日の風は、海と、だれかに会いたい気持ちのにおいがする。"
+],
+"Se você achar a nuvenzinha, me avisa. Quero mandar um cartão pra ela.": [
+"If you find the little cloud, let me know. I'd like to send it a postcard.",
+"Si tu trouves le petit nuage, préviens-moi. Je veux lui envoyer une carte.",
+"小さな雲を見つけたら教えてね。はがきを出したいんだ。"
+],
+"Có!": [
+"Cluck!",
+"Cot !",
+"コッ！"
+],
+"As galinhas me olham como quem pergunta se sobrou bolinho.": [
+"The hens look at me as if to ask whether there's any fritter left.",
+"Les poules me regardent comme pour demander s'il reste du beignet.",
+"にわとりたちが「ドーナツ、まだある？」って顔で見てる。"
+],
+"Obrigada pela pena, dona galinha!": [
+"Thank you for the feather, Mrs. Hen!",
+"Merci pour la plume, madame la poule !",
+"羽根をありがとう、にわとりさん！"
+],
+"Cóóó!": [
+"Cluuuck!",
+"Cooot !",
+"コケーッ！"
+],
+"Piu, piu, piu! Migalhas de bolinho de chuva pra vocês!": [
+"Here, chick-chick-chick! Rain fritter crumbs for you!",
+"Petits, petits, petits ! Des miettes de beignet de pluie pour vous !",
+"おいで、コッコッコ！ 雨の日ドーナツのくずだよ！"
+],
+"Piu, piu, piu! Migalhas de broinha pra vocês!": [
+"Here, chick-chick-chick! Little loaf crumbs for you!",
+"Petits, petits, petits ! Des miettes de petit pain pour vous !",
+"おいで、コッコッコ！ パンくずだよ！"
+],
+"Có có!": [
+"Cluck cluck!",
+"Cot cot !",
+"コッコッ！"
+],
+"O Biscoito ronca alto até pra um cachorro.": [
+"Biscuit snores loudly even for a dog.",
+"Biscuit ronfle fort, même pour un chien.",
+"ビスケットは犬にしても、いびきが大きい。"
+],
+"Ele mexe as patinhas dormindo. Deve estar sonhando que corre atrás do Mingau.": [
+"His paws are twitching in his sleep. He must be dreaming of chasing Mingau.",
+"Il remue les pattes en dormant. Il doit rêver qu'il court après Mingau.",
+"寝ながら足をぴくぴくさせてる。ミンガウを追いかける夢を見てるのかな。"
+],
+"Hmm? Já te dei a minha metade de hoje.": [
+"Hmm? I've already given you today's half.",
+"Hmm ? Je t'ai déjà donné ma moitié d'aujourd'hui.",
+"あら？ 今日の半分はもう話したわよ。"
+],
+"O vento conta segredos pras folhas. As folhas contam pra mim. Eu conto pra quem merece.": [
+"The wind tells secrets to the leaves. The leaves tell me. I tell those who deserve them.",
+"Le vent confie ses secrets aux feuilles. Les feuilles me les racontent. Moi, je les dis à qui le mérite.",
+"風は葉っぱにひみつを話す。葉っぱはわたしに話す。わたしは、話すねうちのある子に話すの。"
+],
+"Tem gente que procura com os olhos. Os melhores procuram com o nariz.": [
+"Some people search with their eyes. The best ones search with their nose.",
+"Certains cherchent avec les yeux. Les meilleurs cherchent avec le nez.",
+"目で探す人もいるけれど、上手な人は鼻で探すのよ。"
+],
+"Dona Tartaruga? ... Ela dorme tão fundo que nem a arvorezinha dela acorda. Se ela acordasse, será que me levaria até a ilha?": [
+"Mrs. Tortoise? ... She sleeps so deeply that not even her little tree wakes up. If she woke up, would she take me to the island?",
+"Madame Tortue ? ... Elle dort si profondément que même son petit arbre ne se réveille pas. Si elle se réveillait, elle m'emmènerait sur l'île ?",
+"カメさん？ ……背中の小さな木まで、ぐっすり眠ってる。起きたら、島まで乗せてくれるかな？"
+],
+"Dona Tartaruga? ... Ela dorme tão fundo que nem a arvorezinha dela acorda.": [
+"Mrs. Tortoise? ... She sleeps so deeply that not even her little tree wakes up.",
+"Madame Tortue ? ... Elle dort si profondément que même son petit arbre ne se réveille pas.",
+"カメさん？ ……背中の小さな木まで、ぐっすり眠ってる。"
+],
+"Esse carvalho deve ter mil anos. O buraco no tronco parece um rosto dormindo.": [
+"This oak must be a thousand years old. The hole in the trunk looks like a sleeping face.",
+"Ce chêne doit avoir mille ans. Le trou dans le tronc ressemble à un visage endormi.",
+"このかしの木、千年は生きてそう。幹の穴が、眠っている顔みたい。"
+],
+"Se eu encosto o ouvido, parece que ele ronca.": [
+"If I put my ear to it, it seems to snore.",
+"Si je colle mon oreille, on dirait qu'il ronfle.",
+"耳を当てると、いびきが聞こえる気がする。"
+],
+"O coral quer cantar de novo?": [
+"Does the choir want to sing again?",
+"La chorale veut chanter encore ?",
+"合唱団、また歌いたいのかな？"
+],
+"Será que eu consigo reger?": [
+"Could I conduct them?",
+"Et si je les dirigeais ?",
+"わたしにも指揮ができるかな？"
+],
+"Reger o coral": [
+"Conduct the choir",
+"Diriger la chorale",
+"指揮をする"
+],
+"Só escutar": [
+"Just listen",
+"Écouter seulement",
+"聞くだけ"
+],
+"Peguei uma garrafa com um bilhete: \"Socorro, estou preso numa garrafa\". É do meu primo. Ele é assim.": [
+"I caught a bottle with a note: \"Help, I'm trapped in a bottle\". It's from my cousin. That's what he's like.",
+"J'ai pêché une bouteille avec un mot : « Au secours, je suis coincé dans une bouteille ». C'est mon cousin. Il est comme ça.",
+"びんを釣ったら手紙が入っていた。「助けて、びんに閉じこめられた」。いとこからだ。そういうやつなんだよ。"
+],
+"O barco que o Mestre Cepilho fez boia, sim. De lado, mas boia.": [
+"The boat Master Cepilho made does float. Sideways, but it floats.",
+"Le bateau de maître Cepilho flotte bel et bien. De travers, mais il flotte.",
+"セピーリョ親方が作った舟は、ちゃんと浮いたよ。横むきだがね。"
+],
+"Peixe é que nem gato: some quando você chama e aparece quando você desiste.": [
+"Fish are like cats: they vanish when you call and turn up when you give up.",
+"Les poissons, c'est comme les chats : ils disparaissent quand on les appelle et reviennent quand on abandonne.",
+"魚はねこと同じさ。呼べば消えるし、あきらめると現れる。"
+],
+"Terra à vista! Craaac!": [
+"Land ahoy! Craaack!",
+"Terre en vue ! Craaac !",
+"陸が見えたぞ！ クラーッ！"
+],
+"Biscoito! Biscoito! ... Não o cachorro. O de comer.": [
+"Biscuit! Biscuit! ... Not the dog. The kind you eat.",
+"Biscuit ! Biscuit ! ... Pas le chien. Celui qui se mange.",
+"ビスケット！ ビスケット！ ……犬じゃない。食べる方。"
+],
+"Craaac! Lava a louça! Craaac!": [
+"Craaack! Wash the dishes! Craaack!",
+"Craaac ! Fais la vaisselle ! Craaac !",
+"クラーッ！ お皿を洗え！ クラーッ！"
+],
+"Mais uma torre! Um castelo pra quando o Mingau voltar.": [
+"Another tower! A castle for when Mingau comes back.",
+"Encore une tour ! Un château pour le retour de Mingau.",
+"塔をもう一つ！ ミンガウが帰ってきた時のお城だよ。"
+],
+"E uma bandeirinha no topo! Ficou lindo.": [
+"And a little flag on top! It's lovely.",
+"Et un petit drapeau tout en haut ! C'est magnifique.",
+"てっぺんに小さな旗！ すてきにできた。"
+],
+"Clanc! Agora os trilhos descem pra direita.": [
+"Clank! Now the tracks go down to the right.",
+"Clanc ! Maintenant les rails descendent vers la droite.",
+"ガチャン！ 線路は右下へ下るようになった。"
+],
+"Clanc! Os trilhos voltaram a subir pra esquerda.": [
+"Clank! The tracks go up to the left again.",
+"Clanc ! Les rails remontent vers la gauche.",
+"ガチャン！ 線路はまた左上へのぼるようになった。"
+],
+"A Fofoca é a cabra mais esperta. Ela come até o que não deve. Principalmente o que não deve.": [
+"Gossip is the cleverest goat. She even eats what she shouldn't. Especially what she shouldn't.",
+"Papote est la chèvre la plus maligne. Elle mange même ce qu'il ne faut pas. Surtout ce qu'il ne faut pas.",
+"「ウワサ」が一番かしこいヤギだよ。食べちゃいけない物まで食べる。食べちゃいけない物ほど食べる。"
+],
+"Daqui de cima dá pra ver o mar inteiro... e mais um pouco.": [
+"From up here you can see the whole sea... and a little more.",
+"D'ici, on voit toute la mer... et même un peu plus.",
+"ここからは海がぜんぶ見える……もうちょっと先まで。"
+],
+"Quando o vento está calmo, dá pra ouvir os sinos lá do Pico. Tlim... tlom...": [
+"When the wind is calm, you can hear the chimes up on the Peak. Ting... tong...",
+"Quand le vent est calme, on entend les carillons du Pic. Ting... tong...",
+"風がおだやかな時は、峰の鈴が聞こえるよ。チリン……ポロン……"
+],
+"Béé!": [
+"Baa!",
+"Bêê !",
+"メェ！"
+],
+"Méé?": [
+"Meh?",
+"Mêê ?",
+"メェ？"
+],
+"Bééé...": [
+"Baaa...",
+"Bêêê...",
+"メエェ……"
+],
+"Mééé!": [
+"Mehhh!",
+"Mêêê !",
+"メエエ！"
+],
+"MINGAU!": [
+"MINGAU!",
+"MINGAU !",
+"ミンガウ！"
+],
+"FUUUUU!": [
+"FUUUUU!",
+"FOUUUUU !",
+"フゥゥゥ！"
+],
+"Vou fazer um passarinho de madeira pro Sopro. Esse não vai pro fogão.": [
+"I'm going to make a wooden bird for Puff. This one isn't going in the stove.",
+"Je vais faire un oiseau en bois pour Souffle. Celui-là n'ira pas dans le poêle.",
+"そよに木の小鳥を作ってやろう。今度のはかまど行きじゃないぞ。"
+],
+"Mãe! Mãe! A nuvem de olhinho!": [
+"Mum! Mum! The cloud with little eyes!",
+"Maman ! Maman ! Le nuage aux petits yeux !",
+"お母さん！ お母さん！ 目のある雲だよ！"
+],
+"Será que o Sopro quer ser a nossa pipa?": [
+"Do you think Puff wants to be our kite?",
+"Tu crois que Souffle veut être notre cerf-volant ?",
+"そよ、ぼくたちの凧になってくれるかな？"
+],
+"Ele é tão fofinho que dá vontade de morder.": [
+"He's so fluffy you want to bite him.",
+"Il est si moelleux qu'on a envie de le croquer.",
+"ふわふわで、かみつきたくなっちゃう。"
+],
+"Pão doce pra todo mundo! Até pra nuvem, se nuvem comer.": [
+"Sweet bread for everyone! Even for the cloud, if clouds eat.",
+"De la brioche pour tout le monde ! Même pour le nuage, si les nuages mangent.",
+"みんなに甘いパンを！ 雲も食べるなら、雲にもね。"
+],
+"Fiz uma broinha em formato de gato. Ficou parecendo um pão.": [
+"I baked a loaf in the shape of a cat. It came out looking like a loaf.",
+"J'ai fait un petit pain en forme de chat. Il a fini par ressembler à un pain.",
+"ねこの形のパンを焼いたの。できあがったら、ただのパンに見えるわ。"
+],
+"Uma nuvem que carrega gente! Preciso inventar uma dessas. Quanto será que custa? Umas mil laranjas?": [
+"A cloud that carries people! I must invent one of those. How much would it cost? A thousand oranges or so?",
+"Un nuage qui transporte des gens ! Il faut que j'en invente un. Ça coûterait combien ? Dans les mille oranges ?",
+"人を運ぶ雲とは！ ぜひ発明しなくては。いくらになるかな？ オレンジ千個くらいか？"
+],
+"A ponte aguentou a vila inteira dançando. Bom trabalho do Cepilho.": [
+"The bridge held up with the whole village dancing on it. Nice work, Cepilho.",
+"Le pont a tenu avec tout le village qui dansait dessus. Beau travail, Cepilho.",
+"村じゅうが踊っても、橋はびくともしなかった。セピーリョ、いい仕事だ。"
+],
+"Vou fazer um banquinho pro Mingau. Com almofada!": [
+"I'm going to make Mingau a little stool. With a cushion!",
+"Je vais faire un petit tabouret pour Mingau. Avec un coussin !",
+"ミンガウに小さな腰かけを作ってやろう。クッションつきだ！"
+],
+"Quando quiser viajar, me avisa. Faço até barco. E esse boia!": [
+"When you want to travel, let me know. I even make boats. And this one will float!",
+"Quand tu voudras voyager, préviens-moi. Je fais même des bateaux. Et celui-là flottera !",
+"旅に出たくなったら言ってくれ。舟だって作るぞ。今度のは浮く！"
+],
+"A Laranjona mandou dizer que está orgulhosa de você.": [
+"Big Orange Lady asked me to tell you she's proud of you.",
+"Dame Grosse-Orange me charge de te dire qu'elle est fière de toi.",
+"オレンジ夫人がね、あなたをほこりに思うって。"
+],
+"As folhas estão cantando bonito hoje. Vento bom é vento de volta.": [
+"The leaves are singing beautifully today. The best wind is the one that brings people back.",
+"Les feuilles chantent bien, aujourd'hui. Le bon vent, c'est celui qui ramène.",
+"今日は葉っぱがきれいに歌っているわ。いい風は、帰ってくる風よ。"
+],
+"Oinc! Entreguei a carta mais importante do dia!": [
+"Oink! I delivered the most important letter of the day!",
+"Groin ! J'ai livré la lettre la plus importante de la journée !",
+"ブヒ！ 今日一番たいせつな手紙をとどけたよ！"
+],
+"Porto das Nuvens? Eu conheço o caminho! Bom... conheço o primeiro pedaço.": [
+"The Cloud Harbour? I know the way! Well... I know the first bit.",
+"Le Port des Nuages ? Je connais le chemin ! Enfin... je connais le début.",
+"雲の港？ 道なら知ってる！ ええと……最初のところだけ。"
+],
+"Fim do Capítulo {n}": [
+"End of Chapter {n}",
+"Fin du chapitre {n}",
+"第{n}章 おわり"
+],
+"O Mingau voltou para casa, o Sopro ganhou uma amiga e a Marina ganhou um caminho: o Porto das Nuvens.<br>Naquela noite, a caixinha de música tocou até ela dormir... e a Marina sonhou.": [
+"Mingau came home, Puff made a friend and Marina found a path: the Cloud Harbour.<br>That night, the music box played until she fell asleep... and Marina dreamed.",
+"Mingau est rentré à la maison, Souffle a trouvé une amie et Marina a trouvé un chemin : le Port des Nuages.<br>Cette nuit-là, la boîte à musique a joué jusqu'à ce qu'elle s'endorme... et Marina a rêvé.",
+"ミンガウはおうちへ帰り、そよには友だちができ、マリーナは行き先を見つけました。雲の港です。<br>その夜、オルゴールはマリーナが眠るまで鳴りつづけ……マリーナは夢を見ました。"
+],
+"{n} min de aventura": [
+"{n} min of adventure",
+"{n} min d'aventure",
+"冒険 {n}分"
+],
+"{n} de {m} segredos": [
+"{n} of {m} secrets",
+"{n} secrets sur {m}",
+"ひみつ {n}／{m}"
+],
+"Capítulo 2: o sonho": [
+"Chapter 2: the dream",
+"Chapitre 2 : le rêve",
+"第2章：夢の中へ"
+],
+"Passear pela vila": [
+"Stroll around the village",
+"Se promener au village",
+"村を散歩する"
+],
+"Casa! E o Mingau já está procurando a caminha dele.": [
+"Home! And Mingau is already looking for his little bed.",
+"La maison ! Et Mingau cherche déjà son petit lit.",
+"おうちだ！ ミンガウはもう寝床をさがしてる。"
+],
+"Lá dentro só tem a caminha vazia do Mingau. Ele não está em casa.": [
+"There's only Mingau's empty bed in there. He isn't home.",
+"Il n'y a que le petit lit vide de Mingau là-dedans. Il n'est pas à la maison.",
+"中にはミンガウの空っぽの寝床だけ。おうちにはいないの。"
+],
+"A Dona Laranjona, cheia de laranjas maduras! Mas é da Dona Flor... Melhor pedir antes.": [
+"Big Orange Lady, full of ripe oranges! But she belongs to Mrs. Flor... Better ask first.",
+"Dame Grosse-Orange, couverte d'oranges mûres ! Mais elle est à madame Flor... Il vaut mieux demander d'abord.",
+"オレンジ夫人、熟れた実がいっぱい！ でもフロールおばさんの木だから……先に聞かなくちゃ。"
+],
+"A Dona Laranjona, a laranjeira mais antiga do pomar da Dona Flor.": [
+"Big Orange Lady, the oldest orange tree in Mrs. Flor's orchard.",
+"Dame Grosse-Orange, le plus vieil oranger du verger de madame Flor.",
+"オレンジ夫人。フロールおばさんの果樹園で一番古いオレンジの木。"
+],
+"Eu ia jogar uma moeda pra fazer um desejo... mas só tenho um botão. Serve botão?": [
+"I was going to toss a coin and make a wish... but I've only got a button. Do buttons count?",
+"J'allais jeter une pièce pour faire un vœu... mais je n'ai qu'un bouton. Ça marche, un bouton ?",
+"コインを投げて願いごとをしたかったけど……ボタンしかない。ボタンでもいいかな？"
+],
+"Desejo que o Mingau esteja bem. Pronto. A fonte guarda segredo.": [
+"I wish for Mingau to be all right. There. The fountain can keep a secret.",
+"Je souhaite que Mingau aille bien. Voilà. La fontaine garde les secrets.",
+"ミンガウが無事でいますように。よし。噴水はひみつを守ってくれる。"
+],
+"O moinho gira com o vento. Quando ele para, o Vovô diz que o vento foi tomar café.": [
+"The windmill turns with the wind. When it stops, Grandpa says the wind has gone for a coffee.",
+"Le moulin tourne avec le vent. Quand il s'arrête, Papi dit que le vent est parti prendre un café.",
+"風車は風で回る。止まるとね、おじいちゃんは「風がお茶を飲みに行った」って言うの。"
+],
+"Se eu sopro com força, ele gira mais! ...Acho.": [
+"If I blow hard, it turns faster! ...I think.",
+"Si je souffle fort, il tourne plus vite ! ...Je crois.",
+"思いきり吹いたら、もっと回るよ！ ……たぶん。"
+],
+"Vush!": [
+"Whoosh!",
+"Vououh !",
+"ビューン！"
+],
+"Um sussurro passa pelas folhas: \"Obrigado... a canção voltou para o vento...\"": [
+"A whisper runs through the leaves: \"Thank you... the song has returned to the wind...\"",
+"Un murmure passe dans les feuilles : « Merci... la chanson est revenue au vent... »",
+"葉っぱのあいだを、ささやきが通りぬける。「ありがとう……歌は風のもとへ帰った……」"
+],
+"Um sussurro passa pelas folhas: \"Mais alto, Marina... onde os sinos cantam...\"": [
+"A whisper runs through the leaves: \"Higher, Marina... where the chimes sing...\"",
+"Un murmure passe dans les feuilles : « Plus haut, Marina... là où chantent les carillons... »",
+"葉っぱのあいだを、ささやきが通りぬける。「もっと高く、マリーナ……鈴の歌うところへ……」"
+],
+"Um sussurro passa pelas folhas: \"Siga o vento, Marina... siga o vento...\"": [
+"A whisper runs through the leaves: \"Follow the wind, Marina... follow the wind...\"",
+"Un murmure passe dans les feuilles : « Suis le vent, Marina... suis le vent... »",
+"葉っぱのあいだを、ささやきが通りぬける。「風を追って、マリーナ……風を追って……」"
+],
+"De nada, bosque!": [
+"You're welcome, woods!",
+"De rien, le Bois !",
+"どういたしまして、森さん！"
+],
+"O bosque... falou comigo?!": [
+"The woods... spoke to me?!",
+"Le bois... m'a parlé ?!",
+"森が……わたしに話しかけた？！"
+],
+"O farol da Dona Maré. À noite ele pisca devagarinho, como quem conta história pros barcos.": [
+"Mrs. Maré's lighthouse. At night it blinks slowly, like someone telling stories to the boats.",
+"Le phare de madame Maré. La nuit, il clignote doucement, comme s'il racontait des histoires aux bateaux.",
+"マレおばさんの灯台。夜になると、舟にお話を聞かせるみたいに、ゆっくりまたたくの。"
+],
+"\"Esperança\" e \"Teimosa\". Os barcos têm o mesmo nome das pipas do Tito e da Lia.": [
+"\"Hope\" and \"Stubborn\". The boats have the same names as Tito and Lia's kites.",
+"« Espérance » et « Têtue ». Les bateaux portent les mêmes noms que les cerfs-volants de Tito et Lia.",
+"「のぞみ」と「いじっぱり」。舟の名前、ティトとリアの凧とおんなじだ。"
+],
+"Redes secando no vento. Cheiram a mar e a sopa de peixe.": [
+"Nets drying in the wind. They smell of the sea and of fish soup.",
+"Des filets qui sèchent au vent. Ils sentent la mer et la soupe de poisson.",
+"風で乾かしている網。海と、おさかなスープのにおいがする。"
+],
+"Desmoronou faz muito tempo. Por aqui só passa morcego.": [
+"It caved in a long time ago. Only bats get through here.",
+"Ça s'est effondré il y a très longtemps. Seules les chauves-souris passent par ici.",
+"ずっと昔にくずれたみたい。ここを通れるのはコウモリだけ。"
+],
+"A cabana do Zeca. Tem mais cabra do que gente morando aí.": [
+"Zeca's hut. There are more goats than people living there.",
+"La cabane de Zeca. Il y vit plus de chèvres que de gens.",
+"ゼカの小屋。住んでいるのは、人よりヤギの方が多いの。"
+],
+"Aqui em cima os moinhos giram sem parar. O vento mora pertinho.": [
+"Up here the windmills never stop turning. The wind lives very close by.",
+"Ici, là-haut, les moulins tournent sans arrêt. Le vent habite tout près.",
+"ここの風車はずっと回りっぱなし。風のおうちはもうすぐそこ。"
+],
+"onde o vento mora nos bolsos": [
+"where the wind lives in your pockets",
+"où le vent habite dans les poches",
+"風がポケットに住むところ"
+],
+"onde as árvores cochicham": [
+"where the trees whisper",
+"où les arbres chuchotent",
+"木々がささやくところ"
+],
+"areia, conchas e um farol": [
+"sand, shells and a lighthouse",
+"du sable, des coquillages et un phare",
+"砂と貝がらと灯台"
+],
+"escuro como barriga de baleia": [
+"dark as a whale's belly",
+"noir comme le ventre d'une baleine",
+"クジラのおなかみたいに真っ暗"
+],
+"acima das nuvens": [
+"above the clouds",
+"au-dessus des nuages",
+"雲の上"
+],
+"Os luminhos iluminam só um pouquinho em volta de mim... Fica pertinho, lanterna.": [
+"The glowlings only light up a little bit around me... Stay close, lantern.",
+"Les luminons n'éclairent qu'un petit peu autour de moi... Reste tout près, lanterne.",
+"ひかりんが照らすのは、わたしのまわりだけ……はなれないでね、ランタンさん。"
+],
+"Trilhos... e um trolinho de mina!": [
+"Tracks... and a little mine cart!",
+"Des rails... et un petit wagonnet !",
+"線路だ……小さなトロッコもある！"
+],
+"O céu está debaixo dos meus pés! A Colina dos Ventos fica acima das nuvens!": [
+"The sky is under my feet! The Hill of Winds is above the clouds!",
+"Le ciel est sous mes pieds ! La Colline des Vents est au-dessus des nuages !",
+"空が足の下にある！ 風の丘は雲の上なんだ！"
+],
+"O Bosque dos Sussurros... As folhas parecem conversar baixinho.": [
+"The Whispering Woods... The leaves seem to be chatting softly.",
+"Le Bois des Murmures... On dirait que les feuilles bavardent tout bas.",
+"ささやきの森……葉っぱがひそひそ話してるみたい。"
+],
+"A praia! O cheiro de mar sempre me lembra a mamãe.": [
+"The beach! The smell of the sea always reminds me of Mum.",
+"La plage ! L'odeur de la mer me rappelle toujours maman.",
+"浜辺だ！ 海のにおいをかぐと、いつもお母さんを思い出すの。"
+],
+"Quase! De novo...": [
+"Almost! Again...",
+"Presque ! Encore...",
+"おしい！ もう一度……"
+],
+"Isso!": [
+"That's it!",
+"C'est ça !",
+"そう！"
+],
+"Escute a canção da caixinha...": [
+"Listen to the music box song...",
+"Écoute la chanson de la boîte...",
+"オルゴールの歌をよく聞いて……"
+],
+"Toque a canção da caixinha": [
+"Play the music box song",
+"Joue la chanson de la boîte",
+"オルゴールの歌を鳴らそう"
+],
+"Se esquecer, toque no botão para escutar": [
+"If you forget, tap the button to listen",
+"Si tu oublies, touche le bouton pour écouter",
+"忘れたら、ボタンでもう一度聞けるよ"
+],
+"Fufufu! O vento embaralhou... de novo!": [
+"Fufufu! The wind mixed them up... again!",
+"Foufoufou ! Le vent a tout mélangé... encore !",
+"フフフ！ 風がまぜちゃった……もう一度！"
+],
+"O vento parou para escutar!": [
+"The wind has stopped to listen!",
+"Le vent s'est arrêté pour écouter !",
+"風が立ち止まって聞いている！"
+],
+"Escute...": [
+"Listen...",
+"Écoute...",
+"よく聞いて……"
+],
+"Agora toque nas pedrinhas para lembrar": [
+"Now tap the stones to remember it",
+"Maintenant, touche les pierres pour t'en souvenir",
+"石をタップして思い出そう"
+],
+"Quase! Escute mais uma vez...": [
+"Almost! Listen once more...",
+"Presque ! Écoute encore une fois...",
+"おしい！ もう一度よく聞いて……"
+],
+"É essa a canção!": [
+"That's the song!",
+"C'est cette chanson-là !",
+"この歌だ！"
+],
+"açúcar...": [
+"sugar...",
+"sucre...",
+"お砂糖……"
+],
+"canela!": [
+"cinnamon!",
+"cannelle !",
+"シナモン！"
+],
+"Agora a receita inteira! Olhe bem...": [
+"Now the whole recipe! Watch closely...",
+"Maintenant, toute la recette ! Regarde bien...",
+"今度は全部だよ！ よく見て……"
+],
+"Olhe a ordem...": [
+"Watch the order...",
+"Regarde l'ordre...",
+"順番をよく見て……"
+],
+"A receita inteira, na ordem!": [
+"The whole recipe, in order!",
+"Toute la recette, dans l'ordre !",
+"レシピを全部、順番どおりに！"
+],
+"Sua vez: na mesma ordem!": [
+"Your turn: same order!",
+"À toi : dans le même ordre !",
+"あなたの番：同じ順番で！"
+],
+"Escute de novo no botão, se precisar": [
+"Tap the button to listen again",
+"Touche le bouton pour réécouter",
+"ボタンでもう一度聞けるよ"
+],
+"Opa, desandou! Olhe mais uma vez...": [
+"Oops, it's gone wrong! Watch once more...",
+"Oups, c'est raté ! Regarde encore une fois...",
+"あらら、失敗！ もう一度見て……"
+],
+"Quase! A ordem é outra...": [
+"Almost! It's a different order...",
+"Presque ! L'ordre est différent...",
+"おしい！ 順番がちがうよ……"
+],
+"Isso! Agora o resto da massa...": [
+"That's it! Now the rest of the batter...",
+"C'est ça ! Maintenant, le reste de la pâte...",
+"そう！ 次は残りの生地……"
+],
+"Que cheirinho bom!": [
+"Mmm, it smells so good!",
+"Mmm, ça sent bon !",
+"いいにおい！"
+],
+"Escute o coral...": [
+"Listen to the choir...",
+"Écoute la chorale...",
+"合唱をよく聞いて……"
+],
+"Sua vez de reger!": [
+"Your turn to conduct!",
+"À toi de diriger !",
+"あなたが指揮する番！"
+],
+"Um sapo desafinou! De novo...": [
+"A frog went off key! Again...",
+"Une grenouille a chanté faux ! Encore...",
+"カエルが音をはずした！ もう一度……"
+],
+"Croac! Mais uma!": [
+"Croak! One more!",
+"Croâ ! Encore une !",
+"ケロッ！ もう一つ！"
+],
+"Que coral!": [
+"What a choir!",
+"Quelle chorale !",
+"すばらしい合唱！"
+],
+"Ai! Bem na cabeça!": [
+"Ouch! Right on the head!",
+"Aïe ! En plein sur la tête !",
+"いたっ！ 頭に当たった！"
+],
+"Três laranjas! Perfeitas pro Seu Prego.": [
+"Three oranges! Perfect for Mr. Prego.",
+"Trois oranges ! Parfait pour monsieur Prego.",
+"オレンジ三つ！ プレゴさんにちょうどいい。"
+],
+"As que sobraram ficam pras galinhas. Elas merecem.": [
+"The leftover ones are for the hens. They deserve them.",
+"Celles qui restent sont pour les poules. Elles les méritent.",
+"のこりは、にわとりさんたちに。いい子だからね。"
+],
+"Mais! Chacoalha!": [
+"More! Shake it!",
+"Encore ! Secoue !",
+"もっと！ ゆさゆさ！"
+],
+"Toque na árvore para chacoalhar": [
+"Tap the tree to shake it",
+"Touche l'arbre pour le secouer",
+"木をタップしてゆらそう"
+],
+"hihi!": [
+"hee hee!",
+"hi hi !",
+"きゃは！"
+],
+"A lanterna acendeu! Obrigada, luminhos!": [
+"The lantern is lit! Thank you, glowlings!",
+"La lanterne s'est allumée ! Merci, les luminons !",
+"ランタンが灯った！ ありがとう、ひかりん！"
+],
+"Bem de levinho...": [
+"Ever so gently...",
+"Tout doucement...",
+"そうっと、やさしく……"
+],
+"Toque nos luminhos, bem de levinho": [
+"Tap the glowlings, ever so gently",
+"Touche les luminons, tout doucement",
+"ひかりんを、そうっとタップしてね"
+],
+"Chegamos... Eu espero aqui... Tenho... tempo.": [
+"Here we are... I'll wait here... I have... time.",
+"Nous y voilà... J'attends ici... J'ai... le temps.",
+"ついたよ……ここで待っておる……時間なら……たっぷりある。"
+],
+"Quando quiser... é só chamar... Devagar.": [
+"When you're ready... just call... Slowly.",
+"Quand tu voudras... appelle-moi... Doucement.",
+"好きな時に……呼びなさい……ゆっくりで……いい。"
+],
+"Beco sem saída! E os morcegos não gostaram nada da visita!": [
+"A dead end! And the bats didn't like being visited one bit!",
+"Un cul-de-sac ! Et les chauves-souris n'ont pas du tout aimé la visite !",
+"行き止まりだ！ コウモリたち、すごくおこってる！"
+],
+"O trolinho precisa ir pro outro lado do desvio...": [
+"The cart needs to go the other way at the junction...",
+"Le wagonnet doit aller de l'autre côté de l'aiguillage...",
+"分かれ道で、トロッコを反対へ行かせなきゃ……"
+],
+"Luz! A saída do morro!": [
+"Light! The way out of the hill!",
+"De la lumière ! La sortie de la butte !",
+"光だ！ 山の出口！"
+],
+"Segura firme!": [
+"Hold tight!",
+"Tiens bon !",
+"しっかりつかまって！"
+],
+"Segura firme, Mingau!": [
+"Hold tight, Mingau!",
+"Tiens bon, Mingau !",
+"しっかりつかまって、ミンガウ！"
+],
+"ao entardecer": [
+"at sunset",
+"au soleil couchant",
+"夕暮れどき"
+],
+"Bolinha": [
+"Bobble",
+"Boulette",
+"ぽむぽむ"
+],
+"Seu Parafuso": [
+"Mr. Bolt",
+"Monsieur Boulon",
+"ネジさん"
+],
+"Grave": [
+"Low Joe",
+"Basso",
+"ズンさん"
+],
+"Tum-Tum": [
+"Tum-Tum",
+"Toum-Toum",
+"トゥムトゥム"
+],
+"Dona Quitute": [
+"Mrs. Nibble",
+"Madame Miam",
+"オヤツおばさん"
+],
+"Tuti": [
+"Tuti",
+"Tuti",
+"トゥティ"
+],
+"Lili": [
+"Lili",
+"Lili",
+"リリ"
+],
+"Vó Disco": [
+"Granny Disco",
+"Mamie Disco",
+"ディスコばあちゃん"
+],
+"Mestre Calmo": [
+"Master Calm",
+"Maître Calme",
+"なごみ師匠"
+],
+"Bebezão": [
+"Big Baby",
+"Gros Bébé",
+"でかベビー"
+],
+"Pernalta": [
+"Longlegs",
+"Échasse",
+"アシナガさん"
+],
+"Vó Duna": [
+"Granny Dune",
+"Mamie Dune",
+"砂丘ばあちゃん"
+],
+"O Rosto que Sonha": [
+"The Dreaming Face",
+"Le Visage qui rêve",
+"夢みる顔"
+],
+"DJ Lux": [
+"DJ Lux",
+"DJ Lux",
+"DJルクス"
+],
+"DJ Volt": [
+"DJ Volt",
+"DJ Volt",
+"DJボルト"
+],
+"Frutas-bolha": [
+"Bubble fruit",
+"Fruits-bulles",
+"あわの実"
+],
+"Uma fruta que flutua. Se eu soltar, ela sobe! O Seu Parafuso quer três, a Pernalta quer uma.": [
+"A fruit that floats. If I let go, up it goes! Mr. Bolt wants three, Longlegs wants one.",
+"Un fruit qui flotte. Si je le lâche, il monte ! Monsieur Boulon en veut trois, Échasse en veut un.",
+"ふわふわ浮く実。手をはなすと、のぼっちゃう！ ネジさんは三つ、アシナガさんは一つほしいんだって。"
+],
+"Disquinho do Groove": [
+"Groove Disc",
+"Disque du Groove",
+"グルーヴのレコード"
+],
+"O groove da banda do Tum-Tum, gravado num disquinho. Onde toca, abre porta e acende luz.": [
+"The groove of Tum-Tum's band, on a little disc. Wherever it plays, doors open and lights come on.",
+"Le groove du groupe de Toum-Toum, gravé sur un petit disque. Là où il joue, les portes s'ouvrent et les lumières s'allument.",
+"トゥムトゥムのバンドのグルーヴが入った小さなレコード。かければ扉が開いて、明かりがつくの。"
+],
+"Pão-estrela": [
+"Star bread",
+"Pain-étoile",
+"星パン"
+],
+"Quentinho e brilhante. Tem gosto de domingo.": [
+"Warm and shiny. It tastes like Sunday.",
+"Chaud et brillant. Il a un goût de dimanche.",
+"あつあつでぴかぴか。日曜日の味がする。"
+],
+"Manivela": [
+"Crank",
+"Manivelle",
+"ハンドル"
+],
+"A manivela da caixinha. Gira pra frente, nunca na direção do bigode.": [
+"The music box crank. Turn it away from you, never toward your moustache.",
+"La manivelle de la boîte. On tourne loin de soi, jamais vers la moustache.",
+"オルゴールのハンドル。回すのは向こうへ、ひげの方へはぜったいだめ。"
+],
+"Mola de ouro": [
+"Golden spring",
+"Ressort d'or",
+"金のぜんまい"
+],
+"A mola que guarda a corda da caixinha. Ficou bem calminha depois da meditação.": [
+"The spring that keeps the music box wound. It's very calm after all that meditation.",
+"Le ressort qui remonte la boîte. Il est très calme depuis la méditation.",
+"オルゴールを動かすぜんまい。めい想のおかげで、とっても落ちついてる。"
+],
+"Cilindro de música": [
+"Music cylinder",
+"Cylindre à musique",
+"音楽のシリンダー"
+],
+"O cilindro com os pininhos que tocam a canção da mamãe.": [
+"The cylinder with the tiny pins that play Mum's song.",
+"Le cylindre avec les petites pointes qui jouent la chanson de maman.",
+"小さなピンがお母さんの歌をかなでるシリンダー。"
+],
+"Estrela da tampa": [
+"Lid star",
+"Étoile du couvercle",
+"ふたの星"
+],
+"A estrelinha que fica em cima da caixinha. Ela brilha no escuro.": [
+"The little star that sits on top of the box. It glows in the dark.",
+"La petite étoile qui va sur la boîte. Elle brille dans le noir.",
+"オルゴールの上にかざる小さな星。暗いところで光るの。"
+],
+"Hmm, por ali não dá.": [
+"Hmm, not that way.",
+"Hmm, pas par là.",
+"うーん、そっちはだめみたい。"
+],
+"Até no sonho tem lugar onde não se chega.": [
+"Even in a dream there are places you can't reach.",
+"Même en rêve, il y a des endroits où l'on n'arrive pas.",
+"夢の中でも、行けないところはあるんだね。"
+],
+"Eu? Falando? Que ideia. Miau.": [
+"Me? Talking? What an idea. Meow.",
+"Moi ? Parler ? Quelle idée. Miaou.",
+"ぼくが？ しゃべる？ まさか。ニャー。"
+],
+"Tudo no lugar! Agora é dar corda na caixinha. Na nave, Marina!": [
+"Everything's in place! Now we wind up the music box. To the ship, Marina!",
+"Tout est en place ! Il n'y a plus qu'à remonter la boîte. Au vaisseau, Marina !",
+"全部そろった！ あとはオルゴールを巻くだけ。船へ行こう、マリーナ！"
+],
+"Tem peça na mochila! Leva tudo pra nave, lá na Cratera. O tele-transportador encurta o caminho.": [
+"There's a part in the backpack! Take everything to the ship, over in the Crater. The teleporter is a shortcut.",
+"Il y a une pièce dans le sac ! Apporte tout au vaisseau, au Cratère. Le téléporteur raccourcit le chemin.",
+"リュックに部品があるよ！ 全部、クレーターの船へ運ぼう。テレポーターなら近道だ。"
+],
+"Tem peça na mochila! Leva tudo pra nave, lá na Cratera.": [
+"There's a part in the backpack! Take everything to the ship, over in the Crater.",
+"Il y a une pièce dans le sac ! Apporte tout au vaisseau, au Cratère.",
+"リュックに部品があるよ！ 全部、クレーターの船へ運ぼう。"
+],
+"Aquela bolinha cor-de-rosa não tira o olho da gente. Pergunta pra ela.": [
+"That little pink ball can't take its eye off us. Ask it.",
+"Cette petite boule rose ne nous quitte pas de l'œil. Demande-lui.",
+"あのピンクの丸いの、ずっとこっちを見てる。聞いてごらんよ。"
+],
+"Dá uma olhada na nave, Marina. Vê o que está faltando.": [
+"Take a look at the ship, Marina. See what's missing.",
+"Va voir le vaisseau, Marina. Regarde ce qui manque.",
+"船を見てみなよ、マリーナ。何が足りないか。"
+],
+"A Feira Funk fica logo ali, seguindo a trilha. Feira sempre tem oficina.": [
+"The Funk Fair is just down the trail. A fair always has a workshop.",
+"La Foire Funk est juste là, en suivant le sentier. Dans une foire, il y a toujours un atelier.",
+"ファンクいちばは道を行ってすぐ。いちばには、修理屋がつきものさ。"
+],
+"O bolhônibus só flutua com groove. E o baterista travou... Vai lá dar uma força pro Tum-Tum.": [
+"The Bubblebus only floats when there's groove. And the drummer is stuck... Go and give Tum-Tum a hand.",
+"Le Bullobus ne flotte qu'avec du groove. Et le batteur est bloqué... Va donner un coup de main à Toum-Toum.",
+"あわバスはグルーヴがないと浮かばない。なのにドラマーが固まってる……トゥムトゥムを助けてあげなよ。"
+],
+"Tem um ponto de ônibus na feira. Ônibus de bolha! Pergunta pro moço do baixo.": [
+"There's a bus stop at the fair. A bubble bus! Ask the bass player.",
+"Il y a un arrêt de bus à la foire. Un bus-bulle ! Demande au bassiste.",
+"いちばにバス停があるよ。あわのバスだ！ ベースの人に聞いてみて。"
+],
+"O bolhônibus já flutua! O ponto fica perto da feira.": [
+"The Bubblebus is floating now! The stop is near the fair.",
+"Le Bullobus flotte ! L'arrêt est près de la foire.",
+"あわバスはもう浮いてるよ！ バス停はいちばの近く。"
+],
+"O gigante azul está com a mola de ouro. Fala baixinho com ele.": [
+"The blue giant has the golden spring. Speak to him softly.",
+"Le géant bleu a le ressort d'or. Parle-lui tout bas.",
+"青い巨人が金のぜんまいを持ってる。小さな声で話しかけてね。"
+],
+"Três frutas-bolha! Bora trocar com o Seu Parafuso, na feira. De bolhônibus.": [
+"Three bubble fruit! Let's trade with Mr. Bolt at the fair. By Bubblebus.",
+"Trois fruits-bulles ! Allons les échanger avec monsieur Boulon, à la foire. En Bullobus.",
+"あわの実が三つ！ いちばのネジさんと交換しに行こう。あわバスでね。"
+],
+"O Seu Parafuso quer três frutas-bolha e a Pernalta quer uma. A árvore-bolha fica no alto do Jardim.": [
+"Mr. Bolt wants three bubble fruit and Longlegs wants one. The bubble tree is at the top of the Garden.",
+"Monsieur Boulon veut trois fruits-bulles et Échasse en veut un. L'arbre à bulles est tout en haut du Jardin.",
+"ネジさんはあわの実が三つ、アシナガさんは一つほしいって。あわの木は庭の上の方だよ。"
+],
+"O Seu Parafuso quer três frutas-bolha. A árvore-bolha fica no alto do Jardim.": [
+"Mr. Bolt wants three bubble fruit. The bubble tree is at the top of the Garden.",
+"Monsieur Boulon veut trois fruits-bulles. L'arbre à bulles est tout en haut du Jardin.",
+"ネジさんは、あわの実が三つほしいって。あわの木は庭の上の方だよ。"
+],
+"Falta a mola de ouro. O Mestre Calmo, lá no Jardim, está meditando com ela.": [
+"We're missing the golden spring. Master Calm, in the Garden, is meditating with it.",
+"Il manque le ressort d'or. Maître Calme, au Jardin, médite avec.",
+"まだ金のぜんまいが足りない。庭のなごみ師匠が、それを持ってめい想中さ。"
+],
+"A Pernalta leva a gente pro deserto por uma fruta-bolha. Ela fica perto da placa do Deserto, no Jardim.": [
+"Longlegs will take us to the desert for one bubble fruit. She's by the Desert sign, in the Garden.",
+"Échasse nous emmène au désert contre un fruit-bulle. Elle est près du panneau du Désert, au Jardin.",
+"アシナガさんは、あわの実一つで砂漠へ連れてってくれる。庭の「砂漠」の看板の近くにいるよ。"
+],
+"A Pernalta quer uma fruta-bolha. Chacoalha a árvore-bolha, no Jardim.": [
+"Longlegs wants a bubble fruit. Shake the bubble tree, in the Garden.",
+"Échasse veut un fruit-bulle. Secoue l'arbre à bulles, au Jardin.",
+"アシナガさんはあわの実がほしいんだ。庭のあわの木をゆすってみて。"
+],
+"No Deserto Rosa, a senhora da tenda deve saber do cilindro.": [
+"In the Pink Desert, the lady in the tent must know about the cylinder.",
+"Dans le Désert Rose, la dame de la tente doit savoir pour le cylindre.",
+"ピンク砂漠のテントのおばあさんなら、シリンダーのことを知ってるはず。"
+],
+"As dunas cantam quando a gente para em cima delas. A canção da caixinha: amarelo, verde, azul, verde, amarelo... e laranja.": [
+"The dunes sing when you stand on them. The music box song: yellow, green, blue, green, yellow... and orange.",
+"Les dunes chantent quand on s'arrête dessus. La chanson de la boîte : jaune, vert, bleu, vert, jaune... et orange.",
+"砂丘は、上に立つと歌うんだ。オルゴールの歌は、黄、緑、青、緑、黄……それからオレンジ。"
+],
+"A Porta do Ritmo tem um encaixe do tamanho do disquinho do Tum-Tum.": [
+"The Rhythm Door has a slot just the size of Tum-Tum's little disc.",
+"La Porte du Rythme a une fente juste de la taille du petit disque de Toum-Toum.",
+"リズムの扉に、トゥムトゥムのレコードがぴったり入るくぼみがあるよ。"
+],
+"A Porta do Ritmo quer groove. O Tum-Tum deu um disquinho, lembra?": [
+"The Rhythm Door wants groove. Tum-Tum gave us a little disc, remember?",
+"La Porte du Rythme veut du groove. Toum-Toum nous a donné un petit disque, tu te souviens ?",
+"リズムの扉はグルーヴをほしがってる。トゥムトゥムがレコードをくれたよね？"
+],
+"A pista acende quando a gente para num quadrado. Os robôs disseram: primeiro o canto apagado, depois o meio.": [
+"The floor lights up when you stand on a square. The robots said: first the dark corner, then the middle.",
+"La piste s'allume quand on s'arrête sur une case. Les robots ont dit : d'abord le coin éteint, ensuite le milieu.",
+"ダンスフロアは、マスに立つと光る。ロボットが言ってたよ、まず消えてるすみっこ、それからまん中。"
+],
+"Leva as peças pra nave, na Cratera!": [
+"Take the parts to the ship, in the Crater!",
+"Apporte les pièces au vaisseau, au Cratère !",
+"部品をクレーターの船へ運ぼう！"
+],
+"Uma baleia de areia! Ela nada nas dunas!": [
+"A sand whale! It's swimming in the dunes!",
+"Une baleine de sable ! Elle nage dans les dunes !",
+"砂のクジラだ！ 砂丘を泳いでる！"
+],
+"Oi! Oi! Você caiu do céu! Eu vi! Fez assim: fiuuuu... PUF!": [
+"Hi! Hi! You fell from the sky! I saw it! It went: wheeeee... POOF!",
+"Salut ! Salut ! Tu es tombée du ciel ! J'ai vu ! Ça a fait : fiouuuu... POUF !",
+"やあ！ やあ！ 空から落ちてきたね！ 見たよ！ ヒューーン……ポフッ！って。"
+],
+"Oi! Eu sou a Marina. E este é o Mingau. A nossa nave perdeu umas peças...": [
+"Hi! I'm Marina. And this is Mingau. Our ship has lost a few parts...",
+"Salut ! Je suis Marina. Et voici Mingau. Notre vaisseau a perdu des pièces...",
+"こんにちは！ わたしはマリーナ。こっちはミンガウ。船の部品がとれちゃって……"
+],
+"Peças brilhantes! Choveram peças! Uma rolou pra *Feira Funk*, seguindo a trilha. As outras voaram longe: pro *Jardim dos Gigantes*, pro *Deserto Rosa* e pra *Pirâmide do Ritmo*!": [
+"Shiny parts! It rained parts! One rolled off to the *Funk Fair*, down the trail. The others flew far away: to the *Garden of Giants*, the *Pink Desert* and the *Pyramid of Rhythm*!",
+"Des pièces brillantes ! Il a plu des pièces ! Une a roulé jusqu'à la *Foire Funk*, au bout du sentier. Les autres ont volé loin : au *Jardin des Géants*, au *Désert Rose* et à la *Pyramide du Rythme* !",
+"ぴかぴかの部品！ 部品の雨だったよ！ 一つは道の先の*ファンクいちば*へころころ。ほかは遠くへ飛んでった。*巨人の庭*と、*ピンク砂漠*と、*リズムのピラミッド*！"
+],
+"Mas só se chega lá de *bolhônibus*... ou de pernas compridas!": [
+"But you can only get there by *Bubblebus*... or on very long legs!",
+"Mais on n'y va qu'en *Bullobus*... ou avec de longues jambes !",
+"でもそこへは*あわバス*じゃないと行けないんだ……それか、なが〜い足で！"
+],
+"Ótimo. Eu tenho pernas curtas e nenhum dinheiro.": [
+"Great. I have short legs and no money.",
+"Super. J'ai les pattes courtes et pas un sou.",
+"それはいい。ぼくは足が短くて、お金もない。"
+],
+"Quer ver o meu truque? Eu fecho o olho e... SUMI!": [
+"Want to see my trick? I close my eye and... I'M GONE!",
+"Tu veux voir mon tour ? Je ferme l'œil et... J'AI DISPARU !",
+"手品を見る？ 目をつぶって……ほら、消えた！"
+],
+"Você estava aí o tempo todo!": [
+"You were there the whole time!",
+"Tu étais là tout le temps !",
+"ずっとそこにいたよ！"
+],
+"Shhh! Não conta pra ninguém.": [
+"Shhh! Don't tell anyone.",
+"Chut ! Ne le dis à personne.",
+"しーっ！ だれにも言わないでね。"
+],
+"Você vai voltar? Promete? Traz aquele gato que fala!": [
+"Will you come back? Promise? Bring that talking cat!",
+"Tu reviendras ? Promis ? Avec ce chat qui parle !",
+"また来てくれる？ 約束だよ？ しゃべるねこも連れてきてね！"
+],
+"A sua nave cantou tão bonito que eu chorei de um olho só.": [
+"Your ship sang so beautifully that I cried with my one eye.",
+"Ton vaisseau a si bien chanté que j'ai pleuré de mon seul œil.",
+"きみの船の歌がきれいで、一つしかない目から涙が出ちゃった。"
+],
+"Você tem cheiro de planeta azul!": [
+"You smell of blue planet!",
+"Tu sens la planète bleue !",
+"きみ、青い星のにおいがする！"
+],
+"Eu tenho um olho só, mas vejo o dobro.": [
+"I've only got one eye, but I see double.",
+"Je n'ai qu'un œil, mais je vois double.",
+"目は一つだけど、二倍よく見えるんだ。"
+],
+"Aqui na cratera chove meteoro de morango. Uma vez por ano.": [
+"Here in the crater it rains strawberry meteors. Once a year.",
+"Ici, au cratère, il pleut des météores à la fraise. Une fois par an.",
+"このクレーターにはね、いちごのいん石がふるんだ。一年に一回だけ。"
+],
+"O seu gato fala? O meu peixe canta. Desafinado.": [
+"Your cat talks? My fish sings. Off key.",
+"Ton chat parle ? Mon poisson chante. Faux.",
+"きみのねこ、しゃべるの？ ぼくの魚は歌うよ。音痴だけど。"
+],
+"E a manivela? Girando bem? Pra frente, nunca na direção do bigode!": [
+"How's the crank? Turning nicely? Away from you, never toward your moustache!",
+"Et la manivelle ? Elle tourne bien ? Loin de soi, jamais vers la moustache !",
+"ハンドルの調子はどうだ？ よく回るか？ 向こうへ、ひげの方へはぜったいだめ！"
+],
+"Com três frutas-bolha eu fiz um suco que me deu ideia pra um robô novo.": [
+"With three bubble fruit I made a juice that gave me an idea for a new robot.",
+"Avec trois fruits-bulles, j'ai fait un jus qui m'a donné l'idée d'un nouveau robot.",
+"あわの実三つでジュースを作ったら、新しいロボットのアイデアがわいてきた。"
+],
+"Parafuso, porca, arruela... e paciência, que é a peça mais cara.": [
+"Screws, nuts, washers... and patience, which is the most expensive part of all.",
+"Vis, écrous, rondelles... et la patience, la pièce la plus chère de toutes.",
+"ネジ、ナット、ワッシャー……それに根気。こいつが一番高い部品だ。"
+],
+"Bzzz! Freguesa nova! Bem-vinda à Oficina do Parafuso. Se não tem aqui, é porque ainda não inventaram. Ou porque eu perdi.": [
+"Bzzz! A new customer! Welcome to Bolt's Workshop. If we don't have it, it hasn't been invented yet. Or I've lost it.",
+"Bzzz ! Une nouvelle cliente ! Bienvenue à l'Atelier Boulon. Si on ne l'a pas, c'est que ça n'a pas été inventé. Ou que je l'ai perdu.",
+"ビビッ！ 新しいお客さんだ！ ネジ修理工場へようこそ。ここにないものは、まだ発明されてないものだ。それか、おれがなくしたものだ。"
+],
+"O senhor parece muito o Seu Prego, lá da minha vila...": [
+"You look a lot like Mr. Prego, back in my village...",
+"Vous ressemblez beaucoup à monsieur Prego, de mon village...",
+"うちの村のプレゴさんにそっくり……"
+],
+"Prego? Nunca ouvi falar. Bigode de robô é tudo igual.": [
+"Prego? Never heard of him. All robot moustaches look the same.",
+"Prego ? Jamais entendu parler. Les moustaches de robot se ressemblent toutes.",
+"プレゴ？ 聞いたことがないな。ロボットのひげなんて、みんな同じさ。"
+],
+"Três frutas-bolha, Seu Parafuso! Fresquinhas, flutuando!": [
+"Three bubble fruit, Mr. Bolt! Nice and fresh, still floating!",
+"Trois fruits-bulles, monsieur Boulon ! Tout frais, ils flottent encore !",
+"あわの実三つよ、ネジさん！ とれたてで、まだ浮いてる！"
+],
+"Que perfume de bolha! Negócio fechado.": [
+"What a bubbly scent! It's a deal.",
+"Quel parfum de bulle ! Marché conclu.",
+"ああ、あわのいい香り！ 取引成立だ。"
+],
+"Gira pra frente, nunca na direção do bigode. Repete comigo!": [
+"Turn it away from you, never toward your moustache. Say it with me!",
+"On tourne loin de soi, jamais vers la moustache. Répète avec moi !",
+"回すのは向こうへ、ひげの方へはぜったいだめ。一緒に言って！"
+],
+"Pra frente, nunca na direção do bigode!": [
+"Away from me, never toward my moustache!",
+"Loin de moi, jamais vers la moustache !",
+"向こうへ、ひげの方へはぜったいだめ！"
+],
+"A minha nave perdeu a *manivela*. Uma pecinha de ouro, de girar...": [
+"My ship lost its *crank*. A little golden part that turns...",
+"Mon vaisseau a perdu sa *manivelle*. Une petite pièce dorée, qui tourne...",
+"船の*ハンドル*がとれちゃったの。金色の、くるくる回す小さな部品……"
+],
+"Esta aqui? Caiu do céu hoje cedo, quase no meu bigode. Pode ficar com ela... por *três frutas-bolha*.": [
+"This one? It fell from the sky this morning, right by my moustache. You can have it... for *three bubble fruit*.",
+"Celle-ci ? Elle est tombée du ciel ce matin, à deux doigts de ma moustache. Elle est à toi... pour *trois fruits-bulles*.",
+"これか？ 今朝、空から落ちてきて、ひげに当たるところだった。ゆずってやるよ……*あわの実三つ*でな。"
+],
+"Fruta-bolha? Laranja não serve?": [
+"Bubble fruit? Won't oranges do?",
+"Des fruits-bulles ? Des oranges, ça ne va pas ?",
+"あわの実？ オレンジじゃだめ？"
+],
+"Laranja? Que fruta mais estranha. Aqui é fruta-bolha! Dá lá no *Jardim dos Gigantes*. Três! Nem duas e meia, nem quatro menos uma.": [
+"Oranges? What a strange fruit. Here it's bubble fruit! They grow in the *Garden of Giants*. Three! Not two and a half, not four minus one.",
+"Des oranges ? Quel drôle de fruit. Ici, c'est fruit-bulle ! Il pousse au *Jardin des Géants*. Trois ! Ni deux et demi, ni quatre moins un.",
+"オレンジ？ 変わった実だな。ここじゃ、あわの実さ！ *巨人の庭*になってる。三つだぞ！ 二つ半でも、四引く一でもない。"
+],
+"Três frutas-bolha, terráquea. Nem duas e meia, nem quatro menos uma.": [
+"Three bubble fruit, earthling. Not two and a half, not four minus one.",
+"Trois fruits-bulles, Terrienne. Ni deux et demi, ni quatre moins un.",
+"あわの実は三つだ、地球の子。二つ半でも、四引く一でもない。"
+],
+"Esta semana: promoção de porca. Leve dez, pague dez.": [
+"This week only: nuts on offer. Take ten, pay for ten.",
+"Cette semaine : promotion sur les écrous. Dix écrous pour le prix de dix.",
+"今週はナットの特売だ。十個買えば、お代は十個ぶん！"
+],
+"Meu bigode é minha ferramenta mais antiga. É de lã de aço.": [
+"My moustache is my oldest tool. It's made of steel wool.",
+"Ma moustache est mon plus vieil outil. Elle est en paille de fer.",
+"このひげは一番古い道具でね。スチールウールでできてるんだ。"
+],
+"Agora sim! O bolhônibus te espera no ponto. Próxima parada: Jardim dos Gigantes.": [
+"Now we're talking! The Bubblebus is waiting for you at the stop. Next stop: Garden of Giants.",
+"Voilà ! Le Bullobus t'attend à l'arrêt. Prochain arrêt : le Jardin des Géants.",
+"いいねえ！ あわバスがバス停で待ってるぜ。次の停留所は、巨人の庭。"
+],
+"O baixo é o coração da banda. A bateria é o pé. E o pé estava dormindo.": [
+"The bass is the heart of the band. The drums are the feet. And the feet were asleep.",
+"La basse, c'est le cœur du groupe. La batterie, c'est le pied. Et le pied dormait.",
+"ベースはバンドの心臓。ドラムは足だ。その足が、しびれてたのさ。"
+],
+"Quando a gente toca, até as bolhas dançam. Olha lá.": [
+"When we play, even the bubbles dance. Look over there.",
+"Quand on joue, même les bulles dansent. Regarde là-bas.",
+"おれたちが演奏すると、あわまで踊りだす。ほら、見てみな。"
+],
+"E aí, pequena terráquea. Quer ir pro Jardim? O bolhônibus vai... quando tiver groove.": [
+"Hey there, little earthling. Want to go to the Garden? The Bubblebus goes... when it's got groove.",
+"Alors, petite Terrienne. Tu veux aller au Jardin ? Le Bullobus y va... quand il a du groove.",
+"よう、小さな地球の子。庭へ行きたいのか？ あわバスは走るぜ……グルーヴさえあればな。"
+],
+"Groove?": [
+"Groove?",
+"Du groove ?",
+"グルーヴ？"
+],
+"O bolhônibus flutua no ritmo. Sem música, ele murcha. E a nossa banda... travou. O Tum-Tum enguiçou num compasso só.": [
+"The Bubblebus floats on rhythm. Without music, it goes flat. And our band... is stuck. Tum-Tum is jammed on a single bar.",
+"Le Bullobus flotte sur le rythme. Sans musique, il se dégonfle. Et notre groupe... est bloqué. Toum-Toum est coincé sur une seule mesure.",
+"あわバスはリズムで浮くんだ。音楽がないと、しぼんじまう。なのにバンドが……止まっちまった。トゥムトゥムが同じ小節から出られないんだ。"
+],
+"Fala com o Tum-Tum. Ele precisa de alguém que mostre um groove novo.": [
+"Talk to Tum-Tum. He needs someone to show him a new groove.",
+"Va voir Toum-Toum. Il lui faut quelqu'un qui lui montre un nouveau groove.",
+"トゥムトゥムと話してくれ。だれかに新しいグルーヴを見せてほしいんだ。"
+],
+"Quer ouvir o meu solo? Segura o chapéu!": [
+"Want to hear my solo? Hold on to your hat!",
+"Tu veux entendre mon solo ? Tiens bien ton chapeau !",
+"おれのソロを聞くかい？ 帽子を押さえてな！"
+],
+"Uau! Doze braços? Não... eram quatro!": [
+"Wow! Twelve arms? No... it was four!",
+"Ouah ! Douze bras ? Non... il y en avait quatre !",
+"わあ！ 腕が十二本？ ううん……四本だった！"
+],
+"BUM-TSS-TUM-PÁ! Obrigado, terráquea! Tum-PÁ!": [
+"BOOM-TSS-TUM-PAH! Thank you, earthling! Tum-PAH!",
+"BOUM-TSS-TOUM-PÂ ! Merci, Terrienne ! Toum-PÂ !",
+"ドン・ツー・ドン・パッ！ ありがとう、地球の子！ ドン・パッ！"
+],
+"Com quatro braços eu toco quatro tambores. E coço quatro narizes.": [
+"With four arms I play four drums. And scratch four noses.",
+"Avec quatre bras, je joue de quatre tambours. Et je gratte quatre nez.",
+"腕が四本あるから、太鼓も四つたたける。鼻も四つかける。"
+],
+"Leva o disquinho! Onde ele toca, abre porta, acende luz, enche bolha!": [
+"Take the disc! Wherever it plays, doors open, lights come on, bubbles fill up!",
+"Prends le disque ! Là où il joue, les portes s'ouvrent, les lumières s'allument, les bulles se gonflent !",
+"レコードを持っていきな！ かければ扉が開いて、明かりがついて、あわがふくらむ！"
+],
+"Tum-tum-PÁ. Tum-tum-PÁ. Tum-tum-PÁ. Tum-tum... PÁ? Não consigo sair desse compasso!": [
+"Tum-tum-PAH. Tum-tum-PAH. Tum-tum-PAH. Tum-tum... PAH? I can't get out of this bar!",
+"Toum-toum-PÂ. Toum-toum-PÂ. Toum-toum-PÂ. Toum-toum... PÂ ? Je n'arrive pas à sortir de cette mesure !",
+"ドン・ドン・パッ。ドン・ドン・パッ。ドン・ドン・パッ。ドン・ドン……パッ？ この小節から出られないよ！"
+],
+"Quer ajuda? Eu toco um pedacinho, você repete. Ou ao contrário!": [
+"Want some help? I play a little bit, you repeat it. Or the other way round!",
+"Tu veux de l'aide ? Je joue un petit bout, tu répètes. Ou l'inverse !",
+"手伝おうか？ わたしが少したたくから、まねしてね。それか、反対でも！"
+],
+"Vamos tocar!": [
+"Let's play!",
+"On joue !",
+"たたこう！"
+],
+"Eu toco, você repete! Bumbo, caixa e prato. Tum, PÁ e TSS!": [
+"I play, you repeat! Kick, snare and cymbal. Tum, PAH and TSS!",
+"Je joue, tu répètes ! Grosse caisse, caisse claire et cymbale. Toum, PÂ et TSS !",
+"おれがたたくから、まねして！ 大太鼓、小太鼓、シンバル。ドン、パッ、ツー！"
+],
+"Tum... tum... Quase! Quando quiser, a gente tenta de novo.": [
+"Tum... tum... Almost! We can try again whenever you like.",
+"Toum... toum... Presque ! On réessaie quand tu veux.",
+"ドン……ドン……おしい！ いつでもまたやろう。"
+],
+"BUM-TSS-TUM-PÁ! Voltou! O groove voltou!": [
+"BOOM-TSS-TUM-PAH! It's back! The groove is back!",
+"BOUM-TSS-TOUM-PÂ ! Il est revenu ! Le groove est revenu !",
+"ドン・ツー・ドン・パッ！ もどった！ グルーヴがもどったぞ！"
+],
+"Aí sim! O bolhônibus já está cheio de groove. Pode subir, terráquea!": [
+"That's more like it! The Bubblebus is full of groove. Hop on, earthling!",
+"Ça, c'est bon ! Le Bullobus est plein de groove. Monte, Terrienne !",
+"そうこなくちゃ！ あわバスはグルーヴで満タンだ。乗りな、地球の子！"
+],
+"Toma, leva esse disquinho. Tem o nosso groove gravado. Onde ele toca, abre porta, acende luz, enche bolha!": [
+"Here, take this little disc. It's got our groove on it. Wherever it plays, doors open, lights come on, bubbles fill up!",
+"Tiens, prends ce petit disque. Il y a notre groove dessus. Là où il joue, les portes s'ouvrent, les lumières s'allument, les bulles se gonflent !",
+"ほら、このレコードを持っていきな。おれたちのグルーヴ入りだ。かければ扉が開いて、明かりがついて、あわがふくらむ！"
+],
+"Marina, meu bem! Prova esse pão-estrela... ah, não, esse é o meu. Mas tem outro!": [
+"Marina, sweetheart! Try this star bread... oh, no, that one's mine. But there's another!",
+"Marina, ma chérie ! Goûte ce pain-étoile... ah non, celui-là c'est le mien. Mais il y en a un autre !",
+"マリーナちゃん！ この星パンをどうぞ……あら、それは私の。でももう一つあるわ！"
+],
+"A senhora parece a Dona Broa!": [
+"You look like Mrs. Broa!",
+"Vous ressemblez à madame Broa !",
+"ブロアおばさんに似てる！"
+],
+"Broa? Que nome lindo. Parece nome de pão.": [
+"Broa? What a lovely name. It sounds like a kind of bread.",
+"Broa ? Quel joli nom. On dirait un nom de pain.",
+"ブロア？ すてきな名前ね。パンの名前みたい。"
+],
+"Pão-estrela, pão-cometa, pão-de-lua... e pão-duro é o Seu Parafuso.": [
+"Star bread, comet bread, moon bread... and the only crusty one around here is Mr. Bolt.",
+"Pain-étoile, pain-comète, pain de lune... et le seul vieux croûton du coin, c'est monsieur Boulon.",
+"星パン、すい星パン、月のパン……カチカチなのはネジさんのお財布だけよ。"
+],
+"O segredo da massa é a gravidade baixa. Cresce que é uma beleza.": [
+"The secret of the dough is low gravity. You should see it rise.",
+"Le secret de la pâte, c'est la faible gravité. Elle lève à merveille.",
+"生地のひけつは、重力が弱いこと。ふわっふわにふくらむの。"
+],
+"Com quatro braços eu sovo, asso, embrulho e ainda dou tchau.": [
+"With four arms I knead, bake, wrap and still wave goodbye.",
+"Avec quatre bras, je pétris, je cuis, j'emballe et je dis encore au revoir.",
+"腕が四本あるから、こねて、焼いて、包んで、バイバイまでできるの。"
+],
+"Olha a nossa pipa-água-viva! Ela voa sozinha, mas a gente segura pra ela não ir embora.": [
+"Look at our jellyfish kite! It flies by itself, but we hold on so it doesn't leave.",
+"Regarde notre cerf-volant méduse ! Il vole tout seul, mais on le tient pour qu'il ne s'en aille pas.",
+"クラゲ凧を見て！ ひとりで飛ぶけど、行っちゃわないように持ってるの。"
+],
+"Você caiu do céu? Que sorte! A gente só cai da cama.": [
+"You fell from the sky? Lucky! We only ever fall out of bed.",
+"Tu es tombée du ciel ? Quelle chance ! Nous, on ne tombe que du lit.",
+"空から落ちてきたの？ いいなあ！ ぼくたち、ベッドからしか落ちたことないよ。"
+],
+"Se você for no Jardim, fala com o Mestre Calmo. Ele sabe tudo. Mas fala baixinho, que ele está meditando.": [
+"If you go to the Garden, talk to Master Calm. He knows everything. But speak softly, he's meditating.",
+"Si tu vas au Jardin, parle à Maître Calme. Il sait tout. Mais tout bas, il médite.",
+"庭へ行ったら、なごみ師匠と話してみて。何でも知ってるんだ。でも小さな声でね、めい想中だから。"
+],
+"EPA! A pipa escapou! ... Ufa, voltou. Ela sempre volta.": [
+"WHOA! The kite got away! ... Phew, it's back. It always comes back.",
+"OH LÀ ! Le cerf-volant s'est échappé ! ... Ouf, il est revenu. Il revient toujours.",
+"わわっ！ 凧が逃げた！ ……ふう、もどってきた。いつももどってくるんだ。"
+],
+"A gente é gêmeo. Eu sou o mais velho por três segundos.": [
+"We're twins. I'm the older one by three seconds.",
+"On est jumeaux. Je suis l'aîné de trois secondes.",
+"ぼくたち、ふたごだよ。ぼくの方が三秒だけお兄ちゃん。"
+],
+"Quando a pipa-água-viva fica com fome, ela come nuvem.": [
+"When the jellyfish kite gets hungry, it eats clouds.",
+"Quand le cerf-volant méduse a faim, il mange des nuages.",
+"クラゲ凧はおなかがすくと、雲を食べるの。"
+],
+"Você tem antena? Não? Como você escuta as estrelas?": [
+"Have you got antennae? No? Then how do you listen to the stars?",
+"Tu as des antennes ? Non ? Alors comment tu écoutes les étoiles ?",
+"アンテナは？ ないの？ じゃあ、どうやって星の声を聞くの？"
+],
+"Sem música não tem dança. E sem dança, meus joelhos enferrujam.": [
+"No music, no dancing. And without dancing, my knees go rusty.",
+"Sans musique, pas de danse. Et sans danse, mes genoux rouillent.",
+"音楽がなけりゃ、踊れない。踊らなけりゃ、ひざがさびつくよ。"
+],
+"Na minha época a gente dançava até o planeta girar mais rápido.": [
+"In my day we danced until the planet spun faster.",
+"De mon temps, on dansait jusqu'à ce que la planète tourne plus vite.",
+"わたしの若いころはね、星が速く回りだすまで踊ったもんさ。"
+],
+"Dança comigo, terráquea! Eu faço o passinho, você repete. Um pra cá, um pra lá!": [
+"Dance with me, earthling! I do the step, you repeat it. One this way, one that way!",
+"Danse avec moi, Terrienne ! Je fais le pas, tu répètes. Un par ici, un par là !",
+"一緒に踊ろう、地球の子！ わたしがステップを踏むから、まねしておくれ。こっちへ一歩、あっちへ一歩！"
+],
+"Uh! Ah! Mais uma rodada?": [
+"Ooh! Ah! Another round?",
+"Hou ! Ha ! Encore un tour ?",
+"ウッ！ ハッ！ もう一曲いくかい？"
+],
+"Dança é que nem sonho: ninguém precisa entender, só sentir. Vamos?": [
+"Dancing is like a dream: nobody has to understand it, only feel it. Shall we?",
+"La danse, c'est comme un rêve : pas besoin de comprendre, il suffit de sentir. On y va ?",
+"踊りは夢と同じ。わからなくていい、感じればいいのさ。さあ、やるかい？"
+],
+"Pronta pra pista?": [
+"Ready for the dance floor?",
+"Prête pour la piste ?",
+"フロアに出る準備はいいかい？"
+],
+"Dançar!": [
+"Dance!",
+"Danser !",
+"踊る！"
+],
+"A pista não foge. Eu é que rebolo.": [
+"The dance floor isn't going anywhere. I'm the one who shakes it.",
+"La piste ne s'enfuira pas. C'est moi qui bouge.",
+"フロアは逃げないよ。腰をふるのはわたしの方さ。"
+],
+"Joelho mole, coração firme! Volta quando quiser.": [
+"Loose knees, steady heart! Come back any time.",
+"Genoux souples, cœur solide ! Reviens quand tu veux.",
+"ひざはやわらかく、心はどっしり！ いつでもおいで。"
+],
+"Isso! Você tem groove no pé!": [
+"That's it! You've got groove in your feet!",
+"C'est ça ! Tu as le groove dans les pieds !",
+"それだよ！ 足にグルーヴがあるね！"
+],
+"Psiu... eu também estou sonhando. Ou será que você está no meu sonho? Oinc.": [
+"Psst... I'm dreaming too. Or are you in my dream? Oink.",
+"Psst... moi aussi, je rêve. Ou alors, c'est toi qui es dans mon rêve ? Groin.",
+"ねえ……ぼくも夢を見てるんだ。それとも、きみがぼくの夢の中にいるのかな？ ブヒ。"
+],
+"Oinc! Correio Intergaláctico! Já entreguei carta em oito ilhas... agora em oito planetas!": [
+"Oink! Intergalactic Post! I've delivered letters on eight islands... now on eight planets!",
+"Groin ! Poste intergalactique ! J'ai livré du courrier sur huit îles... et maintenant sur huit planètes !",
+"ブヒ！ 銀河郵便です！ 八つの島にとどけたあとは……八つの星に配達中！"
+],
+"Trem, barco, balão, foguete... Pra porquinho carteiro, tudo é caminho.": [
+"Train, boat, balloon, rocket... To a piggy postman, everything is a road.",
+"Train, bateau, ballon, fusée... Pour un cochon facteur, tout est chemin.",
+"汽車、舟、気球、ロケット……こぶたの郵便屋さんには、どこだって道なんだ。"
+],
+"Se chegar carta da sua mãe, eu entrego primeiro. Prometo.": [
+"If a letter from your mum arrives, I'll deliver it first. I promise.",
+"Si une lettre de ta maman arrive, je la livre en premier. Promis.",
+"お母さんから手紙が来たら、一番にとどけるよ。約束する。"
+],
+"O bolhônibus está murcho... Sem groove, ele não flutua.": [
+"The Bubblebus has gone flat... Without groove, it won't float.",
+"Le Bullobus est tout dégonflé... Sans groove, il ne flotte pas.",
+"あわバス、しぼんでる……グルーヴがないと浮かばないんだ。"
+],
+"O bolhônibus! Fica no ponto me esperando.": [
+"The Bubblebus! It waits for me at the stop.",
+"Le Bullobus ! Il m'attend à l'arrêt.",
+"あわバスだ！ バス停でわたしを待っててくれる。"
+],
+"Quando o vento passa entre os meus dedos, eu escuto o planeta.": [
+"When the wind passes between my fingers, I hear the planet.",
+"Quand le vent passe entre mes doigts, j'écoute la planète.",
+"指のあいだを風が通る時、星の声が聞こえるのだよ。"
+],
+"Você respira bem para alguém tão pequeno.": [
+"You breathe well for someone so small.",
+"Tu respires bien, pour quelqu'un de si petit.",
+"小さいのに、よい呼吸をしておるね。"
+],
+"O deserto canta. Escute com os pés.": [
+"The desert sings. Listen with your feet.",
+"Le désert chante. Écoute avec tes pieds.",
+"砂漠は歌う。足で聞きなさい。"
+],
+"O gigante está de olhos fechados. Respira devagar... muito devagar.": [
+"The giant's eyes are closed. He breathes slowly... very slowly.",
+"Le géant a les yeux fermés. Il respire lentement... très lentement.",
+"巨人は目を閉じている。ゆっくり……とてもゆっくり、息をしている。"
+],
+"Com licença, senhor gigante?": [
+"Excuse me, Mr. Giant?",
+"Excusez-moi, monsieur le géant ?",
+"あの、すみません、巨人さん？"
+],
+"Shhh... Respire comigo, pequena. Inspire... e solte.": [
+"Shhh... Breathe with me, little one. Breathe in... and let go.",
+"Chut... Respire avec moi, petite. Inspire... et relâche.",
+"しーっ……一緒に息をしよう、小さな子よ。吸って……はいて。"
+],
+"A mola de ouro da minha nave... está na sua bolha!": [
+"My ship's golden spring... is in your bubble!",
+"Le ressort d'or de mon vaisseau... est dans votre bulle !",
+"わたしの船の金のぜんまいが……あわの中にある！"
+],
+"Ela caiu do céu no meio da minha meditação. Ficou tão tranquila aqui... Eu devolvo, se você me acompanhar em três respirações.": [
+"It fell from the sky in the middle of my meditation. It's been so peaceful here... I'll give it back if you join me for three breaths.",
+"Il est tombé du ciel en pleine méditation. Il est si tranquille, ici... Je te le rends si tu m'accompagnes le temps de trois respirations.",
+"めい想のさなかに、空から落ちてきたのだ。ここですっかり、くつろいでおる……三回、一緒に呼吸をしてくれたら返そう。"
+],
+"Respira comigo?": [
+"Will you breathe with me?",
+"Tu respires avec moi ?",
+"一緒に息をするかね？"
+],
+"Respirar": [
+"Breathe",
+"Respirer",
+"呼吸する"
+],
+"Depois": [
+"Later",
+"Plus tard",
+"あとで"
+],
+"Toque e segure para encher a bolha de ar. Solte para esvaziar. Acompanhe a respiração do gigante.": [
+"Tap and hold to fill the bubble with air. Let go to empty it. Follow the giant's breathing.",
+"Touche et maintiens pour gonfler la bulle. Relâche pour la vider. Suis la respiration du géant.",
+"長押しするとあわがふくらみ、はなすとしぼみます。巨人の呼吸に合わせてね。"
+],
+"Sem pressa. A respiração espera por você.": [
+"No hurry. Your breath will wait for you.",
+"Rien ne presse. La respiration t'attend.",
+"いそぐことはない。呼吸はおまえを待っている。"
+],
+"Muito bem. Quem respira com calma encontra o caminho.": [
+"Very good. Those who breathe calmly find the way.",
+"Très bien. Qui respire calmement trouve son chemin.",
+"よろしい。おだやかに息をする者は、道を見つける。"
+],
+"O *cilindro* foi parar no *Deserto Rosa*, na boca do Rosto que Sonha. Só a *Pernalta* atravessa as dunas. E ela adora fruta-bolha.": [
+"The *cylinder* ended up in the *Pink Desert*, in the mouth of the Dreaming Face. Only *Longlegs* can cross the dunes. And she loves bubble fruit.",
+"Le *cylindre* a atterri dans le *Désert Rose*, dans la bouche du Visage qui rêve. Seule *Échasse* traverse les dunes. Et elle adore les fruits-bulles.",
+"*シリンダー*は*ピンク砂漠*の、夢みる顔の口に入っておる。砂丘を渡れるのは*アシナガさん*だけ。あわの実が大好物だ。"
+],
+"Quer um pedacinho de pão-estrela?": [
+"Would you like a bit of star bread?",
+"Tu veux un petit bout de pain-étoile ?",
+"星パン、ちょっと食べる？"
+],
+"NHAM! Bubu... GOSTOSO! Bolha! Bolha!": [
+"NOM! Bubu... YUMMY! Bubble! Bubble!",
+"MIAM ! Bubu... BON ! Bulle ! Bulle !",
+"パクッ！ ブブ……おいちい！ あわ！ あわ！"
+],
+"Bubu! Bolha!": [
+"Bubu! Bubble!",
+"Bubu ! Bulle !",
+"ブブ！ あわ！"
+],
+"Ihihi! (sopra uma bolha do tamanho da Marina)": [
+"Hee hee hee! (blows a bubble as big as Marina)",
+"Hi hi hi ! (souffle une bulle aussi grande que Marina)",
+"キャハハ！（マリーナくらい大きなあわを吹いた）"
+],
+"Mamã... papá... MINGAU!": [
+"Mama... papa... MINGAU!",
+"Mamam... papa... MINGAU !",
+"ママ……パパ……ミンガウ！"
+],
+"Quando quiser voltar pro Jardim, é só subir. Sem cócegas no pescoço!": [
+"When you want to go back to the Garden, just climb on. No tickling my neck!",
+"Quand tu veux retourner au Jardin, monte. Et pas de chatouilles dans le cou !",
+"庭へもどりたくなったら、お乗りなさい。首をくすぐるのはなしよ！"
+],
+"Sobe quando quiser. Placa do Deserto, ali na beira do jardim. Sem cócegas!": [
+"Climb on whenever you like. By the Desert sign, at the edge of the garden. No tickling!",
+"Monte quand tu veux. Au panneau du Désert, au bord du jardin. Pas de chatouilles !",
+"いつでもお乗りなさい。庭のはしの、砂漠の看板のところよ。くすぐるのはなし！"
+],
+"Uma ave de pernas compridas... e de tênis!": [
+"A bird with very long legs... and trainers!",
+"Un oiseau aux longues pattes... et en baskets !",
+"足のなが〜い鳥……しかも、スニーカーをはいてる！"
+],
+"Hmpf. Ninguém atravessa as dunas cantantes a pé. Só eu, com meus tênis de sola de nuvem.": [
+"Hmph. Nobody crosses the singing dunes on foot. Only me, in my cloud-soled trainers.",
+"Hmpf. Personne ne traverse les dunes chantantes à pied. Sauf moi, avec mes baskets à semelles de nuage.",
+"フン。歌う砂丘を歩いて渡れる者はいないわ。雲底スニーカーの、わたしだけ。"
+],
+"Você me leva até o Deserto Rosa?": [
+"Will you take me to the Pink Desert?",
+"Tu m'emmènes au Désert Rose ?",
+"ピンク砂漠まで連れてってくれる？"
+],
+"Levo. Por uma fruta-bolha. Das fresquinhas, que ainda flutuam.": [
+"I will. For one bubble fruit. A fresh one, still floating.",
+"D'accord. Contre un fruit-bulle. Bien frais, qui flotte encore.",
+"いいわ。あわの実一つでね。まだ浮いてる、新鮮なのを。"
+],
+"Uma fruta-bolha fresquinha pra você!": [
+"A nice fresh bubble fruit for you!",
+"Un fruit-bulle tout frais, pour toi !",
+"とれたてのあわの実よ、どうぞ！"
+],
+"Hum! Explode na boca! Combinado: sobe quando quiser. Eu espero ali, perto da placa do Deserto.": [
+"Mmm! It pops in your mouth! Deal: climb on whenever you like. I'll wait over there, by the Desert sign.",
+"Hum ! Ça éclate dans la bouche ! Marché conclu : monte quand tu veux. J'attends là-bas, près du panneau du Désert.",
+"んー！ 口の中ではじける！ 決まりね、いつでもお乗りなさい。あそこの砂漠の看板のそばで待ってるわ。"
+],
+"O Rosto acordou depois de mil anos e a primeira coisa que fez foi sorrir. Bom sinal.": [
+"The Face woke up after a thousand years, and the first thing it did was smile. A good sign.",
+"Le Visage s'est réveillé après mille ans, et la première chose qu'il a faite, c'est sourire. Bon signe.",
+"あの顔は千年ぶりに目をさまして、まっ先に笑ったよ。いいきざしさ。"
+],
+"A canção da sua mãe agora mora no deserto também.": [
+"Your mother's song lives in the desert now, too.",
+"La chanson de ta maman habite aussi le désert, maintenant.",
+"お母さんの歌は、これからこの砂漠にも住むんだね。"
+],
+"Volte quando quiser ouvir as dunas cantarem.": [
+"Come back whenever you want to hear the dunes sing.",
+"Reviens quand tu voudras entendre chanter les dunes.",
+"砂丘の歌が聞きたくなったら、いつでもおいで。"
+],
+"Uma visitante! E veio de Pernalta, ainda por cima. Sente, sente. Eu sou a Vó Duna.": [
+"A visitor! And you came by Longlegs, no less. Sit, sit. I'm Granny Dune.",
+"Une visiteuse ! Et venue sur Échasse, en plus. Assieds-toi, assieds-toi. Je suis Mamie Dune.",
+"お客さんだ！ しかもアシナガに乗ってきたのかい。さあ、おすわり。砂丘ばあちゃんだよ。"
+],
+"A senhora parece a Dona Maré...": [
+"You look like Mrs. Maré...",
+"Vous ressemblez à madame Maré...",
+"マレおばさんに似てる……"
+],
+"Todo mundo parece alguém, no sonho de alguém.": [
+"Everybody looks like somebody, in somebody's dream.",
+"Tout le monde ressemble à quelqu'un, dans le rêve de quelqu'un.",
+"だれかの夢の中じゃ、だれもがだれかに似てるものさ。"
+],
+"Eu preciso do cilindro de música. Disseram que está com o Rosto que Sonha.": [
+"I need the music cylinder. They said the Dreaming Face has it.",
+"J'ai besoin du cylindre à musique. On m'a dit que le Visage qui rêve l'a.",
+"音楽のシリンダーがいるの。夢みる顔が持ってるって聞いて。"
+],
+"O Rosto dorme há mil anos com o cilindro na boca. Só acorda com uma canção: a que as dunas cantam quando alguém para em cima delas.": [
+"The Face has been asleep for a thousand years with the cylinder in its mouth. It only wakes to a song: the one the dunes sing when someone stands on them.",
+"Le Visage dort depuis mille ans avec le cylindre dans la bouche. Seule une chanson le réveille : celle que chantent les dunes quand on s'arrête dessus.",
+"あの顔はシリンダーをくわえて、千年も眠ってる。目をさますのは歌だけ。だれかが上に立った時、砂丘が歌う歌さ。"
+],
+"Cada duna tem uma nota. Pare nelas na ordem certa e o deserto inteiro canta.": [
+"Each dune has a note. Stop on them in the right order and the whole desert will sing.",
+"Chaque dune a une note. Arrête-toi dessus dans le bon ordre et tout le désert chantera.",
+"砂丘には一つずつ音がある。正しい順番で立てば、砂漠じゅうが歌いだすよ。"
+],
+"A ordem certa... Será a canção da caixinha?": [
+"The right order... Could it be the music box song?",
+"Le bon ordre... Et si c'était la chanson de la boîte ?",
+"正しい順番……オルゴールの歌かな？"
+],
+"Uma canção de mãe? Hmm... Eu ouvi uma assim, faz tempo, de uma moça de vestido vermelho. Começava no *amarelo*, subia pro *verde*, chegava no *azul*... e voltava, devagarinho, até o *laranja*.": [
+"A mother's song? Hmm... I heard one like that long ago, from a lady in a red dress. It began on *yellow*, went up to *green*, reached *blue*... and came back, slowly, down to *orange*.",
+"Une chanson de maman ? Hmm... J'en ai entendu une comme ça, il y a longtemps, d'une dame en robe rouge. Elle commençait par le *jaune*, montait au *vert*, arrivait au *bleu*... et redescendait, tout doucement, jusqu'à l'*orange*.",
+"お母さんの歌？ ふむ……ずっと昔、赤い服の女の人から聞いたことがある。*黄色*で始まって、*緑*へのぼり、*青*にとどいて……ゆっくり、*オレンジ*まで下りてくるんだ。"
+],
+"Amarelo, verde, azul... e volta, devagarinho, até o laranja. As dunas sabem o resto.": [
+"Yellow, green, blue... and slowly back down to orange. The dunes know the rest.",
+"Jaune, vert, bleu... et on redescend, tout doucement, jusqu'à l'orange. Les dunes savent le reste.",
+"黄、緑、青……そしてゆっくり、オレンジまで。あとは砂丘が知ってるよ。"
+],
+"A festa voltou! Bip-bop! Dança, terráquea!": [
+"The party's back! Bip-bop! Dance, earthling!",
+"La fête est revenue ! Bip-bop ! Danse, Terrienne !",
+"パーティー再開！ ビッ・ボッ！ 踊れ、地球の子！"
+],
+"Se quiser voltar pra Cratera, o tele-transportador está ligado. Zuuum!": [
+"If you want to go back to the Crater, the teleporter is on. Zoooom!",
+"Si tu veux retourner au Cratère, le téléporteur est allumé. Zououm !",
+"クレーターへもどるなら、テレポーターが動いてるよ。ビューン！"
+],
+"Robô também sente o grave. Bem aqui, no parafuso do peito.": [
+"Robots feel the bass too. Right here, in the chest bolt.",
+"Les robots aussi sentent la basse. Juste ici, dans la vis de la poitrine.",
+"ロボットだって重低音を感じるのさ。ここ、胸のネジにね。"
+],
+"Bip... A pista apagou. Sem pista, sem festa. Sem festa, sem estrela.": [
+"Beep... The dance floor went dark. No floor, no party. No party, no star.",
+"Bip... La piste s'est éteinte. Sans piste, pas de fête. Sans fête, pas d'étoile.",
+"ビッ……フロアが消えた。フロアがないとパーティーもない。パーティーがないと星もない。"
+],
+"A estrela da tampa caiu bem no topo da pirâmide. Ela só desce quando a pista inteira acender.": [
+"The lid star landed right on top of the pyramid. It only comes down when the whole floor lights up.",
+"L'étoile du couvercle est tombée tout en haut de la pyramide. Elle ne descendra que quand toute la piste sera allumée.",
+"ふたの星は、ピラミッドのてっぺんに落ちた。フロアが全部光らないと、下りてこないよ。"
+],
+"Cada quadrado em que você para acende ele e os vizinhos. Ou apaga. É complicado. Robôs adoram complicado.": [
+"Each square you stop on lights up, and so do its neighbours. Or they go dark. It's complicated. Robots love complicated.",
+"Chaque case où tu t'arrêtes s'allume, avec ses voisines. Ou s'éteint. C'est compliqué. Les robots adorent ce qui est compliqué.",
+"立ち止まったマスと、おとなりのマスが光る。消えることもある。ややこしい。ロボットは、ややこしいのが大好き。"
+],
+"Dica de robô: primeiro o canto apagado. Depois, o meio.": [
+"Robot tip: first the dark corner. Then the middle.",
+"Conseil de robot : d'abord le coin éteint. Ensuite, le milieu.",
+"ロボットからのヒント：まず、消えてるすみっこ。次に、まん中。"
+],
+"Quer que eu reinicie a pista? Bip?": [
+"Shall I restart the dance floor? Beep?",
+"Tu veux que je relance la piste ? Bip ?",
+"フロアを最初からやり直す？ ビッ？"
+],
+"Reiniciar": [
+"Restart",
+"Relancer",
+"やり直す"
+],
+"Não precisa": [
+"No need",
+"Pas la peine",
+"このままでいい"
+],
+"Pronto. Do começo! Primeiro o canto apagado. Depois, o meio.": [
+"Done. From the top! First the dark corner. Then the middle.",
+"Voilà. On reprend au début ! D'abord le coin éteint. Ensuite, le milieu.",
+"よし、最初から！ まず、消えてるすみっこ。次に、まん中。"
+],
+"A caixinha voltou a tocar. E nos trouxe pra casa... quer dizer, vai trazer.": [
+"The music box is playing again. And it brought us home... I mean, it's going to.",
+"La boîte joue de nouveau. Et elle nous a ramenés à la maison... enfin, elle va le faire.",
+"オルゴールがまた鳴った。そして、おうちへ連れて帰ってくれた……じゃなくて、これから帰るの。"
+],
+"A caixinha-nave... toda torta!": [
+"The music box ship... all crooked!",
+"La boîte-vaisseau... toute tordue !",
+"オルゴールの船が……ぐにゃぐにゃ！"
+],
+"Faltam a *manivela*, a *mola de ouro*, o *cilindro de música* e a *estrela da tampa*!": [
+"The *crank*, the *golden spring*, the *music cylinder* and the *lid star* are missing!",
+"Il manque la *manivelle*, le *ressort d'or*, le *cylindre à musique* et l'*étoile du couvercle* !",
+"*ハンドル*と、*金のぜんまい*と、*音楽のシリンダー*と、*ふたの星*がない！"
+],
+"E o meu café da manhã. Mas esse não cai do céu.": [
+"And my breakfast. But that doesn't fall from the sky.",
+"Et mon petit déjeuner. Mais lui, il ne tombe pas du ciel.",
+"それと、ぼくの朝ごはん。あれは空から落ちてこないけど。"
+],
+"A manivela, no lugar!": [
+"The crank, in place!",
+"La manivelle, en place !",
+"ハンドル、はまった！"
+],
+"A mola de ouro, bem guardadinha!": [
+"The golden spring, safe and snug!",
+"Le ressort d'or, bien au chaud !",
+"金のぜんまい、大事にしまった！"
+],
+"O cilindro de música, de volta na janelinha!": [
+"The music cylinder, back in its little window!",
+"Le cylindre à musique, de retour à sa petite fenêtre !",
+"音楽のシリンダー、小窓にもどった！"
+],
+"A estrela da tampa, lá no alto!": [
+"The lid star, right at the top!",
+"L'étoile du couvercle, tout en haut !",
+"ふたの星、てっぺんに！"
+],
+"Ainda falta uma peça.": [
+"One part is still missing.",
+"Il manque encore une pièce.",
+"あと一つ、部品が足りない。"
+],
+"Ainda faltam {n} peças.": [
+"{n} parts are still missing.",
+"Il manque encore {n} pièces.",
+"まだ部品が{n}つ足りない。"
+],
+"Tudo no lugar! Agora é dar corda na caixinha... e torcer!": [
+"Everything's in place! Now to wind up the music box... and hope!",
+"Tout est en place ! Maintenant, on remonte la boîte... et on croise les doigts !",
+"全部そろった！ あとはオルゴールを巻いて……うまくいきますように！"
+],
+"Gira pra frente. Nunca na direção do gato.": [
+"Turn it away from you. Never toward the cat.",
+"On tourne loin de soi. Jamais vers le chat.",
+"回すのは向こうへ。ねこの方へはぜったいだめ。"
+],
+"Preciso girar a manivela até a canção tocar inteirinha.": [
+"I need to turn the crank until the whole song has played.",
+"Je dois tourner la manivelle jusqu'à ce que toute la chanson ait joué.",
+"歌が最後まで鳴るように、ハンドルを回さなくちゃ。"
+],
+"Um tele-transportador... apagado. Será que liga em algum lugar?": [
+"A teleporter... switched off. Can it be turned on somewhere?",
+"Un téléporteur... éteint. Est-ce qu'on peut l'allumer quelque part ?",
+"テレポーターだ……消えてる。どこかで動かせるのかな？"
+],
+"Um tele-transportador... sem energia.": [
+"A teleporter... with no power.",
+"Un téléporteur... sans énergie.",
+"テレポーター……電気が来てない。"
+],
+"Uma garrafa boiando, com um bilhete...": [
+"A bottle floating by, with a note...",
+"Une bouteille qui flotte, avec un mot...",
+"びんが浮いてる。手紙が入ってる……"
+],
+"\"Socorro, estou preso numa garrafa. Assinado: o primo do Seu Anzol.\"": [
+"\"Help, I'm trapped in a bottle. Signed: Mr. Anzol's cousin.\"",
+"« Au secours, je suis coincé dans une bouteille. Signé : le cousin de monsieur Anzol. »",
+"「助けて、びんに閉じこめられた。アンゾルのいとこより。」"
+],
+"Até no sonho ele está preso!": [
+"Even in a dream he's trapped!",
+"Même en rêve, il est coincé !",
+"夢の中でも閉じこめられてる！"
+],
+"Sementes de cometa! Quentinhas, feito pão.": [
+"Comet seeds! Warm, like bread.",
+"Des graines de comète ! Toutes chaudes, comme du pain.",
+"すい星の種だ！ パンみたいにあったかい。"
+],
+"Um cogumelo gigante e fofo... Será que pula?": [
+"A giant squishy mushroom... Does it bounce?",
+"Un champignon géant tout moelleux... Est-ce qu'il rebondit ?",
+"大きくてふかふかのきのこ……はねるかな？"
+],
+"Gravidade baixa, Marina. Aqui até um suspiro voa.": [
+"Low gravity, Marina. Here even a sigh can fly.",
+"Gravité faible, Marina. Ici, même un soupir s'envole.",
+"重力が弱いんだよ、マリーナ。ここじゃ、ため息だって飛んでいく。"
+],
+"Uma engrenagem torta. Não é da caixinha... acho.": [
+"A bent cog. It's not from the music box... I think.",
+"Un engrenage tordu. Il ne vient pas de la boîte... je crois.",
+"曲がった歯車。オルゴールのじゃない……と思う。"
+],
+"A Oficina do Parafuso. Tem engrenagem até no telhado.": [
+"Mr. Bolt's Workshop. There are cogs even on the roof.",
+"L'Atelier de monsieur Boulon. Il y a des engrenages jusque sur le toit.",
+"ネジさんの修理工場。屋根の上まで歯車だらけ。"
+],
+"Cheiro de pão-estrela! Igual à padaria da Dona Broa, só que com mais brilho.": [
+"The smell of star bread! Just like Mrs. Broa's bakery, only shinier.",
+"Ça sent le pain-étoile ! Comme à la boulangerie de madame Broa, mais en plus brillant.",
+"星パンのにおい！ ブロアおばさんのパン屋さんとおんなじ。もっとぴかぴかだけど。"
+],
+"A banda está tocando! Até o chão balança.": [
+"The band is playing! Even the ground is swaying.",
+"Le groupe joue ! Même le sol se balance.",
+"バンドが演奏してる！ 地面までゆれてる。"
+],
+"Um palco... mas ninguém tocando direito.": [
+"A stage... but nobody's really playing.",
+"Une scène... mais personne ne joue vraiment.",
+"ステージだ……でも、だれもちゃんと演奏してない。"
+],
+"Já tenho frutas-bolha de sobra. Deixa o resto pros passarinhos-bolha.": [
+"I've got more than enough bubble fruit. I'll leave the rest for the bubble birds.",
+"J'ai bien assez de fruits-bulles. Je laisse le reste aux oiseaux-bulles.",
+"あわの実はもう十分。のこりは、あわの小鳥さんたちに。"
+],
+"Uma árvore cheia de frutas-bolha! Será que se eu chacoalhar...": [
+"A tree full of bubble fruit! What if I shake it...",
+"Un arbre plein de fruits-bulles ! Et si je le secouais...",
+"あわの実がいっぱいの木だ！ ゆすってみたら……"
+],
+"Uma flor-sino maior que o Vovô. Ela badala quando venta.": [
+"A bellflower bigger than Grandpa. It chimes in the wind.",
+"Une fleur-cloche plus grande que Papi. Elle sonne quand il y a du vent.",
+"おじいちゃんより大きな鈴の花。風がふくと鳴るの。"
+],
+"Um lago cor-de-rosa. Tem cheiro de chiclete!": [
+"A pink lake. It smells of bubblegum!",
+"Un lac rose. Il sent le chewing-gum !",
+"ピンクの湖。風船ガムのにおいがする！"
+],
+"Lá no fundo, boiando, uma bota velha.": [
+"Out there, bobbing about: an old boot.",
+"Là-bas, qui flotte : une vieille botte.",
+"向こうに浮いているのは……古い長靴。"
+],
+"A bota do Seu Anzol! Ela foi parar no meu sonho!": [
+"Mr. Anzol's boot! It's ended up in my dream!",
+"La botte de monsieur Anzol ! Elle a atterri dans mon rêve !",
+"アンゾルさんの長靴だ！ わたしの夢に流れついたんだ！"
+],
+"O Rosto sorri de olhos abertos. Agora ele guarda o deserto acordado.": [
+"The Face smiles with its eyes open. Now it watches over the desert, wide awake.",
+"Le Visage sourit, les yeux ouverts. Maintenant, il veille sur le désert, bien réveillé.",
+"目を開けてほほえんでいる。今は起きて、砂漠を見守っているの。"
+],
+"Um rosto de pedra gigante, dormindo... Tem alguma coisa brilhando na boca dele!": [
+"A giant stone face, asleep... There's something shiny in its mouth!",
+"Un visage de pierre géant, endormi... Il y a quelque chose qui brille dans sa bouche !",
+"大きな石の顔が眠ってる……口の中で、何か光ってる！"
+],
+"A tenda da Vó Duna. Tem cheiro de chá de areia.": [
+"Granny Dune's tent. It smells of sand tea.",
+"La tente de Mamie Dune. Ça sent le thé de sable.",
+"砂丘ばあちゃんのテント。砂のお茶のにおいがする。"
+],
+"A Porta do Ritmo quer groove... O Tum-Tum tinha um disquinho, lembra?": [
+"The Rhythm Door wants groove... Tum-Tum had a little disc, remember?",
+"La Porte du Rythme veut du groove... Toum-Toum avait un petit disque, tu te souviens ?",
+"リズムの扉はグルーヴをほしがってる……トゥムトゥムがレコードを持ってたよね？"
+],
+"A Porta do Ritmo... Tem um encaixe redondo, do tamanho de um disquinho!": [
+"The Rhythm Door... It has a round slot, the size of a little disc!",
+"La Porte du Rythme... Il y a une fente ronde, de la taille d'un petit disque !",
+"リズムの扉……小さなレコードくらいの、丸いくぼみがある！"
+],
+"O disquinho do Tum-Tum! Será que encaixa?": [
+"Tum-Tum's little disc! Will it fit?",
+"Le petit disque de Toum-Toum ! Est-ce qu'il rentre ?",
+"トゥムトゥムのレコード！ はまるかな？"
+],
+"A pirâmide inteira está dançando!": [
+"The whole pyramid is dancing!",
+"Toute la pyramide danse !",
+"ピラミッドがまるごと踊ってる！"
+],
+"Uma pirâmide de luz... apagada.": [
+"A pyramid of light... switched off.",
+"Une pyramide de lumière... éteinte.",
+"光のピラミッド……消えてる。"
+],
+"Dunas cantantes... a pé a gente afunda. A Pernalta atravessa.": [
+"Singing dunes... you sink if you go on foot. Longlegs can cross them.",
+"Des dunes chantantes... à pied, on s'enfonce. Échasse, elle, les traverse.",
+"歌う砂丘……歩くと沈んじゃう。アシナガさんなら渡れる。"
+],
+"A porta está fechada.": [
+"The door is closed.",
+"La porte est fermée.",
+"扉はしまってる。"
+],
+"onde a caixinha caiu": [
+"where the music box fell",
+"où la boîte est tombée",
+"オルゴールが落ちた場所"
+],
+"domos, neon e um baixo grave": [
+"domes, neon and a deep bass",
+"des dômes, des néons et une basse profonde",
+"ドームとネオンと重低音"
+],
+"flores maiores que casas": [
+"flowers bigger than houses",
+"des fleurs plus grandes que des maisons",
+"家より大きな花たち"
+],
+"dunas que cantam": [
+"dunes that sing",
+"des dunes qui chantent",
+"歌う砂丘"
+],
+"uma festa esperando": [
+"a party waiting to happen",
+"une fête qui attend",
+"パーティーはこれから"
+],
+"Uma feira de alienígenas! E todo mundo... meio parado.": [
+"An alien fair! And everyone is... kind of still.",
+"Une foire d'extraterrestres ! Et tout le monde est... un peu figé.",
+"宇宙人のいちばだ！ でもみんな……なんだか止まってる。"
+],
+"Música ruim deixa qualquer um parado. Escuta só essa bateria.": [
+"Bad music makes anyone stand still. Just listen to that drummer.",
+"La mauvaise musique, ça fige n'importe qui. Écoute-moi cette batterie.",
+"へたな音楽を聞けば、だれだって固まるさ。あのドラムを聞いてごらん。"
+],
+"Que flores enormes! Eu pareço uma formiguinha.": [
+"What enormous flowers! I look like a tiny ant.",
+"Quelles fleurs énormes ! J'ai l'air d'une petite fourmi.",
+"なんて大きな花！ わたし、アリさんみたい。"
+],
+"Eu pareço um grão de arroz. Um grão de arroz lindo.": [
+"I look like a grain of rice. A very handsome grain of rice.",
+"Moi, j'ai l'air d'un grain de riz. Un très beau grain de riz.",
+"ぼくは米つぶだな。とびきりハンサムな米つぶ。"
+],
+"O deserto é cor-de-rosa! E as pedras... flutuam!": [
+"The desert is pink! And the rocks... are floating!",
+"Le désert est rose ! Et les rochers... flottent !",
+"砂漠がピンク色！ それに岩が……浮いてる！"
+],
+"Uma pirâmide de luz! E está tudo... apagado.": [
+"A pyramid of light! And it's all... dark.",
+"Une pyramide de lumière ! Et tout est... éteint.",
+"光のピラミッドだ！ なのに、まっくら……"
+],
+"Depois da festa, a <b>Marina</b> ficou na janela contando estrelas, com o <b>Mingau</b> enroladinho ao lado... até adormecer.<br><br>A caixinha de música da mamãe tocava baixinho...": [
+"After the party, <b>Marina</b> stayed at the window counting stars, with <b>Mingau</b> curled up beside her... until she fell asleep.<br><br>Mum's music box was playing softly...",
+"Après la fête, <b>Marina</b> est restée à la fenêtre à compter les étoiles, <b>Mingau</b> roulé en boule à côté d'elle... jusqu'à s'endormir.<br><br>La boîte à musique de maman jouait tout bas...",
+"お祭りのあと、<b>マリーナ</b>は丸くなった<b>ミンガウ</b>と窓辺で星を数えているうちに……いつのまにか眠っていました。<br><br>お母さんのオルゴールが、小さく鳴っていました……"
+],
+"...até que a caixinha começou a girar, girar, e virou uma <b>nave</b>! E lá foram os dois, estrelas adentro, para longe, muito longe.": [
+"...until the box began to spin and spin, and turned into a <b>ship</b>! And off they went, the two of them, in among the stars, far, far away.",
+"...puis la boîte s'est mise à tourner, tourner, et elle est devenue un <b>vaisseau</b> ! Et les voilà partis tous les deux, parmi les étoiles, loin, très loin.",
+"……するとオルゴールがくるくる、くるくる回りだして、<b>宇宙船</b>になったのです！ ふたりは星のあいだをぬけて、遠く、遠くへ。"
+],
+"Voar": [
+"Fly",
+"S'envoler",
+"飛ぶ"
+],
+"Ai, ai, ai... que pouso!": [
+"Oh my... what a landing!",
+"Aïe, aïe, aïe... quel atterrissage !",
+"あいたた……すごい着陸！"
+],
+"Pouso? Isso foi um tombo, Marina. Um tombo com estrelas.": [
+"A landing? That was a crash, Marina. A crash with stars.",
+"Un atterrissage ? C'était une chute, Marina. Une chute avec des étoiles.",
+"着陸？ あれは墜落だよ、マリーナ。星つきの墜落。"
+],
+"MINGAU?! Você... está FALANDO?": [
+"MINGAU?! You... are TALKING?",
+"MINGAU ?! Tu... PARLES ?",
+"ミンガウ？！ しゃべって……るの？"
+],
+"É um sonho. Nos sonhos os gatos falam. Eu falo o tempo todo, aliás. Vocês é que não entendem.": [
+"It's a dream. Cats talk in dreams. I talk all the time, by the way. You people just don't understand.",
+"C'est un rêve. Dans les rêves, les chats parlent. D'ailleurs, je parle tout le temps. C'est vous qui ne comprenez pas.",
+"夢だからね。夢の中じゃ、ねこはしゃべるのさ。もっとも、ぼくはいつもしゃべってる。きみたちに通じないだけ。"
+],
+"Um sonho... Então a caixinha virou nave, e a nave caiu num planeta estranho.": [
+"A dream... So the music box turned into a ship, and the ship crashed on a strange planet.",
+"Un rêve... Alors la boîte est devenue un vaisseau, et le vaisseau est tombé sur une planète étrange.",
+"夢なんだ……オルゴールが船になって、ふしぎな星に落ちたのね。"
+],
+"Eu quero voltar pra casa...": [
+"I want to go home...",
+"Je veux rentrer à la maison...",
+"おうちに帰りたいよ……"
+],
+"Então vamos consertar essa caixinha. Sem ela, nada de voltar pra casa. Nem de café da manhã.": [
+"Then let's fix that music box. Without it, there's no going home. And no breakfast either.",
+"Alors réparons cette boîte. Sans elle, pas de retour à la maison. Ni de petit déjeuner.",
+"じゃあ、オルゴールを直そう。あれがないと、おうちにも帰れないし、朝ごはんもない。"
+],
+"Toque no chão para a Marina andar. Toque nas pessoas e nas coisas para interagir. Toque no Mingau para uma dica.": [
+"Tap the ground to make Marina walk. Tap people and things to interact. Tap Mingau for a hint.",
+"Touche le sol pour faire marcher Marina. Touche les gens et les objets pour interagir. Touche Mingau pour un indice.",
+"地面をタップするとマリーナが歩きます。人や物をタップすると話したり調べたりできます。ヒントがほしい時は、ミンガウをタップしてね。"
+],
+"A Marina acordou com o sol na janela. O Mingau ronronava no travesseiro, e a caixinha de música estava ali, quietinha...<br><br>...com um grãozinho de areia cor-de-rosa preso na tampa.": [
+"Marina woke up with the sun in the window. Mingau was purring on the pillow, and the music box was there, perfectly still...<br><br>...with a tiny grain of pink sand caught in the lid.",
+"Marina s'est réveillée, le soleil à la fenêtre. Mingau ronronnait sur l'oreiller, et la boîte à musique était là, bien sage...<br><br>...avec un petit grain de sable rose coincé dans le couvercle.",
+"マリーナは窓からさす朝日で目をさましました。枕の上ではミンガウがのどを鳴らし、オルゴールはいつもの場所で、しずかにしていました……<br><br>……ふたのところに、ピンクの砂つぶを一つつけて。"
+],
+"Acordar": [
+"Wake up",
+"Se réveiller",
+"目をさます"
+],
+"Mingau... você falou comigo esta noite?": [
+"Mingau... did you talk to me last night?",
+"Mingau... tu m'as parlé, cette nuit ?",
+"ミンガウ……ゆうべ、わたしとお話しした？"
+],
+"Miau.": [
+"Meow.",
+"Miaou.",
+"ニャー。"
+],
+"E piscou um olho só.": [
+"And he winked with one eye.",
+"Et il a fait un clin d'œil.",
+"そして、片目をぱちり。"
+],
+"A caixinha voltou a tocar, o planeta dos sonhos ganhou uma festa e a Marina trouxe de volta uma canção um pouco mais corajosa.<br><b>Continua...</b>": [
+"The music box played again, the dream planet had its party and Marina brought back a song that was a little braver.<br><b>To be continued...</b>",
+"La boîte à musique a retrouvé sa voix, la planète des rêves a eu sa fête et Marina a rapporté une chanson un peu plus courageuse.<br><b>À suivre...</b>",
+"オルゴールはまた歌いだし、夢の星にはお祭りがもどり、マリーナは前よりちょっと勇敢になった歌を持ち帰りました。<br><b>つづく……</b>"
+],
+"{n} min de sonho": [
+"{n} min of dreaming",
+"{n} min de rêve",
+"夢の中 {n}分"
+],
+"Passear pelo sonho": [
+"Stroll through the dream",
+"Se promener dans le rêve",
+"夢の中を散歩する"
+],
+"Mapa do sonho": [
+"Map of the dream",
+"Carte du rêve",
+"夢の地図"
+],
+"Peças da nave: {n} de 4 no lugar.": [
+"Ship parts: {n} of 4 in place.",
+"Pièces du vaisseau : {n} sur 4 en place.",
+"船の部品：{n}／4 とりつけ済み"
+],
+"no lugar": [
+"in place",
+"en place",
+"とりつけ済み"
+],
+"na mochila": [
+"in the bag",
+"dans le sac",
+"リュックの中"
+],
+"OK": [
+"OK",
+"OK",
+"OK"
+],
+"pá!": [
+"pah!",
+"pâ !",
+"パッ！"
+],
+"Escute o Tum-Tum...": [
+"Listen to Tum-Tum...",
+"Écoute Toum-Toum...",
+"トゥムトゥムをよく聞いて……"
+],
+"Sua vez!": [
+"Your turn!",
+"À toi !",
+"あなたの番！"
+],
+"Ops! De novo...": [
+"Oops! Again...",
+"Oups ! Encore...",
+"おっと！ もう一度……"
+],
+"O groove voltou!": [
+"The groove is back!",
+"Le groove est revenu !",
+"グルーヴがもどった！"
+],
+"pra cá!": [
+"this way!",
+"par ici !",
+"こっち！"
+],
+"pra cima!": [
+"up!",
+"en haut !",
+"上へ！"
+],
+"pra lá!": [
+"that way!",
+"par là !",
+"あっち！"
+],
+"e gira!": [
+"and spin!",
+"et on tourne !",
+"くるっと！"
+],
+"Olhe os passos da Vó Disco...": [
+"Watch Granny Disco's steps...",
+"Regarde les pas de Mamie Disco...",
+"ディスコばあちゃんのステップを見て……"
+],
+"Dance igualzinho!": [
+"Dance just the same!",
+"Danse pareil !",
+"同じように踊ろう！"
+],
+"Tropeçou! Mais uma vez...": [
+"Tripped! Once more...",
+"Raté ! Encore une fois...",
+"つまずいた！ もう一度……"
+],
+"Que gingado!": [
+"What a swing!",
+"Quel déhanché !",
+"いいノリ！"
+],
+"Rainha da pista!": [
+"Queen of the dance floor!",
+"Reine de la piste !",
+"フロアの女王！"
+],
+"Escaparam todas pro céu! Vou chacoalhar de novo.": [
+"They all got away into the sky! I'll shake it again.",
+"Ils se sont tous envolés ! Je vais secouer encore.",
+"みんな空へ逃げちゃった！ もう一回ゆすろう。"
+],
+"Preciso de mais algumas... a árvore já está cheia de novo!": [
+"I need a few more... the tree is full again already!",
+"Il m'en faut encore quelques-uns... l'arbre est déjà plein !",
+"もう少しほしいな……木には、もう実がいっぱい！"
+],
+"Toque nas frutas-bolha antes que elas subam!": [
+"Tap the bubble fruit before they float away!",
+"Touche les fruits-bulles avant qu'ils s'envolent !",
+"あわの実が飛んでいく前にタップ！"
+],
+"Segure para encher, solte para esvaziar": [
+"Hold to fill, let go to empty",
+"Maintiens pour gonfler, relâche pour vider",
+"長押しでふくらむ、はなすとしぼむ"
+],
+"Inspire... (segure)": [
+"Breathe in... (hold)",
+"Inspire... (maintiens)",
+"吸って……（長押し）"
+],
+"Solte...": [
+"Let go...",
+"Relâche...",
+"はいて……"
+],
+"Mmmmm... Quem canta a canção da moça de vermelho?": [
+"Mmmmm... Who sings the song of the lady in red?",
+"Mmmmm... Qui chante la chanson de la dame en rouge ?",
+"ムムム……赤い服の人の歌を歌うのは、だれだ？"
+],
+"Sou eu, a Marina! É a canção da minha mãe!": [
+"It's me, Marina! It's my mum's song!",
+"C'est moi, Marina ! C'est la chanson de ma maman !",
+"わたし、マリーナ！ お母さんの歌なの！"
+],
+"Então este cilindro canta melhor com você. Mil anos ele cantou só pra mim.": [
+"Then this cylinder sings better with you. For a thousand years it sang only to me.",
+"Alors ce cylindre chante mieux avec toi. Pendant mille ans, il n'a chanté que pour moi.",
+"ならば、このシリンダーはおまえといる方がよく歌う。千年のあいだ、わたしだけに歌っていた。"
+],
+"Uma estátua de mil anos chorando de emoção. Isso eu nunca tinha visto. Nem sonhado.": [
+"A thousand-year-old statue weeping with emotion. I'd never seen that before. Not even in a dream.",
+"Une statue de mille ans qui pleure d'émotion. Je n'avais jamais vu ça. Même pas en rêve.",
+"千歳の石像が感動して泣いてる。こんなの見たことない。夢でもね。"
+],
+"O groove do Tum-Tum abriu a porta!": [
+"Tum-Tum's groove opened the door!",
+"Le groove de Toum-Toum a ouvert la porte !",
+"トゥムトゥムのグルーヴで扉が開いた！"
+],
+"A PISTA ACENDEU! Bip-bop-BUM!": [
+"THE FLOOR IS LIT! Bip-bop-BOOM!",
+"LA PISTE EST ALLUMÉE ! Bip-bop-BOUM !",
+"フロアが光った！ ビッ・ボッ・ドーン！"
+],
+"Festa! Festa! Abre o topo, Volt!": [
+"Party! Party! Open the top, Volt!",
+"La fête ! La fête ! Ouvre le sommet, Volt !",
+"パーティーだ！ パーティーだ！ てっぺんを開けろ、ボルト！"
+],
+"Leva a estrela, terráquea! E o tele-transportador ali do canto já tem energia: zuuum, direto pra Cratera.": [
+"Take the star, earthling! And the teleporter in the corner has power now: zoooom, straight to the Crater.",
+"Prends l'étoile, Terrienne ! Et le téléporteur, là dans le coin, a du courant : zououm, droit au Cratère.",
+"星を持っていけ、地球の子！ すみっこのテレポーターも動くよ。ビューンと、クレーターまでまっすぐ。"
+],
+"Volta quando quiser dançar. A gente nunca desliga. Quer dizer, desliga. Mas volta.": [
+"Come back whenever you want to dance. We never switch off. Well, we do. But we come back on.",
+"Reviens danser quand tu veux. On ne s'éteint jamais. Enfin, si. Mais on se rallume.",
+"踊りたくなったら、またおいで。電源は切らないよ。いや、切るけど、また入れるから。"
+],
+"A caixinha cantou!": [
+"The music box sang!",
+"La boîte a chanté !",
+"オルゴールが歌った！"
+],
+"Gire a manivela para dar corda": [
+"Turn the crank to wind it up",
+"Tourne la manivelle pour la remonter",
+"ハンドルを回して巻こう"
+],
+"A Terra!": [
+"The Earth!",
+"La Terre !",
+"地球だ！"
+],
+"Arraste a nave e pegue as notas da canção": [
+"Drag the ship and catch the notes of the song",
+"Fais glisser le vaisseau et attrape les notes",
+"船をドラッグして、歌の音符を集めよう"
+],
+"{n} nota": [
+"{n} note",
+"{n} note",
+"音符 {n}個"
+],
+"{n} notas": [
+"{n} notes",
+"{n} notes",
+"音符 {n}個"
+],
+"Menu": [
+"Menu",
+"Menu",
+"メニュー"
+],
+"Marina — Capítulos 1 e 2": [
+"Marina — Chapters 1 and 2",
+"Marina — Chapitres 1 et 2",
+"マリーナ — 第1章・第2章"
+],
+"perdida": [
+"lost",
+"perdue",
+"行方不明"
+],
+"tum...": [
+"boom...",
+"toum...",
+"ドン……"
+],
+"tss...": [
+"tss...",
+"tss...",
+"シャーン……"
+],
+"ovo...": [
+"egg...",
+"œuf...",
+"卵……"
+],
+"leite...": [
+"milk...",
+"lait...",
+"牛乳……"
+],
+"farinha...": [
+"flour...",
+"farine...",
+"小麦粉……"
+]
+}
