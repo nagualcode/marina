@@ -1,5 +1,5 @@
 class_name MinigameOverlay
-extends CanvasLayer
+extends Control
 ## The challenges: a little set lit by its own lamps, in front of the world gone soft. One listens (or looks) and then
 ## plays it back by touching the things themselves. The sets come from the studio (res://art/pages/set_*).
 
@@ -69,7 +69,8 @@ var _sv_accum: float = 0.0
 
 
 func _ready() -> void:
-	layer = 20
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rng.randomize()
 	add_to_group(Pilot.GROUP)
 	_build_ui()
@@ -165,7 +166,7 @@ func _view() -> Vector2:
 func _dots() -> float:
 	var win: Vector2 = Vector2(get_window().size) if is_inside_tree() else Vector2.ZERO
 	var d: float = clampf(win.x / maxf(1.0, _view().x), 1.0, 4.0) if win.x > 0.0 else 1.0
-	return d * (1.0 if PaceManager.tier <= 2 else (0.75 if PaceManager.tier == 3 else 0.55))
+	return d * PaceManager.world_scale(win)
 
 
 func _on_layout_changed(_info: Dictionary) -> void:
@@ -179,7 +180,7 @@ func _on_layout_changed(_info: Dictionary) -> void:
 	var lying: bool = sz.x > sz.y
 	var d: float = _dots()
 	var dots: Vector2 = (sz * d).floor()
-	_studio.size = Vector2i(maxi(8, int(dots.x)), maxi(8, int(dots.y)))
+	_studio.open(Vector2i(maxi(8, int(dots.x)), maxi(8, int(dots.y))))
 	var free: Rect2 = _area()
 	_studio.place_set(dots, Rect2(free.position * d, free.size * d))
 	_btn_close.position = Vector2(sz.x - right - 58.0, top + 12.0)
@@ -330,11 +331,7 @@ func _open_set(kind: String) -> void:
 	_btn_replay.text = I18n.t("Ver de novo" if bool(_game.get("eye", false)) else "Ouvir de novo")
 	SynthAudio.hush(true)
 	var world: Node = get_parent()
-	var hud: CanvasLayer = world.get("hud") as CanvasLayer if world != null else null
-	var aside: Array[CanvasLayer] = []
-	if hud != null:
-		aside.append(hud)
-	await _still.take(Color(_art.veil, 0.6), aside)
+	_still.take(Color(_art.veil, 0.6))
 	var place: Dictionary = {}
 	var st: ArtStage = world.get("stage") as ArtStage if world != null else null
 	if st != null:
@@ -357,8 +354,7 @@ func _finish(won: bool) -> void:
 	_active = false
 	_run_token += 1
 	_backdrop.visible = false
-	_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_studio.clear()
+	_studio.close()
 	_still.wake()
 	_lum.clear()
 	_lamp = null
@@ -368,7 +364,7 @@ func _finish(won: bool) -> void:
 
 # ---------- listen, then play it back ----------
 func _start_memory(kind: String) -> bool:
-	await _open_set(kind)
+	_open_set(kind)
 	if kind == "chimes":
 		_say(str(_game["play"]))
 		_input_enabled = true
@@ -563,7 +559,7 @@ func _party() -> void:
 
 # ---------- the luminhos: they come close, they flee laughing, and in the end they lend their light ----------
 func play_luminhos() -> bool:
-	await _open_set("luminhos")
+	_open_set("luminhos")
 	_lum_caught = 0
 	_lum.clear()
 	_lamp = ToyModels.item("lanterna")

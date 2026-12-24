@@ -1,9 +1,12 @@
 class_name StillWorld
 extends TextureRect
-## What one sees behind a page of the story, the map or a challenge: the world, photographed once, soft and darker.
-## While it shows, the real one rests, and the graphics card has only the new picture to draw.
+## What one sees behind a page of the story, the map or a challenge: the world as it was, out of focus and darker.
+## While it shows, the real one rests: nobody paints it, nor its shadows. The picture is the one the lens had already
+## made for itself, so there is nothing to copy and nothing to wait for.
 
-var _asleep: bool = false
+static var _nothing: Texture2D = null
+
+var _over: WorldView = null
 
 
 func _init() -> void:
@@ -17,44 +20,34 @@ func _init() -> void:
 	material = m
 
 
-## hide: what must not be in the photograph
-func take(veil: Color, hide_these: Array[CanvasLayer] = []) -> void:
+func take(veil: Color) -> void:
 	if not is_inside_tree():
 		return
-	(material as ShaderMaterial).set_shader_parameter("veil", veil)
-	var was: Array[bool] = []
-	for l in hide_these:
-		was.append(l.visible)
-		l.visible = false
-	var im: Image = null
-	if DisplayServer.get_name() == "headless":
-		await get_tree().process_frame          # nothing is ever drawn there
+	var m: ShaderMaterial = material as ShaderMaterial
+	m.set_shader_parameter("veil", veil)
+	if _over != null:
+		_over.rest(self, false)
+	_over = WorldView.here
+	if _over != null:
+		texture = _over.soft_picture()
+		m.set_shader_parameter("tint", _over.tint)
+		_over.rest(self, true)
 	else:
-		await RenderingServer.frame_post_draw
-		im = get_viewport().get_texture().get_image()
-	for k in hide_these.size():
-		hide_these[k].visible = was[k]
-	if im == null or im.is_empty():
-		im = Image.create_empty(4, 4, false, Image.FORMAT_RGB8)
-		im.fill(Color("#3b3452"))
-	else:
-		var k: float = 420.0 / float(maxi(im.get_width(), im.get_height()))
-		im.resize(maxi(8, int(im.get_width() * k)), maxi(8, int(im.get_height() * k)), Image.INTERPOLATE_BILINEAR)
-	texture = ImageTexture.create_from_image(im)
+		if _nothing == null:
+			var im: Image = Image.create_empty(4, 6, false, Image.FORMAT_RGB8)
+			im.fill(Color("#3b3452"))
+			_nothing = ImageTexture.create_from_image(im)
+		texture = _nothing
 	visible = true
 	modulate.a = 1.0
-	_asleep = true
-	get_viewport().disable_3d = true
-	ArtStage.resting = true
 
 
 func wake() -> void:
 	visible = false
 	texture = null
-	if _asleep:
-		_asleep = false
-		get_viewport().disable_3d = false
-		ArtStage.resting = false
+	if is_instance_valid(_over):
+		_over.rest(self, false)
+	_over = null
 
 
 func _exit_tree() -> void:

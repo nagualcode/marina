@@ -38,10 +38,19 @@ static func get_font() -> Font:
 	return _font_var
 
 
-static func box(bg: Color, radius: int = 20, border_col: Color = Color.TRANSPARENT, border_w: int = 0, pad_x: int = 16, pad_y: int = 12, shadow_size: int = 6) -> StyleBoxFlat:
+## a piece of paper of any colour; shadow_size: how soft the shadow it throws is
+static func box(bg: Color, radius: int = 20, border_col: Color = Color.TRANSPARENT, border_w: int = 0, pad_x: int = 16, pad_y: int = 12, shadow_size: int = 6) -> StyleBox:
 	var key: String = "%s|%d|%s|%d|%d|%d|%d" % [bg.to_html(true), radius, border_col.to_html(true), border_w, pad_x, pad_y, shadow_size]
-	if _box_cache.has(key):
-		return _box_cache[key] as StyleBoxFlat
+	if not _box_cache.has(key):
+		if bg.a > 0.99 and (border_w == 0 or border_col.a > 0.99) and shadow_size <= 3:
+			_box_cache[key] = _cut_paper(bg, radius, border_col, border_w, pad_x, pad_y, COL_SHADOW if shadow_size > 0 else Color.TRANSPARENT, Vector2(3.0, shadow_size * 0.5))
+		else:
+			_box_cache[key] = _flat_box(bg, radius, border_col, border_w, pad_x, pad_y, shadow_size)
+	return _box_cache[key] as StyleBox
+
+
+## the kind the engine draws: for paper one sees through, and for wide shadows
+static func _flat_box(bg: Color, radius: int, border_col: Color, border_w: int, pad_x: int, pad_y: int, shadow_size: int) -> StyleBoxFlat:
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.set_corner_radius_all(radius)
@@ -57,22 +66,41 @@ static func box(bg: Color, radius: int = 20, border_col: Color = Color.TRANSPARE
 		sb.shadow_color = COL_SHADOW
 		sb.shadow_size = shadow_size
 		sb.shadow_offset = Vector2(0, 3)
-	_box_cache[key] = sb
 	return sb
 
 
 ## a piece of thick paper with a white rim; lip: how much of its side one sees below
-static func paper(radius: int = 22, pad_x: int = 16, pad_y: int = 12, lip: int = 5, bg: Color = COL_CREAM, rim: Color = Color.WHITE) -> StyleBoxFlat:
+static func paper(radius: int = 22, pad_x: int = 16, pad_y: int = 12, lip: int = 5, bg: Color = COL_CREAM, rim: Color = Color.WHITE) -> StyleBox:
 	var key: String = "paper|%s|%s|%d|%d|%d|%d" % [bg.to_html(true), rim.to_html(true), radius, pad_x, pad_y, lip]
 	if _box_cache.has(key):
-		return _box_cache[key] as StyleBoxFlat
-	var sb: StyleBoxFlat = box(bg, radius, rim, 3, pad_x, pad_y, 0).duplicate() as StyleBoxFlat
+		return _box_cache[key] as StyleBox
+	var shade: Color = Color(0.25, 0.14, 0.2, 0.26)
+	if bg.a > 0.99 and rim.a > 0.99:
+		_box_cache[key] = _cut_paper(bg, radius, rim, 3.0, pad_x, pad_y, shade, Vector2(lip, 1.0))
+		return _box_cache[key] as StyleBox
+	# one sees through it: only the other kind has a rim that does not go on under the face
+	var sb: StyleBoxFlat = _flat_box(bg, radius, rim, 3, pad_x, pad_y, 0)
 	sb.border_blend = false
-	sb.shadow_color = Color(0.25, 0.14, 0.2, 0.26)
+	sb.shadow_color = shade
 	sb.shadow_size = 2
 	sb.shadow_offset = Vector2(0, lip)
 	_box_cache[key] = sb
 	return sb
+
+
+static func _cut_paper(bg: Color, radius: float, rim: Color, rim_w: float, pad_x: float, pad_y: float, side: Color, how: Vector2) -> PaperBox:
+	var p: PaperBox = PaperBox.new()
+	p.radius = radius
+	p.rim = rim_w
+	p.face_color = bg
+	p.rim_color = rim
+	p.side_color = side
+	p.side = how
+	p.content_margin_left = pad_x
+	p.content_margin_right = pad_x
+	p.content_margin_top = pad_y
+	p.content_margin_bottom = pad_y
+	return p
 
 
 ## a button like a toy key: it has a lip of a darker shade, and goes down when it is touched
@@ -89,14 +117,23 @@ static func style_button(btn: Button, bg: Color, fg: Color, radius: int = 22, bo
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
-static func _key(bg: Color, radius: int, border_col: Color, border_w: int, pad_x: int, pad_y: int, down: bool) -> StyleBoxFlat:
+static func _key(bg: Color, radius: int, border_col: Color, border_w: int, pad_x: int, pad_y: int, down: bool) -> StyleBox:
 	var key: String = "key|%s|%d|%s|%d|%d|%d|%s" % [bg.to_html(true), radius, border_col.to_html(true), border_w, pad_x, pad_y, down]
 	if _box_cache.has(key):
-		return _box_cache[key] as StyleBoxFlat
-	var sb: StyleBoxFlat = box(bg, radius, border_col, border_w, pad_x, pad_y, 0).duplicate() as StyleBoxFlat
+		return _box_cache[key] as StyleBox
+	var side: Color = (border_col if border_w > 0 and border_col.a > 0.5 and border_col != Color.WHITE else bg).darkened(0.24)
+	side.a = 0.95 * bg.a
+	if bg.a > 0.99 and (border_w == 0 or border_col.a > 0.99):
+		var p: PaperBox = _cut_paper(bg, radius, border_col, border_w, pad_x, pad_y, side, Vector2(1.0 if down else 3.0, 0.5))
+		if down:
+			p.down = 2.0
+			p.content_margin_top = float(pad_y) + 2.0
+			p.content_margin_bottom = maxf(0.0, float(pad_y) - 2.0)
+		_box_cache[key] = p
+		return p
+	var sb: StyleBoxFlat = _flat_box(bg, radius, border_col, border_w, pad_x, pad_y, 0)
 	if bg.a > 0.05:
-		var side: Color = (border_col if border_w > 0 and border_col.a > 0.5 and border_col != Color.WHITE else bg).darkened(0.24)
-		sb.shadow_color = Color(side.r, side.g, side.b, 0.95 * bg.a)
+		sb.shadow_color = side
 		sb.shadow_size = 1
 		sb.shadow_offset = Vector2(0, 1 if down else 3)
 		if down:

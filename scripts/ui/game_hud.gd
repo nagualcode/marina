@@ -1,5 +1,5 @@
 class_name GameHUD
-extends CanvasLayer
+extends Control
 ## What lies over the world: a few round buttons, the bag, the talking box with a living portrait, the illustrated
 ## pages of the story, the pause card. Everything is measured in points and keeps clear of notches and rounded corners.
 
@@ -93,7 +93,8 @@ var _bag_seen: Dictionary = {}
 
 
 func _ready() -> void:
-	layer = 10
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	PaceManager.quality_changed.connect(_on_quality_changed)
@@ -542,7 +543,7 @@ func _size_portrait() -> void:
 	_dlg_picture.position = Vector2(0.0, -up)
 	_dlg_picture.size = Vector2(side, side + up)
 	var d: float = _dots() * (0.75 if PaceManager.is_low_power() else 1.0)
-	_dlg_studio.size = Vector2i(int(side * d), int((side + up) * d))
+	_dlg_studio.open(Vector2i(int(side * d), int((side + up) * d)))
 	var m: ShaderMaterial = _dlg_picture.material as ShaderMaterial
 	m.set_shader_parameter("dots", _dlg_picture.size)
 	m.set_shader_parameter("head", up)
@@ -607,8 +608,9 @@ func _place_story() -> void:
 		_story_card.custom_minimum_size = Vector2(w + 18.0, 0.0)
 	_story_art.custom_minimum_size = art
 	var d: float = _dots() * (0.7 if PaceManager.is_low_power() else 1.0)
-	_story_studio.size = Vector2i(int(art.x * d), int(art.y * d))
-	_story_studio.page_size(art * d)
+	if _story_backdrop.visible:
+		_story_studio.open(Vector2i(int(art.x * d), int(art.y * d)))
+		_story_studio.page_size(art * d)
 	var m: ShaderMaterial = _story_art.material as ShaderMaterial
 	m.set_shader_parameter("dots", art)
 	m.set_shader_parameter("corners", Vector4(20, 20, 20, 20))
@@ -809,7 +811,7 @@ func _open_story(page: String) -> void:
 		var d: Vector2 = _story_art.custom_minimum_size * _dots()
 		_story_studio.show_page(a, d if d.x > 1.0 else Vector2(480, 320))
 	if not _story_backdrop.visible:
-		await _story_still.take(Color(0.14, 0.09, 0.2, 0.42), [self as CanvasLayer])
+		_story_still.take(Color(0.14, 0.09, 0.2, 0.42))
 		_story_backdrop.visible = true
 	_place_story()
 	_story_studio.render_target_update_mode = (SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS) if a != null else SubViewport.UPDATE_DISABLED
@@ -819,8 +821,7 @@ func _open_story(page: String) -> void:
 func _close_story() -> void:
 	_story_backdrop.visible = false
 	_story_still.wake()
-	_story_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_story_studio.clear()
+	_story_studio.close()
 	closed.emit()
 
 
@@ -843,7 +844,7 @@ func show_story_page(title_key: String, body_key: String, btn_key: String, art_k
 	_story_stars.visible = false
 	_clear_children(_story_btns)
 	_story_btns.add_child(_story_button(btn_key, 0, true))
-	await _open_story(str(PAGES.get(art_key, art_key)))
+	_open_story(str(PAGES.get(art_key, art_key)))
 	await _story_btn_picked
 	if not keep:
 		_close_story()
@@ -868,7 +869,7 @@ func show_end_card(minutes: int, eggs_found: int, eggs_total: int, title_key: St
 	_clear_children(_story_btns)
 	_story_btns.add_child(_story_button(explore_key, 0, true))
 	_story_btns.add_child(_story_button("Tela inicial", 1, false))
-	await _open_story(str(PAGES.get("%d:end" % GameState.chapter, "sono")))
+	_open_story(str(PAGES.get("%d:end" % GameState.chapter, "sono")))
 	var idx: int = await _story_btn_picked
 	_close_story()
 	return idx

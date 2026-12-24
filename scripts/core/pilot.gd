@@ -1,4 +1,4 @@
-extends CanvasLayer
+extends Node
 ## The game without a finger: arrows of a keyboard, a joystick, the remote control of a television.
 ##
 ## It knows which hand is playing (on the glass, or on the keys), leads Marina with the arrows, and moves a golden ring
@@ -61,12 +61,12 @@ var _back_at: int = -1000
 
 
 func _ready() -> void:
-	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 50
 	_ring = Control.new()
 	_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring.z_index = 4000              # over everything else
 	_ring.draw.connect(_draw_ring)
 	add_child(_ring)
 	if PaceManager.on_tv():           # nobody touches a television
@@ -341,8 +341,9 @@ static func buttons(L: Array, main: Button = null) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for b: Button in L:
 		if b != null and b.is_visible_in_tree() and not b.disabled:
-			var box: StyleBoxFlat = b.get_theme_stylebox("normal") as StyleBoxFlat
-			out.append({"id": "b%d" % b.get_instance_id(), "rect": b.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, b.size), "press": b.pressed.emit, "main": b == main, "round": float(box.corner_radius_top_left) if box != null else 999.0})
+			var box: StyleBox = b.get_theme_stylebox("normal")
+			var corner: float = (box as PaperBox).radius if box is PaperBox else (float((box as StyleBoxFlat).corner_radius_top_left) if box is StyleBoxFlat else 999.0)
+			out.append({"id": "b%d" % b.get_instance_id(), "rect": b.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, b.size), "press": b.pressed.emit, "main": b == main, "round": corner})
 	return out
 
 

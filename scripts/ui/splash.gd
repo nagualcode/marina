@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const TITLE: String = "res://scenes/title_screen.tscn"
 const LEAST: float = 1.5            ## seconds: long enough to be read
+const MOST: float = 9.0             ## and no longer than this, however slow the card is at getting ready
 
 @onready var _night: ColorRect = $Page/Night
 @onready var _mark: TextureRect = $Page/Mark
@@ -12,11 +13,14 @@ const LEAST: float = 1.5            ## seconds: long enough to be read
 var _t: float = 0.0
 var _title: Node = null
 var _drawn: int = 0
+var _warm: WarmUp
 
 
 func _ready() -> void:
 	add_to_group(Pilot.GROUP)
 	ResourceLoader.load_threaded_request(TITLE, "", true)
+	_warm = WarmUp.new()
+	add_child(_warm)
 
 
 func pilot_level() -> int:           # no key goes through to what is behind
@@ -24,7 +28,9 @@ func pilot_level() -> int:           # no key goes through to what is behind
 
 
 func _process(delta: float) -> void:
-	_t += minf(delta, 0.1)
+	_t += minf(delta, 0.5)
+	if _t > 0.06 and _t < MOST:
+		_warm.step()
 	if _title == null:
 		if _t < 0.06 or ResourceLoader.load_threaded_get_status(TITLE) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
@@ -34,9 +40,10 @@ func _process(delta: float) -> void:
 		tree.current_scene = _title
 		return
 	_drawn += 1                       # the first pictures of the title are the slow ones: shaders, textures on their way
-	if _drawn < 5 or _t < LEAST:
+	if _drawn < 5 or _t < LEAST or (not _warm.done and _t < MOST):
 		return
 	set_process(false)
+	_warm.queue_free()
 	var tw: Tween = create_tween()
 	tw.tween_property(_mark, "modulate:a", 0.0, 0.28).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_night, "modulate:a", 0.0, 0.4).set_trans(Tween.TRANS_SINE)

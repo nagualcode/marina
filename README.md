@@ -29,8 +29,8 @@ Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimso
 
 Nenhuma imagem ou modelo foi feito à mão: tudo nasce de código, o mesmo que desenha a versão HTML.
 
-1. **Estúdio** (`tools/art_baker/`): abre a versão HTML com um "gravador" dentro da caneta 3D e transforma cada desenho em malhas e filmes de animação.
-2. **Importador** (`tools/art_import/`): grava recursos nativos do Godot em `res://art` (lugares, elenco, objetos, páginas, cenários dos desafios).
+1. **Estúdio** (`tools/art_baker/`): abre a versão HTML com um "gravador" dentro da caneta 3D e transforma cada desenho em malhas e filmes de animação. O último passo de cada lugar (`lean.py`) junta o que pode ser desenhado de uma vez só: a mesma imagem, com um terço dos pedidos à placa de vídeo.
+2. **Importador** (`tools/art_import/`): grava recursos nativos do Godot em `res://art` (lugares, elenco, objetos, páginas, cenários dos desafios). `signs.tscn` desenha a folha única de onde saem todos os sinais, painéis e botões da interface.
 3. **No jogo**: `scripts/art/` monta tudo, e `shaders/toy/` dá a luz de brinquedo, o vinil, as texturas, a água, as sombras macias e a lente de miniatura.
 
 Para refazer um lugar depois de mudar o desenho em `tools/art_baker/web/marina.html` (precisa de Python 3 com `numpy`, `Pillow` e `playwright`, e do Google Chrome; outro navegador, com `CHROME=/caminho`):
@@ -39,9 +39,19 @@ Para refazer um lugar depois de mudar o desenho em `tools/art_baker/web/marina.h
 cd tools/art_baker
 python3 page.py web/marina.html /tmp/estudio.html
 python3 places.py /tmp/estudio.html vila          # actors.py, toys.py e pages.py funcionam do mesmo jeito
+python3 lean.py vila                              # só para lugares
 cd ../..
 godot --headless --path . res://tools/art_import/import_art.tscn -- vila
 ```
+
+## Como ele se mantém leve
+
+- O mundo é pintado numa janela própria (`scripts/world/world_view.gd`), com tantos pontos quantos o aparelho aguenta; a interface fica sempre na resolução da tela. A lente de miniatura trabalha em duas imagens minúsculas e a tela é pintada de uma vez só (`shaders/lens/`).
+- `scripts/core/pace_manager.gd` escolhe a qualidade sozinho. Ele mede quanto cada quadro demora e quanto disso foi gasto pedindo desenhos: se a placa de vídeo é o limite, diminui os pontos (`tier`); se é o processador ou o driver, como num emulador, corta trabalho (`spare`). O que funcionou fica guardado para a próxima vez.
+- As sombras do que está parado são tiradas uma vez por lugar; as do que se move, só no pedaço que a tela mostra.
+- Cada painel e cada botão é recortado da mesma imagem dos sinais (`scripts/ui/paper_box.gd`), e tudo fica numa folha só: uma tela cheia custa dois ou três desenhos.
+- Um shader só entra em cena depois de ter sido preparado atrás da abertura (`scripts/core/warm_up.gd`). Shader novo precisa entrar na lista de lá; a suíte de testes avisa se faltar.
+- Um shader declara só as imagens que consulta (`STILL`, `MOVES`, `SOFT`, `GRAIN`, `CELLS` em `shaders/toy/light.gdshaderinc`).
 
 ## De onde vem o som
 
@@ -109,13 +119,13 @@ godot --headless --path . --export-release "Android Play AAB" builds/marina-play
 - `art/`: a arte pronta, em recursos nativos do Godot
 - `scripts/art/`: lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
 - `scripts/core/`: `game_state.gd`, `i18n.gd`, `pace_manager.gd` (qualidade adaptativa e medidas da tela), `pilot.gd` (controles)
-- `scripts/world/`: `world_scene.gd`, câmera, elenco e objetos de cada lugar, efeitos, lente de miniatura
+- `scripts/world/`: `world_scene.gd`, a janela do mundo com a lente de miniatura, câmera, elenco e objetos de cada lugar, efeitos
 - `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`
 - `scripts/ui/`: interface, mapa, desafios, abertura
 - `scripts/audio/`: `synth_audio.gd` (músicas, efeitos e notas), `note_bank.gd`
 - `scripts/characters/`, `scripts/data/`, `scripts/proc3d/`
 - `audio/`: músicas e notas gravadas
-- `shaders/toy/` e `shaders/ui/`
+- `shaders/toy/`, `shaders/lens/` e `shaders/ui/`
 - `data/i18n/translations.json`: as quatro línguas
 - `LICENCAS.txt`: licenças do motor e das letras, que vão dentro do aplicativo (`tools/licencas.gd` refaz o arquivo)
 - `tests/`: suíte automática

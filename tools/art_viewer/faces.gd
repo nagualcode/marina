@@ -18,7 +18,7 @@ func _ready() -> void:
 		var who: String = names[k]
 		var up: float = side * 0.2
 		var s: PhotoStudio = PhotoStudio.new()
-		s.size = Vector2i(int(side * 1.3), int((side + up) * 1.3))
+		s.open(Vector2i(int(side * 1.3), int((side + up) * 1.3)))
 		s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(s)
 		if who == "capitao":

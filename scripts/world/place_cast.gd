@@ -47,6 +47,9 @@ var souls: Array[Soul] = []
 var place_key: String = ""
 var story_on: bool = false             ## a scene is being played: nobody wanders off
 var _gulls: Array[Node3D] = []
+var _signs: MultiMeshInstance3D        ## the stars over the heads of those who have something to say
+var dark_feet: bool = false            ## a round shade under everybody, when there are no pictures of moving shadows
+var _feet: MultiMeshInstance3D
 var _whale: Node3D
 var _whale_up: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -54,6 +57,8 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func clear() -> void:
 	for ch in get_children():
+		if ch == _signs or ch == _feet:
+			continue
 		remove_child(ch)
 		ch.queue_free()
 	npcs.clear()
@@ -147,6 +152,9 @@ func _flock(n: int, cx: float, cy: float, rx: float, ry: float, area: Rect2) -> 
 
 func populate(key: String, f: Dictionary) -> void:
 	clear()
+	if _signs == null:
+		_signs = ToyModels.crowd("sinal", 24, 1)
+		add_child(_signs)
 	place_key = key
 	_rng.seed = hash(key)
 	match key:
@@ -403,11 +411,63 @@ func _process(delta: float) -> void:
 		_gulls[k].position = Vector3(12.0 + cos(a) * (7.0 + q.y), 3.3 + q.y + sin(a * 2.0) * 0.3, 9.0 + sin(a) * (5.4 + q.y))
 		_gulls[k].rotation.y = -atan2(cos(a) * 5.4, -sin(a) * 7.0)
 		((_gulls[k] as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("shift", 0.0)
+	_raise_signs()
+	if dark_feet or _feet != null:
+		_shade_feet()
 	if _whale != null:
 		var ph: float = fposmod(t + 3.0, 14.0) / 14.0
 		_whale_up = sin(ph / 0.3 * PI) if ph < 0.3 else 0.0
 		_whale.visible = _whale_up > 0.02
 		_whale.position.y = (_whale_up - 1.0) * 0.72
+
+
+func _raise_signs() -> void:
+	var n: int = 0
+	for s in souls:
+		if is_instance_valid(s.body) and s.body._indicator_node != null and n < 24 and s.body._indicator_node.is_visible_in_tree():
+			_signs.multimesh.set_instance_transform(n, s.body._indicator_node.global_transform)
+			n += 1
+	if _signs.multimesh.visible_instance_count != n:
+		_signs.multimesh.visible_instance_count = n
+
+
+func _shade_feet() -> void:
+	if _feet == null:
+		var q: PlaneMesh = PlaneMesh.new()
+		q.size = Vector2.ONE
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = preload("res://shaders/toy/feet.gdshader")
+		m.render_priority = 5
+		q.material = m
+		var mm: MultiMesh = MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = q
+		mm.instance_count = 40
+		_feet = MultiMeshInstance3D.new()
+		_feet.multimesh = mm
+		_feet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_feet.custom_aabb = AABB(Vector3(-20, -5, -20), Vector3(90, 20, 90))
+		add_child(_feet)
+	_feet.visible = dark_feet
+	if not dark_feet:
+		return
+	var n: int = 0
+	var all: Array[VinylCharacter] = [marina]
+	for s in souls:
+		all.append(s.body)
+	for v in all:
+		if not is_instance_valid(v) or not v.is_visible_in_tree() or n >= 40:
+			continue
+		var p: Vector3 = v.global_position
+		var y: float = terrain.get_ground_y(p.x, p.z)
+		var up: float = clampf(1.0 - (p.y - y) / 1.8, 0.0, 1.0)
+		var r: float = clampf(v.height * 0.82, 0.3, 1.5) * (1.25 - 0.25 * up)
+		_feet.multimesh.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(r, 1.0, r)), Vector3(p.x, y + 0.02, p.z)))
+		_feet.multimesh.set_instance_custom_data(n, Color(up, 0.0, 0.0))
+		n += 1
+	if _feet.multimesh.visible_instance_count != n:
+		_feet.multimesh.visible_instance_count = n
 
 
 func _go(s: Soul, delta: float) -> bool:

@@ -3,5 +3,5 @@
 [ext_resource type="Shader" path="res://shaders/toy/glass.gdshader" id="1_ydc67"]
 
 [resource]
-render_priority = 0
+render_priority = 1
 shader = ExtResource("1_ydc67")

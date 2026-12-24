@@ -1,5 +1,6 @@
 extends Node
-## Turns what the studio wrote (tools/art_baker/out) into native Godot resources in res://art.
+## Turns what the studio wrote (tools/art_baker/out) into native Godot resources in res://art. What stands and moves in a
+## place comes from its last step (lean.py), which asks for the same picture in far fewer drawings.
 ## godot --headless --path . res://tools/art_import/import_art.tscn [-- place place ...]
 
 const SRC: String = "res://tools/art_baker/out/"
@@ -212,10 +213,15 @@ static func _file(key: String) -> String:
 	return key.replace("+", "_fine")
 
 
+## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
+## about first (0), then what stands there, then the ground, and the water last.
+const TURN: Dictionary = {"solid": 1, "walls": 1, "glass": 1, "block": 1, "block_skin": 1, "block_walls": 1, "block_glass": 1, "ground_side": 2, "ground": 3, "ground_edge": 3, "water": 4}
+
 func _materials() -> void:
-	for n: String in ["solid", "walls", "glass"]:
+	for n: String in ["solid", "walls", "glass", "block", "block_skin", "block_walls", "block_glass"]:
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = load("res://shaders/toy/" + n + ".gdshader") as Shader
+		m.render_priority = TURN[n]
 		_save(m, ART + "mat/" + n + ".tres")
 
 
@@ -264,7 +270,17 @@ func _import_place(key: String) -> void:
 	still.owner = root
 	var mats: Array = [load(ART + "mat/solid.tres"), load(ART + "mat/walls.tres"), load(ART + "mat/glass.tres")]
 	var count: Dictionary = {}
-	for d: Dictionary in j["draws"]:
+	var whole: PackedByteArray = _bin
+	var lean: Dictionary = _read("lean_" + key)
+	for q: Dictionary in lean["blocks"]:
+		var n: MeshInstance3D = MeshInstance3D.new()
+		n.mesh = _block(q)
+		count[q["mat"]] = int(count.get(q["mat"], 0)) + 1
+		n.name = "%s_%d" % [q["mat"], count[q["mat"]]]
+		_stand(n, q, str(q["mat"]) != "block_glass")
+		still.add_child(n)
+		n.owner = root
+	for d: Dictionary in lean["draws"]:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
@@ -276,19 +292,11 @@ func _import_place(key: String) -> void:
 		var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		n.multimesh = mm
 		n.material_override = mats[cls & 3]
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var lo: Vector3 = _v3(d["lo"])
-		var hi: Vector3 = _v3(d["hi"])
-		n.custom_aabb = AABB(Vector3(lo.x, lo.z, lo.y), Vector3(hi.x - lo.x, hi.z - lo.z, hi.y - lo.y)).grow(0.25)
-		# layer 1: seen; layer 11: throws a still shadow
-		n.layers = 1 | (0 if (cls & 3) == 2 or cls >= 4 else 1 << 10)
+		_stand(n, d, (cls & 3) != 2 and cls < 4)
 		n.lod_bias = clampf(float(d.get("size", 1.0)), 0.004, 8.0)      # the radius its facets follow, for the lighter cuts
 		var nm: String = _file(str(d["shape"]))
 		count[nm] = int(count.get(nm, 0)) + 1
 		n.name = "%s_%d" % [nm, count[nm]]
-		if str(d["when"]) != "":
-			n.set_meta("when", str(d["when"]))
-			n.visible = str(d["when"]).begins_with("!")
 		still.add_child(n)
 		n.owner = root
 	# --- things that move ---
@@ -296,7 +304,7 @@ func _import_place(key: String) -> void:
 	mv.name = "Movers"
 	root.add_child(mv)
 	mv.owner = root
-	for m: Dictionary in j["models"]:
+	for m: Dictionary in lean["models"]:
 		var n: MeshInstance3D = MeshInstance3D.new()
 		n.mesh = _model(m)
 		n.name = "%s_%d%s" % [str(m["name"]).validate_node_name(), int(m["nr"]), "" if str(m["when"]) == "" else "_" + str(m["when"]).replace("!", "sem_").replace("&", "_").replace("|", "_ou_")]
@@ -308,6 +316,7 @@ func _import_place(key: String) -> void:
 			n.visible = PlaceArt.holds(str(m["when"]), {})
 		mv.add_child(n)
 		n.owner = root
+	_bin = whole
 	# --- what floats in the air ---
 	if FileAccess.file_exists(SRC + "air_" + key + ".json"):
 		var keep: PackedByteArray = _bin
@@ -325,8 +334,46 @@ func _import_place(key: String) -> void:
 	var ps: PackedScene = PackedScene.new()
 	ps.pack(root)
 	_save(ps, ART + "places/" + key + ".scn")
-	print("%-10s %3d batches  %4d KB  %d ms" % [key, (j["draws"] as Array).size(), FileAccess.get_file_as_bytes(ART + "places/" + key + ".scn").size() / 1024, Time.get_ticks_msec() - t0])
+	print("%-10s %3d batches  %4d KB  %d ms" % [key, (lean["draws"] as Array).size() + (lean["blocks"] as Array).size() + (lean["models"] as Array).size(), FileAccess.get_file_as_bytes(ART + "places/" + key + ".scn").size() / 1024, Time.get_ticks_msec() - t0])
 	root.free()
+
+
+## something that stands still: where it is, whether it throws a shadow, at which moments of the story it is there
+func _stand(n: GeometryInstance3D, d: Dictionary, shade: bool) -> void:
+	var lo: Vector3 = _v3(d["lo"])
+	var hi: Vector3 = _v3(d["hi"])
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.custom_aabb = AABB(Vector3(lo.x, lo.z, lo.y), Vector3(hi.x - lo.x, hi.z - lo.z, hi.y - lo.y)).grow(0.25)
+	# layer 1: seen; layer 11: throws a still shadow
+	n.layers = 1 | (1 << 10 if shade else 0)
+	if str(d["when"]) != "":
+		n.set_meta("when", str(d["when"]))
+		n.visible = PlaceArt.holds(str(d["when"]), {})
+
+
+## small things melted into one mesh
+func _block(q: Dictionary) -> ArrayMesh:
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = _v3s(_f(q["V"]))
+	a[Mesh.ARRAY_NORMAL] = _v3s(_f(q["N"]))
+	a[Mesh.ARRAY_COLOR] = _colors(_b(q["C"]))
+	a[Mesh.ARRAY_CUSTOM0] = _b(q["K0"])
+	a[Mesh.ARRAY_INDEX] = _i(q["I"])
+	var fmt: int = Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	if q.has("K1"):
+		if str(q["mat"]) == "block_walls":         # windows have bars as thin as a hair: they need every digit
+			a[Mesh.ARRAY_CUSTOM1] = _f(q["K1"])
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		else:
+			a[Mesh.ARRAY_CUSTOM1] = _halves(_b4(q["K1"]))
+			fmt |= Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT
+		a[Mesh.ARRAY_CUSTOM2] = _halves(_b4(q["K2"]))
+		fmt |= Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
+	var m: ArrayMesh = ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fmt)
+	m.surface_set_material(0, load(ART + "mat/%s.tres" % q["mat"]) as Material)
+	return m
 
 
 ## how a moving thing is drawn: seen by all, throws a moving shadow, never thrown away while any of its film is on screen
@@ -397,7 +444,8 @@ func _model(m: Dictionary, half: bool = false, lods: bool = true) -> ArrayMesh:
 			fmt |= Mesh.ARRAY_CUSTOM_RGBA_HALF << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fmt)
 		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = load("res://shaders/toy/" + str(s["mat"]) + ".gdshader") as Shader
+		var skin: bool = str(s["mat"]) in ["mover", "rig"] and (_counts_b(_b(s["K0"]), 4, 1) if s.has("K0") else _counts(_f(s["K0f"]), 4, 1))
+		mat.shader = load("res://shaders/toy/" + str(s["mat"]) + ("_skin" if skin else "") + ".gdshader") as Shader
 		mat.set_shader_parameter("tracks", film)
 		if str(s["mat"]) != "mover" and str(s["mat"]) != "rig":
 			mat.render_priority = 2 if str(s["mat"]) == "sprite" else 1
@@ -515,6 +563,7 @@ func _ground(root: Node3D, j: Dictionary) -> void:
 	for n: String in ["ground", "ground_edge", "ground_side"]:
 		var m: ShaderMaterial = ShaderMaterial.new()
 		m.shader = load("res://shaders/toy/" + n + ".gdshader") as Shader
+		m.render_priority = TURN[n]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f1", f1)
 		m.set_shader_parameter("frame", frame)
@@ -557,6 +606,7 @@ func _ground(root: Node3D, j: Dictionary) -> void:
 				continue
 			var m: ShaderMaterial = ShaderMaterial.new()
 			m.shader = load("res://shaders/toy/water.gdshader") as Shader
+			m.render_priority = TURN["water"]
 			m.set_shader_parameter("f0", f0)
 			m.set_shader_parameter("f2", f2)
 			m.set_shader_parameter("frame", frame)

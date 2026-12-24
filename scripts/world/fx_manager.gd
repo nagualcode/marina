@@ -24,25 +24,13 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	for k: String in SOLID:
-		var toy: MeshInstance3D = ToyModels.toy(SOLID[k])
-		if toy == null:
+		var n: MultiMeshInstance3D = ToyModels.crowd(SOLID[k], MOST, 1 | (0 if k == "wind" or k == "puff" else ArtStage.MOVES), true)
+		if n == null:
 			continue
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = toy.mesh
-		mm.instance_count = MOST
-		mm.visible_instance_count = 0
-		var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
 		n.name = k.capitalize()
-		n.multimesh = mm
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.layers = 1 | (0 if k == "wind" or k == "puff" else ArtStage.MOVES)
-		n.custom_aabb = AABB(Vector3(-40, -5, -40), Vector3(120, 40, 120))
 		add_child(n)
-		_mm[k] = mm
+		_mm[k] = n.multimesh
 		_live[k] = [] as Array[Dictionary]
-		toy.free()
 	var q: QuadMesh = QuadMesh.new()
 	q.size = Vector2(2, 2)
 	var sm: ShaderMaterial = ShaderMaterial.new()

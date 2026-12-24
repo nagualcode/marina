@@ -39,7 +39,7 @@ func _people() -> void:
 	add_child(clock)
 	clock.time = 1.2
 	var studio: PhotoStudio = PhotoStudio.new()
-	studio.size = Vector2i(SIDE, SIDE)
+	studio.open(Vector2i(SIDE, SIDE))
 	studio.msaa_3d = Viewport.MSAA_4X
 	studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(studio)

@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 // Rivers, falls and the sea: a net of light in the shallows, foam that breathes at the shore, sparks of sun.
+#define SOFT
+#define GRAIN
 #include "res://shaders/toy/light.gdshaderinc"
 
 uniform sampler2D f0 : filter_linear, repeat_disable;

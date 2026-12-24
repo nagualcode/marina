@@ -3,7 +3,9 @@
 //   UV: which bone; 16 x slot + version for what comes and goes (1 eyes, 2 brows, 3 mouth, 5 the lantern)
 //   CUSTOM0: light of its own / 2, pattern / 15, how see-through
 #include "res://shaders/toy/light.gdshaderinc"
+#ifdef SKIN
 #include "res://shaders/toy/pattern.gdshaderinc"
+#endif
 
 uniform highp sampler2D tracks : filter_nearest, repeat_disable;
 uniform int bones = 1;
@@ -18,7 +20,9 @@ uniform highp float clock = -1.0;                       // a time of its own (po
 
 varying highp vec3 v_w;
 varying highp vec3 v_n;
+#ifdef SKIN
 varying highp vec3 v_l;
+#endif
 varying vec4 v_c;
 varying flat vec4 v_m;
 varying flat float v_shadow;
@@ -72,7 +76,9 @@ void vertex() {
 	stand(VERTEX, NORMAL, UV, r3_env.z, p, n);
 	v_w = (MODEL_MATRIX * vec4(p.xzy, 1.0)).xzy;
 	v_n = normalize((mat3(MODEL_MATRIX) * n.xzy).xzy + vec3(0.0, 0.0, 1e-7));
+#ifdef SKIN
 	v_l = CUSTOM2.xyz;
+#endif
 	v_c = vec4(COLOR.rgb * COLOR.rgb, CUSTOM0.x * 2.0);
 	v_m = vec4(COLOR.a, CUSTOM0.z, floor(CUSTOM0.y * 15.0 + 0.5), 0.0);
 	v_shadow = PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : 0.0;

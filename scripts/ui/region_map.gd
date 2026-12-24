@@ -1,5 +1,5 @@
 class_name RegionMap
-extends CanvasLayer
+extends Control
 ## The map: an illustrated sheet for each chapter (the islands of the region, the lands of the dream, old Paris) with a
 ## little model of every place on it. A tap on a place she has already been to takes her there.
 
@@ -21,14 +21,14 @@ var _current: String = "vila"
 var _size: Vector2 = Vector2(360, 520)
 var _spots: Dictionary = {}
 var _pressed: String = ""
-var _opening: bool = false
 var _names: Array[Rect2] = []
 var _pin: Vector2 = Vector2.ZERO
 var _t: float = 0.0
 
 
 func _ready() -> void:
-	layer = 18
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_ui()
 	add_to_group(Pilot.GROUP)
 	Pilot.hand_changed.connect(_on_hand_changed)
@@ -108,16 +108,10 @@ func _build_ui() -> void:
 
 # ---------- opening, closing, touching ----------
 func open(current_place: String) -> void:
-	if _opening or is_open():
+	if is_open():
 		return
-	_opening = true
 	_current = current_place
-	var hud: CanvasLayer = get_parent().get("hud") as CanvasLayer if get_parent() != null else null
-	var aside: Array[CanvasLayer] = []
-	if hud != null:
-		aside.append(hud)
-	await _still.take(Color(0.11, 0.12, 0.28, 0.58), aside)
-	_opening = false
+	_still.take(Color(0.11, 0.12, 0.28, 0.58))
 	_backdrop.visible = true
 	_on_layout_changed(PaceManager.layout_info)
 	_refresh()

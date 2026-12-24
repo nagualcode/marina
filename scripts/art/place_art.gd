@@ -26,47 +26,76 @@ extends Node3D
 @export var fields_land: Texture2D
 @export var clouds: Array = []           ## x, y, height, size and pace of the clouds at the edge of the sea
 
-var _clouds: Array[MeshInstance3D] = []
+var _clouds: MultiMesh
 
 
 func _ready() -> void:
+	set_process(false)
 	if Engine.is_editor_hint():
 		return
 	_write_words()
-	for c: Array in clouds:
-		var n: MeshInstance3D = ToyModels.toy("nuvem")
+	I18n.language_changed.connect(func(_lang: String) -> void: _write_words())
+	if not clouds.is_empty():
+		var n: MultiMeshInstance3D = ToyModels.crowd("nuvem", clouds.size(), 1 | ArtStage.MOVES)
+		n.name = "Clouds"
 		add_child(n)
-		_clouds.append(n)
+		_clouds = n.multimesh
+		_clouds.visible_instance_count = clouds.size()
+		set_process(true)
 
 
 func _process(_delta: float) -> void:
 	var t: float = ArtStage.now
-	for k in _clouds.size():
+	for k in clouds.size():
 		var c: Array = clouds[k]
 		var u: float = fposmod(t * 0.12 + float(c[4]) * 4.0, 14.0) / 14.0
-		_clouds[k].position = Vector3(float(c[0]) + u * 14.0 - 7.0, float(c[2]) + sin(t * 0.3 + float(c[4])) * 0.08, float(c[1]))
-		_clouds[k].scale = Vector3.ONE * float(c[3]) * clampf(minf(u, 1.0 - u) * 10.0, 0.01, 1.0)
+		var s: float = float(c[3]) * clampf(minf(u, 1.0 - u) * 10.0, 0.01, 1.0)
+		_clouds.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(s, s, s)), Vector3(float(c[0]) + u * 14.0 - 7.0, float(c[2]) + sin(t * 0.3 + float(c[4])) * 0.08, float(c[1]))))
 
 
-## the names on the signs, in raised letters and in the player's language
+## the names on the signs, in raised letters and in the player's language: all of them in one mesh
 func _write_words() -> void:
-	var g: Node3D = Node3D.new()
-	g.name = "Words"
-	add_child(g)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var inks: PackedColorArray = PackedColorArray()
+	var more: PackedByteArray = PackedByteArray()
 	for w: Dictionary in words:
-		if w["img"] == null:
-			g.add_child(raised(str(w["t"]), w))
-	I18n.language_changed.connect(_say_again)
+		if w["img"] != null:
+			continue
+		var t: TextMesh = lettering(str(w["t"]), float(w["h"]))
+		st.append_from(t, 0, _on_the_sign(w))
+		var many: int = (t.get_mesh_arrays()[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var c: Array = w["c"]
+		var ink: PackedColorArray = PackedColorArray()
+		ink.resize(many)
+		ink.fill(Color(sqrt(c[0]), sqrt(c[1]), sqrt(c[2]), float(w["gl"])))
+		inks.append_array(ink)
+		var own: PackedInt32Array = PackedInt32Array()          # CUSTOM0 of block.gdshader: a light of its own, no pattern, solid, still
+		own.resize(many)
+		own.fill(roundi(clampf(sqrt(float(w["em"])) * 0.5, 0.0, 1.0) * 255.0) | 255 << 16)
+		more.append_array(own.to_byte_array())
+	if inks.is_empty():
+		return
+	var a: Array = st.commit_to_arrays()
+	var b: Array = []
+	b.resize(Mesh.ARRAY_MAX)
+	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
+		b[k] = a[k]
+	b[Mesh.ARRAY_COLOR] = inks
+	b[Mesh.ARRAY_CUSTOM0] = more
+	var m: ArrayMesh = ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.surface_set_material(0, preload("res://art/mat/block.tres"))
+	var n: MeshInstance3D = get_node_or_null("Words") as MeshInstance3D
+	if n == null:
+		n = MeshInstance3D.new()
+		n.name = "Words"
+		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(n)
+	n.mesh = m
 
 
-func _say_again(_lang: String) -> void:
-	for n in get_node("Words").get_children():
-		((n as MeshInstance3D).mesh as TextMesh).text = I18n.t(str(n.get_meta("text")))
-
-
-static func raised(text: String, w: Dictionary) -> MeshInstance3D:
-	var h: float = float(w["h"])
-	var m: Array = w["m"]
+static func lettering(text: String, h: float) -> TextMesh:
 	var t: TextMesh = TextMesh.new()
 	t.font = UiTheme.get_font()
 	t.font_size = 40
@@ -74,25 +103,19 @@ static func raised(text: String, w: Dictionary) -> MeshInstance3D:
 	t.depth = 0.014
 	t.curve_step = 2.0
 	t.text = I18n.t(text)
-	var c: Array = w["c"]
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = preload("res://shaders/toy/plain.gdshader")
-	mat.set_shader_parameter("color", Color(pow(c[0], 1.0 / 2.2), pow(c[1], 1.0 / 2.2), pow(c[2], 1.0 / 2.2)))
-	mat.set_shader_parameter("shine", float(w["gl"]))
-	mat.set_shader_parameter("glow", float(w["em"]))
-	t.material = mat
+	return t
+
+
+static func _on_the_sign(w: Dictionary) -> Transform3D:
+	var h: float = float(w["h"])
+	var m: Array = w["m"]
 	var x: Vector3 = Vector3(m[0], m[8], m[4])
 	var y: Vector3 = Vector3(m[1], m[9], m[5]) * signf(h)
 	var k: float = x.length()
 	x = x.normalized()
 	y = y.normalized()
 	var z: Vector3 = x.cross(y)
-	var n: MeshInstance3D = MeshInstance3D.new()
-	n.mesh = t
-	n.transform = Transform3D(Basis(x * k, y * k, z * k), Vector3(m[3], m[11], m[7]) + z * 0.007 - y * absf(h) * 0.03)
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.set_meta("text", text)
-	return n
+	return Transform3D(Basis(x * k, y * k, z * k), Vector3(m[3], m[11], m[7]) + z * 0.007 - y * absf(h) * 0.03)
 
 
 ## "a", "!a", "a&!b", "a|b": is this how the story stands?

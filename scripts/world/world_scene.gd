@@ -6,6 +6,7 @@ extends Node3D
 const WALK: float = 2.5
 const RUN: float = 4.4
 
+var view: WorldView
 var stage: ArtStage
 var terrain: DioramaTerrain
 var props: PlaceProps
@@ -15,7 +16,6 @@ var world_env: WorldEnvironment
 var hud: GameHUD
 var minigames: MinigameOverlay
 var region_map: RegionMap
-var lens: MiniatureLens
 var fx: FxManager
 var story: Ch1Story
 var story2: Ch2Story
@@ -71,9 +71,11 @@ var _voice: String = ""
 func _ready() -> void:
 	add_to_group(Pilot.GROUP)
 	_setup_sky()
+	view = WorldView.new()
+	add_child(view)
 	stage = ArtStage.new()
 	stage.name = "Stage"
-	add_child(stage)
+	view.world.add_child(stage)
 	terrain = DioramaTerrain.new()
 	terrain.name = "Terrain"
 	add_child(terrain)
@@ -100,13 +102,10 @@ func _ready() -> void:
 	add_child(cast)
 	npcs = cast.npcs
 
-	lens = MiniatureLens.new()
-	lens.name = "MiniatureLens"
-	add_child(lens)
 	camera_rig = DioramaCamera.new()
 	camera_rig.name = "CameraRig"
 	camera_rig.stage = stage
-	add_child(camera_rig)
+	view.world.add_child(camera_rig)
 	camera_rig.follow_target = marina
 
 	PaceManager.quality_changed.connect(_on_quality_changed)
@@ -148,7 +147,7 @@ func _light_up() -> void:
 	var art: PlaceArt = stage.place
 	if art == null:
 		return
-	lens.set_mood(stage.light)
+	view.set_mood(stage.light)
 	var env: Environment = world_env.environment
 	if art.space or art.sky or art.flat:
 		env.background_mode = Environment.BG_SKY
@@ -165,18 +164,11 @@ func _light_up() -> void:
 			env.background_color = Color(sqrt(f[0]), sqrt(f[1]), sqrt(f[2])) if art.city else Color("#6fc3e6")
 
 
-func _on_quality_changed(_tier: int, cfg: Dictionary) -> void:
-	if stage == null:
-		return
-	var sh: int = int(cfg.get("shadow_size", 1024))
-	if not bool(cfg.get("shadows", true)) or sh <= 0:
-		stage.set_quality(0, 0)
-	elif sh >= 2048:
-		stage.set_quality(1536, 768)
-	elif sh >= 1024:
-		stage.set_quality(1024, 512)
-	else:
-		stage.set_quality(1024, 0)
+func _on_quality_changed(tier: int, cfg: Dictionary) -> void:
+	if stage != null:
+		stage.set_quality(1536 if tier <= 3 else 1024, int(cfg["moving"]), int(cfg["every"]))
+	if cast != null:
+		cast.dark_feet = int(cfg["moving"]) == 0
 
 
 # ---------- the screens and the stories ----------
@@ -280,6 +272,9 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	_held_by_gust = false
 	_reset_pointer_state()
 	var first_visit: bool = not bool(GameState.seen_places.get(place_key, false))
+	var art: String = ArtStage.path_of(place_key)
+	if place_key != current_place:          # it is read while the colour comes in
+		ResourceLoader.load_threaded_request(art)
 	_walk_out(place_key)
 	var fade_col: Color = Color("#160f22") if place_key in ["tunel", "cratera", "feira", "jardim", "deserto", "piramide"] else (Color("#2a1c22") if place_key in ["sotao", "montmartre"] else Color("#fff4dc"))
 	if hud != null:
@@ -293,6 +288,10 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	GameState.flush_save()
 	SynthAudio.play_song(GameState.get_music_for_place(place_key))
 	_walk_in(entry_key)
+	PaceManager.rest(0.6)
+	for k in 2:                       # the first picture of a new place takes longer than the others: it stays under the colour
+		await get_tree().process_frame
+	VinylCharacter.tidy_shelf()
 	if hud != null:
 		await hud.fade_from_color(0.34)
 	if not is_inside_tree():
@@ -1210,7 +1209,7 @@ func _hints(delta: float) -> void:
 	_hint_t = 5.2
 	var L: Array = []
 	var cam: Camera3D = camera_rig.camera
-	var view: Rect2 = get_viewport().get_visible_rect().grow(-20.0)
+	var seen: Rect2 = get_viewport().get_visible_rect().grow(-20.0)
 	for id: String in npcs:
 		var v: VinylCharacter = npcs[id] as VinylCharacter
 		if is_instance_valid(v) and v.visible and v._indicator_node != null:
@@ -1220,7 +1219,7 @@ func _hints(delta: float) -> void:
 			L.append((s["pos"] as Vector3) + Vector3(0, 0.3 + terrain.get_ground_y(s["pos"].x, s["pos"].z), 0))
 	for ex in _exits:
 		L.append((ex["pos"] as Vector3) + Vector3(0, 0.3, 0))
-	L = L.filter(func(p: Vector3) -> bool: return view.has_point(cam.unproject_position(p)))
+	L = L.filter(func(p: Vector3) -> bool: return seen.has_point(cam.unproject_position(p)))
 	L.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(marina.position) < b.distance_squared_to(marina.position))
 	for k in mini(9, L.size()):
 		fx.glint(L[k], Color("#fff2b8"), false, k * 0.16)

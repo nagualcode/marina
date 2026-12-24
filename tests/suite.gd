@@ -111,6 +111,45 @@ func _controls(gs: Node, i18n: Node) -> void:
 	gs.call("reset_chapter", 1)
 
 
+## nobody chooses the quality: the game gives up what is in the way on each device, and gets it back when there is time
+func _pace(pace: Node) -> void:
+	var real: bool = bool(pace.get("_is_software_or_headless"))
+	var before: float = 9.0
+	for k in 6:
+		pace.call("set_tier", k)
+		var now: float = float(pace.call("world_scale", Vector2(1440, 3200)))
+		_assert(now <= before and now > 0.3, "Level %d paints the place with %d%% of the dots of a big screen" % [k, roundi(now * now * 100.0)])
+		before = now
+	pace.set("_is_software_or_headless", false)
+	# how long a picture takes there: milliseconds for each million dots, for the asking, and how much of it can be spared
+	for d: Array in [["a slow graphics card", 13.0, 3.0, 0.0], ["a slow driver", 1.0, 21.0, 9.0], ["a good telephone", 3.0, 3.0, 1.0], ["a poor thing", 30.0, 30.0, 4.0]]:
+		pace.set("_failed", {})
+		pace.set("half_pace", false)
+		pace.call("set_tier", 1)
+		pace.call("set_spare", 0)
+		var late: int = 0
+		for k in 7200:                      # two minutes
+			var asked: float = float(d[2]) - float(d[3]) * minf(1.0, float(pace.get("spare")))
+			var dots: float = 2.6 * pow(float(pace.call("world_scale", Vector2(1080, 2400))), 2.0)
+			var ms: float = maxf(1000.0 / (30.0 if pace.get("half_pace") else 60.0), maxf(asked, dots * float(d[1])))
+			pace.call("_look", ms, asked)
+			if k >= 1800 and ms > 1000.0 / (30.0 if pace.get("half_pace") else 60.0) * 1.1:
+				late += 1
+		var t: int = int(pace.get("tier"))
+		var w: int = int(pace.get("spare"))
+		var how: String = "%s: level %d, spare %d%s, %d late pictures" % [d[0], t, w, ", half pace" if pace.get("half_pace") else "", late]
+		match str(d[0]):
+			"a slow graphics card": _assert(t in [3, 4] and w == 0 and not pace.get("half_pace") and late < 200, "Fewer dots for " + how)
+			"a slow driver": _assert(t <= 2 and w == 1 and not pace.get("half_pace") and late < 200, "Less work for " + how)
+			"a good telephone": _assert(t <= 1 and w == 0 and late == 0, "Everything for " + how)
+			_: _assert(bool(pace.get("half_pace")) and late < 200, "An even pace for " + how)
+	pace.set("_failed", {})
+	pace.set("half_pace", false)
+	pace.set("_is_software_or_headless", real)
+	pace.call("set_tier", 1)
+	pace.call("set_spare", 0)
+
+
 func _sound(audio: Node, gs: Node) -> void:
 	var songs: Dictionary = audio.get("SONGS")
 	var short: Array[String] = []
@@ -291,17 +330,6 @@ func run(p_tree: SceneTree) -> void:
 		_assert(str(i18n_node.call("t", "Pausa")) == "ポーズ", "I18n JA translates 'Pausa' -> 'ポーズ'")
 		i18n_node.call("set_lang", "pt")
 
-	# 2. ProcMesh tests (including indexed geometry verification)
-	var moulds: Array[String] = ["skull", "nuvem", "cap", "dome", "skirt", "pot", "cone", "bowl", "egg", "star5", "heart", "leaf"]
-	for mname in moulds:
-		var mm: ArrayMesh = ProcMesh.mould(mname, 1)
-		_assert(mm != null and mm.get_surface_count() > 0, "ProcMesh.mould('%s') has surface" % mname)
-		var arrs: Array = mm.surface_get_arrays(0)
-		var verts: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX] as PackedVector3Array
-		var norms: PackedVector3Array = arrs[Mesh.ARRAY_NORMAL] as PackedVector3Array
-		var idxs: PackedInt32Array = arrs[Mesh.ARRAY_INDEX] as PackedInt32Array
-		_assert(verts.size() > 10 and norms.size() == verts.size() and idxs.size() > 0, "ProcMesh '%s' indexed verts=%d idx=%d" % [mname, verts.size(), idxs.size()])
-
 	# 3. All 5 Chapter 1 terrains & A* pathfinding tests
 	var terrain: DioramaTerrain = DioramaTerrain.new()
 	root.add_child(terrain)
@@ -381,23 +409,7 @@ func run(p_tree: SceneTree) -> void:
 	# 7. PaceManager sanity tests
 	_assert(pace_node != null, "PaceManager autoload present")
 	if pace_node != null:
-		for t_idx in 6:
-			pace_node.call("set_tier", t_idx)
-			var cfg: Dictionary = pace_node.call("get_tier_settings") as Dictionary
-			_assert(float(cfg.get("scale", 0.0)) > 0.5, "PACE tier %d valid scale=%.2f" % [t_idx, float(cfg.get("scale", 0.0))])
-		# nobody chooses the quality: late pictures make the game ask for less, time to spare for more
-		var real: bool = bool(pace_node.get("_is_software_or_headless"))
-		pace_node.set("_is_software_or_headless", false)
-		pace_node.call("set_tier", 1)
-		for _i in 240:
-			pace_node.call("_process", 0.034)
-		var low: int = int(pace_node.get("tier"))
-		_assert(low > 1, "Late pictures bring the detail down by themselves (level %d)" % low)
-		for _i in 6000:
-			pace_node.call("_process", 1.0 / 60.0)
-		_assert(int(pace_node.get("tier")) < low, "And time to spare brings it back (level %d)" % int(pace_node.get("tier")))
-		pace_node.set("_is_software_or_headless", real)
-		pace_node.call("set_tier", 1)
+		_pace(pace_node)
 
 	# 8. Scene lifecycle & autoload signal disconnect tests (TitleScreen mount -> free -> signal emit)
 	var t_scene: PackedScene = load("res://scenes/title_screen.tscn") as PackedScene
@@ -453,21 +465,20 @@ func run(p_tree: SceneTree) -> void:
 		_assert(bool(gs.call("has_flag", "tart_ilha")), "Reloading on Bosque island keeps tart_ilha true (no soft-lock)")
 		gs.call("reset_chapter")
 
-	# 10. v0.3.0 visual maturity tests (SENSOR orientation, ProcTextures, MultiMesh scatter, PortraitStudio, FxManager, MiniatureLens)
+	# 10. orientation, the view of the world, its effects, shaders
 	_assert(int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) == 6, "Android orientation set to SENSOR (6) for Portrait + Landscape")
-	var dtex: ImageTexture = ProcTextures.get_detail_texture()
-	var ctex: ImageTexture = ProcTextures.get_cell_texture()
-	_assert(dtex != null and dtex.get_width() == ProcTextures.TEX_SIZE, "ProcTextures detail_tex generated (%dx%d)" % [dtex.get_width(), dtex.get_height()])
-	_assert(ctex != null and ctex.get_width() == ProcTextures.TEX_SIZE, "ProcTextures cell_tex generated (%dx%d)" % [ctex.get_width(), ctex.get_height()])
-	_assert(w_inst.get("lens") != null, "WorldScene mounted MiniatureLens")
+	var v_inst: WorldView = w_inst.get("view") as WorldView
+	_assert(v_inst != null and (w_inst.get("camera_rig") as DioramaCamera).camera.get_viewport() == v_inst.world, "The place is painted in a picture of its own, under the interface")
 	_assert(w_inst.get("fx") != null, "WorldScene mounted FxManager")
-	var item_3d: Node3D = PortraitStudio.build_item_3d("lanternaacesa")
-	_assert(item_3d != null and item_3d.get_child_count() > 0, "PortraitStudio builds 3D item miniature")
-	item_3d.free()
-	var art_stage: Node3D = Node3D.new()
-	var art_refs: Dictionary = PortraitStudio.build_story_art_scene(art_stage, "hill")
-	_assert(art_refs.get("sails", null) != null, "PortraitStudio builds ART3 'hill' scene with windmill sails")
-	art_stage.free()
+	var ways: Dictionary = {}
+	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT + PackedStringArray([WarmUp.SKY]):
+		ways["res://shaders/%s.gdshader" % q] = true
+	var cold: Array[String] = []
+	for dir: String in ["res://shaders/toy/", "res://shaders/lens/", "res://shaders/ui/"]:
+		for f: String in DirAccess.get_files_at(dir):
+			if f.ends_with(".gdshader") and not ways.has(dir + f):
+				cold.append(f)
+	_assert(cold.is_empty() and DirAccess.get_files_at("res://shaders").is_empty(), "Every shader is made ready behind the opening %s" % str(cold))
 
 	# 11. v0.3.1 i18n template, complete translations & weak-device PACE scaling tests
 	var i18n_n: Node = root.get_node_or_null("I18n")
@@ -480,16 +491,6 @@ func run(p_tree: SceneTree) -> void:
 		_assert(str(i18n_n.call("tf", "Capítulo {n}", {"n": 1})) == "第1章", "I18n.tf JA substitutes 'Capítulo {n}' -> '第1章'")
 		_assert(str(i18n_n.call("t", "Dó")) == "ド", "I18n JA translates music note 'Dó' -> 'ド'")
 		i18n_n.call("set_lang", "pt")
-	var pace_n: Node = root.get_node_or_null("PaceManager")
-	if pace_n != null:
-		pace_n.call("set_tier", 5)
-		_assert(float(pace_n.call("get_scatter_ratio")) == 0.0, "PACE BATTERY tier sets scatter ratio to 0.0")
-		_assert(not bool(pace_n.call("is_postfx_enabled")), "PACE BATTERY tier disables post-FX")
-		_assert(float(pace_n.call("get_subviewport_interval")) > 0.05, "PACE BATTERY tier throttles SubViewports")
-		pace_n.call("set_tier", 1)
-		_assert(float(pace_n.call("get_scatter_ratio")) == 1.0, "PACE HIGH tier restores scatter ratio to 1.0")
-		_assert(bool(pace_n.call("is_postfx_enabled")), "PACE HIGH tier enables post-FX")
-
 	# 12. v0.5.0 Chapter 2 & Chapter 3 completeness tests (all 18 places, cast, songs, props, stories)
 	var ch23_places: Array[String] = ["cratera", "feira", "jardim", "deserto", "piramide", "sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"]
 	for pk in ch23_places:

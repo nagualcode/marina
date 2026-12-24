@@ -4,7 +4,9 @@
 //   CUSTOM0: light of its own / 2, pattern / 15, how see-through, how much the wind takes it / 2
 //   CUSTOM1: the same as UV and UV2, for colours that change; CUSTOM2: where on its own mould (for wood, leaves...)
 #include "res://shaders/toy/light.gdshaderinc"
+#ifdef SKIN
 #include "res://shaders/toy/pattern.gdshaderinc"
+#endif
 global uniform vec4 r3_lod;
 
 uniform highp sampler2D tracks : filter_nearest, repeat_disable;
@@ -14,7 +16,9 @@ uniform vec4 wash : source_color = vec4(0.0);   // a colour laid over it all
 
 varying highp vec3 v_w;
 varying highp vec3 v_n;
+#if defined(SKIN) || defined(MOULD)
 varying highp vec3 v_l;
+#endif
 varying vec4 v_c;
 varying flat vec4 v_m;
 varying flat float v_shadow;
@@ -47,7 +51,9 @@ void vertex() {
 	if (CUSTOM0.w > 0.004) w.xy += breeze(w.xy) * CUSTOM0.w * 2.0;
 	v_n = normalize((mat3(MODEL_MATRIX) * n.xzy).xzy + vec3(0.0, 0.0, 1e-6));
 	v_w = w;
+#if defined(SKIN) || defined(MOULD)
 	v_l = CUSTOM2.xyz;
+#endif
 	v_c = vec4(COLOR.rgb * COLOR.rgb, CUSTOM0.x * 2.0);
 	if (CUSTOM1.y > 0.5) {
 		int a, b; highp float k;

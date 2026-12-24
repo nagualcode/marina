@@ -10,8 +10,10 @@ void fragment() {
 		highp vec3 N = normalize(v_n), Ey = CAMERA_POSITION_WORLD.xzy - v_w, V = Ey * inversesqrt(dot(Ey, Ey));
 		vec3 a = v_c.rgb;
 		float g = v_m.x, em = v_c.a, cv = 1.0;
+#ifdef SKIN
 		int p = int(v_m.z + 0.5);
 		if (p != 0) skin(p, a, N, g, em, cv, v_w, v_l, vec4(0.0), vec2(1.0, 0.0), V);
+#endif
 		float ao = mix(0.66, 1.0, smoothstep(-0.02, 0.42, v_w.z)) * mix(0.86, 1.0, smoothstep(-1.0, 0.1, N.z)) * mix(0.62, 1.0, cv);
 		g *= mix(0.5, 1.0, cv);
 		float sh = 1.0;

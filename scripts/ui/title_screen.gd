@@ -140,8 +140,11 @@ func _on_sound_toggled(_enabled: bool) -> void:
 
 
 func _build_ui() -> void:
-	var cl: CanvasLayer = CanvasLayer.new()
-	cl.layer = 5
+	# everything flat goes on one sheet over the world, in the order it is added: each sheet more is one more round trip
+	# to the graphics card for every picture
+	var cl: Control = Control.new()
+	cl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(cl)
 
 	_safe_margin = MarginContainer.new()
@@ -347,7 +350,7 @@ func _build_language_bar(parent: VBoxContainer) -> void:
 		_lang_btns.append(lb)
 
 
-func _build_confirm_modal(cl: CanvasLayer) -> void:
+func _build_confirm_modal(cl: Control) -> void:
 	_confirm_backdrop = ColorRect.new()
 	_confirm_backdrop.color = Color(0.18, 0.12, 0.16, 0.50)
 	_confirm_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

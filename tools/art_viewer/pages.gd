@@ -25,7 +25,7 @@ func _ready() -> void:
 	for k in names.size():
 		var a: StageArt = load("res://art/pages/%s.res" % names[k]) as StageArt
 		var s: PhotoStudio = PhotoStudio.new()
-		s.size = Vector2i(cell)
+		s.open(Vector2i(cell))
 		s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		var box: TextureRect = TextureRect.new()
 		box.position = Vector2(float(k % cols) * cell.x, float(k / cols) * cell.y)

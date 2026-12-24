@@ -4,7 +4,6 @@ render_mode disable_fog;
 // nebulae, stars, a ringed planet and the odd shooting star.
 
 global uniform vec4 r3_env;
-global uniform vec4 r3_soft;
 uniform int kind = 0;                 // 0 one colour, 1 sky, 2 space
 uniform vec3 c0 = vec3(0.5);
 uniform vec3 c1 = vec3(0.5);

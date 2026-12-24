@@ -2,6 +2,10 @@
 // One warm sun with soft shadows, a sky that bounces, a clear coat of varnish, a few lamps, a breath of haze.
 // All of it is worked out in the game's own axes: x to the right and down the screen, y to the left and down, z up
 // (Godot's X, Z and Y). Colours are linear; tone() turns them into what the eye sees.
+//
+// Every picture a shader declares is handed to the graphics card again for every drawing, looked at or not. So each one
+// says which it needs, before including this file: STILL (the shadows of what stands still), MOVES (of what moves),
+// SOFT (these last as they fall on flat ground), GRAIN (clouds, wood, a net of light), CELLS (heights and slopes).
 
 global uniform vec3 r3_sun;              // towards the sun, one long
 global uniform vec3 r3_sunc;
@@ -14,13 +18,24 @@ global uniform vec4 r3_wind;             // where it blows (2), the breeze, the 
 global uniform vec4 r3_view;             // from the ground towards the eye (3), 1 while the moving shadows are drawn
 global uniform mat4 r3_m0;               // from the world to the picture of the still shadows
 global uniform mat4 r3_m1;               // and to the one of what moves
-global uniform vec4 r3_shz;              // sizes of those two pictures and of one of their dots
+global uniform vec4 r3_shz;              // how many dots across the still ones, the size of one
+global uniform vec4 r3_shm;              // the same for those that move: across (2), one of them (2)
+global uniform vec4 r3_soft;             // from the ground to the picture of the soft ones: where it begins (2), how big it is (2)
+#ifdef STILL
 global uniform sampler2D r3_shadow0 : filter_nearest, repeat_disable;
+#endif
+#ifdef MOVES
 global uniform sampler2D r3_shadow1 : filter_nearest, repeat_disable;
-global uniform sampler2D r3_shadow2 : filter_linear, repeat_disable;      // the moving shadows as they fall on the ground
-global uniform vec4 r3_soft;             // the middle of that picture (2), one over its width, dots of the other
-global uniform sampler2D r3_det : filter_linear_mipmap, repeat_enable;   // clouds, fine grain, wood, a net of light
-global uniform sampler2D r3_cel : filter_linear_mipmap, repeat_enable;   // cells: height and slopes
+#endif
+#ifdef SOFT
+global uniform sampler2D r3_shadow2 : filter_linear, repeat_disable;
+#endif
+#ifdef GRAIN
+global uniform sampler2D r3_det : filter_linear_mipmap, repeat_enable;
+#endif
+#ifdef CELLS
+global uniform sampler2D r3_cel : filter_linear_mipmap, repeat_enable;
+#endif
 global uniform vec4 r3_l0; global uniform vec4 r3_l1; global uniform vec4 r3_l2; global uniform vec4 r3_l3;
 global uniform vec4 r3_l4; global uniform vec4 r3_l5; global uniform vec4 r3_l6; global uniform vec4 r3_l7;
 global uniform vec4 r3_c0; global uniform vec4 r3_c1; global uniform vec4 r3_c2; global uniform vec4 r3_c3;
@@ -63,6 +78,7 @@ vec3 pack_depth(float z) {
 }
 float unpack_depth(vec2 q) { return q.x + q.y / 255.0; }
 
+#ifdef STILL
 // the picture of the still shadows keeps two neighbours in every dot, so six looks make a soft edge three dots wide
 float shadow_still(highp vec3 q) {
 	highp vec2 e = abs(q.xy - 0.5);
@@ -70,8 +86,8 @@ float shadow_still(highp vec3 q) {
 	highp vec2 x = q.xy * r3_shz.x - vec2(1.5, 1.0);
 	highp vec2 k = floor(x);
 	vec2 f = x - k;
-	highp vec2 p = (k + 0.5) * r3_shz.z;
-	highp float d = r3_shz.z, z = q.z;
+	highp vec2 p = (k + 0.5) * r3_shz.y;
+	highp float d = r3_shz.y, z = q.z;
 	float s = 0.0;
 	for (int j = 0; j < 3; j++) {
 		highp float y = p.y + float(j) * d;
@@ -81,23 +97,25 @@ float shadow_still(highp vec3 q) {
 	}
 	return s / 6.0;
 }
+#endif
 
+#ifdef MOVES
 // what moves: four looks, a soft edge one dot wide
 float shadow_move(highp vec3 q) {
 	highp vec2 e = abs(q.xy - 0.5);
 	if (max(e.x, e.y) > 0.49 || q.z > 1.0) return 1.0;
-	highp vec2 u = q.xy * r3_shz.y - 0.5;
+	highp vec2 u = q.xy * r3_shm.xy - 0.5;
 	highp vec2 b = floor(u);
 	vec2 f = u - b;
-	highp vec2 p = (b + 0.5) * r3_shz.w;
-	highp float d = r3_shz.w;
+	highp vec2 d = r3_shm.zw, p = (b + 0.5) * d;
 	vec4 k;
 	k.x = step(q.z, unpack_depth(textureLod(r3_shadow1, p, 0.0).rg));
-	k.y = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(d, 0.0), 0.0).rg));
-	k.z = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(0.0, d), 0.0).rg));
-	k.w = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(d, d), 0.0).rg));
+	k.y = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(d.x, 0.0), 0.0).rg));
+	k.z = step(q.z, unpack_depth(textureLod(r3_shadow1, p + vec2(0.0, d.y), 0.0).rg));
+	k.w = step(q.z, unpack_depth(textureLod(r3_shadow1, p + d, 0.0).rg));
 	return mix(mix(k.x, k.y, f.x), mix(k.z, k.w, f.x), f.y);
 }
+#endif
 
 #ifdef STUDIO
 // the photographer's sun: sixteen looks, a soft edge three dots wide
@@ -127,28 +145,36 @@ float studio_sun(highp vec3 w, vec3 n) {
 highp vec3 at_still(highp vec3 w) { return (r3_m0 * vec4(w, 1.0)).xyz; }
 highp vec3 at_move(highp vec3 w) { return (r3_m1 * vec4(w, 1.0)).xyz; }
 
+#ifdef STILL
 float sun_still(highp vec3 w, vec3 n) {
 	if (r3_env.y < 0.25) return 1.0;
 	highp vec3 q = at_still(w + n * 0.035);
 	q.z -= 0.0012;
 	return shadow_still(q);
 }
+#endif
+#ifdef MOVES
 float sun_move(highp vec3 w, vec3 n) {
 	if (r3_view.w < 0.5) return 1.0;
 	highp vec3 q = at_move(w + n * 0.035);
 	q.z -= 0.0015;
 	return shadow_move(q);
 }
-// the moving shadows on flat ground: one look
+#endif
+#ifdef SOFT
+// the moving shadows on flat ground: one look (the picture is as slanted as the screen is: across, and away)
 float soft_move(highp vec2 w) {
 	if (r3_view.w < 0.5) return 1.0;
-	highp vec2 u = (w - r3_soft.xy) * r3_soft.z + 0.5;
+	highp vec2 u = (vec2(w.x - w.y, w.x + w.y) - r3_soft.xy) * r3_soft.zw;
 	vec2 e = abs(u - 0.5);
 	return max(e.x, e.y) < 0.495 ? textureLod(r3_shadow2, u, 0.0).r : 1.0;
 }
+#endif
+#ifdef GRAIN
 float clouds(highp vec2 w) {
 	return 1.0 - r3_env.x * smoothstep(0.5, 0.66, texture(r3_det, w * 0.021 + vec2(r3_env.z * 0.006, r3_env.z * 0.0025)).r);
 }
+#endif
 
 // a steady breeze with gusts rolling across the place
 highp vec2 breeze(highp vec2 q) {

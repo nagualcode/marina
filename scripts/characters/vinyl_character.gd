@@ -190,6 +190,16 @@ static func clear_shelf() -> void:
 	_dyed.clear()
 
 
+## those who stayed behind in another place go out of memory: each one is a mesh and a film
+static func tidy_shelf() -> void:
+	var one: Dictionary = {"nobody": RefCounted.new()}
+	var alone: int = (one["nobody"] as RefCounted).get_reference_count()       # how it counts what only a shelf holds
+	for d: Dictionary in [_dyed, _shelf]:
+		for k: String in d.keys():
+			if (d[k] as RefCounted).get_reference_count() <= alone:
+				d.erase(k)
+
+
 ## what Marina wears depends on the story: pyjamas for the dream, the necklace, the beret
 static func marina_look() -> String:
 	match GameState.chapter:
@@ -390,13 +400,11 @@ func get_rider_mount() -> Node3D:
 	return _rider_mount
 
 
+## the little star over the head of who has something to say (all the stars are drawn at once, by PlaceCast)
 func set_indicator_visible(vis: bool) -> void:
 	if vis and _indicator_node == null:
 		_indicator_node = Node3D.new()
 		_indicator_node.name = "Indicator"
-		var s: MeshInstance3D = ToyModels.toy("sinal")
-		if s != null:
-			_indicator_node.add_child(s)
 		add_child(_indicator_node)
 	if _indicator_node != null:
 		_indicator_node.visible = vis
@@ -429,7 +437,7 @@ func hide_lift_item() -> void:
 ## behind a house or a tree, a soft shape of her shows through
 func enable_occluded_silhouette() -> void:
 	for m in _mats:
-		if not m.shader.resource_path.ends_with("/rig.gdshader"):
+		if not m.shader.resource_path.get_file() in ["rig.gdshader", "rig_skin.gdshader"]:
 			continue
 		var g: ShaderMaterial = ShaderMaterial.new()
 		g.shader = preload("res://shaders/toy/rig_ghost.gdshader")

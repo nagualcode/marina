@@ -11,6 +11,9 @@ const MOVES: int = 1 << 11      ## layer of what throws a moving one
 const S3: float = 45.254834     ## pixels to a tile at scale one, in the numbers of the web version
 const EYE: Vector3 = Vector3(0.5519801, 0.625, 0.5519801)   ## from the ground towards the camera
 const MAX_LAMPS: int = 8
+const SQRT2: float = 1.41421356
+const ACROSS: Vector3 = Vector3(0.70710678, 0.0, -0.70710678)     ## to the right of the screen, on the ground
+const AWAY: Vector3 = Vector3(-0.70710678, 0.0, -0.70710678)      ## and up it
 
 static var now: float = 0.0       ## the time every film is read at
 static var resting: bool = false  ## somebody put a photograph over the world: nobody needs its shadows
@@ -24,13 +27,17 @@ var extra_lamps: Array = []      ## the lantern in her hand and the like, same m
 var gust: float = 1.0
 var focus: Vector3 = Vector3.ZERO   ## what the camera looks at
 var reach: float = 8.0           ## half of what the camera sees, along its longer side
+var sees: Vector2 = Vector2(4, 8)   ## half of what it sees, across and up the screen
 var still_size: int = 1536
-var move_size: int = 768
-var soft_size: int = 512
+var move_size: int = 768         ## the longer side of the picture of what moves
 var shadows: bool = true
+var every: int = 1               ## the moving shadows are painted once for this many pictures
+var _turn: int = -1
+var _shape: Vector2 = Vector2.ONE
 
 var _still_vp: SubViewport
 var _still_cam: Camera3D
+var _still_age: int = -1         ## pictures since the still shadows were taken
 var _pair_vp: SubViewport
 var _pair_rect: ColorRect
 var _above_vp: SubViewport
@@ -70,6 +77,8 @@ func _ready() -> void:
 	_move_vp = _deep_viewport("MovingShadows")
 	_move_cam = _sun_camera(_move_vp, MOVES)
 	_soft_vp.add_child(_move_vp)
+	PaceManager.watch(_move_vp)
+	PaceManager.watch(_soft_vp)
 	(_soft_rect.material as ShaderMaterial).set_shader_parameter("deep", _move_vp.get_texture())
 	(_pair_rect.material as ShaderMaterial).set_shader_parameter("raw", _still_vp.get_texture())
 	(_above_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
@@ -77,6 +86,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	PaceManager.unwatch(_move_vp)
+	PaceManager.unwatch(_soft_vp)
 	# nobody may go on looking at pictures that are gone
 	_tell("r3_shadow0", null)
 	_tell("r3_shadow1", null)
@@ -104,6 +115,7 @@ func _deep_viewport(n: String) -> SubViewport:
 	v.msaa_3d = Viewport.MSAA_DISABLED
 	v.positional_shadow_atlas_size = 0
 	v.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	RenderingServer.viewport_set_disable_2d(v.get_viewport_rid(), true)       # nothing flat in it: one round less
 	return v
 
 
@@ -123,48 +135,79 @@ func _tell(n: String, v: Variant) -> void:
 
 
 func _resize_pictures() -> void:
-	_still_vp.size = Vector2i(still_size, still_size)
 	_pair_vp.size = Vector2i(still_size, still_size)
 	_pair_rect.size = Vector2(still_size, still_size)
-	_move_vp.size = Vector2i(move_size, move_size)
-	_soft_vp.size = Vector2i(soft_size, soft_size)
-	_soft_rect.size = Vector2(soft_size, soft_size)
-	_tell("r3_shadow2", _soft_vp.get_texture())
-	_tell("r3_shz", Vector4(still_size, move_size, 1.0 / still_size, 1.0 / move_size))
+	_tell("r3_shz", Vector4(still_size, 1.0 / still_size, 0.0, 0.0))
 	_tell("r3_shadow0", _pair_vp.get_texture())
+	_shape_moving()
+
+
+## The moving shadows are taken only where the screen looks, so their pictures have its shape: narrow for a phone
+## upright. Half the dots of a square one, and nobody who stands out of sight is painted in it.
+func _shape_moving() -> void:
+	var hold: Vector3 = ground_seen(sees * 5.0 / maxf(sees.x, sees.y))          # at the usual distance
+	var a: float = hold.x / hold.y
+	var side: Vector2 = Vector2(minf(1.0, a), minf(1.0, 1.0 / a))
+	var m: Vector2i = Vector2i.ONE * 2
+	var q: Vector2i = m
+	if move_size > 0:
+		m = Vector2i((side * float(move_size) / 16.0).ceil()) * 16
+		q = Vector2i((side * float(move_size) * 0.8333 / 16.0).ceil()) * 16
+	if _move_vp.size != m or _soft_vp.size != q:
+		_move_vp.size = m
+		_soft_vp.size = q
+		_soft_rect.size = Vector2(q)
 	_tell("r3_shadow1", _move_vp.get_texture())
+	_tell("r3_shadow2", _soft_vp.get_texture())
+	_tell("r3_shm", Vector4(m.x, m.y, 1.0 / m.x, 1.0 / m.y))
+	_shape = sees
 
 
-## how good the shadows are: dots across the still picture, dots across the moving one (0: none)
-func set_quality(p_still: int, p_move: int) -> void:
+## the ground a screen shows that sees so much: half of it across, half of it away from who looks, and how far ahead of
+## what the camera looks at its middle is (the far half is longer). With some room for who is taller than the ground
+static func ground_seen(s: Vector2) -> Vector3:
+	var p: float = 0.223 * s.y / maxf(0.1, maxf(s.x, s.y))
+	var far: float = 1.52 * s.y / (1.0 - p) + 0.4
+	var near: float = 1.6 * s.y / (1.0 + p) + 0.8
+	return Vector3(minf(14.0, s.x * (1.0 + 1.25 * p) + 1.2), minf(15.0, (far + near) * 0.5), clampf((far - near) * 0.5, 0.0, 2.0))
+
+
+## how good the shadows are: dots across the still picture, dots across the moving one (0: none), and how many pictures
+## of the place go by for each of these
+func set_quality(p_still: int, p_move: int, p_every: int = 1) -> void:
+	every = maxi(1, p_every)
 	if p_still == still_size and p_move == move_size:
 		return
+	var again: bool = p_still != still_size
 	still_size = maxi(256, p_still)
 	move_size = maxi(0, p_move)
-	shadows = p_still > 0
-	if move_size == 0:
-		_move_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_soft_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		move_size = 0
+	_turn = -1
 	if is_inside_tree():
-		var m: int = move_size
-		move_size = maxi(64, move_size)
-		_resize_pictures()
-		move_size = m
-		if place != null:
-			take_still()
+		if again:
+			_resize_pictures()
+			if place != null:
+				take_still()
+		else:
+			_shape_moving()
+
+
+static func path_of(p_key: String) -> String:
+	return "res://art/places/%s.scn" % p_key
 
 
 ## brings a place on stage; flags are the story's
 func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
 	close_place()
-	var ps: PackedScene = load("res://art/places/%s.scn" % p_key) as PackedScene
+	var path: String = path_of(p_key)
+	var early: bool = ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS, ResourceLoader.THREAD_LOAD_LOADED]
+	var ps: PackedScene = (ResourceLoader.load_threaded_get(path) if early else load(path)) as PackedScene
 	place = ps.instantiate() as PlaceArt
 	add_child(place)
 	var mats: Array[ShaderMaterial] = place.ground_materials()
 	for m in mats:
 		m.set_shader_parameter("above", _above_vp.get_texture())
 	apply_flags(flags)
+	_turn = -1
 	return place
 
 
@@ -202,9 +245,9 @@ static func sun_axes(sun: Vector3) -> Basis:
 
 
 ## from the world (game's axes) to the picture of the shadows
-static func sun_matrix(b: Basis, c: Vector3, half: float, deep: float) -> Projection:
-	var X: Vector3 = hv(b.x) / (2.0 * half)
-	var Y: Vector3 = -hv(b.y) / (2.0 * half)
+static func sun_matrix(b: Basis, c: Vector3, half: Vector2, deep: float) -> Projection:
+	var X: Vector3 = hv(b.x) / (2.0 * half.x)
+	var Y: Vector3 = -hv(b.y) / (2.0 * half.y)
 	var Z: Vector3 = -hv(b.z) / (2.0 * deep)
 	var o: Vector3 = hv(c)
 	return Projection(Vector4(X.x, Y.x, Z.x, 0), Vector4(X.y, Y.y, Z.y, 0), Vector4(X.z, Y.z, Z.z, 0),
@@ -222,7 +265,7 @@ func take_still() -> void:
 	_still_cam.size = 2.0 * half
 	_still_cam.far = 2.0 * deep
 	_still_cam.transform = Transform3D(b, c + b.z * deep)
-	_m0 = sun_matrix(b, c, half, deep)
+	_m0 = sun_matrix(b, c, Vector2(half, half), deep)
 	_tell("r3_m0", _m0)
 	var m: ShaderMaterial = _above_rect.material as ShaderMaterial
 	_above_vp.size = place.above_size
@@ -236,14 +279,21 @@ func take_still() -> void:
 	var w: float = 2.0 * half
 	m.set_shader_parameter("soft", Vector4(0.17 / w, 3.2 * half * 0.085 / w, 0.035 / w, float(still_size)))
 	m.set_shader_parameter("level", place.levels)
+	_still_vp.size = Vector2i(still_size, still_size)
 	for v: SubViewport in [_still_vp, _pair_vp, _above_vp]:
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_still_age = 0
 
 
 func _process(delta: float) -> void:
 	if not frozen:
 		time += delta
 	now = time
+	if _still_age >= 0:
+		_still_age += 1
+		if _still_age > 3:                 # it was only needed to make the other two: nineteen megabytes go back
+			_still_vp.size = Vector2i(2, 2)
+			_still_age = -1
 	if light.is_empty():
 		return
 	var f: Array = light["fog"]
@@ -273,33 +323,45 @@ func _process(delta: float) -> void:
 	_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
 	var moving: bool = shadows and move_size > 0 and not resting
 	_tell("r3_view", Vector4(EYE.x, EYE.z, EYE.y, 1.0 if moving else 0.0))
-	_move_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if moving else SubViewport.UPDATE_DISABLED
+	_turn = (_turn + 1) % every
+	var paint: bool = moving and _turn == 0
+	_move_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint else SubViewport.UPDATE_DISABLED
 	_soft_vp.render_target_update_mode = _move_vp.render_target_update_mode
-	if moving:
+	if paint:
 		var s: Array = light["sun"]
 		var b: Basis = sun_axes(Vector3(s[0], s[1], s[2]).normalized())
-		var half: float = minf(14.0, reach * 1.25 + 2.0)
-		var deep: float = half * 1.7
+		if absf(sees.x / sees.y - _shape.x / _shape.y) > 0.02 * sees.x / sees.y:       # the phone was turned
+			_shape_moving()
+		var hold: Vector3 = ground_seen(sees)
+		# the top of that picture points where the top of the screen does
+		var away: Vector2 = Vector2(b.x.dot(AWAY), b.y.dot(AWAY))
+		b = b.rotated(b.z, away.angle() - PI * 0.5)
+		var side: Vector2 = Vector2(absf(b.x.dot(ACROSS)) * hold.x, b.y.dot(AWAY) * hold.y + absf(b.y.dot(ACROSS)) * hold.x)
+		var m: Vector2 = Vector2(_move_vp.size)
+		var half: Vector2 = Vector2(maxf(side.x, side.y * m.x / m.y), maxf(side.y, side.x * m.y / m.x))
+		var deep: float = maxf(half.x, half.y) * 1.7
 		# whole dots at a time, so that the edges do not crawl
-		var dot: float = 2.0 * half / float(move_size)
-		var o: Vector3 = Vector3(focus.x, 0.0, focus.z)
-		var u: Vector3 = Vector3(snappedf(b.x.dot(o), dot), snappedf(b.y.dot(o), dot), b.z.dot(o))
-		o = b * u
-		_move_cam.size = 2.0 * half
+		var o: Vector3 = Vector3(focus.x, 0.0, focus.z) + AWAY * hold.z
+		var dot: float = 2.0 * half.y / m.y
+		o = b * Vector3(snappedf(b.x.dot(o), dot), snappedf(b.y.dot(o), dot), b.z.dot(o))
+		_move_cam.size = 2.0 * half.y
 		_move_cam.far = 2.0 * deep
 		_move_cam.transform = Transform3D(b, o + b.z * deep)
 		_tell("r3_m1", sun_matrix(b, o, half, deep))
-		# the ground around her: only as much as the camera sees
-		var wide: float = 2.0 * minf(half, reach * 1.12 + 1.0)
-		dot = wide / float(soft_size)
-		_tell("r3_soft", Vector4(snappedf(focus.x, dot), snappedf(focus.z, dot), 1.0 / wide, 1.0 / (2.0 * half)))
+		# the same on the ground itself, without the room for the tall
+		var q: Vector2 = Vector2(hold.x - 0.9, hold.y) * SQRT2
+		var c2: Vector2 = Vector2(focus.x - focus.z, focus.x + focus.z - hold.z * SQRT2)
+		var s2: Vector2 = 2.0 * q / Vector2(_soft_vp.size)
+		c2 = c2.snapped(s2) - q
+		_tell("r3_soft", Vector4(c2.x, c2.y, 0.5 / q.x, 0.5 / q.y))
 
 
 ## the camera of the web version: straight across the tiles, gentle perspective whatever the zoom.
 ## px: how many screen dots a tile takes (S3 at scale one); size: the screen, in the same dots
 func aim(cam: Camera3D, target: Vector3, px: float, size: Vector2) -> void:
 	focus = target
-	reach = maxf(size.x, size.y) * 0.5 / px
+	sees = size * 0.5 / px
+	reach = maxf(sees.x, sees.y)
 	var D: float = 5.6 * reach
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT

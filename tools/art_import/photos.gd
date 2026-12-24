@@ -16,7 +16,7 @@ func _ready() -> void:
 	add_child(clock)
 	clock.time = 1.2
 	_studio = PhotoStudio.new()
-	_studio.size = Vector2i(int(SIDE), int(SIDE))
+	_studio.open(Vector2i(int(SIDE), int(SIDE)))
 	_studio.msaa_3d = Viewport.MSAA_4X
 	_studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_studio)

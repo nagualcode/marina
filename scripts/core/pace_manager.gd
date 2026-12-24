@@ -2,36 +2,53 @@ extends Node
 ## Keeps the game smooth on its own: it watches how long each picture takes and gives the device as much detail as it can
 ## carry. Nobody is asked anything; what worked here last time is where the next game starts.
 ## It also measures the screen, so that the interface is as easy to touch on any of them.
+##
+## A picture may take long for two reasons, and what helps in one case is useless in the other: too many dots to paint
+## (the graphics card), or too many things to ask for (the processor and its driver, as in an emulator). So there are two
+## things to give up, `tier` (dots) and `spare` (work), and it looks at how long the asking takes to know which.
 
 signal quality_changed(tier: int, settings: Dictionary)
 signal layout_changed(info: Dictionary)
 
+## dots: with how many million dots the place is painted at the most (the interface always has all those of the screen);
+## msaa: how smooth its edges are; portraits: the same for the little studios
 const TIERS: Array[Dictionary] = [
-	{"name": "ULTRA", "scale": 1.08, "msaa": Viewport.MSAA_4X, "shadow_size": 2048, "shadows": true, "lod": 2, "particles": 1.0, "scatter": 1.0, "postfx": true, "sv_msaa": Viewport.MSAA_2X, "sv_fps": 60, "fps": 60},
-	{"name": "HIGH", "scale": 1.00, "msaa": Viewport.MSAA_2X, "shadow_size": 2048, "shadows": true, "lod": 2, "particles": 1.0, "scatter": 1.0, "postfx": true, "sv_msaa": Viewport.MSAA_2X, "sv_fps": 60, "fps": 60},
-	{"name": "BALANCED", "scale": 0.90, "msaa": Viewport.MSAA_2X, "shadow_size": 1024, "shadows": true, "lod": 1, "particles": 0.78, "scatter": 0.75, "postfx": true, "sv_msaa": Viewport.MSAA_2X, "sv_fps": 30, "fps": 60},
-	{"name": "SMOOTH", "scale": 0.80, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 1024, "shadows": true, "lod": 1, "particles": 0.55, "scatter": 0.50, "postfx": true, "sv_msaa": Viewport.MSAA_DISABLED, "sv_fps": 20, "fps": 60},
-	{"name": "LIGHT", "scale": 0.68, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 512, "shadows": true, "lod": 0, "particles": 0.35, "scatter": 0.25, "postfx": false, "sv_msaa": Viewport.MSAA_DISABLED, "sv_fps": 15, "fps": 60},
-	{"name": "BATTERY", "scale": 0.56, "msaa": Viewport.MSAA_DISABLED, "shadow_size": 0, "shadows": false, "lod": 0, "particles": 0.20, "scatter": 0.0, "postfx": false, "sv_msaa": Viewport.MSAA_DISABLED, "sv_fps": 12, "fps": 30},
+	{"name": "ULTRA", "dots": 8.3, "msaa": Viewport.MSAA_4X, "portraits": Viewport.MSAA_4X},
+	{"name": "HIGH", "dots": 2.6, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
+	{"name": "BALANCED", "dots": 1.75, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
+	{"name": "SMOOTH", "dots": 1.2, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
+	{"name": "LIGHT", "dots": 0.8, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED},
+	{"name": "BATTERY", "dots": 0.55, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED},
+]
+## moving: dots across the picture of the shadows that move; every: how many pictures go by between one and the next;
+## particles: how many little stars and puffs; studio: pictures a second of portraits and challenges
+const WORK: Array[Dictionary] = [
+	{"moving": 768, "every": 1, "particles": 1.0, "studio": 60},
+	{"moving": 512, "every": 2, "particles": 0.7, "studio": 30},
+	{"moving": 0, "every": 1, "particles": 0.4, "studio": 20},
 ]
 
 const PREFS_PATH: String = "user://gfx_pace.cfg"
-const WINDOW_FRAMES: int = 30
+const WINDOW: int = 30             ## pictures that are weighed together
+const FULL: float = 60.0           ## pictures a second
+const HALF: float = 30.0           ## when nothing helps: thirty even ones are better than forty uneven ones
 
 var tier: int = 1
+var spare: int = 0
+var half_pace: bool = false
 var enabled_adaptive: bool = true
 var persistence_enabled: bool = true
 
-var _frame_times: PackedFloat32Array = PackedFloat32Array()
-var _frame_idx: int = 0
-var _frame_count: int = 0
-var _quiet_timer: float = 1.0
-var _good_streak: float = 0.0
-var _fail_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])
-var _hang_count: int = 0
-var _low_fps_streak: int = 0
-var _probing_up: bool = false
-var _probe_windows: int = 0
+var _sum: float = 0.0
+var _late: int = 0                              ## pictures that came after their time
+var _lost: int = 0                              ## and those that took the time of two
+var _seen: int = 0
+var _slow: int = 0                              ## how many far too long ones, lately
+var _quiet: float = 1.0
+var _good: float = 0.0                          ## seconds in which every picture was on time
+var _failed: Dictionary = {}                    ## "tier1": how many times that much turned out to be too much
+var _watched: Array[Viewport] = []              ## the views whose asking is timed
+var _asked: float = 0.0                         ## milliseconds of asking, all these pictures together
 var _is_software_or_headless: bool = false      ## a computer without graphics card: previews and tests, never slowed down
 var _is_soft_phone: bool = false                ## an Android emulator that draws with the processor
 
@@ -47,102 +64,69 @@ var layout_info: Dictionary = {
 
 
 func _ready() -> void:
-	_frame_times.resize(WINDOW_FRAMES)
 	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
 	var soft: bool = adapter.contains("llvmpipe") or adapter.contains("swiftshader") or adapter.contains("software")
 	_is_soft_phone = soft and OS.has_feature("android")
 	_is_software_or_headless = DisplayServer.get_name() == "headless" or soft and not _is_soft_phone
 	if not _remember():
-		_seed_initial_tier()
-	_apply_tier(tier)
-	print("Marina: %s, qualidade %s%s" % [RenderingServer.get_video_adapter_name(), get_tier_settings()["name"], ", televisão" if on_tv() else ""])
+		_first_guess()
+	_apply()
+	print("Marina: %s, qualidade %s%s" % [RenderingServer.get_video_adapter_name(), TIERS[tier]["name"], ", televisão" if on_tv() else ""])
 	var vp: Viewport = get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
 		vp.size_changed.connect(_on_viewport_resized)
 	_update_layout()
 
 
-func _seed_initial_tier() -> void:
-	var cores: int = OS.get_processor_count()
-	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
-	var is_mobile: bool = OS.has_feature("android") or OS.has_feature("ios")
-	var is_legacy_gpu: bool = (
-		adapter.contains("mali-400")
-		or adapter.contains("mali-450")
-		or adapter.contains("mali-t")
-		or adapter.contains("mali-g31")
-		or adapter.contains("mali-g51")
-		or adapter.contains("mali-g52")
-		or adapter.contains("adreno (tm) 3")
-		or adapter.contains("adreno (tm) 4")
-		or adapter.contains("adreno (tm) 50")
-		or adapter.contains("adreno (tm) 51")
-		or adapter.contains("adreno (tm) 610")
-		or adapter.contains("powervr sgx")
-		or adapter.contains("powervr ge")
-		or adapter.contains("powervr rogue")
-		or adapter.contains("virgl")
-		or adapter.contains("goldfish")
-	)
-	var win_sz: Vector2i = DisplayServer.window_get_size()
-	var pixels: int = maxi(1, win_sz.x * win_sz.y)
+const OLD_CARDS: PackedStringArray = ["mali-400", "mali-450", "mali-t", "mali-g31", "mali-g51", "mali-g52", "adreno (tm) 3", "adreno (tm) 4", "adreno (tm) 50", "adreno (tm) 51", "adreno (tm) 610", "powervr sgx", "powervr ge", "powervr rogue"]
 
-	if _is_software_or_headless:
-		# Keep sharp crisp rendering during desktop/VM software preview without auto-dropping prematurely
+func _first_guess() -> void:
+	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
+	spare = 0
+	if _is_software_or_headless or not _is_phone():
 		tier = 1
 	elif _is_soft_phone:
-		tier = 4                      # one step lower would save a sixth of the time and lose every shadow
-	elif is_legacy_gpu or cores <= 2:
 		tier = 4
-	elif is_mobile:
-		if pixels > 2800000 or cores <= 4:
-			tier = 3
-		else:
-			tier = 2
 	else:
-		tier = 1
+		tier = 2 if OS.get_processor_count() > 4 else 3
+		for c: String in OLD_CARDS:
+			if adapter.contains(c):
+				tier = 4
 
 
-func set_tier(new_tier: int) -> void:
-	var clamped: int = clampi(new_tier, 0, TIERS.size() - 1)
-	if clamped == tier:
-		return
-	tier = clamped
-	rest(0.55)
-	_apply_tier(tier)
-	_keep()
+static func _is_phone() -> bool:
+	return OS.has_feature("android") or OS.has_feature("ios")
 
 
-func rest(seconds: float = 0.8) -> void:
-	_quiet_timer = maxf(_quiet_timer, seconds)
-	_frame_count = 0
-	_frame_idx = 0
-	_hang_count = 0
-	_low_fps_streak = 0
+# ---------- what the others ask ----------
+## times how long it takes to ask for what is in this view. On a telephone it costs nothing.
+func watch(v: Viewport) -> void:
+	if _is_phone():
+		RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(), true)
+		_watched.append(v)
+
+
+func unwatch(v: Viewport) -> void:
+	_watched.erase(v)
 
 
 func get_tier_settings() -> Dictionary:
-	return TIERS[clampi(tier, 0, TIERS.size() - 1)]
+	var d: Dictionary = TIERS[tier].duplicate()
+	d.merge(WORK[spare])
+	return d
 
 
-func get_lod_level() -> int:
-	return int(get_tier_settings().get("lod", 1))
+## how much smaller than the window the picture of the place is
+func world_scale(win: Vector2) -> float:
+	return clampf(sqrt(float(TIERS[tier]["dots"]) * 1000000.0 / maxf(1.0, win.x * win.y)), 0.36, 1.0)
 
 
-func get_particle_scale() -> float:
-	return float(get_tier_settings().get("particles", 1.0))
-
-
-func get_scatter_ratio() -> float:
-	return float(get_tier_settings().get("scatter", 1.0))
-
-
-func is_postfx_enabled() -> bool:
-	return bool(get_tier_settings().get("postfx", true))
+func world_msaa() -> Viewport.MSAA:
+	return _smooth(int(TIERS[tier]["msaa"]))
 
 
 func get_subviewport_msaa() -> Viewport.MSAA:
-	return _smooth(int(get_tier_settings().get("sv_msaa", Viewport.MSAA_DISABLED)))
+	return _smooth(int(TIERS[tier]["portraits"]))
 
 
 ## smooth edges cost a phone next to nothing (it draws in little squares), and twice the time to a processor that draws
@@ -150,123 +134,167 @@ func _smooth(asked: int) -> Viewport.MSAA:
 	return (asked if _is_software_or_headless or _is_soft_phone else maxi(asked, Viewport.MSAA_2X)) as Viewport.MSAA
 
 
-## as low as it goes by itself
-func _lowest() -> int:
-	return 4 if _is_soft_phone else TIERS.size() - 1
+func get_particle_scale() -> float:
+	return float(WORK[spare]["particles"])
 
 
+## seconds between two pictures of the little studios (0: as many as the screen shows)
 func get_subviewport_interval() -> float:
-	var fps: int = int(get_tier_settings().get("sv_fps", 60))
-	return 0.0 if fps >= 60 else (1.0 / float(maxi(10, fps)))
+	var fps: int = mini(int(WORK[spare]["studio"]), [60, 60, 60, 30, 20, 15][tier])
+	return 0.0 if fps >= 60 else 1.0 / float(fps)
 
 
 func is_low_power() -> bool:
 	return tier >= 4
 
 
-func _apply_tier(target_tier: int) -> void:
-	var cfg: Dictionary = TIERS[clampi(target_tier, 0, TIERS.size() - 1)]
-	var vp: Viewport = get_viewport()
-	if vp != null:
-		vp.scaling_3d_scale = float(cfg.get("scale", 1.0))
-		vp.msaa_3d = _smooth(int(cfg.get("msaa", Viewport.MSAA_DISABLED)))
-		var sh_sz: int = int(cfg.get("shadow_size", 1024))
-		if sh_sz > 0:
-			RenderingServer.directional_shadow_atlas_set_size(sh_sz, false)
-	Engine.max_fps = _cap(int(cfg.get("fps", 60)))
-	quality_changed.emit(tier, cfg)
+# ---------- giving up and getting back ----------
+func set_tier(new_tier: int) -> void:
+	_change(clampi(new_tier, 0, TIERS.size() - 1), spare)
+
+
+func set_spare(new_spare: int) -> void:
+	_change(tier, clampi(new_spare, 0, WORK.size() - 1))
+
+
+func _change(t: int, s: int) -> void:
+	if t == tier and s == spare:
+		return
+	tier = t
+	spare = s
+	_good = 0.0
+	rest(0.55)
+	_apply()
+	_keep()
+
+
+## nobody looks at the clock for a while: a new place, a new level
+func rest(seconds: float = 0.8) -> void:
+	_quiet = maxf(_quiet, seconds)
+	_forget()
+
+
+func _forget() -> void:
+	_sum = 0.0
+	_asked = 0.0
+	_late = 0
+	_lost = 0
+	_seen = 0
+	_slow = 0
+
+
+func _apply() -> void:
+	Engine.max_fps = _cap(int(HALF if half_pace else FULL))
+	quality_changed.emit(tier, get_tier_settings())
 
 
 ## A screen of sixty pictures a second keeps the time by itself, and better than a clock beside it; only faster ones (and
 ## those that have to go at half the pace) need to be held.
 func _cap(fps: int) -> int:
-	if not (OS.has_feature("android") or OS.has_feature("ios")):
+	if not _is_phone():
 		return 0
 	return 0 if fps >= 60 and DisplayServer.screen_get_refresh_rate() < 62.0 else fps
 
 
+## as much, and as little, as it may choose by itself
+func _best() -> int:
+	return 1 if _is_phone() else 0
+
+
+func _least() -> int:
+	return 4 if _is_soft_phone else TIERS.size() - 1
+
+
 func _process(delta: float) -> void:
-	if delta <= 0.0001 or delta > 3.0:
+	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless:
 		return
-	var ms: float = delta * 1000.0
-	if not enabled_adaptive or _is_software_or_headless:
+	if _quiet > 0.0:
+		_quiet -= delta
 		return
+	var asked: float = 0.0
+	for v in _watched:
+		if not v is SubViewport or (v as SubViewport).render_target_update_mode != SubViewport.UPDATE_DISABLED:
+			asked += RenderingServer.viewport_get_measured_render_time_cpu(v.get_viewport_rid())
+	_look(delta * 1000.0, asked)
 
-	if _quiet_timer > 0.0:
-		_quiet_timer -= delta
-		return
 
-	if ms > 220.0:
-		_hang_count += 1
-		if _hang_count >= 4 and tier < _lowest():
-			_hang_count = 0
-			_fail_counts[tier] += 1
-			set_tier(mini(tier + 2, _lowest()))
+## one more picture: how long it took, and how much of that went in asking (milliseconds)
+func _look(ms: float, asked: float) -> void:
+	var goal: float = 1000.0 / (HALF if half_pace else FULL)
+	_sum += ms
+	_asked += asked
+	_seen += 1
+	if ms > goal * 1.18:
+		_late += 1
+	if ms > goal * 1.9:
+		_lost += 1
+	# far too slow: there is no need to wait for all of them
+	_slow = _slow + 1 if ms > goal * 2.5 else maxi(0, _slow - 1)
+	if _seen < WINDOW and _slow < 10:
 		return
-	_hang_count = 0
-
-	# Fast low-FPS reaction for weak devices (< 24 FPS sustained for 12 frames)
-	if ms > 42.0 and tier < _lowest():
-		_low_fps_streak += 1
-		if _low_fps_streak >= 12:
-			_low_fps_streak = 0
-			_fail_counts[tier] += 1
-			set_tier(mini(tier + (2 if ms > 60.0 else 1), _lowest()))
-			return
+	var mean: float = _sum / float(_seen)
+	var asking: float = _asked / float(_seen)
+	var bad: bool = _slow >= 10 or (float(_late) > 0.12 * float(_seen) and mean > goal * 1.08)
+	var fine: bool = _lost <= 1 and mean < goal * 1.05
+	_forget()
+	if bad:
+		_good = 0.0
+		_give_up(mean, asking, goal)
+	elif fine:
+		_good += mean * WINDOW / 1000.0
+		_get_back(asking, goal)
 	else:
-		_low_fps_streak = maxi(0, _low_fps_streak - 1)
+		_good = 0.0
 
-	_frame_times[_frame_idx] = ms
-	_frame_idx = (_frame_idx + 1) % WINDOW_FRAMES
-	_frame_count = mini(_frame_count + 1, WINDOW_FRAMES)
-	if _frame_count < WINDOW_FRAMES:
+
+func _too_much(what: String) -> void:
+	_failed[what] = int(_failed.get(what, 0)) + 1
+
+
+## the longer a level was too much, the longer it takes to try it again
+func _wait(what: String) -> float:
+	return minf(150.0, 5.0 * pow(3.0, float(_failed.get(what, 0))))
+
+
+func _give_up(mean: float, asking: float, goal: float) -> void:
+	var by_dots: bool = tier < _least()
+	var by_work: bool = spare < WORK.size() - 1
+	if not by_dots and not by_work:
+		if not half_pace and mean > goal * 1.25:
+			_too_much("pace")
+			_pace(true)
 		return
-
-	var target_ms: float = 1000.0 / float(get_tier_settings().get("fps", 60))
-	var sum_ms: float = 0.0
-	var late: int = 0
-	for i in WINDOW_FRAMES:
-		var t: float = _frame_times[i]
-		sum_ms += t
-		if t > target_ms * 1.28:
-			late += 1
-	var mean_ms: float = sum_ms / float(WINDOW_FRAMES)
-	var late_ratio: float = float(late) / float(WINDOW_FRAMES)
-	_frame_count = 0
-	_frame_idx = 0
-
-	if late_ratio > (0.08 if _probing_up else 0.12) and mean_ms > target_ms * 1.08:
-		_good_streak = 0.0
-		if tier < _lowest():
-			_fail_counts[tier] += 1
-			if _probing_up:
-				_probing_up = false
-				set_tier(tier + 1)
-				return
-			var jump: int = 2 if mean_ms > target_ms * 1.65 else 1
-			set_tier(mini(tier + jump, _lowest()))
-		return
-
-	if _probing_up:
-		_probe_windows += 1
-		if _probe_windows >= 3:
-			_probing_up = false
-			_probe_windows = 0
-
-	# the screen gives out frames at its own pace: arriving always on time is all the good news there will ever be
-	if late_ratio < 0.05 and mean_ms < target_ms * 1.04:
-		_good_streak += target_ms * float(WINDOW_FRAMES) / 1000.0
-		if tier > 1 and not _probing_up:
-			var backoff: float = 5.0 * minf(27.0, pow(3.0, float(_fail_counts[tier - 1])))
-			if _good_streak >= backoff:
-				_good_streak = 0.0
-				_probing_up = true
-				_probe_windows = 0
-				set_tier(tier - 1)
+	# whichever is in the way; the shadows of those who walk are the last to go
+	var step: int = 2 if mean > goal * 2.0 else 1
+	if by_work and (asking > goal * 0.5 and (spare == 0 or asking > goal * 0.8) or not by_dots):
+		_too_much("spare%d" % spare)
+		_change(tier, spare + 1)
 	else:
-		_good_streak = 0.0
+		_too_much("tier%d" % tier)
+		_change(mini(tier + step, _least()), spare)
 
 
+func _get_back(asking: float, goal: float) -> void:
+	if half_pace:
+		if _good >= 6.0 * _wait("pace"):
+			_pace(false)
+	elif spare > 0 and asking < goal * 0.62:
+		if _good >= _wait("spare%d" % (spare - 1)):
+			_change(tier, spare - 1)
+	elif tier > _best():
+		if _good >= _wait("tier%d" % (tier - 1)):
+			_change(tier - 1, spare)
+
+
+func _pace(half: bool) -> void:
+	half_pace = half
+	_good = 0.0
+	rest(0.55)
+	_apply()
+	_keep()
+
+
+# ---------- the screen ----------
 func _on_viewport_resized() -> void:
 	_update_layout()
 
@@ -366,6 +394,7 @@ func _update_layout() -> void:
 	layout_changed.emit(layout_info)
 
 
+# ---------- from one day to the next ----------
 ## the same game on the same device: anything else has to be learnt again
 func _device() -> String:
 	return "%s %s" % [RenderingServer.get_video_adapter_name(), ProjectSettings.get_setting("application/config/version", "")]
@@ -377,7 +406,9 @@ func _keep() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("pace", "device", _device())
 	cfg.set_value("pace", "tier", tier)
-	cfg.set_value("pace", "fails", _fail_counts)
+	cfg.set_value("pace", "spare", spare)
+	cfg.set_value("pace", "half", half_pace)
+	cfg.set_value("pace", "failed", _failed)
 	var err: int = cfg.save(PREFS_PATH)
 	if err != OK:
 		push_warning("PaceManager: failed to save prefs (%d)" % err)
@@ -387,9 +418,11 @@ func _remember() -> bool:
 	var cfg: ConfigFile = ConfigFile.new()
 	if _is_software_or_headless or cfg.load(PREFS_PATH) != OK or str(cfg.get_value("pace", "device", "")) != _device():
 		return false
-	tier = clampi(int(cfg.get_value("pace", "tier", tier)), 0, _lowest())
-	var f: Variant = cfg.get_value("pace", "fails", null)
-	if f is PackedInt32Array and (f as PackedInt32Array).size() == _fail_counts.size():
-		for k in _fail_counts.size():
-			_fail_counts[k] = mini((f as PackedInt32Array)[k], 2)       # it may try again, only not at once
+	tier = clampi(int(cfg.get_value("pace", "tier", tier)), 0, _least())
+	spare = clampi(int(cfg.get_value("pace", "spare", 0)), 0, WORK.size() - 1)
+	half_pace = bool(cfg.get_value("pace", "half", false))
+	var f: Variant = cfg.get_value("pace", "failed", {})
+	if f is Dictionary:
+		for k: String in f:
+			_failed[k] = mini(int(f[k]), 2)          # it may try again, only not at once
 	return true

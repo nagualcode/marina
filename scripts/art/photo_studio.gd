@@ -47,7 +47,7 @@ func _init() -> void:
 	cam.current = true
 	_lamp = SubViewport.new()
 	_lamp.name = "Shadows"
-	_lamp.size = Vector2i(640, 640)
+	_lamp.size = Vector2i(2, 2)
 	_lamp.positional_shadow_atlas_size = 0
 	_lamp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_lamp_cam = Camera3D.new()
@@ -63,6 +63,8 @@ func _init() -> void:
 	_lamp.add_child(_lamp_cam)
 	_lamp_cam.current = true
 	add_child(_lamp)
+	for v: SubViewport in [self, _lamp]:           # nothing flat in them: one round less for the graphics card
+		RenderingServer.viewport_set_disable_2d(v.get_viewport_rid(), true)
 
 
 static var _over: CanvasItemMaterial = null
@@ -121,7 +123,7 @@ func _aim_lamp(c: Vector3, half: float) -> void:
 	_lamp_cam.size = 2.0 * half
 	_lamp_cam.far = 2.0 * deep
 	_lamp_cam.transform = Transform3D(b, c + b.z * deep)
-	_shade = ArtStage.sun_matrix(b, c, half, deep)
+	_shade = ArtStage.sun_matrix(b, c, Vector2(half, half), deep)
 	for q in _mats:
 		_give_shade(q)
 
@@ -130,6 +132,24 @@ func _give_shade(q: ShaderMaterial) -> void:
 	q.set_shader_parameter("s_m", _shade)
 	q.set_shader_parameter("s_shadow", _lamp.get_texture())
 	q.set_shader_parameter("s_shz", Vector4(_lamp.size.x, 1.0 / float(_lamp.size.x), 0.86 if shadows else 0.0, 0.0))
+
+
+const LAMP: int = 640
+
+## how many dots the picture has. A studio nobody is using gives them all back (Vector2i.ZERO)
+func open(dots: Vector2i) -> void:
+	size = Vector2i(maxi(2, dots.x), maxi(2, dots.y))
+	var l: int = LAMP if dots.x > 2 else 2
+	if _lamp.size.x != l:
+		_lamp.size = Vector2i(l, l)
+		for q in _mats:
+			_give_shade(q)
+
+
+func close() -> void:
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	clear()
+	open(Vector2i.ZERO)
 
 
 ## something more on the table of a set: it goes in the table's own measures, under the same lamps
