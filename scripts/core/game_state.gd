@@ -195,15 +195,21 @@ func mark_place_seen(place_key: String) -> void:
 	request_save()
 
 
+## the song of each place, which changes with what has already happened there
 func get_music_for_place(place_key: String) -> String:
-	if place_key == "vila":
-		return "festa" if has_flag("final") else "vila"
-	if place_key == "colina":
-		return "title" if has_flag("final_pico") else "colina"
-	if place_key == "feira":
-		return "feira" if has_flag("groove") else "cratera"
-	if place_key == "piramide":
-		return "piramide" if has_flag("festa") else "deserto"
+	match place_key:
+		"vila":
+			return "festa" if has_flag("final") else "vila"
+		"colina":
+			return "title" if has_flag("final_pico") else "colina"
+		"cratera":
+			return "voo" if has_flag("cap2") else "cratera"
+		"feira":
+			return "feira" if has_flag("groove") else "feira0"
+		"piramide":
+			return "piramide" if has_flag("festa") else "piramide0"
+		"bagatelle":
+			return "aurora" if has_flag("envernizado") and not has_flag("cap3") else "bagatelle"
 	return place_key
 
 

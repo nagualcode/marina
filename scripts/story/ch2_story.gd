@@ -40,7 +40,7 @@ func _give(item_id: String, amount: int = 1) -> void:
 func _egg(id: String, msg: String) -> void:
 	if GameState.add_egg(id):
 		hud.show_egg(GameState.egg_count())
-		hud.show_toast("★ " + msg)
+		hud.show_toast("★ " + I18n.t(msg))
 		SynthAudio.play_sfx("egg")
 
 
@@ -161,7 +161,7 @@ func _talk_npc(id: String) -> void:
 				await _give("manivela", 1)
 			else:
 				var have: int = GameState.item_count("frutabolha")
-				await _say("parafuso", "Achei uma manivela dourada que caiu do céu! Troco por 3 frutinhas-bolha do Jardim dos Gigantes. Você tem %d." % have)
+				await _say("parafuso", I18n.t("Achei uma manivela dourada que caiu do céu! Troco por 3 frutinhas-bolha do Jardim dos Gigantes. Você tem %d.") % have)
 
 		"quitute":
 			if not GameState.has_item("paoestrela") and not GameState.has_flag("bebe_ok"):
@@ -268,12 +268,12 @@ func _touch_prop(id: String) -> void:
 					installed_now = true
 			var total: int = GameState.ch2_installed_count()
 			if installed_now and total < 4:
-				await _say("marina", "Encaixou certinho! Já temos %d de 4 peças na nave!" % total)
+				await _say("marina", I18n.t("Encaixou certinho! Já temos %d de 4 peças na nave!") % total)
 				if is_instance_valid(props):
 					props.build_place(place_key, terrain, GameState.flags)
 				return
 			if total < 4:
-				await _say("marina", "Faltam peças pra nave voar (%d/4 instaladas): manivela, mola, cilindro e estrela." % total)
+				await _say("marina", I18n.t("Faltam peças pra nave voar (%d/4 instaladas): manivela, mola, cilindro e estrela.") % total)
 			else:
 				await _say("marina", "Todas as quatro peças estão no lugar! Vamos dar corda na nave, Mingau!")
 				var ok: bool = await minigames.play_crank()
@@ -333,6 +333,7 @@ func _touch_prop(id: String) -> void:
 
 
 func _play_ch2_ending() -> void:
+	SynthAudio.play_song("voo")
 	await _cards([
 		{"art": 2, "title": "Decolagem de madeira", "text": "A caixinha de música girou, tocou sua melodia inteira e subiu em espiral por entre as estrelas."},
 		{"art": 3, "title": "De volta à janela", "text": "Marina acordou com o sol da manhã no rosto, Mingau ronronando no colo... e um grãozinho de areia rosa sobre a caixinha."},

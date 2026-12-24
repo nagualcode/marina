@@ -1,11 +1,10 @@
 extends Node
-## Evolved PACE heuristic: adaptive 3D quality tiers + safe-area responsive layout manager.
+## Keeps the game smooth on its own: it watches how long each picture takes and gives the device as much detail as it can
+## carry. Nobody is asked anything; what worked here last time is where the next game starts.
+## It also measures the screen, so that the interface is as easy to touch on any of them.
 
 signal quality_changed(tier: int, settings: Dictionary)
 signal layout_changed(info: Dictionary)
-signal telemetry_toggled(enabled: bool)
-
-enum Mode { AUTO = 0, HIGH = 1, MEDIUM = 2, LOW = 3 }
 
 const TIERS: Array[Dictionary] = [
 	{"name": "ULTRA", "scale": 1.08, "msaa": Viewport.MSAA_4X, "shadow_size": 2048, "shadows": true, "lod": 2, "particles": 1.0, "scatter": 1.0, "postfx": true, "sv_msaa": Viewport.MSAA_2X, "sv_fps": 60, "fps": 60},
@@ -19,9 +18,7 @@ const TIERS: Array[Dictionary] = [
 const PREFS_PATH: String = "user://gfx_pace.cfg"
 const WINDOW_FRAMES: int = 30
 
-var mode: int = Mode.AUTO
 var tier: int = 1
-var show_telemetry: bool = false
 var enabled_adaptive: bool = true
 var persistence_enabled: bool = true
 
@@ -31,8 +28,6 @@ var _frame_count: int = 0
 var _quiet_timer: float = 1.0
 var _good_streak: float = 0.0
 var _fail_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])
-var _current_fps: float = 60.0
-var _avg_frame_ms: float = 16.7
 var _hang_count: int = 0
 var _low_fps_streak: int = 0
 var _probing_up: bool = false
@@ -57,9 +52,9 @@ func _ready() -> void:
 	var soft: bool = adapter.contains("llvmpipe") or adapter.contains("swiftshader") or adapter.contains("software")
 	_is_soft_phone = soft and OS.has_feature("android")
 	_is_software_or_headless = DisplayServer.get_name() == "headless" or soft and not _is_soft_phone
-	_load_prefs()
-	_seed_initial_tier()
-	_apply_tier(tier, false)
+	if not _remember():
+		_seed_initial_tier()
+	_apply_tier(tier)
 	print("Marina: %s, qualidade %s%s" % [RenderingServer.get_video_adapter_name(), get_tier_settings()["name"], ", televisão" if on_tv() else ""])
 	var vp: Viewport = get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
@@ -68,9 +63,6 @@ func _ready() -> void:
 
 
 func _seed_initial_tier() -> void:
-	if mode != Mode.AUTO:
-		tier = _mode_to_tier(mode)
-		return
 	var cores: int = OS.get_processor_count()
 	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
 	var is_mobile: bool = OS.has_feature("android") or OS.has_feature("ios")
@@ -111,46 +103,14 @@ func _seed_initial_tier() -> void:
 		tier = 1
 
 
-func _mode_to_tier(m: int) -> int:
-	match m:
-		Mode.HIGH:
-			return 1
-		Mode.MEDIUM:
-			return 2
-		Mode.LOW:
-			return 4
-		_:
-			return tier
-
-
-func set_mode(new_mode: int) -> void:
-	mode = clampi(new_mode, Mode.AUTO, Mode.LOW)
-	if mode == Mode.AUTO:
-		_fail_counts.fill(0)
-		_probing_up = false
-		_probe_windows = 0
-		_good_streak = 0.0
-		_seed_initial_tier()
-		rest(0.8)
-	else:
-		tier = _mode_to_tier(mode)
-	_apply_tier(tier, true)
-	_save_prefs()
-
-
-func set_show_telemetry(on: bool) -> void:
-	show_telemetry = on
-	_save_prefs()
-	telemetry_toggled.emit(show_telemetry)
-
-
-func set_tier(new_tier: int, save_pref: bool = false) -> void:
+func set_tier(new_tier: int) -> void:
 	var clamped: int = clampi(new_tier, 0, TIERS.size() - 1)
 	if clamped == tier:
 		return
 	tier = clamped
 	rest(0.55)
-	_apply_tier(tier, save_pref)
+	_apply_tier(tier)
+	_keep()
 
 
 func rest(seconds: float = 0.8) -> void:
@@ -204,22 +164,7 @@ func is_low_power() -> bool:
 	return tier >= 4
 
 
-func get_telemetry_text() -> String:
-	var cfg: Dictionary = get_tier_settings()
-	var tname: String = str(cfg.get("name", "HIGH"))
-	var sc: int = int(round(float(cfg.get("scale", 1.0)) * 100.0))
-	return "FPS %d | %d%% | %s" % [int(round(_current_fps)), sc, tname]
-
-
-func get_current_fps() -> float:
-	return _current_fps
-
-
-func get_avg_frame_ms() -> float:
-	return _avg_frame_ms
-
-
-func _apply_tier(target_tier: int, save_pref: bool) -> void:
+func _apply_tier(target_tier: int) -> void:
 	var cfg: Dictionary = TIERS[clampi(target_tier, 0, TIERS.size() - 1)]
 	var vp: Viewport = get_viewport()
 	if vp != null:
@@ -228,25 +173,23 @@ func _apply_tier(target_tier: int, save_pref: bool) -> void:
 		var sh_sz: int = int(cfg.get("shadow_size", 1024))
 		if sh_sz > 0:
 			RenderingServer.directional_shadow_atlas_set_size(sh_sz, false)
-	var target_fps: int = int(cfg.get("fps", 60))
-	if OS.has_feature("android") or OS.has_feature("ios"):
-		Engine.max_fps = target_fps
-	else:
-		Engine.max_fps = 0
-	if save_pref:
-		_save_prefs()
+	Engine.max_fps = _cap(int(cfg.get("fps", 60)))
 	quality_changed.emit(tier, cfg)
+
+
+## A screen of sixty pictures a second keeps the time by itself, and better than a clock beside it; only faster ones (and
+## those that have to go at half the pace) need to be held.
+func _cap(fps: int) -> int:
+	if not (OS.has_feature("android") or OS.has_feature("ios")):
+		return 0
+	return 0 if fps >= 60 and DisplayServer.screen_get_refresh_rate() < 62.0 else fps
 
 
 func _process(delta: float) -> void:
 	if delta <= 0.0001 or delta > 3.0:
 		return
 	var ms: float = delta * 1000.0
-	_avg_frame_ms = lerpf(_avg_frame_ms, ms, 0.08)
-	_current_fps = clampf(1000.0 / maxf(1.0, _avg_frame_ms), 1.0, 240.0)
-
-	# Don't auto-adjust when manual mode is selected or during headless/software preview
-	if mode != Mode.AUTO or not enabled_adaptive or _is_software_or_headless:
+	if not enabled_adaptive or _is_software_or_headless:
 		return
 
 	if _quiet_timer > 0.0:
@@ -423,19 +366,30 @@ func _update_layout() -> void:
 	layout_changed.emit(layout_info)
 
 
-func _save_prefs() -> void:
-	if not persistence_enabled:
+## the same game on the same device: anything else has to be learnt again
+func _device() -> String:
+	return "%s %s" % [RenderingServer.get_video_adapter_name(), ProjectSettings.get_setting("application/config/version", "")]
+
+
+func _keep() -> void:
+	if not persistence_enabled or _is_software_or_headless:
 		return
 	var cfg: ConfigFile = ConfigFile.new()
-	cfg.set_value("pace", "mode", mode)
-	cfg.set_value("pace", "show_telemetry", show_telemetry)
+	cfg.set_value("pace", "device", _device())
+	cfg.set_value("pace", "tier", tier)
+	cfg.set_value("pace", "fails", _fail_counts)
 	var err: int = cfg.save(PREFS_PATH)
 	if err != OK:
 		push_warning("PaceManager: failed to save prefs (%d)" % err)
 
 
-func _load_prefs() -> void:
+func _remember() -> bool:
 	var cfg: ConfigFile = ConfigFile.new()
-	if cfg.load(PREFS_PATH) == OK:
-		mode = clampi(int(cfg.get_value("pace", "mode", Mode.AUTO)), Mode.AUTO, Mode.LOW)
-		show_telemetry = bool(cfg.get_value("pace", "show_telemetry", false))
+	if _is_software_or_headless or cfg.load(PREFS_PATH) != OK or str(cfg.get_value("pace", "device", "")) != _device():
+		return false
+	tier = clampi(int(cfg.get_value("pace", "tier", tier)), 0, _lowest())
+	var f: Variant = cfg.get_value("pace", "fails", null)
+	if f is PackedInt32Array and (f as PackedInt32Array).size() == _fail_counts.size():
+		for k in _fail_counts.size():
+			_fail_counts[k] = mini((f as PackedInt32Array)[k], 2)       # it may try again, only not at once
+	return true

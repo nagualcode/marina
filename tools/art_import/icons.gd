@@ -88,7 +88,6 @@ func _banner() -> void:
 	add_child(t)
 	await _wait(6)
 	(t.get("_right_col") as Control).visible = false
-	(t.get("_btn_opts") as Control).visible = false
 	(t.get("_btn_sound") as Control).visible = false
 	t.set_process(false)
 	var w: WorldScene = t.get("_world")

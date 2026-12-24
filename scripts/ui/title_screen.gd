@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Node3D
 ## Live 3D Vila Ventania diorama start menu with Portrait + Landscape layout, 3-chapter cards,
-## full PT/EN/FR/JA language selector, new-game confirmation modal, and quick graphics options.
+## full PT/EN/FR/JA language selector and new-game confirmation modal.
 
 var _world: WorldScene
 var _orbit_t: float = 0.0
@@ -21,7 +21,6 @@ var _title_lbl: LogoText
 var _sub_pill: PanelContainer
 var _sub_lbl: Label
 var _btn_sound: Button
-var _btn_opts: Button
 
 var _ch1_small: Label
 var _ch1_title: Label
@@ -45,14 +44,6 @@ var _confirm_body: Label
 var _confirm_yes: Button
 var _confirm_no: Button
 
-# Quick Graphics / Options modal
-var _opts_backdrop: ColorRect
-var _opts_title: Label
-var _opts_qual_lbl: Label
-var _opts_qual_btns: Array[Button] = []
-var _opts_fps_btn: Button
-var _opts_close: Button
-
 var _launching: bool = false
 var _is_portrait_mode: bool = true
 
@@ -66,7 +57,6 @@ func _ready() -> void:
 	_build_ui()
 	add_to_group(Pilot.GROUP)
 	PaceManager.layout_changed.connect(_on_layout_changed)
-	PaceManager.quality_changed.connect(_on_quality_changed)
 	I18n.language_changed.connect(_on_language_changed)
 	SynthAudio.sound_toggled.connect(_on_sound_toggled)
 	_on_layout_changed(PaceManager.layout_info)
@@ -78,8 +68,6 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if PaceManager.layout_changed.is_connected(_on_layout_changed):
 		PaceManager.layout_changed.disconnect(_on_layout_changed)
-	if PaceManager.quality_changed.is_connected(_on_quality_changed):
-		PaceManager.quality_changed.disconnect(_on_quality_changed)
 	if I18n.language_changed.is_connected(_on_language_changed):
 		I18n.language_changed.disconnect(_on_language_changed)
 	if SynthAudio.sound_toggled.is_connected(_on_sound_toggled):
@@ -114,14 +102,12 @@ func _spawn_title_duo() -> void:
 func pilot_level() -> int:
 	if _launching:
 		return 0
-	return 21 if _confirm_backdrop.visible else (20 if _opts_backdrop.visible else 10)
+	return 21 if _confirm_backdrop.visible else 10
 
 
 func pilot_choices() -> Array[Dictionary]:
 	if _confirm_backdrop.visible:
 		return Pilot.buttons([_confirm_yes, _confirm_no], _confirm_no)
-	if _opts_backdrop.visible:
-		return Pilot.buttons(_opts_qual_btns + [_opts_fps_btn, _opts_close], _opts_close)
 	# it starts on the adventure that was played last
 	var L: Array = []
 	var main: Button = null
@@ -134,14 +120,13 @@ func pilot_choices() -> Array[Dictionary]:
 		if main == null or t > when:
 			main = b
 			when = t
-	return Pilot.buttons(L + _lang_btns + [_btn_opts, _btn_sound], main)
+	return Pilot.buttons(L + _lang_btns + [_btn_sound], main)
 
 
 func pilot_back() -> void:
-	if _confirm_backdrop.visible or _opts_backdrop.visible:
+	if _confirm_backdrop.visible:
 		SynthAudio.play_sfx("tap")
 		_confirm_backdrop.visible = false
-		_opts_backdrop.visible = false
 	elif OS.has_feature("android"):
 		get_tree().quit()
 
@@ -151,10 +136,6 @@ func _on_language_changed(_lang: String) -> void:
 
 
 func _on_sound_toggled(_enabled: bool) -> void:
-	_refresh_labels()
-
-
-func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
 	_refresh_labels()
 
 
@@ -173,7 +154,7 @@ func _build_ui() -> void:
 	_root_v.add_theme_constant_override("separation", 10)
 	_safe_margin.add_child(_root_v)
 
-	# Top utility bar: Options + Sound pill
+	# Top utility bar: Sound pill
 	var top_bar: HBoxContainer = HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -183,14 +164,6 @@ func _build_ui() -> void:
 	sp_top.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(sp_top)
-
-	_btn_opts = UiIcon.button("gear", 44.0)
-	_btn_opts.pressed.connect(func() -> void:
-		SynthAudio.play_sfx("tap")
-		_opts_backdrop.visible = true
-		UiTheme.pop_in(_opts_backdrop.get_node("Center/Card") as Control)
-	)
-	top_bar.add_child(_btn_opts)
 
 	_btn_sound = UiIcon.button("sound", 44.0)
 	_btn_sound.pressed.connect(func() -> void:
@@ -261,8 +234,8 @@ func _build_ui() -> void:
 	_build_language_bar(_right_col)
 
 	var ver_lbl: Label = Label.new()
-	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "0.3.1"))
-	ver_lbl.text = "v%s • Godot 4.8" % app_ver
+	var app_ver: String = str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
+	ver_lbl.text = "v%s" % app_ver
 	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UiTheme.style_label(ver_lbl, Color("#fffdf8"), 12)
 	ver_lbl.add_theme_color_override("font_shadow_color", Color(0.18, 0.22, 0.28, 0.65))
@@ -270,7 +243,6 @@ func _build_ui() -> void:
 	_right_col.add_child(ver_lbl)
 
 	_build_confirm_modal(cl)
-	_build_options_modal(cl)
 
 
 var _ch_cards: Dictionary = {}
@@ -381,9 +353,14 @@ func _build_confirm_modal(cl: CanvasLayer) -> void:
 	_confirm_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_confirm_backdrop.visible = false
 	_confirm_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_confirm_backdrop.gui_input.connect(func(e: InputEvent) -> void:      # anywhere outside the card means no
+		if e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			pilot_back()
+	)
 	cl.add_child(_confirm_backdrop)
 
 	var cc: CenterContainer = CenterContainer.new()
+	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cc.name = "Center"
 	_confirm_backdrop.add_child(cc)
@@ -432,75 +409,6 @@ func _build_confirm_modal(cl: CanvasLayer) -> void:
 		_confirm_backdrop.visible = false
 	)
 	btns.add_child(_confirm_no)
-
-
-func _build_options_modal(cl: CanvasLayer) -> void:
-	_opts_backdrop = ColorRect.new()
-	_opts_backdrop.color = Color(0.18, 0.12, 0.16, 0.50)
-	_opts_backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_opts_backdrop.visible = false
-	_opts_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	cl.add_child(_opts_backdrop)
-
-	var cc: CenterContainer = CenterContainer.new()
-	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	cc.name = "Center"
-	_opts_backdrop.add_child(cc)
-
-	var card: PanelContainer = PanelContainer.new()
-	card.name = "Card"
-	card.custom_minimum_size = Vector2(350, 0)
-	card.add_theme_stylebox_override("panel", UiTheme.paper(28, 20, 18, 7))
-	cc.add_child(card)
-
-	var v: VBoxContainer = VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	card.add_child(v)
-
-	_opts_title = Label.new()
-	_opts_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_opts_title, UiTheme.COL_COCOA, 24)
-	v.add_child(_opts_title)
-
-	_opts_qual_lbl = Label.new()
-	_opts_qual_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UiTheme.style_label(_opts_qual_lbl, UiTheme.COL_COCOA_SOFT, 15)
-	v.add_child(_opts_qual_lbl)
-
-	var qrow: HBoxContainer = HBoxContainer.new()
-	qrow.add_theme_constant_override("separation", 6)
-	v.add_child(qrow)
-
-	_opts_qual_btns.clear()
-	for qm in [PaceManager.Mode.AUTO, PaceManager.Mode.HIGH, PaceManager.Mode.MEDIUM, PaceManager.Mode.LOW]:
-		var qb: Button = Button.new()
-		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		qb.custom_minimum_size = Vector2(0, 40)
-		qb.pressed.connect(func() -> void:
-			PaceManager.set_mode(qm)
-			SynthAudio.play_sfx("tap")
-			_refresh_labels()
-		)
-		qrow.add_child(qb)
-		_opts_qual_btns.append(qb)
-
-	_opts_fps_btn = Button.new()
-	_opts_fps_btn.custom_minimum_size = Vector2(0, 42)
-	_opts_fps_btn.pressed.connect(func() -> void:
-		PaceManager.set_show_telemetry(not PaceManager.show_telemetry)
-		SynthAudio.play_sfx("tap")
-		_refresh_labels()
-	)
-	v.add_child(_opts_fps_btn)
-
-	_opts_close = Button.new()
-	_opts_close.custom_minimum_size = Vector2(0, 44)
-	UiTheme.style_button(_opts_close, UiTheme.COL_CORAL, Color("#ffffff"), 20, UiTheme.COL_CORAL_DARK, 2, 17)
-	_opts_close.pressed.connect(func() -> void:
-		SynthAudio.play_sfx("tap")
-		_opts_backdrop.visible = false
-	)
-	v.add_child(_opts_close)
 
 
 func _launch_chapter(ch: int, is_new_game: bool) -> void:
@@ -567,7 +475,6 @@ func _refresh_labels() -> void:
 	_sub_lbl.text = I18n.t("Está de Férias")
 	_size_logo()
 	(_btn_sound.get_node("Icon") as UiIcon).kind = "sound" if SynthAudio.enabled else "mute"
-	_btn_opts.tooltip_text = I18n.t("Gráficos")
 
 	var ch_titles: Dictionary = {
 		1: "O gatinho e o vento",
@@ -589,18 +496,6 @@ func _refresh_labels() -> void:
 	_confirm_body.text = I18n.tf("A aventura salva do Capítulo {n} será apagada.", {"n": _pending_new_chapter})
 	_confirm_yes.text = I18n.t("Sim, de novo")
 	_confirm_no.text = I18n.t("Não")
-
-	_opts_title.text = I18n.t("Gráficos")
-	_opts_qual_lbl.text = I18n.t("Qualidade")
-	var q_keys: Array[String] = ["Auto", "Alto", "Médio", "Leve"]
-	for i in q_keys.size():
-		_opts_qual_btns[i].text = I18n.t(q_keys[i])
-		var active: bool = PaceManager.mode == i
-		UiTheme.style_button(_opts_qual_btns[i], UiTheme.COL_MINT if active else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if active else UiTheme.COL_COCOA, 15, Color("#499450") if active else Color("#e8d4bc"), 2, 14, 6, 6)
-	var fps_state: String = I18n.t("Ligado" if PaceManager.show_telemetry else "Desligado")
-	_opts_fps_btn.text = "%s: %s" % [I18n.t("Mostrar FPS"), fps_state]
-	UiTheme.style_button(_opts_fps_btn, Color("#e8f4fa") if PaceManager.show_telemetry else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 18, Color("#c8dce8"), 2, 16)
-	_opts_close.text = I18n.t("Fechar")
 
 	for i in I18n.LANGS.size():
 		var code: String = I18n.LANGS[i]

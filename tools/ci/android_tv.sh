@@ -2,7 +2,8 @@
 # Prepara a compilação com Gradle, que é a que o Godot pede para o jogo aparecer na tela inicial do Android TV
 # (opção "Show In Android Tv" das exportações "Android (celular e TV)" e "Android Play AAB").
 # Instala o modelo de projeto Android do Godot em res://android (que não entra no repositório) e põe nele o que
-# as opções de exportação não cobrem: a faixa do lançador da TV e o aviso de que tela de toque não é obrigatória.
+# as opções de exportação não cobrem: a faixa do lançador da TV, o aviso de que tela de toque não é obrigatória e o
+# pedido de 60 quadros por segundo às telas de 90 e 120 Hz (sem ele o jogo pularia e repetiria quadros).
 #
 #   tools/ci/android_tv.sh [caminho/do/android_source.zip]
 #
@@ -40,4 +41,19 @@ s = s[:i] + extras + s[i:]
 s = s.replace('<application', '<application\n        android:banner="@drawable/tv_banner"', 1)
 open(p, 'w', encoding='utf8').write(s)
 PY
-echo "Android TV pronto em android/build (manifesto: $manifesto)"
+atividade="$(find android/build -name GodotApp.java | head -1)"
+python3 - "$atividade" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf8').read()
+aqui = 'super.onCreate(savedInstanceState);\n'
+assert s.count(aqui) == 1, 'GodotApp.java mudou: confira o pedido de 60 Hz'
+s = s.replace(aqui, aqui + '''
+		// sixty pictures a second, evenly, also on screens of 90 or 120
+		android.view.WindowManager.LayoutParams tela = getWindow().getAttributes();
+		tela.preferredRefreshRate = 60f;
+		getWindow().setAttributes(tela);
+''')
+open(p, 'w', encoding='utf8').write(s)
+PY
+echo "Android TV pronto em android/build (manifesto: $manifesto, atividade: $atividade)"

@@ -164,7 +164,7 @@ func _act() -> void:
 	var L: Array[Dictionary] = []
 	for nid: String in w.npcs:
 		var b: VinylCharacter = w.npcs[nid] as VinylCharacter
-		if is_instance_valid(b) and b.visible and nid != "marina":
+		if is_instance_valid(b) and b.visible and nid != "marina" and (nid != "mingau" or hand == "" or GameState.chapter == 1):     # he is always at her heels: with keys only by chance
 			L.append({"key": "n:" + nid, "t": {"npc": nid, "body": b}, "star": b._indicator_node != null and b._indicator_node.visible})
 	for s: Dictionary in w._spots:
 		if w._spot_on(str(s["id"])):

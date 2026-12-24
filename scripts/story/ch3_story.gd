@@ -40,7 +40,7 @@ func _give(item_id: String, amount: int = 1) -> void:
 func _egg(id: String, msg: String) -> void:
 	if GameState.add_egg(id):
 		hud.show_egg(GameState.egg_count())
-		hud.show_toast("★ " + msg)
+		hud.show_toast("★ " + I18n.t(msg))
 		SynthAudio.play_sfx("egg")
 
 
@@ -174,7 +174,7 @@ func _talk_npc(id: String) -> void:
 		"jeanne":
 			if GameState.has_flag("chapeu_ok") or GameState.has_flag("pista3"):
 				var dest: String = "marte" if place_key == "cais" else "cais"
-				await _say("jeanne", "Subam a bordo do vapor Andorinha! Próxima parada: %s!" % ("Champ de Mars" if dest == "marte" else "Cais do Relógio"))
+				await _say("jeanne", I18n.t("Subam a bordo do vapor Andorinha! Próxima parada: %s!") % I18n.t("Champ de Mars" if dest == "marte" else "Cais do Relógio"))
 				if travel_cb.is_valid():
 					travel_cb.call(dest, "cais" if dest == "marte" else "marte")
 			else:
@@ -287,7 +287,7 @@ func _talk_santos() -> void:
 	if not GameState.has_flag("envernizado"):
 		var parts: int = GameState.ch3_parts_count()
 		if parts < 3:
-			await _say("santos", "Para o 14-bis decolar até a agulha de Notre-Dame, precisamos de verniz, corda e seda de Montmartre (%d/3)." % parts)
+			await _say("santos", I18n.t("Para o 14-bis decolar até a agulha de Notre-Dame, precisamos de verniz, corda e seda de Montmartre (%d/3).") % parts)
 			return
 		await _say("santos", "Verniz, corda e seda! Tudo aqui! Me ajuda a envernizar as asas do 14-bis?")
 		var ok: bool = await minigames.play_varnish()
@@ -296,6 +296,7 @@ func _talk_santos() -> void:
 			GameState.take_item("corda", 1)
 			GameState.take_item("seda", 1)
 			GameState.set_flag("envernizado", true)
+			SynthAudio.play_song("aurora")
 			if is_instance_valid(props):
 				props.build_place(place_key, terrain, GameState.flags)
 			await _say("santos", "Asas brilhando! Agora só falta acertar o relógio de pulso e decolar para buscar sua pedra azul!")
@@ -304,12 +305,14 @@ func _talk_santos() -> void:
 	var ok_w: bool = await minigames.play_watch()
 	if ok_w:
 		await _give("relogio", 1)
+		SynthAudio.play_song("voo3")
 		await _cards([
 			{"art": 2, "title": "O voo do 14-bis", "text": "Na alvorada dourada de 23 de outubro de 1906, o 14-bis correu pela grama de Bagatelle... e voou sobre Paris!"},
 			{"art": 3, "title": "A pega na agulha", "text": "Marina trocou a lâmpada cintilante pela pedra azul no ninho da pega! O colar brilhou inteiro e o tempo girou de volta."},
 		])
 		await _give("pedra", 1)
 		GameState.set_flag("cap3", true)
+		SynthAudio.play_song("sotao")
 		await _cards([
 			{"art": 0, "title": "De volta ao sótão", "text": "A chuva ainda batia na janela redonda. Vovó Celeste sorriu ao ver a foto da menina de fita verde: 'Era eu, querida.'"},
 		])
@@ -324,6 +327,8 @@ func _talk_santos() -> void:
 		)
 		if choice == 1:
 			hud.title_requested.emit()
+		else:
+			SynthAudio.play_song(GameState.get_music_for_place(place_key))
 
 
 func _touch_prop(id: String) -> void:

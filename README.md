@@ -1,11 +1,13 @@
-# Marina Está de Férias (Godot 4.8)
+# Marina Está de Férias
 
-Port em 3D mobile-first do protótipo HTML **Marina Está de Férias** para **Godot 4.8 (GL Compatibility / GLES3)**. Android primeiro (celular, tablet e Android TV), pronto para iOS, Steam e consoles.
+Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimsonoro.com). Feita em Godot 4.8 (GL Compatibility / GLES3), a partir do protótipo HTML. Android primeiro (celular, tablet e Android TV), pronta para iOS, Steam e consoles.
 
 - **3 capítulos, 18 lugares**: *O gatinho e o vento*, *O sonho das estrelas* e *O colar do tempo* (Paris, 1906)
 - **86 personagens, bichos e figurinos** animados, com expressões e fala
 - **18 desafios** de memória musical e visual, 30 segredos, mapas com viagem rápida
-- **Áudio 100% sintetizado** e **4 idiomas** (PT, EN, FR, JA)
+- **25 músicas** tocadas com o soundfont `nostalgia.sf2`, e efeitos sempre no tom da música que está tocando
+- **4 idiomas** completos (PT, EN, FR, JA)
+- **Qualidade automática**: o jogo mede os quadros e escolhe sozinho o que o aparelho aguenta
 
 ## Controles
 
@@ -40,6 +42,17 @@ python3 places.py /tmp/estudio.html vila          # actors.py, toys.py e pages.p
 cd ../..
 godot --headless --path . res://tools/art_import/import_art.tscn -- vila
 ```
+
+## De onde vem o som
+
+As músicas estão escritas como partituras em `tools/musica/partituras/` e são gravadas com os sons de `tools/musica/nostalgia.sf2`, que fica inteiro no repositório. O jogo só toca a gravação pronta (`audio/musicas/`) e notas soltas da mesma banda (`audio/notas.res`), sem gastar processador com síntese.
+
+```bash
+tools/musica/gravar.sh             # grava tudo de novo
+tools/musica/gravar.sh vila praia  # só estas
+```
+
+O guia dos sons, com o que combina com cada coisa e o passo a passo de uma música nova, está em [`tools/musica/SONS.md`](tools/musica/SONS.md).
 
 ## Testes e verificação
 
@@ -99,8 +112,11 @@ godot --headless --path . --export-release "Android Play AAB" builds/marina-play
 - `scripts/world/`: `world_scene.gd`, câmera, elenco e objetos de cada lugar, efeitos, lente de miniatura
 - `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`
 - `scripts/ui/`: interface, mapa, desafios, abertura
-- `scripts/audio/`, `scripts/characters/`, `scripts/data/`, `scripts/proc3d/`
+- `scripts/audio/`: `synth_audio.gd` (músicas, efeitos e notas), `note_bank.gd`
+- `scripts/characters/`, `scripts/data/`, `scripts/proc3d/`
+- `audio/`: músicas e notas gravadas
 - `shaders/toy/` e `shaders/ui/`
 - `data/i18n/translations.json`: as quatro línguas
+- `LICENCAS.txt`: licenças do motor e das letras, que vão dentro do aplicativo (`tools/licencas.gd` refaz o arquivo)
 - `tests/`: suíte automática
 - `tools/`: estúdio de arte, importador, visualizadores, robô, capturas e scripts do GitHub Actions

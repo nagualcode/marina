@@ -48,6 +48,7 @@ var _pinch: float = 0.0
 var _pinch_at: Vector2 = Vector2.ZERO
 var _finger_v: Vector2 = Vector2.ZERO
 var _follow_t: float = 0.0
+var _shut_at: float = -10.0                  ## when something last stood over the world: a talk, a menu, the map
 
 var _step_t: float = 0.0
 var _step_left: bool = false
@@ -206,6 +207,7 @@ func _setup_ui_and_story() -> void:
 		s.set("travel_cb", Callable(self, "load_place"))
 		add_child(s)
 
+	hud.closed.connect(func() -> void: _shut_at = _time)
 	hud.item_tapped.connect(func(item_id: String) -> void:
 		if GameState.chapter == 1:
 			story.on_item_tapped(item_id)
@@ -326,7 +328,7 @@ func _walk_in(entry: String) -> void:
 	for ex in _exits:
 		if str(ex["to"]) == entry and ex.has("road"):
 			var r: Vector4 = ex["road"]
-			var stand: Vector3 = marina.position
+			var stand: Vector3 = _past_the_sign(ex, marina.position)
 			marina.position = Vector3(r.z + r.x * 1.5 if r.x != 0.0 else r.w, 0.0, r.z + r.y * 1.5 if r.y != 0.0 else r.w)
 			marina.face_toward(stand)
 			marina.rotation.y = marina.target_yaw
@@ -335,10 +337,25 @@ func _walk_in(entry: String) -> void:
 			return
 
 
+## where she stops when she comes in: the sign is behind her, and the way back too
+func _past_the_sign(ex: Dictionary, stand: Vector3) -> Vector3:
+	var out: Vector2 = ex["out"]
+	var far: float = 2.3
+	if ex.has("sign"):
+		far = maxf(far, 0.4 - _out_of(ex, ex["sign"][0]).x)
+	while -_out_of(ex, stand).x < far:
+		var next: Vector3 = stand - Vector3(out.x, 0.0, out.y) * 0.1
+		if not terrain.is_walkable(next):
+			break
+		stand = Vector3(next.x, terrain.get_ground_y(next.x, next.z), next.z)
+	return stand
+
+
 func _build_place_contents(place_key: String, entry_key: String, override_pos: Variant = null) -> void:
 	current_place = place_key
 	_place_data = Ch1Places.get_place(place_key)
-	_exits.assign(_place_data.get("exits", []))
+	_exits.assign((_place_data.get("exits", []) as Array).duplicate(true))
+	_exit_left = ""
 	_spots.assign(_place_data.get("spots", []))
 	var entries: Dictionary = _place_data.get("entries", {}) as Dictionary
 	var spawn: Vector3 = entries.get(entry_key, entries.get("mapa", Vector3(12, 0, 10))) as Vector3
@@ -354,6 +371,7 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 
 	fx.clear_all()
 	props.build_place(place_key, terrain, GameState.flags)
+	_read_exits(entries, stage.place.words)
 	_light_up()
 	marina.wear(VinylCharacter.marina_look())
 	marina.scale = Vector3.ONE
@@ -397,6 +415,14 @@ func _shut() -> bool:
 	return preview_mode or _transitioning or hud == null or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy()
 
 
+const SETTLE: float = 0.34           ## seconds
+
+## One touches anywhere to close a talk or a menu, often once too many: that touch only closes, it never makes her walk
+## nor use what happens to be under the finger.
+func _just_shut() -> bool:
+	return _time - _shut_at < SETTLE
+
+
 # ---------- without a finger ----------
 ## the arrows lead her; the little star shows what the main key is for
 func pilot_level() -> int:
@@ -404,7 +430,7 @@ func pilot_level() -> int:
 
 
 func pilot_act() -> bool:
-	if _held_by_gust or not _pending.is_empty():
+	if _held_by_gust or not _pending.is_empty() or _just_shut():
 		return true
 	_keys_wait = true
 	if not _near.is_empty():
@@ -512,6 +538,7 @@ func _forget_near() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _shut():
+		_shut_at = _time
 		_reset_pointer_state()
 		return
 	# the mouse arrives as a finger too (emulate_touch_from_mouse): only its wheel is read here
@@ -519,6 +546,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
 		_still_t = 0.0
 		if st.pressed:
+			if _just_shut():
+				return                # until this finger is lifted it is nobody's
 			_touches[st.index] = st.position
 			if _touches.size() == 1:
 				_gesture = "tap"
@@ -531,7 +560,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				var p: Array = _touches.values()
 				_pinch = maxf(1.0, (p[0] as Vector2).distance_to(p[1]))
 				_pinch_at = ((p[0] as Vector2) + (p[1] as Vector2)) * 0.5
-		else:
+		elif _touches.has(st.index):
 			_touches.erase(st.index)
 			if _gesture == "pinch" and _touches.size() == 1:
 				_gesture = "pan"
@@ -620,31 +649,75 @@ func _find_target(at: Vector2) -> Dictionary:
 		if d < bd:
 			bd = d
 			best = {"spot": s}
-	for ex in _exits:
-		var p: Vector3 = ex["pos"]
-		var d: float = cam.unproject_position(p + Vector3(0, 0.19, 0)).distance_to(at) / (clampf(34.0 * big * 0.95, 30.0, 74.0) * per)
-		if d < bd:
-			bd = d
-			best = {"exit": ex}
 	if not best.is_empty():
 		best["d"] = bd
 		return best
-	# any part of the road that leaves the place is the way out
+	# the way out: its sign, or any part of the road beyond it. On this side of the sign she only walks
 	var w: Variant = terrain.pick(cam, at)
-	if w is Vector3:
-		for ex in _exits:
-			if ex.has("road") and _on_road(ex, w as Vector3):
-				return {"exit": ex, "d": 0.9}
+	for ex in _exits:
+		if _on_sign(ex, at) or w is Vector3 and _beyond(ex, w as Vector3, at):
+			return {"exit": ex, "d": 0.9}
 	return {}
 
 
-func _on_road(ex: Dictionary, w: Vector3) -> bool:
-	var r: Vector4 = ex["road"]
+## the name of each place as it is written on the signs along the roads
+const ON_SIGNS: Dictionary = {
+	"vila": "Vila", "bosque": "Bosque", "praia": "Praia", "tunel": "Mina", "feira": "Feira", "cratera": "Cratera",
+	"piramide": "Pirâmide", "deserto": "Deserto", "bagatelle": "Bagatelle", "marte": "Champ de Mars",
+	"cais": "Cais do Relógio", "notredame": "Notre-Dame",
+}
+
+## which way each exit leaves, and where its sign stands
+func _read_exits(entries: Dictionary, words: Array) -> void:
+	for ex in _exits:
+		var p: Vector3 = ex["pos"]
+		var out: Vector2
+		if ex.has("road"):
+			out = Vector2((ex["road"] as Vector4).x, (ex["road"] as Vector4).y)
+		else:
+			var from: Vector3 = entries.get(ex["to"], entries["mapa"])
+			var d: Vector2 = Vector2(p.x - from.x, p.z - from.z)
+			out = Vector2(signf(d.x), 0.0) if absf(d.x) > absf(d.y) else Vector2(0.0, signf(d.y))
+		ex["out"] = out
+		ex["gate"] = -0.6 if ex.has("road") else -0.4        # from here on, a touch is on the way out
+		for q: Dictionary in words:
+			var m: Array = q["m"]
+			var c: Vector3 = Vector3(m[3], m[11], m[7])
+			if str(q["t"]) == str(ON_SIGNS.get(ex["to"], "")) and Vector2(c.x - p.x, c.z - p.z).length() < 3.6:
+				var h: float = absf(float(q["h"]))
+				if ex.has("road"):
+					ex["gate"] = minf(-0.3, _out_of(ex, c).x + 0.25)
+				ex["sign"] = [c, Vector3(m[0], m[8], m[4]).normalized() * (0.17 + 0.24 * h * str(I18n.t(str(q["t"]))).length()), Vector3(0.0, 0.7 * h + 0.09, 0.0)]
+
+
+## how far out of the place a point of the ground is (0: where the exit is), and how far from the middle of the way
+func _out_of(ex: Dictionary, w: Vector3) -> Vector2:
+	var out: Vector2 = ex["out"]
+	var d: Vector2 = Vector2(w.x - (ex["pos"] as Vector3).x, w.z - (ex["pos"] as Vector3).z)
+	return Vector2(d.dot(out), absf(d.cross(out)))
+
+
+func _beyond(ex: Dictionary, w: Vector3, at: Vector2) -> bool:
+	var q: Vector2 = _out_of(ex, w)
+	if ex.has("road"):
+		return q.x > ex["gate"] and q.y < clampf(1.35 + q.x * 0.5, 1.15, 2.3)
+	# a door, the mouth of a cave: what is drawn over it counts too
 	var p: Vector3 = ex["pos"]
-	var u: float = (w.x - r.z) * r.x if r.x != 0.0 else (w.z - r.z) * r.y
-	var v: float = absf(w.z - r.w) if r.x != 0.0 else absf(w.x - r.w)
-	var e: float = (p.x - r.z) * r.x if r.x != 0.0 else (p.z - r.z) * r.y
-	return u > -0.35 and v < 2.1 or u > e - 2.3 and u <= -0.35 and v < 1.1
+	var r: float = clampf(27.0 * camera_rig._s, 30.0, 56.0) * camera_rig._per
+	return q.x > ex["gate"] and minf(camera_rig.camera.unproject_position(p).distance_to(at), camera_rig.camera.unproject_position(p + Vector3(0, 0.8, 0)).distance_to(at)) < r
+
+
+func _on_sign(ex: Dictionary, at: Vector2) -> bool:
+	if not ex.has("sign"):
+		return false
+	var c: Vector3 = ex["sign"][0]
+	var wide: Vector3 = ex["sign"][1]
+	var high: Vector3 = ex["sign"][2]
+	var cam: Camera3D = camera_rig.camera
+	var a: Vector2 = cam.unproject_position(c - wide)
+	var b: Vector2 = cam.unproject_position(c + wide)
+	var up: float = absf(cam.unproject_position(c + high).y - cam.unproject_position(c).y)
+	return Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) < up + 7.0 * camera_rig._per
 
 
 ## some things can only be used at certain moments
@@ -875,6 +948,7 @@ func _process(delta: float) -> void:
 		camera_rig.walking = false
 		camera_rig.way_left = 0.0
 		_still_t = 0.0
+		_shut_at = _time
 		return
 	if _told != current_place:
 		_told = current_place
@@ -921,6 +995,7 @@ func _walk(delta: float) -> void:
 	_speed = minf(most, _speed + delta * most * 5.0)
 	var step: float = _speed * delta
 	if kb != Vector2.ZERO:
+		step = minf(step, 0.34)            # after a picture that took too long she does not jump over things, nor stop short of them
 		# round trees and along walls: she takes the way that turns the least from where the arrow points
 		for turn: float in SLIDES:
 			var d: Vector3 = go.rotated(Vector3.UP, turn)
@@ -998,9 +1073,11 @@ func _check_auto_exits() -> void:
 		_exit_left = ""
 	if _exit_cooldown > 0.0 or _is_story_busy():
 		return
+	var h: Vector2 = Vector2(camera_rig.heading.x, camera_rig.heading.z)
 	for ex in _exits:
-		var p: Vector3 = ex["pos"]
-		if Vector2(marina.position.x - p.x, marina.position.z - p.z).length() < (1.05 if keys else 0.55):
+		var q: Vector2 = _out_of(ex, marina.position)
+		# only on her way out: who has just come in and turns to the place is not leaving it
+		if q.x > (-0.95 if keys else -0.2) and q.y < 1.15 and h.dot(ex["out"]) > 0.35:
 			if keys:
 				_exit_left = str(ex["id"])
 				_keys_wait = true

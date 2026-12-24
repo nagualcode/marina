@@ -14,9 +14,9 @@ const LUMINHOS: int = 5
 ## alone does not say it) and its own words for listening, playing, missing, going on and winning
 const BEADS: float = 27.0          ## from one bead to the next
 const GAMES: Dictionary = {
-	"musicbox": {"title": "Caixinha de Música", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "voice": "bell", "play": "Agora toque nas pedrinhas para lembrar", "bad": "Quase! Escute mais uma vez...", "good": "É essa a canção!"},
-	"chimes": {"title": "Sinos de vento", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "voice": "bell", "hear": "Escute a canção da caixinha...", "play": "Toque a canção da caixinha", "bad": "Fufufu! O vento embaralhou... de novo!", "good": "O vento parou para escutar!"},
-	"frogs": {"title": "Coral dos sapos", "notes": [55, 60, 64, 67], "rounds": [[0, 1, 2], [2, 1, 0, 3], [0, 2, 1, 3, 2]], "voice": "frog", "names": ["Dó", "Sol", "Mi", "Ré"], "hear": "Escute o coral...", "play": "Sua vez de reger!", "bad": "Um sapo desafinou! De novo...", "next": "Croac! Mais uma!", "good": "Que coral!"},
+	"musicbox": {"title": "Caixinha de Música", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "play": "Agora toque nas pedrinhas para lembrar", "bad": "Quase! Escute mais uma vez...", "good": "É essa a canção!"},
+	"chimes": {"title": "Sinos de vento", "notes": BOX_NOTES, "rounds": [BOX_SEQ], "hear": "Escute a canção da caixinha...", "play": "Toque a canção da caixinha", "bad": "Fufufu! O vento embaralhou... de novo!", "good": "O vento parou para escutar!"},
+	"frogs": {"title": "Coral dos sapos", "notes": [55, 60, 64, 67], "rounds": [[0, 1, 2], [2, 1, 0, 3], [0, 2, 1, 3, 2]], "names": ["Dó", "Sol", "Mi", "Ré"], "hear": "Escute o coral...", "play": "Sua vez de reger!", "bad": "Um sapo desafinou! De novo...", "next": "Croac! Mais uma!", "good": "Que coral!"},
 	"cook": {"title": "Receita da Dona Broa", "notes": BOX_NOTES, "rounds": [[0, 1, 2], [0, 1, 2, 3], [0, 1, 2, 3, 4]], "names": ["Ovo", "Açúcar", "Leite", "Farinha", "Canela"], "hear": "Olhe a ordem...", "play": "Sua vez: na mesma ordem!", "bad": "Quase! A ordem é outra...", "next": "Isso! Agora o resto da massa...", "good": "Que cheirinho bom!", "eye": true},
 	"rhythm": {"title": "O ritmo da Feira Funk", "notes": [55, 60, 62, 67], "rounds": [[0, 1, 2], [0, 2, 1, 3], [0, 1, 3, 2, 1]], "names": ["TUM", "TÁ", "BUM", "FUNK"], "hear": "Escute o Tum-Tum...", "bad": "Ops! De novo...", "good": "O groove voltou!"},
 	"dance": {"title": "Passinho com a Vó Disco", "notes": [60, 64, 67, 72], "rounds": [[0, 2, 1, 3], [3, 1, 2, 0, 3]], "hear": "Olhe os passos da Vó Disco...", "play": "Dance igualzinho!", "bad": "Tropeçou! Mais uma vez...", "next": "Que gingado!", "good": "Rainha da pista!", "eye": true},
@@ -26,7 +26,7 @@ const GAMES: Dictionary = {
 	"crank": {"title": "Dar corda na Nave", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2, 3], [0, 1, 2, 3, 2, 3]], "good": "A caixinha cantou!"},
 	"trunk": {"title": "O baú da Vovó Celeste", "notes": [60, 62, 64, 67], "rounds": [[0, 1, 2, 3]], "names": ["Xale", "Cartas", "Fita", "Estojo"], "eye": true},
 	"bochas": {"title": "Bochas na Place Dauphine", "notes": [58, 62, 65], "rounds": [[0, 2, 1], [2, 1, 2, 0]], "names": ["Perto", "Meio", "Alvo"], "eye": true},
-	"bell_chimes": {"title": "Os sinos de Notre-Dame", "notes": [55, 59, 62, 67, 71], "rounds": [[0, 2, 4], [4, 3, 1, 2, 0]], "voice": "bell", "hear": "O colar canta...", "play": "Toque os sinos igual ao colar", "bad": "Quase! Escute de novo...", "next": "Isso! Tem mais...", "good": "A catedral inteira ouviu!"},
+	"bell_chimes": {"title": "Os sinos de Notre-Dame", "notes": [55, 59, 62, 67, 71], "rounds": [[0, 2, 4], [4, 3, 1, 2, 0]], "hear": "O colar canta...", "play": "Toque os sinos igual ao colar", "bad": "Quase! Escute de novo...", "next": "Isso! Tem mais...", "good": "A catedral inteira ouviu!"},
 	"rings": {"title": "Argolas do Carrossel", "notes": [60, 64, 67, 72], "rounds": [[0, 1, 2], [2, 0, 3, 1]], "good": "Bravíssimo!", "eye": true},
 	"paints": {"title": "O azul da hora azul", "notes": [60, 63, 67, 70], "rounds": [[0, 1, 2], [0, 2, 1, 3]], "names": ["Anil", "Cobalto", "Céu", "Luz"], "good": "A hora azul!", "eye": true},
 	"varnish": {"title": "Envernizar o 14-bis", "notes": [60, 62, 64, 67], "rounds": [[0, 1, 2, 3], [3, 2, 1, 0]], "names": ["Asa E", "Centro", "Asa D", "Leme"], "good": "Lisinha que nem casca de besouro!", "eye": true},
@@ -388,18 +388,35 @@ func _color(k: int) -> Color:
 	return _art.colors[k] if _art != null and k < _art.colors.size() else Color(BOX_COLS[k % BOX_COLS.size()])
 
 
+## who plays each challenge: [player, how far from the written note, how strong]. A list inside the list: one for each piece
+const VOICES: Dictionary = {
+	"musicbox": [["bell", 12, 0.62], ["kal", 0, 0.34]],
+	"chimes": [["bell", 0, 0.85], ["bell", 12, 0.16], ["kal", -12, 0.22]],
+	"frogs": [["wah", 0, 1.68], ["reed", 0, 1.26], ["rub", 0, 0.71]],
+	"cook": [[["wood", 16, 0.39], ["kal", 0, 0.58]], [["shaker", 0, 0.94], ["bell", 0, 0.39]], [["drip", 0, 0.62], ["ep", 0, 0.47]], [["whisper", 0, 0.7], ["rub", 0, 0.58]], [["shaker", 0, 0.78], ["harp", 0, 0.43], ["bell", 12, 0.16]]],
+	"rhythm": [[["kick2", 0, 0.86], ["fbass", -24, 0.29]], [["snare", 0, 0.94], ["fbass", -24, 0.22]], [["tom", 0, 0.58], ["fbass", -24, 0.29]], [["prato", 0, 0.86], ["clap", 0, 0.58], ["fbass", -24, 0.29]]],
+	"dance": [[["fbass", -24, 0.39], ["ep", 0, 0.3], ["kick2", 0, 0.39]], [["fbass", -24, 0.39], ["ep", 0, 0.3], ["clap", 0, 0.39]], [["fbass", -24, 0.39], ["ep", 0, 0.3], ["kick2", 0, 0.39]], [["fbass", -24, 0.39], ["ep", 0, 0.3], ["clap", 0, 0.39]]],
+	"breathe": [["whisper", 0, 1.9], ["str", 0, 1.33], ["vox", 0, 0.57], ["bell", 12, 0.38]],
+	"dunes": [["bell", 0, 0.7], ["kal", -12, 0.4], ["vox", -12, 0.5]],
+	"floor": [["ep", 12, 0.4], ["ep", 0, 0.22], ["clap", 0, 0.18]],
+	"crank": [["bell", 12, 0.54], ["kal", 0, 0.31], ["ep", -12, 0.14]],
+	"trunk": [["harp", 0, 0.7], ["bell", 12, 0.35]],
+	"bochas": [["wood", -7, 0.56], ["pan", 0, 0.35], ["kal", 12, 0.17]],
+	"bell_chimes": [["bell", 0, 0.77], ["bell", 12, 0.26], ["pan", -12, 0.26]],
+	"rings": [["bell", 12, 0.5], ["vibe", 0, 0.5], ["kal", 0, 0.3]],
+	"paints": [["drip", 0, 0.7], ["kal", 0, 0.5], ["vibe", 0, 0.4]],
+	"varnish": [["swish", 0, 1.2], ["rub", 0, 0.7], ["pan", 0, 0.25]],
+	"watch": [["rim", 0, 0.7], ["wood", 12, 0.4], ["bell", 12, 0.4], ["pno", 0, 0.4]],
+}
+
+
 func _sound(k: int) -> void:
 	var note: int = int((_game["notes"] as Array)[k])
-	match str(_game.get("voice", "")):
-		"bell":
-			SynthAudio.play_note("bell", note + 12, 0.58)
-			SynthAudio.play_note("kal", note, 0.30)
-		"frog":
-			SynthAudio.play_note("rub", note, 0.56)
-			SynthAudio.play_note("wood", note - 12, 0.32)
-		_:
-			SynthAudio.play_note("rub", note, 0.56)
-			SynthAudio.play_note("kal", note + 12, 0.22)
+	var who: Array = VOICES.get(_kind, VOICES["musicbox"])
+	if (who[0] as Array)[0] is Array:
+		who = who[k]
+	for q: Array in who:
+		SynthAudio.play_note(q[0], note + int(q[1]), q[2])
 
 
 func _strike(k: int) -> void:

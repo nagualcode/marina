@@ -111,6 +111,156 @@ func _controls(gs: Node, i18n: Node) -> void:
 	gs.call("reset_chapter", 1)
 
 
+func _sound(audio: Node, gs: Node) -> void:
+	var songs: Dictionary = audio.get("SONGS")
+	var short: Array[String] = []
+	for id: String in songs:
+		var ogg: AudioStreamOggVorbis = load("res://audio/musicas/%s.ogg" % id) as AudioStreamOggVorbis
+		if ogg == null or ogg.get_length() < 9.0:
+			short.append(id)
+			continue
+		audio.call("prepare", ogg)
+		var loop: float = 60.0 * ogg.beat_count / ogg.bpm
+		if not ogg.loop or absf(ogg.get_length() - loop - 8192.0 / 44100.0) > 0.03 or not ogg.tags.has("looplength"):
+			short.append(id)
+	_assert(songs.size() == 25 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
+	var mute: Array[String] = []
+	gs.call("reset_chapter", 1)
+	for flags: Array in [[], ["final", "final_pico", "groove", "festa", "cap2", "envernizado"], ["cap3"]]:
+		for f: String in flags:
+			gs.call("set_flag", f, true)
+		for place: String in Ch1Places.PLACES:
+			if not songs.has(str(gs.call("get_music_for_place", place))):
+				mute.append(place)
+	gs.call("reset_chapter", 1)
+	_assert(mute.is_empty(), "Every place has its song, before and after the party %s" % str(mute))
+
+	var bank: NoteBank = load("res://audio/notas.res") as NoteBank
+	var missing: Array[String] = []
+	for game: String in MinigameOverlay.VOICES:
+		var who: Array = MinigameOverlay.VOICES[game]
+		var pieces: Array = who if (who[0] as Array)[0] is Array else [who]
+		if pieces.size() > 1 and pieces.size() != (MinigameOverlay.GAMES[game]["notes"] as Array).size():
+			missing.append(game)
+		for one: Array in pieces:
+			for q: Array in one:
+				if bank.nearest(str(q[0]), 60).is_empty() or not bank.levels.has(str(q[0])):
+					missing.append(str(q[0]))
+	for game: String in MinigameOverlay.GAMES:
+		if game != "luminhos" and not MinigameOverlay.VOICES.has(game):
+			missing.append(game)
+	for who: String in ["rub", "wood", "bell", "kal", "shaker", "whisper", "swish"]:
+		if bank.nearest(who, 72).is_empty():
+			missing.append(who)
+	_assert(missing.is_empty(), "The band has every instrument the challenges and the interface ask for %s" % str(missing))
+	audio.call("play_song", "vila")
+	_assert(str(audio.get("current_song")) == "vila", "A song is on")
+	audio.call("stop_song")
+	_assert(str(audio.get("current_song")) == "", "And it stops")
+
+
+## a finger as the engine tells it: first as the button of a mouse, then as itself
+func _touch(at: Vector2, down: bool) -> void:
+	var m: InputEventMouseButton = InputEventMouseButton.new()
+	m.device = InputEvent.DEVICE_ID_EMULATION
+	m.position = at
+	m.global_position = at
+	m.button_index = MOUSE_BUTTON_LEFT
+	m.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	m.pressed = down
+	root.push_input(m, true)
+	var e: InputEventScreenTouch = InputEventScreenTouch.new()
+	e.position = at
+	e.pressed = down
+	root.push_input(e, true)
+
+
+## the way out of a place begins at its sign, and a touch that closes something does nothing else
+func _usability(w: WorldScene, gs: Node) -> void:
+	for key: String in Ch1Places.ALL_KEYS:
+		w._build_place_contents(key, "mapa")
+		var entries: Dictionary = Ch1Places.get_place(key)["entries"]
+		for ex: Dictionary in w._exits:
+			var out: Vector3 = Vector3(ex["out"].x, 0.0, ex["out"].y)
+			var name: String = "%s > %s" % [key, ex["to"]]
+			if not ex.has("road"):
+				_assert(is_equal_approx(out.length(), 1.0), "The door %s knows which way it leaves" % name)
+				continue
+			var stand: Vector3 = w._past_the_sign(ex, entries.get(ex["to"], entries["mapa"]))
+			var ok: bool = w.terrain.is_walkable(stand) and not w._beyond(ex, stand, Vector2.ZERO)
+			for step: float in [0.3, 0.8, 1.6, 2.6]:
+				ok = ok and not w._beyond(ex, stand - out * step, Vector2.ZERO)
+			_assert(ok, "Coming in by %s, what lies ahead is not the way back" % name)
+			if ex.has("sign"):
+				_assert(w._out_of(ex, stand).x < w._out_of(ex, ex["sign"][0]).x, "Coming in by %s, the sign is behind her" % name)
+			_assert(w._beyond(ex, ex["pos"], Vector2.ZERO) and w._beyond(ex, (ex["pos"] as Vector3) + out * 1.5, Vector2.ZERO), "The road %s is the way out" % name)
+
+	gs.call("reset_chapter", 1)
+	gs.call("set_flag", "intro_seen", true)
+	root.size = Vector2i(720, 1280)
+	w._build_place_contents("vila", "mapa")
+	for _i in 90:                     # the opening of the chapter has been waiting for somebody to turn its pages
+		if w.hud._story_backdrop.visible:
+			w.hud._story_btn_picked.emit(0)
+		elif w.hud.is_talking():
+			w.hud._finish_typing()
+			w.hud._advance()
+		await tree.process_frame
+	await tree.create_timer(0.5).timeout
+	var ground: Vector2 = w.camera_rig.camera.unproject_position(w.marina.position + Vector3(1.6, 0.0, 1.6))
+	w.hud.say("vovo", "Oi!")
+	await tree.process_frame
+	w.hud._finish_typing()
+	_touch(ground, true)
+	await tree.process_frame
+	_touch(ground, false)
+	await tree.process_frame
+	_assert(not w.hud.is_talking() and w._walk_path.is_empty() and w._pending.is_empty(), "The touch that closes a talk does not make her walk")
+	_touch(ground, true)
+	_touch(ground, false)
+	await tree.process_frame
+	_assert(w._walk_path.is_empty(), "Nor does the one that comes right after it")
+	w.hud.open_menu()
+	await tree.process_frame
+	_touch(Vector2(6.0, 300.0), true)
+	_touch(Vector2(6.0, 300.0), false)
+	await tree.process_frame
+	_assert(not w.hud.is_modal_open() and w._walk_path.is_empty(), "A touch outside the menu closes it, and only that")
+	await tree.create_timer(0.5).timeout
+	_touch(ground, true)
+	_touch(ground, false)
+	await tree.process_frame
+	_assert(not w._walk_path.is_empty(), "A moment later a touch on the ground is a walk again")
+	w._stop_walking()
+
+
+## every text of the stories exists in the four languages, in letters that the fonts have
+func _texts(i18n: Node) -> void:
+	i18n.call("_ensure_dict_loaded")
+	var dict: Dictionary = i18n.get("_dict")
+	var say: RegEx = RegEx.create_from_string("(?:_say\\(\"\\w+\", (?:I18n\\.t\\()?|show_toast\\((?:\"★ \" \\+ )?|_egg\\(\"\\w+\", |\"(?:text|title|name|desc)\": |return |ask\\(\"\\w+\", )\"((?:[^\"\\\\]|\\\\.)*)\"")
+	var missing: PackedStringArray = PackedStringArray()
+	var many: int = 0
+	for f: String in ["story/ch1_story", "story/ch2_story", "story/ch3_story", "core/game_state"]:
+		for m: RegExMatch in say.search_all(FileAccess.get_file_as_string("res://scripts/%s.gd" % f)):
+			var t: String = m.get_string(1).c_unescape()
+			if not t.contains(" ") or t.contains("://") or t.begins_with("★"):
+				continue
+			many += 1
+			if not dict.has(t) or (dict[t] as Array).size() != 3 or (dict[t] as Array).has(""):
+				missing.append(t)
+	_assert(many > 280 and missing.is_empty(), "The %d texts of the stories exist in the four languages %s" % [many, " | ".join(missing)])
+	var font: Font = UiTheme.get_font()
+	var strange: String = ""
+	for k: String in dict:
+		for t: String in dict[k] + [k]:
+			for i in t.length():
+				var c: int = t.unicode_at(i)
+				if c > 32 and c != 0xa0 and not UiTheme.FONT_LATIN.has_char(c) and not UiTheme.FONT_CJK.has_char(c) and not strange.contains(t[i]):
+					strange += t[i]
+	_assert(font != null and strange == "", "The fonts have every letter of every text %s (tools/fontes.py)" % strange)
+
+
 func run(p_tree: SceneTree) -> void:
 	tree = p_tree
 	root = tree.root
@@ -202,17 +352,10 @@ func run(p_tree: SceneTree) -> void:
 				_assert(rmount.scale.is_equal_approx(Vector3.ONE), "Sopro rider mount stays unscaled (1,1,1) when cloud_scale=4.2")
 		vc.free()
 
-	# 5. SynthAudio PCM & all 7 Chapter 1 songs tests
+	# 5. the band: a seamless recording for each place and moment, and the notes that the interface and the challenges ask for
 	_assert(audio_node != null, "SynthAudio autoload present")
 	if audio_node != null:
-		for inst in ["bell", "pno", "vibe", "bass", "kal", "pan"]:
-			var wav: AudioStreamWAV = audio_node.call("synthesize_note", inst, 64) as AudioStreamWAV
-			_assert(wav != null and wav.data.size() > 2000, "SynthAudio '%s' WAV bytes=%d" % [inst, wav.data.size() if wav != null else 0])
-		for song_name in ["title", "vila", "festa", "bosque", "praia", "tunel", "colina"]:
-			audio_node.call("play_song", song_name)
-			var ev_cnt: int = int(audio_node.call("get_song_event_count"))
-			_assert(ev_cnt > 10, "SynthAudio song '%s' scheduled events=%d" % [song_name, ev_cnt])
-		audio_node.call("stop_song")
+		_sound(audio_node, gs)
 
 	# 6. GameState 10 secrets, item validation & progression hints tests
 	_assert(gs != null, "GameState autoload present")
@@ -239,12 +382,22 @@ func run(p_tree: SceneTree) -> void:
 	_assert(pace_node != null, "PaceManager autoload present")
 	if pace_node != null:
 		for t_idx in 6:
-			pace_node.call("set_tier", t_idx, false)
+			pace_node.call("set_tier", t_idx)
 			var cfg: Dictionary = pace_node.call("get_tier_settings") as Dictionary
 			_assert(float(cfg.get("scale", 0.0)) > 0.5, "PACE tier %d valid scale=%.2f" % [t_idx, float(cfg.get("scale", 0.0))])
-		pace_node.call("set_mode", 1) # Mode.HIGH -> tier 1 (HIGH), not ULTRA
-		_assert(int(pace_node.get("tier")) == 1, "PaceManager Mode.HIGH maps to tier 1 (HIGH)")
-		pace_node.call("set_mode", 0)
+		# nobody chooses the quality: late pictures make the game ask for less, time to spare for more
+		var real: bool = bool(pace_node.get("_is_software_or_headless"))
+		pace_node.set("_is_software_or_headless", false)
+		pace_node.call("set_tier", 1)
+		for _i in 240:
+			pace_node.call("_process", 0.034)
+		var low: int = int(pace_node.get("tier"))
+		_assert(low > 1, "Late pictures bring the detail down by themselves (level %d)" % low)
+		for _i in 6000:
+			pace_node.call("_process", 1.0 / 60.0)
+		_assert(int(pace_node.get("tier")) < low, "And time to spare brings it back (level %d)" % int(pace_node.get("tier")))
+		pace_node.set("_is_software_or_headless", real)
+		pace_node.call("set_tier", 1)
 
 	# 8. Scene lifecycle & autoload signal disconnect tests (TitleScreen mount -> free -> signal emit)
 	var t_scene: PackedScene = load("res://scenes/title_screen.tscn") as PackedScene
@@ -329,11 +482,11 @@ func run(p_tree: SceneTree) -> void:
 		i18n_n.call("set_lang", "pt")
 	var pace_n: Node = root.get_node_or_null("PaceManager")
 	if pace_n != null:
-		pace_n.call("set_tier", 5, false)
+		pace_n.call("set_tier", 5)
 		_assert(float(pace_n.call("get_scatter_ratio")) == 0.0, "PACE BATTERY tier sets scatter ratio to 0.0")
 		_assert(not bool(pace_n.call("is_postfx_enabled")), "PACE BATTERY tier disables post-FX")
 		_assert(float(pace_n.call("get_subviewport_interval")) > 0.05, "PACE BATTERY tier throttles SubViewports")
-		pace_n.call("set_tier", 1, false)
+		pace_n.call("set_tier", 1)
 		_assert(float(pace_n.call("get_scatter_ratio")) == 1.0, "PACE HIGH tier restores scatter ratio to 1.0")
 		_assert(bool(pace_n.call("is_postfx_enabled")), "PACE HIGH tier enables post-FX")
 
@@ -359,13 +512,6 @@ func run(p_tree: SceneTree) -> void:
 		_assert(vc2.get_child_count() > 0, "Ch2/3 VinylCharacter '%s' builds geometry cleanly" % cid)
 		vc2.free()
 
-	if audio_node != null:
-		for sname in ["cratera", "feira", "jardim", "deserto", "piramide", "sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"]:
-			audio_node.call("play_song", sname)
-			var ec: int = int(audio_node.call("get_song_event_count"))
-			_assert(ec > 8, "SynthAudio Ch2/3 song '%s' scheduled events=%d" % [sname, ec])
-		audio_node.call("stop_song")
-
 	if gs != null:
 		gs.call("reset_chapter", 2)
 		_assert(int(gs.get("chapter")) == 2 and str(gs.get("place")) == "cratera", "GameState reset_chapter(2) starts at cratera")
@@ -375,9 +521,11 @@ func run(p_tree: SceneTree) -> void:
 		_assert(str(gs.call("get_hint")).length() > 8, "GameState Ch3 hint present")
 		gs.call("reset_chapter", 1)
 
+	await _usability(w_inst as WorldScene, gs)
 	w_inst.queue_free()
 	await tree.process_frame
 	await _controls(gs, i18n_node)
+	_texts(i18n_node)
 
 	print("=== Summary: %d passed, %d failed ===" % [passed, failed])
 	tree.quit(0 if failed == 0 else 1)

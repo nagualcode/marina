@@ -7,6 +7,7 @@ signal map_requested()
 signal restart_requested()
 signal title_requested()
 signal item_tapped(item_id: String)
+signal closed()                     ## a talk, a page or the pause card has just left the world free
 signal _dlg_finished()
 signal _choice_picked(idx: int)
 signal _story_btn_picked(idx: int)
@@ -28,8 +29,6 @@ var _btn_sound: Button
 var _toast_panel: PanelContainer
 var _toast_label: Label
 var _toast_small: Label
-var _telemetry_panel: PanelContainer
-var _telemetry_label: Label
 var _bag: HFlowContainer
 
 var _dlg_catcher: Control
@@ -58,10 +57,7 @@ var _menu_resume: Button
 var _menu_map: Button
 var _menu_sound: Button
 var _menu_lang_btns: Array[Button] = []
-var _menu_qual_lbl: Label
-var _menu_qual_btns: Array[Button] = []
 var _menu_bag: Button             ## only for those who play with keys
-var _menu_fps_btn: Button
 var _menu_restart: Button
 var _menu_home: Button
 
@@ -91,7 +87,6 @@ var _toast_timer: float = 0.0
 var _toast_fall: Tween
 var _bag_open: bool = false          ## the arrows are choosing a thing in the bag
 var _got_timer: float = 0.0
-var _telemetry_accum: float = 0.0
 var _sv_accum: float = 0.0
 var _t: float = 0.0
 var _bag_seen: Dictionary = {}
@@ -102,7 +97,6 @@ func _ready() -> void:
 	_build_ui()
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	PaceManager.quality_changed.connect(_on_quality_changed)
-	PaceManager.telemetry_toggled.connect(_on_telemetry_toggled)
 	I18n.language_changed.connect(_on_language_changed)
 	GameState.inventory_changed.connect(refresh_inventory)
 	SynthAudio.sound_toggled.connect(_on_sound_toggled)
@@ -121,8 +115,6 @@ func _exit_tree() -> void:
 		PaceManager.layout_changed.disconnect(_on_layout_changed)
 	if PaceManager.quality_changed.is_connected(_on_quality_changed):
 		PaceManager.quality_changed.disconnect(_on_quality_changed)
-	if PaceManager.telemetry_toggled.is_connected(_on_telemetry_toggled):
-		PaceManager.telemetry_toggled.disconnect(_on_telemetry_toggled)
 	if I18n.language_changed.is_connected(_on_language_changed):
 		I18n.language_changed.disconnect(_on_language_changed)
 	if GameState.inventory_changed.is_connected(refresh_inventory):
@@ -144,12 +136,6 @@ func _on_language_changed(_lang: String) -> void:
 
 
 func _on_sound_toggled(_enabled: bool) -> void:
-	_refresh_labels()
-
-
-func _on_telemetry_toggled(enabled: bool) -> void:
-	if _telemetry_panel != null:
-		_telemetry_panel.visible = enabled
 	_refresh_labels()
 
 
@@ -204,14 +190,6 @@ func _build_ui() -> void:
 	tv.add_child(_toast_small)
 	_toast_panel.add_child(tv)
 	_safe.add_child(_toast_panel)
-
-	_telemetry_panel = PanelContainer.new()
-	_telemetry_panel.add_theme_stylebox_override("panel", UiTheme.box(Color(0.22, 0.16, 0.20, 0.72), 12, Color.TRANSPARENT, 0, 10, 3, 0))
-	_telemetry_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_telemetry_label = Label.new()
-	UiTheme.style_label(_telemetry_label, Color("#fff8e8"), 12)
-	_telemetry_panel.add_child(_telemetry_label)
-	_safe.add_child(_telemetry_panel)
 
 	# what she has just been given
 	_got_panel = PanelContainer.new()
@@ -419,6 +397,10 @@ func _build_menu_modal() -> void:
 	_full(_menu_backdrop)
 	_menu_backdrop.visible = false
 	_menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_menu_backdrop.gui_input.connect(func(e: InputEvent) -> void:        # anywhere outside the card is a way out
+		if e is InputEventMouseButton and e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			close_menu()
+	)
 	_root.add_child(_menu_backdrop)
 
 	_menu_card = PanelContainer.new()
@@ -474,13 +456,6 @@ func _build_menu_modal() -> void:
 		open_bag()
 	)
 	grid.add_child(_menu_bag)
-	_menu_fps_btn = _wide_button("", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
-	_menu_fps_btn.pressed.connect(func() -> void:
-		PaceManager.set_show_telemetry(not PaceManager.show_telemetry)
-		SynthAudio.play_sfx("tap")
-		_refresh_labels()
-	)
-	grid.add_child(_menu_fps_btn)
 
 	var lang_row: HBoxContainer = HBoxContainer.new()
 	lang_row.add_theme_constant_override("separation", 7)
@@ -497,22 +472,6 @@ func _build_menu_modal() -> void:
 		)
 		lang_row.add_child(b)
 		_menu_lang_btns.append(b)
-
-	var qual_row: HBoxContainer = HBoxContainer.new()
-	qual_row.add_theme_constant_override("separation", 7)
-	mv.add_child(qual_row)
-	_menu_qual_btns.clear()
-	for qm in [PaceManager.Mode.AUTO, PaceManager.Mode.HIGH, PaceManager.Mode.MEDIUM, PaceManager.Mode.LOW]:
-		var qb: Button = Button.new()
-		qb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		qb.custom_minimum_size = Vector2(0, 38)
-		qb.pressed.connect(func() -> void:
-			PaceManager.set_mode(qm)
-			SynthAudio.play_sfx("tap")
-			_refresh_labels()
-		)
-		qual_row.add_child(qb)
-		_menu_qual_btns.append(qb)
 
 
 # ---------- where everything goes ----------
@@ -537,8 +496,6 @@ func _on_layout_changed(info: Dictionary) -> void:
 	_btn_pause.position = Vector2.ZERO
 	_btn_map.position = Vector2(room.x - 46.0, 0.0)
 	_btn_sound.position = Vector2(room.x - 100.0, 0.0)
-	_telemetry_panel.position = Vector2(0.0, 56.0)
-	_telemetry_panel.visible = PaceManager.show_telemetry
 	_place_bag()
 	_place_dialogue()
 	_place_menu()
@@ -618,8 +575,14 @@ func _place_menu() -> void:
 	var lying: bool = sz.x > sz.y
 	var grid: GridContainer = _menu_card.get_node("Column/Keys") as GridContainer
 	grid.columns = 2 if lying else 1
+	# side by side, the others make even rows only when this one has a row of its own
+	var alone: bool = lying and not _menu_bag.visible
+	var home: Node = grid.get_parent() if alone else grid
+	if _menu_resume.get_parent() != home:
+		_menu_resume.reparent(home, false)
+		home.move_child(_menu_resume, 1 if alone else 0)
 	var wide: float = minf(sz.x - 32.0, 560.0 if lying else 340.0)
-	for b: Button in [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag, _menu_fps_btn]:
+	for b: Button in [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag]:
 		b.custom_minimum_size = Vector2(0.0, 44.0 if lying else 46.0)
 		(b.get_node("Icon") as Control).position.y = b.custom_minimum_size.y * 0.5 - 10.5
 	_menu_card.custom_minimum_size = Vector2(wide, 0.0)
@@ -689,17 +652,9 @@ func _refresh_labels() -> void:
 	_menu_home.text = I18n.t("Tela inicial")
 	_menu_bag.text = I18n.t("Mochila")
 	_menu_bag.visible = Pilot.by_keys and _bag.get_child_count() > 0      # a finger goes straight to the bag
-	_menu_fps_btn.visible = not _menu_bag.visible
-	_menu_fps_btn.text = "%s: %s" % [I18n.t("Mostrar FPS"), I18n.t("Ligado" if PaceManager.show_telemetry else "Desligado")]
 	for i in I18n.LANGS.size():
 		var active: bool = I18n.lang == I18n.LANGS[i]
 		UiTheme.style_button(_menu_lang_btns[i], UiTheme.COL_GOLD if active else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 16, UiTheme.COL_GOLD_DARK if active else Color.WHITE, 2, 15, 6, 4)
-	var q_keys: Array[String] = ["Auto", "Alto", "Médio", "Leve"]
-	for i in q_keys.size():
-		_menu_qual_btns[i].text = I18n.t(q_keys[i])
-		var active: bool = PaceManager.mode == i
-		UiTheme.style_button(_menu_qual_btns[i], UiTheme.COL_MINT if active else UiTheme.COL_CREAM_SOFT, Color("#ffffff") if active else UiTheme.COL_COCOA, 16, Color("#499450") if active else Color.WHITE, 2, 14, 4, 4)
-	_telemetry_panel.visible = PaceManager.show_telemetry
 
 
 func _clear_children(container: Node) -> void:
@@ -866,6 +821,7 @@ func _close_story() -> void:
 	_story_still.wake()
 	_story_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_story_studio.clear()
+	closed.emit()
 
 
 func _story_button(label: String, idx: int, main: bool) -> Button:
@@ -931,6 +887,7 @@ func open_menu() -> void:
 func close_menu() -> void:
 	SynthAudio.play_sfx("tap")
 	_menu_backdrop.visible = false
+	closed.emit()
 
 
 func is_modal_open() -> bool:
@@ -950,8 +907,8 @@ func pilot_level() -> int:
 
 func pilot_choices() -> Array[Dictionary]:
 	if _menu_backdrop.visible:
-		var L: Array = [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag, _menu_fps_btn]
-		return Pilot.buttons(L + _menu_lang_btns + _menu_qual_btns, _menu_resume)
+		var L: Array = [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag]
+		return Pilot.buttons(L + _menu_lang_btns, _menu_resume)
 	if _story_backdrop.visible:
 		return Pilot.buttons(_story_btns.get_children(), _story_btns.get_child(0) as Button if _story_btns.get_child_count() > 0 else null)
 	if _dlg_active:
@@ -1123,6 +1080,7 @@ func _close_dialogue() -> void:
 	_dlg_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if is_instance_valid(_dlg_person):
 		_dlg_person.is_talking = false
+	closed.emit()
 
 
 func _on_dlg_catcher_input(event: InputEvent) -> void:
@@ -1203,8 +1161,3 @@ func _process(delta: float) -> void:
 				_dlg_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
 			if _story_backdrop.visible and _story_art.visible:
 				_story_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if _telemetry_panel.visible:
-		_telemetry_accum += delta
-		if _telemetry_accum >= 0.25:
-			_telemetry_accum = 0.0
-			_telemetry_label.text = PaceManager.get_telemetry_text()
