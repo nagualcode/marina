@@ -47,4 +47,6 @@ func _process(delta: float) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_property(_mark, "modulate:a", 0.0, 0.28).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(_night, "modulate:a", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
-	tw.tween_callback(queue_free)
+	tw.tween_callback(func() -> void:
+		print("Marina: a abertura acabou em %d ms" % Time.get_ticks_msec())       # for whoever reads the logcat
+		queue_free())

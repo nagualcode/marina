@@ -71,8 +71,9 @@ def main(page, only):
             if not only or 'items' in only or 'item_' + k in only:
                 thing('item_' + k, "ITEM.draw(p,'%s',t);" % k)
     for ch, L in PLACES.items():
-        if only and 'air' not in only:
-            break
+        L = [k for k in L if not only or 'air' in only or 'air_' + k in only]
+        if not L:
+            continue
         S.state(ch, {'intro': 1})
         for key in L:
             S.go(key)

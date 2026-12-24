@@ -19,12 +19,12 @@ tecla() { for k in "$@"; do adb shell input keyevent "$k"; sleep "${PAUSA:-2}"; 
 # a seta fica apertada um instante, várias vezes: a Marina anda
 anda() { for _ in $(seq "$2"); do adb shell input keyevent --longpress "$1"; done; }
 disse() { adb logcat -d -s godot:V | grep -q "$1"; }
-# até a abertura aparecer (ou dois minutos)
+# até a marca da abertura sair da frente (ou dois minutos): sem placa de vídeo, preparar os shaders demora
 for _ in $(seq 60); do
-  disse "abertura na tela" && break
+  disse "abertura acabou" && break
   sleep 2
 done
-sleep 6
+sleep 2
 foto 1-abertura
 # 20 baixo, 19 cima, 21 esquerda, 22 direita, 23 OK, 4 voltar
 # no celular a primeira seta só mostra onde está o anel; na televisão ele já está aceso
@@ -69,10 +69,10 @@ adb shell am force-stop "$pacote"
 adb logcat -c
 adb shell monkey -p "$pacote" -c "${CATEGORIA:-android.intent.category.LAUNCHER}" 1 > /dev/null
 for _ in $(seq 60); do
-  disse "abertura na tela" && break
+  disse "abertura acabou" && break
   sleep 2
 done
-sleep 6
+sleep 2
 [ -n "$TV" ] || tecla 20
 tecla 20 20 20
 sleep 2

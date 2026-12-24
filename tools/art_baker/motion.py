@@ -178,6 +178,12 @@ def loop(T, c, r, fps, longest=12., tol=.006):
 
 
 def _loop(T, w, fps, longest, tol, groups=1, away=None):
+    T2, L, hold, err, _ = _cut(T, w, fps, longest, tol, groups, away)
+    return T2, L / fps, hold, err
+
+
+def _cut(T, w, fps, longest, tol, groups=1, away=None):
+    """Frames, how many, whether to hold, how far from repeating, and the moment of the film at which they begin."""
     F = len(w)
     step = np.abs(np.diff(w, axis=0)).max(1)
     jump = step > max(.12, 7 * np.percentile(step, 80) + 1e-6)
@@ -202,16 +208,117 @@ def _loop(T, w, fps, longest, tol, groups=1, away=None):
         lo = lens >= .45 * top
         i = np.where(lo)[0][np.argmin(errs[lo])]
         L = int(lens[i]); err = errs[i]
-    T2 = T[:L].copy()
+    T2, start = T[:L].copy(), 0
     if err > tol * .5 and not hold:
         b = max(3, int(L * .3))
         if b + L < F:
-            T2 = T[b:b + L].copy()
-            for i in range(L - b, L):
-                k = (i - (L - b) + 1) / (b + 1)
-                k = k * k * (3 - 2 * k)
-                T2[i] = T[b + i] * (1 - k) + T[i] * k
-    return T2, L / fps, hold, float(err)
+            T2, start = _melt(T, b, L, b), b
+    return T2, L, hold, float(err), start
+
+
+def _melt(T, start, L, b):
+    """L moments of T from start on, the last b of them melting into what comes before the first."""
+    T2 = T[start:start + L].copy()
+    for i in range(L - b, L):
+        k = (i - (L - b) + 1) / (b + 1)
+        k = k * k * (3 - 2 * k)
+        T2[i] = T[start + i] * (1 - k) + T[start + i - L] * k
+    return T2
+
+
+class Ride:
+    """The loops of the bones of one thing. What travels on something else (the wing of a butterfly, the pennant of a boat,
+    the light of a lantern that swings) takes the round of what carries it, and only what it does up there gets a loop of its
+    own: two rounds of different lengths would tear them apart after a while."""
+
+    def __init__(self, fps, longest):
+        self.fps, self.longest, self.L = fps, longest, []
+
+    def carrier(self, path, r):
+        """Who carries something that goes along path: the bone from which it is seen to move the least."""
+        go = np.ptp(path, axis=0).max()
+        best = None
+        if go < .03:
+            return None
+        h = np.c_[path, np.ones(len(path))]
+        for q in self.L:
+            if q['inv'] is None or np.linalg.norm(path - q['path'], axis=1).max() > r + q['r'] + .12:
+                continue
+            e = np.ptp(np.einsum('fij,fj->fi', q['inv'], h), axis=0).max()
+            if e < .5 * go and (best is None or e < best[0]):
+                best = (e, q)
+        return best[1] if best else None
+
+    def fit(self, q, X, w, tol, still=False):
+        """X, as seen from q, for a whole number of rounds of q. -> frames, how many rounds, hold"""
+        F, L = len(X), q['n']
+        step = np.abs(np.diff(w, axis=0)).max(1)
+        hold = bool((step > max(.12, 7 * np.percentile(step, 80) + 1e-6)).any())
+        b = max(3, int(L * .3))
+        opts = []
+        for k in range(1, max(1, int(self.longest * self.fps // L)) + 1):
+            s = q['start']
+            while q['true'] and s < b:         # the carrier repeats exactly: any of its rounds will do
+                s += L
+            if s < b or s + k * L > F:
+                continue
+            m = F - k * L
+            opts.append((float(np.sqrt(((w[k * L:] - w[:m]) ** 2).mean(1)).mean()), k, s))
+        if not opts:
+            return None
+        good = [o for o in opts if o[0] < tol]
+        err, k, s = good[0] if good else min(opts)
+        T2 = _melt(X, s, k * L, b) if err > tol * .5 and not hold else X[s:s + k * L].copy()
+        return T2, k, hold
+
+    def add(self, T, c, r):
+        """T: (F, 3, 4). -> frames, seconds, hold"""
+        path = np.einsum('fij,j->fi', T, np.append(c, 1))
+        size = np.abs(np.linalg.det(T[:, :, :3]))
+        q = self.carrier(path, r)
+        done = None
+        if q is not None:
+            X = np.einsum('fij,fjk->fik', q['inv'], np.concatenate([T, np.tile([[[0, 0, 0, 1.]]], (len(T), 1, 1))], 1))
+            p = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]) * max(r, .05) + c
+            w = np.einsum('fij,kj->fki', X, np.c_[p, np.ones(4)]).reshape(len(T), -1)
+            done = self.fit(q, X, w, .006)
+        if done is not None:
+            X2, k, hold = done
+            at = np.arange(len(X2)) % q['n']
+            T2 = np.einsum('fij,fjk->fik', q['T2'][at], np.concatenate([X2, np.tile([[[0, 0, 0, 1.]]], (len(X2), 1, 1))], 1))
+            n, start, true, hold = len(T2), q['start'], False, hold or q['hold']
+        else:
+            p = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]]) * max(r, .05) + c
+            w = np.einsum('fij,kj->fki', T, np.c_[p, np.ones(4)]).reshape(len(T), -1)
+            T2, n, hold, err, start = _cut(T, w, self.fps, self.longest, .006, 1, _speck(T))
+            true = start == 0 and not hold
+        inv = None
+        if not hold and size.min() > .2 * size.max():
+            M = np.concatenate([T, np.tile([[[0, 0, 0, 1.]]], (len(T), 1, 1))], 1)
+            inv = np.linalg.inv(M)[:, :3]
+        if done is None or inv is not None:
+            self.L.append(dict(path=path, r=r, inv=inv, T2=T2, n=n, start=start, true=true, hold=hold))
+        return T2, n / self.fps, hold
+
+    def light(self, q, w, tol):
+        """A soft light: numbers through time, the first three its place. -> frames, seconds, hold; None when nobody carries it"""
+        if not self.L:
+            return None
+        n = len(self.L[0]['path'])              # the lights may have been watched for longer
+        q, w = q[:n], w[:n]
+        c = self.carrier(q[:, :3], .1)
+        if c is None or len(q) < n:
+            return None
+        X = q.copy()
+        X[:, :3] = np.einsum('fij,fj->fi', c['inv'], np.c_[q[:, :3], np.ones(len(q))])
+        w = w.copy()
+        w[:, :3] = X[:, :3]
+        done = self.fit(c, X, w, tol)
+        if done is None:
+            return None
+        X2, k, hold = done
+        X2[:, :3] = np.einsum('fij,fj->fi', c['T2'][np.arange(len(X2)) % c['n']], np.c_[X2[:, :3], np.ones(len(X2))])
+        return X2, len(X2) / self.fps, hold
 
 
 def thin(T2, secs, hold, seen, tol=.0035):

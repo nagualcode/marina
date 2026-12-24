@@ -1,6 +1,6 @@
 extends Control
 ## The illustrated pages and the sets of the challenges, side by side:
-## … res://tools/art_viewer/pages.tscn -- out=/tmp/p.png names=colina,set_musicbox lit=2 cell=480x300 place=vila
+## … res://tools/art_viewer/pages.tscn -- out=/tmp/p.png names=colina,set_musicbox lit=2 cell=480x300 place=vila time=97.3
 
 func _ready() -> void:
 	var o: Dictionary = {}
@@ -16,6 +16,10 @@ func _ready() -> void:
 	add_child(bg)
 	var stage: ArtStage = ArtStage.new()
 	add_child(stage)
+	if o.has("time"):                       # one moment, however late
+		stage.frozen = true
+		stage.time = float(o["time"])
+		RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, stage.time, 0.0))
 	var place: Dictionary = {}
 	if o.has("place"):
 		var p: PlaceArt = (load("res://art/places/%s.scn" % o["place"]) as PackedScene).instantiate() as PlaceArt

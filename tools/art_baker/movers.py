@@ -1,6 +1,6 @@
 """Things that move, each as one mesh with a film of its bones."""
 import numpy as np
-from motion import family, follow, gather, tracks, bones, still_bone, loop, _loop, thin, centre, radius, unfilm
+from motion import family, follow, gather, tracks, bones, still_bone, Ride, _loop, thin, centre, radius, unfilm
 from solidify import solid
 from studio import un
 
@@ -51,7 +51,7 @@ def _seen(c, r):
     return lambda T: np.einsum('fij,kj->fki', T, h).reshape(len(T), -1)
 
 
-def sprites(S, origin, frames, fps, film, surf, box, longest):
+def sprites(S, origin, frames, fps, film, surf, box, longest, ride=None):
     """The soft lights: 13 numbers each (order, place 3, kind, wide, high, turn, thickness, rgb, strength)."""
     n = max(len(f) for f in frames)
     if not n:
@@ -90,7 +90,12 @@ def sprites(S, origin, frames, fps, film, surf, box, longest):
         base, cnt, rate, hold = 0, 0, 0, 0
         if np.ptp(q, axis=0).max() > .002:
             w = q * np.array([1, 1, 1, .4, 1, 1, .3, .3])
-            T2, secs, hold, err = _loop(q, w, fps, longest, .012)
+            on = ride.light(q + np.r_[origin, np.zeros(5)], w, .012) if ride else None
+            if on:
+                T2, secs, hold = on
+                T2[:, :3] -= origin
+            else:
+                T2, secs, hold, err = _loop(q, w, fps, longest, .012)
             T2 = thin(T2, secs, hold, lambda T: T * np.array([1, 1, 1, .4, 1, 1, .3, .3]), .012)
             base, cnt, rate = film.add(T2.reshape(-1, 4)), len(T2), len(T2) / secs
         z = q[i]
@@ -106,7 +111,7 @@ def model(S, names, frames, spr, origin, fps=30, longest=12., keep_still=False, 
     """frames/spr: what was drawn at each moment. Returns (rows that never move, model or None)."""
     origin = np.asarray(origin, np.float64)
     master, where = follow(frames, names)
-    film, box = Film(), []
+    film, box, ride = Film(), [], None
     solid_s, glass_s, spr_s = Surface(), Surface(), Surface()
     rest = np.zeros((0, 26), np.float32)
     stat = dict(parts=len(master), bones=0, hold=0)
@@ -124,22 +129,26 @@ def model(S, names, frames, spr, origin, fps=30, longest=12., keep_still=False, 
         O = np.eye(4); O[:3, 3] = origin
         Oi = np.eye(4); Oi[:3, 3] = -origin
         at = {}
+        todo = []
+        for b in sorted({int(own[p]) for p in range(P) if keep_still or not calm[p]}):
+            q = [k for k in range(P) if own[k] == b]
+            mid = np.mean(c[q], 0)
+            todo.append((max(np.linalg.norm(c[k] - mid) + r[k] for k in q), b, mid))
+        ride = Ride(fps, longest)
+        for rad, b, mid in sorted(todo, key=lambda q: (-q[0], q[1])):       # what carries comes before what is carried
+            if still_bone(B[b], mid, rad):
+                at[b] = (0, 0, 0, 0)
+                continue
+            T2, secs, hold = ride.add(B[b], mid, rad)
+            T2 = thin(T2, secs, hold, _seen(mid, rad))
+            M = np.zeros((len(T2), 4, 4)); M[:, :3] = T2; M[:, 3, 3] = 1
+            M = Oi @ M @ O          # seen from the thing's own place
+            at[b] = (film.add(M[:, :3].reshape(-1, 4)), len(T2), len(T2) / secs, float(hold))
+            stat['bones'] += 1; stat['hold'] += int(hold)
         for p in range(P):
             if calm[p] and not keep_still:
                 continue
             b = own[p]
-            if b not in at:
-                q = [k for k in range(P) if own[k] == b]
-                mid = np.mean(c[q], 0); rad = max(np.linalg.norm(c[k] - mid) + r[k] for k in q)
-                if still_bone(B[b], mid, rad):
-                    at[b] = (0, 0, 0, 0)
-                else:
-                    T2, secs, hold, err = loop(B[b], mid, rad, fps, longest)
-                    T2 = thin(T2, secs, hold, _seen(mid, rad))
-                    M = np.zeros((len(T2), 4, 4)); M[:, :3] = T2; M[:, 3, 3] = 1
-                    M = Oi @ M @ O          # seen from the thing's own place
-                    at[b] = (film.add(M[:, :3].reshape(-1, 4)), len(T2), len(T2) / secs, float(hold))
-                    stat['bones'] += 1; stat['hold'] += int(hold)
             base, cnt, rate, hold = at[b]
             row = X[ref[p], p]
             v, n, l, two, I = solid(S.shapes[int(row[0])], row)
@@ -171,7 +180,7 @@ def model(S, names, frames, spr, origin, fps=30, longest=12., keep_still=False, 
             else:
                 box.append(v.min(0)); box.append(v.max(0))
         stat['stretch'] = round(float(worst), 3)
-    sprites(S, origin, spr, fps, film, spr_s, box, longest)
+    sprites(S, origin, spr, fps, film, spr_s, box, longest, ride)
     out = []
     for name, s in (('mover', solid_s), ('mover_glass', glass_s), ('sprite', spr_s)):
         if s.n:
