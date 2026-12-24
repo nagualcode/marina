@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#010311">
 <title>Marina Está de Férias</title>
 <meta name="apple-mobile-web-app-title" content="Marina">
-<meta name="claude:search" content="Marina Está de Férias é um jogo de aventura e quebra-cabeça em 3D com visual de brinquedo, para celular e computador, em português, inglês, francês e japonês. Cap. 1: a garotinha procura o gatinho Mingau por vila, bosque, praia, mina e colina. Cap. 2: a caixinha de música vira nave e cai num planeta estranho. Cap. 3: um colar leva Marina à Paris de 1906, onde Santos Dumont constrói um relógio mágico e a leva para voar no 14-bis sobre Notre-Dame e a Torre. Desafios de memória, música e cores, trilha original e progresso salvo no navegador.">
+<meta name="description" content="Marina Está de Férias: um jogo de aventura e quebra-cabeça com visual de brinquedo, para celular e computador, em português, inglês, francês e japonês. Cinco capítulos: a vila e a gatinha Safira, um sonho num planeta estranho, a Paris de Santos Dumont, um campeonato de natação em Salvador e uma surpresa em casa.">
 <style>
 /*FONTS*/
 :root{--ink:#5b3b44;--paper:#fffdf8;--pink:#ff5f7e;--deep:#c93a58;--navy:#232a5c;--cream:#fff3dc;--gold:#ffc53a;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
@@ -39,7 +39,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
 svg{display:block}
 /* Japanese breaks its lines anywhere but before a stop or a small kana; titles break between phrases where the browser knows how */
 :lang(ja) #stage{line-break:strict}
-:lang(ja) .card h2,:lang(ja) .chc b,:lang(ja) #toast,:lang(ja) #got,:lang(ja) .btns button{word-break:auto-phrase}
+:lang(ja) .card h2,:lang(ja) #toast,:lang(ja) #got,:lang(ja) .btns button{word-break:auto-phrase}
 /* ---- the few buttons ---- */
 #hud{position:absolute;inset:0;pointer-events:none;display:none;transition:opacity .25s}
 #hud.on{display:block}
@@ -128,13 +128,6 @@ svg{display:block}
 .card .totals{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:4px 0 6px}
 .card .totals span{padding:5px 14px;border-radius:999px;background:var(--cream);font-weight:800;font-size:14px}
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}
-.chs{display:flex;gap:12px;justify-content:center;flex-wrap:nowrap;width:100%;max-width:1020px}
-.chc{flex:1 1 0;min-width:0;max-width:350px;background:rgba(255,253,248,.94);border-radius:22px;padding:9px 12px 11px;box-shadow:0 3px 0 rgba(91,59,68,.18),0 0 0 2.5px var(--ink);text-align:center}
-.chc small{display:block;font-weight:800;font-size:12px;color:var(--pink);letter-spacing:.03em}
-.chc b{display:block;font-weight:800;font-size:16px;color:var(--ink);margin:1px 0 2px}
-.chc .btns{margin-top:4px;gap:8px}
-.chc .btns button{min-height:42px;padding:6px 16px;font-size:15px}
-.narrow .chc{padding:7px 10px 9px}.narrow .chc .btns button{min-height:40px;padding:5px 14px;font-size:14.5px}
 .bot{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
 .small .bot{gap:9px}
 /* ---- the four languages ---- */
@@ -144,9 +137,8 @@ svg{display:block}
 .card .langs{margin:14px auto 2px;box-shadow:0 0 0 2.5px rgba(91,59,68,.2)}
 .narrow .langs button{padding:4px 10px;font-size:13.5px}.narrow .card .langs button{padding:4px 8px;font-size:13px}
 .small .langs button{min-height:34px}
-#tsnd{position:absolute;top:calc(10px + var(--it));right:calc(12px + var(--ir));min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;box-shadow:0 3px 0 rgba(91,59,68,.25),0 0 0 2.5px var(--ink);font-weight:800;font-size:14px}
 /* the smallest phones, and folding ones when closed */
-@media (max-width:350px){.narrow .langs button,.narrow .card .langs button{padding:4px 6px;font-size:12px}.narrow .card{padding:16px 14px}.card .langs{flex-wrap:wrap;justify-content:center;border-radius:22px}.narrow #tsnd{min-height:34px;padding:4px 10px;font-size:12px}}
+@media (max-width:350px){.narrow .langs button,.narrow .card .langs button{padding:4px 6px;font-size:12px}.narrow .card{padding:16px 14px}.card .langs{flex-wrap:wrap;justify-content:center;border-radius:22px}}
 @media (max-width:300px){.card .langs{max-width:190px}}
 .btns.col{flex-direction:column;align-items:stretch;max-width:280px;margin:8px auto 0}
 .btns button{min-height:46px;padding:8px 22px;border-radius:999px;background:#fff;box-shadow:0 3px 0 rgba(91,59,68,.25),0 0 0 2.5px var(--ink);font-weight:800;font-size:16px}
@@ -185,6 +177,7 @@ svg{display:block}
   <div id="ring"><svg viewBox="-16 -16 32 32" width="32" height="32"><path d="M0-14 4.1-5 13.7-4.3 6.4 2.1 8.6 11.6 0 6.5-8.6 11.6-6.4 2.1-13.7-4.3-4.1-5Z" fill="#ffc62e" stroke="#fff" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke"/></svg></div>
 </div>
 <script type="application/json" id="dict"><!--DICT--></script>
+<script type="text/plain" id="sons"><!--SONS--></script>
 <!--SCRIPTS-->
 </body>
 </html>

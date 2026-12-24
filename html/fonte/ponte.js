@@ -29,7 +29,7 @@ const PONTE=(()=>{
     inc_talk(k){ return A.talked(k); } talked(k){ return S().talk[k]|0; } mark_place_seen(k){ S().seen[k]=1; } }
   const VinylCharacter={marina_look:()=>HERLOOK()}, Ch1Places={get SUBTITLES(){ return SUBTITLES; },get_place:k=>Object.assign({},LUGAR[k],{spots:LUGAR[k].spots.map(q=>({id:q.id,pos:V3(...q.pos),r:q.r}))})};
   // the band: the same names as over there
-  const SynthAudio={play_sfx:(n,k)=>AUDIO.sfx(n,k),play_note:(who,m,v)=>AUDIO.note(who,m,v==null?.6:v),play_song:id=>AUDIO.playSong(id),degree:(d,o)=>AUDIO.degree(d,o||0),freeze_song:on=>AUDIO.freeze(on),song_clock:()=>AUDIO.clock()};
+  const SynthAudio={play_sfx:(n,k)=>AUDIO.sfx(n,k),play_note:(who,m,v)=>AUDIO.play(who,m,v==null?.6:v),play_song:id=>AUDIO.playSong(id),degree:(d,o)=>AUDIO.degree(d,o||0),freeze_song:on=>AUDIO.freeze(on),song_clock:()=>AUDIO.clock()};
   const I18n={t:s=>T_(s)}, is_inside_tree=()=>A.G.screen==='play', add_child=()=>{};
   const get_tree=()=>({create_timer:s=>{ const p=A.wait(s); p.connect=f=>p.then(()=>f()); return {timeout:p}; }});
 
@@ -102,14 +102,14 @@ const PONTE=(()=>{
       else A.add({id:'#marco'+at.x+at.z,x:at.x,y:at.z,noturn:1,flat:1,far:1,solid:.3,draw:(p,e,G)=>{ p.sc(what==='torto'||what==='reto'?.82:1.35); TRECO[what](p,G.t,G); }}); A.rebuild(); },
     async stop_traffic(){ halt=true; const C=elenco?elenco.cars:[]; for(let k=0;k<90;k++){ const clear=!C.some(c=>{ const w=FAIXAS[c.lane][1], nose=c.x*w+c.long, s=PARE[c.lane]*w; return c.x+c.long>11.3&&c.x-c.long<15.3||c.v>.3&&nose<=s+.12&&nose>s-3; }); if(clear&&k>6) return; await A.wait(.1); } }, free_traffic(){ halt=false; } };
   // the bird that knows the way sings its own name now and then
-  const canta=(e,dt,G)=>{ e.st=(e.st||.6)-dt; if(e.st>0) return; e.st=3.4; const near=_clamp(1-Math.hypot(G.M.x-e.x,G.M.y-e.y)/16,.25,1); [[0,79],[.22,84],[.44,81]].forEach(([t,m])=>A.wait(t+.01).then(()=>{ if(A.npc(e.id)!==e) return; AUDIO.note('bell',m,.5*near); FX.note(e.x,e.y,(.72+.6)/ZK,'#e0a020'); })); };
+  const canta=(e,dt,G)=>{ e.st=(e.st||.6)-dt; if(e.st>0) return; e.st=3.4; const near=_clamp(1-Math.hypot(G.M.x-e.x,G.M.y-e.y)/16,.25,1); [[0,79],[.22,84],[.44,81]].forEach(([t,m])=>A.wait(t+.01).then(()=>{ if(A.npc(e.id)!==e) return; AUDIO.play('bell',m,.5*near); FX.note(e.x,e.y,(.72+.6)/ZK,'#e0a020'); })); };
   const world={ call:(n,...a)=>world[n](...a),
     // the same place a moment later: whoever left is gone, whoever was away has come, and she is still where she was
     async next_moment(){ const G=A.G, M=G.M; await UI.veil(1,.22); const pos=[M.x,M.y], face=M.face.slice(), s=G.cam.s; W().enter(G.key,null,{pos,s,moment:1}); A.face(G.M,[pos[0]+face[0],pos[1]+face[1]]); veste(); await A.wait(.05); await UI.veil(0,.3); },
     put_spot(id,at,r){ world.drop_spot(id); A.G.hots.push({id,at:[at.x,at.z,at.y/ZK],r,use:()=>H.interact('prop',id)}); }, drop_spot(id){ A.G.hots=A.G.hots.filter(h=>h.id!==id); } };
 
   // ---------- the challenges: listen (or look), then play it back by touching the things themselves ----------
-  const VOZ=(k,i,note)=>{ let who=VOZES[k]; if(Array.isArray(who[0][0])) who=who[i]; for(const [ins,up,v] of who) AUDIO.solo(ins,note+up,v); };
+  const VOZ=(k,i,note)=>{ let who=VOZES[k]; if(Array.isArray(who[0][0])) who=who[i]; for(const [ins,up,v] of who) AUDIO.play(ins,note+up,v); };
   function joga(k){ const J=JOGOS[k], Q=CENAS5[k], som=i=>VOZ(k,i,J.notes[i]); return MINI.recall({kind:k,n:Q.n,col:Q.col,rounds:J.rounds,names:J.names,labels:J.names,title:J.title,eye:J.eye,gap:J.gaps?(s,r)=>EIGHTH*J.gaps[r][s]:.62,hear:J.hear,play:J.play,bad:J.bad,next:J.next,good:J.good,note:som,pos:Q.pos,draw:Q.draw,stage:Q.stage,
       win:async st=>{ const g=A.G, bate=i=>{ st.lit[i]=g.t; st.last=i; }; if(k==='tambores'){ await A.wait(.35); for(let s=0;s<32;s++){ for(let i=0;i<4;i++) if(GROOVE[i][s%16]==='X'){ bate(i); som(i); } await A.wait(.145); } bate(0); som(0); await A.wait(.7); } else { for(let i=0;i<Q.n;i++){ bate(i); await A.wait(.1); } await A.wait(.7); } }}); }
   const minigames=new Proxy({},{get:(o,n)=>()=>joga(String(n).slice(5))});

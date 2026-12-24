@@ -25,10 +25,10 @@ const RAIA=(()=>{
     if(story){ pingo=turtle('pingo',[NET+.95,LANES.marina,SEA],1); pingo.face=[-1,0]; net=add({id:'#rede',x:NET+.95,y:LANES.marina,z:Z(SEA+.13),draw:(p,e,G)=>{ p.at((e.pux||0),0,0); TRECO_('rede')(p,G.t,G); }}); }
     A.follow(eye); UI.nomap(true);
     // ---------- what the hand asks ----------
-    const off=()=>{ const p=mod(t,BEAT); return p<BEAT*.5?p:p-BEAT; }, turn=d=>{ const was=side; side=clamp(side+d,-1,1); if(side!==was) AUDIO.solo('swish',60,.5); };
+    const off=()=>{ const p=mod(t,BEAT); return p<BEAT*.5?p:p-BEAT; }, turn=d=>{ const was=side; side=clamp(side+d,-1,1); if(side!==was) AUDIO.play('swish',60,.5); };
     function stroke(){ if(pull>=0){ pull++; AUDIO.sfx('shake'); if(net){ net.pux=-.1; A.wait(.09).then(()=>{ if(net) net.pux=0; }); } splash(M.x+.6,M.y); return; } if(!swim||x>SHORE) return; const beat=Math.round(t/BEAT), d=abs(off()); if(beat===lastBeat) return;
-      if(d<=GOOD){ lastBeat=beat; const best=d<=PERFECT; push=min(push+(best?.62:.4),1.2); flash=t; flashOk=true; const step=row%16<8?row%8:8-row%8; row++; good++; AUDIO.solo(best?'bell':'kal',AUDIO.degree([1,2,3,5,6][step%5],1+Math.floor(step/5)),best?.4:.55); splash(M.x+.5,M.y+.25); if(best) say(T_(['Isso!','Perfeito!','Que braçada!'][beat%3]),[M.x+.1,M.y,.9],'#ffe27a'); }
-      else { push=min(push+.08,1.2); row=0; flash=t; flashOk=false; AUDIO.solo('swish',60,.5); } }
+      if(d<=GOOD){ lastBeat=beat; const best=d<=PERFECT; push=min(push+(best?.62:.4),1.2); flash=t; flashOk=true; const step=row%16<8?row%8:8-row%8; row++; good++; AUDIO.play(best?'bell':'kal',AUDIO.degree([1,2,3,5,6][step%5],1+Math.floor(step/5)),best?.4:.55); splash(M.x+.5,M.y+.25); if(best) say(T_(['Isso!','Perfeito!','Que braçada!'][beat%3]),[M.x+.1,M.y,.9],'#ffe27a'); }
+      else { push=min(push+.08,1.2); row=0; flash=t; flashOk=false; AUDIO.play('swish',60,.5); } }
     function touch(q){ q.taken=true; q.at=t; if(q.what==='estrela'){ stars++; push=min(push+.35,1.3); AUDIO.sfx('catch',stars); FX.burst(q.e.x,q.e.y,Z(SEA+.4),7,['#ffe27a','#ffffff','#ffd23f'],.8,.6); } else if(q.what==='corrente'){ carried=1.25; AUDIO.sfx('wind'); say(T_('Correnteza!'),[M.x+.2,M.y,.9],'#bff2ff'); } else { slow=.95; push=0; AUDIO.sfx('bonk'); A.shake(3,.25); say(T_(q.what==='agua_viva'?'Ui! Fez cócegas!':'Opa! Um tronco!'),[M.x+.2,M.y,.9],'#ffd0dc'); q.drift=q.side>=0?.5:-.5; q.y0=q.e.y; } }
     function advance(dt){ push=max(0,push-dt*.46); slow=max(0,slow-dt); carried=max(0,carried-dt); let want=(.94+push*.76)*(slow>0?.42:1)+(carried>0?.8:0); if(mother) want+=.6; if(x>SHORE) want=2.7; v=lerp(v,want,1-exp(-dt*3.6)); x+=v*dt;
       for(const q of things){ if(q.taken||abs(q.x-x)>(q.what==='corrente'?.95:.42)||abs(LANES.marina+q.side*SIDE-y)>.4) continue; touch(q); }

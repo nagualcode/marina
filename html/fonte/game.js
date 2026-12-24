@@ -340,6 +340,8 @@ G.SAVE=()=>SAVE; G.wipeBusy=()=>!!WP; document.addEventListener('visibilitychang
 let ok3=false; const splash=$('boot'), clearSplash=()=>{ if(!splash) return; splash.classList.add('off'); setTimeout(()=>splash.remove(),600); };
 const boot=()=>{ useChapter(1); LIVRO.open(0); LIVRO.frame(.016); const t=Math.max(60,1500-performance.now()); setTimeout(()=>requestAnimationFrame(clearSplash),window.__noq?60:t); };
 for(const ev of ['pointerdown','keydown']) document.addEventListener(ev,()=>{ AUDIO.resume(); LIVRO.wake(); },{capture:true,once:true});
+// some telephones only let a page sing when the finger leaves the glass, and take its voice away after a call
+for(const ev of ['pointerup','touchend','click','keydown']) document.addEventListener(ev,()=>AUDIO.resume(),{capture:true,passive:true});
 const start=()=>{ I18N.mark(); R3.tr=T_; R3.onSheet=()=>{ G.stillDirty=1; }; ok3=R3.init(glc); if(!ok3){ clearSplash(); UI.no3d(); return; }
   PACE.init({mob:R3.MOB,on:()=>{ dress(); store.set('marina_gfx',{k:PACE.at.k}); }}); layout();
   R3.onRestore.push(()=>{ LIVRO.restore(); if(!G.S) return; ICE=0; layout(); LAND.build(G.S,G.trails,G.props); G.stillDirty=1; UI.repaint&&UI.repaint(); }); requestAnimationFrame(t=>{ G.last=t; frame(t); });

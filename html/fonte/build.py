@@ -4,9 +4,11 @@ import gerar
 from fontTools import subset
 from fontTools.ttLib import TTFont
 FD='/home/claude/fonts/mplus/package/'; os.chdir(os.path.dirname(os.path.abspath(__file__)))
-SRC=['i18n.js','core.js','r3.js','mould3.js','land3.js','items3.js','music.js','ch3music.js','audio.js','world.js','ch2world.js','ch3world.js','ch4world.js','ch5world.js','prop3.js','ch2props3.js','city3.js','monum3.js','ch3props3.js','bahia3.js','ch4props3.js','urb3.js','ch5props3.js','people3.js','fauna3.js','ch2people3.js','ch3people3.js','ch4people3.js','ch5people3.js','fx3.js','amb3.js','story.js','ch2story.js','ch3story.js','ch4story.js','ch5story.js','stage.js','minis3.js','ch2minis3.js','ch3minis3.js','art3d.js','ch3sky3.js','estatuas.js','raia.js','ponte.js','cap45.js','piloto.js','ui.js','mapa.js','livro.js','pace.js','game.js']
+SRC=['i18n.js','core.js','r3.js','mould3.js','land3.js','items3.js',*[ '../../tools/musica/partituras/%s.js'%f for f in ('capitulos_1_e_2','capitulo_3','capitulo_4','capitulo_5')],'audio.js','world.js','ch2world.js','ch3world.js','ch4world.js','ch5world.js','prop3.js','ch2props3.js','city3.js','monum3.js','ch3props3.js','bahia3.js','ch4props3.js','urb3.js','ch5props3.js','people3.js','fauna3.js','ch2people3.js','ch3people3.js','ch4people3.js','ch5people3.js','fx3.js','amb3.js','story.js','ch2story.js','ch3story.js','ch4story.js','ch5story.js','stage.js','minis3.js','ch2minis3.js','ch3minis3.js','art3d.js','ch3sky3.js','estatuas.js','raia.js','ponte.js','cap45.js','piloto.js','ui.js','mapa.js','livro.js','pace.js','game.js']
 b64=lambda b:base64.b64encode(b).decode()
-js='\n'.join(open(f,encoding='utf8').read() for f in SRC).replace('/*GERADO*/',gerar.texto()); shell=open('shell.html',encoding='utf8').read(); assert '</script' not in js
+# the band: tables, levels measured against the recordings of the app (volume.json, from tools/musica/pagina_volume.py) and samples
+BD=json.load(open('banda.json')); BD['cal']=json.load(open('volume.json')) if os.path.exists('volume.json') else {}
+js='\n'.join(open(f,encoding='utf8').read() for f in SRC).replace('/*GERADO*/',gerar.texto()).replace('/*BANDA*/null',json.dumps(BD,separators=(',',':'))); shell=open('shell.html',encoding='utf8').read(); assert '</script' not in js
 D={}
 for f in sorted(os.listdir('lang')) if os.path.isdir('lang') else []:
     if f.endswith('.json') and f[0]!='_':
@@ -48,5 +50,5 @@ if chars:
         p='/tmp/cjk_%d.ttf'%n; f.save(p); tmp.append(p)
     f=Merger().merge(tmp) if len(tmp)>1 else TTFont(tmp[0]); f.flavor='woff2'; bio=io.BytesIO(); f.save(bio)
     faces.append('@font-face{font-family:"M PLUS Rounded 1c";font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,%s) format("woff2");unicode-range:U+3000-9FFF,U+FF00-FFEF}'%b64(bio.getvalue())); print('cjk',len(chars),'glyphs',len(bio.getvalue())//1024,'KB')
-html=shell.replace('/*MARCA*/',b64(open('marca.webp','rb').read())).replace('/*FONTS*/','\n'.join(faces)).replace('<!--DICT-->',dic).replace('<!--SCRIPTS-->','<script>\n"use strict";\n{\n'+js+'\n}\n</script>')
+html=shell.replace('<!--SONS-->',b64(open('banda.bin','rb').read())).replace('/*MARCA*/',b64(open('marca.webp','rb').read())).replace('/*FONTS*/','\n'.join(faces)).replace('<!--DICT-->',dic).replace('<!--SCRIPTS-->','<script>\n"use strict";\n{\n'+js+'\n}\n</script>')
 open('../index.html','w',encoding='utf8').write(html); print('bytes',len(html.encode('utf8')),'texts',len(D))
