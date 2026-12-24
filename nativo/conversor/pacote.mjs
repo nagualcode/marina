@@ -56,9 +56,12 @@ function cards3() { const t = take('ch3sky3.js', ['crew', 'XF', 'st3', 'window.C
 const own = f => read(HERE + '/../' + f), sound = () => "const AUDIO={LUL:" + /const LUL=(\{[^}]*\})/.exec(read(FONTE + 'audio.js'))[1] + "};\n";
 // lists with a name hanging on them do not exist in C++: what blocks the way while the light is red is said in the other way the page knows
 function rua() { return swap(read(FONTE + 'ch5props3.js'), "const w=()=>!F().verde5; o.blocks=[Object.assign([p.z[0]-.6,b-.1,p.z[1]+.6,b+.5],{when:w}),Object.assign([p.z[0]-.6,d-.5,p.z[1]+.6,d+.1],{when:w})];", "o.blocks=[]; o.dynBlocks=()=>F().verde5?[]:[[p.z[0]-.6,b-.1,p.z[1]+.6,b+.5],[p.z[0]-.6,d-.5,p.z[1]+.6,d+.1]];"); }
+// what goes in the bag in chapters 4 and 5 is drawn next to their stories: only the drawings are brought
+const sacola = (f, name) => `const ${name}=(()=>{\n${between(read(FONTE + f), '  const D={}', '  return {WHO')}  return D;\n})();`;
 export function pack(proof) { return MODULES.map(m => ({ name: m, src: m === 'r3' ? r3(proof) : m === 'land3' ? land() : m === 'items3' ? items() : m === 'ch5props3' ? rua() : read(FONTE + m + '.js') })).concat([
   { name: 'minis3', src: sound() + lean('minis3.js', 'MINI', ['chimes', 'front', 'sign', 'CH', 'CHC', 'SYM', 'SEQ', 'cartDraw', 'chimesPlay', 'musicbox', 'cook', 'frogs', 'boxSet']) + '\nconst BOX3=(p,g,st)=>MINI.boxSet(p,g,st);' },
   { name: 'ch2minis3', src: lean('ch2minis3.js', 'MINI2', ['dance']) }, { name: 'ch3minis3', src: lean('ch3minis3.js', 'MINI3', ['OB', 'dial', 'PD', 'fig', 'EN', 'bells']) },
   { name: 'art3d', src: read(FONTE + 'art3d.js') }, { name: 'cartas3', src: cards3() }, { name: 'cartas4', src: 'const CARTAS4=' + read(BAKER + 'cards.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'cartas5', src: 'const CARTAS5=' + read(BAKER + 'cards5.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'jogos', src: 'const JOGOS=' + read(BAKER + 'sets.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') },
+  { name: 'sacola4', src: sacola('ch4story.js', 'SACOLA4') }, { name: 'sacola5', src: sacola('ch5story.js', 'SACOLA5') },
   { name: 'mundo', src: mundo() }, { name: 'cenas', src: own('cenas.js') }]).concat(process.env.PROVA ? [{ name: 'provacenas', src: own('conversor/prova.js') }] : []); }
 function mundo() { return own('mundo.js').replace('/*GAME*/', take('game.js', ['LUX', 'trailFor', 'ent', 'G.wind'])); }

@@ -19,6 +19,7 @@ func _ready() -> void:
 	if o.has("time"):                       # one moment, however late
 		stage.frozen = true
 		stage.time = float(o["time"])
+		ArtStage.now = stage.time
 		RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, stage.time, 0.0))
 	var place: Dictionary = {}
 	if o.has("place"):
@@ -41,8 +42,10 @@ func _ready() -> void:
 		box.texture = s.get_texture()
 		box.material = PhotoStudio.over()
 		add_child(box)
-	for _i in int(o.get("wait", 6)):
+	for i in int(o.get("wait", 6)):
 		await get_tree().process_frame
+		if i == 1 and o.has("lit"):         # the piece that sounds is brightest a moment later
+			stage.time += 0.12
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(str(o.get("out", "/tmp/pages.png")))
 	get_tree().quit()
