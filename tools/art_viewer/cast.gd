@@ -5,7 +5,7 @@ func _ready() -> void:
 	var o: Dictionary = {}
 	for a in OS.get_cmdline_user_args():
 		var q: PackedStringArray = a.split("=")
-		o[q[0]] = q[1]
+		o[q[0]] = q[1] if q.size() > 1 else ""
 	PaceManager.enabled_adaptive = false
 	var stage: ArtStage = ArtStage.new()
 	add_child(stage)
@@ -13,9 +13,9 @@ func _ready() -> void:
 	stage.time = float(o.get("t", 3.0))
 	ArtStage.now = stage.time
 	var place: PlaceArt = stage.open_place(str(o.get("place", "feira")))
-	for n in ["Still", "Movers", "Words", "Air"]:
-		if place.has_node(n):
-			(place.get_node(n) as Node3D).visible = false
+	for n in place.get_children():
+		if not str(n.name) in ["Ground", "Water"]:
+			(n as Node3D).visible = false
 	var cam: Camera3D = Camera3D.new()
 	add_child(cam)
 	cam.current = true
@@ -26,7 +26,8 @@ func _ready() -> void:
 	var rows: int = ceili(float(who.size()) / cols)
 	for i in who.size():
 		var v: VinylCharacter = VinylCharacter.new()
-		v.mode = str(o.get("mode", "idle"))
+		var modes: PackedStringArray = str(o.get("mode", "idle")).split(",")         # one for all of them, or one for each
+		v.mode = modes[i % modes.size()]
 		v.mood = str(o.get("mood", "normal"))
 		v.is_talking = o.has("talk")
 		v.is_moving = o.has("walk")
@@ -39,6 +40,9 @@ func _ready() -> void:
 		v.target_yaw = PI * 0.25 + float(o.get("yaw", 0.0))
 		v.rotation.y = v.target_yaw
 		stage.add_child(v)
+		if o.has("walk"):                 # nobody goes anywhere here: the steps are counted by hand
+			v.set_process(false)
+			v._body.step(stage.time, float(o["walk"]) if str(o["walk"]) != "" else 1.9)
 	var sz: Vector2 = get_viewport().get_visible_rect().size
 	stage.aim(cam, c0 + Vector3(0, 0.5, 0), sz.x / (cols * gap + 0.6), sz)
 	for k in 4:

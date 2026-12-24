@@ -22,12 +22,12 @@ func _ready() -> void:
 		s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(s)
 		if who == "capitao":
-			var bird: MeshInstance3D = ToyModels.toy("papagaio")
+			var bird: LiveBody = ToyModels.toy("papagaio", s) as LiveBody
 			bird.rotation.y = float(Portraits.of(who)[4]) - PI * 0.5
 			s.show_thing(bird, 0.5, Vector3(0.0, 0.2, 0.0))
 		else:
 			var c: VinylCharacter = VinylCharacter.new()
-			c.in_studio = true
+			c.studio = s
 			c.setup(who, 1.0)
 			c.mood = str(o.get("mood", "happy"))
 			s.show_person(c, who, Vector2(s.size))

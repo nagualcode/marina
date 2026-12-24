@@ -22,12 +22,10 @@ func _ready() -> void:
 		RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, stage.time, 0.0))
 	var place: Dictionary = {}
 	if o.has("place"):
-		var p: PlaceArt = (load("res://art/places/%s.scn" % o["place"]) as PackedScene).instantiate() as PlaceArt
-		place = p.lights
-		p.queue_free()
+		place = Easel.look_at(str(o["place"]), {})["light"]
 	var cols: int = maxi(1, int(size.x / cell.x))
 	for k in names.size():
-		var a: StageArt = load("res://art/pages/%s.res" % names[k]) as StageArt
+		var a: StageArt = Easel.set_of(names[k].trim_prefix("set_")) if names[k].begins_with("set_") else Easel.page(names[k])
 		var s: PhotoStudio = PhotoStudio.new()
 		s.open(Vector2i(cell))
 		s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -35,7 +33,7 @@ func _ready() -> void:
 		box.position = Vector2(float(k % cols) * cell.x, float(k / cols) * cell.y)
 		box.size = cell
 		add_child(s)
-		if a.pieces > 0 or names[k].begins_with("set_"):
+		if a.kind == "set":
 			s.show_set(a, cell, place, Rect2(cell * 0.04, cell * 0.92))
 			s.light_piece(int(o.get("lit", -1)))
 		else:

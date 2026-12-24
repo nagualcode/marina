@@ -17,14 +17,14 @@ const CENAS=(()=>{
   // what each animal knows how to do besides being there; people know everything (null)
   const PODE={ mingau:'walk scared sleep stand', safira:'walk scared sleep stand', mochibu:'walk wave sit work dance hug scared', hen:'walk flee', dog:'sleep roll', sparrow:'walk fly', fox:'sly', tortoise:'sleep swim', frog:'sing', hedgehog:'walk', crab:'walk', bat:'fly', goat:'walk', sopro:'', luminho:'', duck:'', owl:'peek', cart:'',
     bolinha:'', parafuso:'walk work', grave:'play', tumtum:'', quitute:'', bebe:'', pernalta:'walk', calmo:'', lux:'', volt:'', slug:'', jelly:'', bus:'', bubble:'', beetle:'walk', firefly:'', whale:'', basset:'walk', pigeon:'walk fly', filomena:'sleep', cuigno:'walk', pavao:'walk fan', mico:'', caramelo:'walk', bemtevi:'sing fly', pingo:'swim', golfinho:'', pombo5:'livre dance', tereza:'walk cry laugh sleep' };
-  const pode=quem=>QUEM[quem]&&PODE[quem]!=null?PODE[quem].split(' ').concat(['idle']):null;
+  const pode=quem=>QUEM[quem]&&PODE[quem]!=null?PODE[quem]+' idle':null;
   function novo(quem,o){ const q=QUEM[quem], e=Object.assign({x:0,y:0,z:0,face:[1,0],yaw:0,ph:0,mode:'idle',seed:1,talk:0,run:0,view:'front',look:quem,quem,f:q?q.f:PPL.draw,solto:null},q&&q.e,o); if(e.spring) PPL.springs(e,0,G,true); return e; }
   function pose(e,nome){ if(e.solto) for(const k in e.solto) e[k]=k==='mode'?'idle':k==='peek'?-9:0; const P=POSES[e.quem], q=P&&P[nome]; e.solto=q||null; if(q){ e.mode='idle'; Object.assign(e,q); } else e.mode=nome; }
   // time goes by: v, how fast the ground runs under the feet (tiles a second); where one is and which way one looks, for whoever has braids
-  function passa(e,dt,v,x,y,z,yaw){ e.moving=v>.05; e.run=v>3.1?1:0; e.ph+=v*dt*(e.run?1.25:1.55); if(e.quem==='pavao') e.fan=max(0,min(1,e.fan+(e.abre?dt*1.3:-dt*.9))); if(e.spring){ e.x=x; e.y=y; e.z=z; e.yaw=yaw; PPL.springs(e,dt,G); e.x=e.y=e.z=e.yaw=0; } if(e.fidget) PPL.idle(e,dt,G); }
+  function passa(e,dt,v,x,y,z,yaw){ e.moving=v>.05; e.run=v>3.1?1:0; e.ph+=v*dt*(e.run?1.25:1.55); if(e.quem==='pavao') e.fan=max(0,min(1,e.fan+(e.abre?dt*1.3:-dt*.9))); if(e.spring){ e.x=x; e.y=y; e.z=z; e.yaw=yaw; const L=e.spl; PPL.springs(e,dt,G,!L||Math.abs(x-L[0])+Math.abs(y-L[1])+Math.abs(z-L[2])>.9); e.x=e.y=e.z=e.yaw=0; } if(e.fidget) PPL.idle(e,dt,G); }
   // whoever is outside of the world (a portrait, a set) feels neither its wind nor its weight
   const FORA={t:0,dt:.016,S:null,M:null,wind:()=>0,busy:0,mini:null};
-  function alguem(p,e,fora){ let g=G; if(fora){ FORA.t=G.t; FORA.dt=G.dt; g=FORA; } e.f(p,e,g,{noTurn:1,mood:e.mood}); }
+  function alguem(p,e,fora){ let g=G; if(fora){ FORA.t=G.t; FORA.dt=G.dt; g=FORA; } e.f(p,e,g,{mood:e.mood}); }
 
   // ---------- small things: what goes in the bag (ITEM), and what the story puts here and there ----------
   const nota=p=>p.sph(-.03,0,0,.055,.035,.042).cap(.02,0,.01,.02,0,.2,.012).cap(.02,0,.2,.1,0,.155,.018,.01);

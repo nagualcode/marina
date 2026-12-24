@@ -20,7 +20,10 @@ const MUNDO=(()=>{
     G.props=s.props.map(p=>PROP.make(p,s,G)).filter(x=>x); G.props.sort((a,b)=>(a.key||0)-(b.key||0)); G.decks=G.props.filter(p=>p.deck);
     G.M=G.M||ent({id:'marina',look:'marina'}); const M=G.M; M.x=s.W/2; M.y=s.H/2; G.ents=[M]; G.trails=s.exits.map(x=>trailFor(s,x)).filter(x=>x); s._trails=G.trails; G.leve=!!leve; if(!leve){ LAND.build(s,G.trails,G.props); AMB.reset(G); } return s; }
   // how the story stands. A few things remember more than a flag: the oranges that were picked, how high the castle of sand is
-  function sinais(o){ const F={intro:1}; for(const k in o) if(o[k]) F[k]=k==='bau'?2:1; A.F=F; for(const p of G.props){ if(p.fruit&&(p.id||p.t)==='laranjeira') p.fruit.forEach(f=>{ f.off=!!F.laranjas_colhidas; }); if((p.id||p.t)==='castelo') p.lvl=F.castelo3?3:F.castelo2?2:F.castelo1?1:0; } }
+  // agora: the place is already on the screen, so that a gate or a chest is seen to open
+  function sinais(o,agora){ const era=A.F, F={intro:1}; for(const k in o) if(o[k]) F[k]=k==='bau'?2:1; if(G.key==='piramide'&&F.festa) F.pista_ok=1; A.F=F;
+    G.floor=G.key==='piramide'&&!F.pista_ok?[0,1,1,1,0,0,1,0,1]:null; if(!agora){ G.gateT=null; G.chestT=null; } else { if(F.portao&&!era.portao) G.gateT=G.t; if(F.bau&&!era.bau) G.chestT=G.t; }
+    for(const p of G.props){ if(p.fruit&&(p.id||p.t)==='laranjeira') p.fruit.forEach(f=>{ f.off=!!F.laranjas_colhidas; }); if((p.id||p.t)==='castelo') p.lvl=F.castelo3?3:F.castelo2?2:F.castelo1?1:0; } }
   // the still part changes with these; the app draws it once for each, so that it only has to show one and hide the other
   const SINAIS={vila:['final'],bosque:['tronco_cortado','final'],praia:['final','has_concha'],colina:['final'],bagatelle:['aurora'],pelourinho:['festa'],escola:['surpresa5']};
   const foi=o=>o.t==='shell'&&A.F.has_concha&&Math.abs(o.x-13.4)+Math.abs(o.y-13.6)<.1;

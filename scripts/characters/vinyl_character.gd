@@ -310,7 +310,8 @@ static func is_drawn(who: String) -> bool:
 
 static func _poses_of(w: String) -> Variant:
 	if not _known.has(w):
-		_known[w] = Easel.hand.poses(w) if Easel.hand != null else null
+		var p: Variant = Easel.hand.poses(w) if Easel.hand != null else null
+		_known[w] = str(p).split(" ", false) if p != null else null
 	return _known[w]
 
 
@@ -360,7 +361,7 @@ func studio_materials() -> Array[ShaderMaterial]:
 
 # ---------- poses ----------
 func _knows(p: String) -> bool:
-	return PEOPLE.has(p) if _poses == null else (_poses as Array).has(p)
+	return PEOPLE.has(p) if _poses == null else (_poses as PackedStringArray).has(p)
 
 
 func _pose_wanted() -> String:
