@@ -1,6 +1,6 @@
 extends Node
 ## How long a frame takes at each quality level, with the game standing in a place:
-## … --resolution 1080x2400 res://tools/art_viewer/speed.tscn -- place=vila tiers=1,3,4,5 frames=24 [msaa=1] [points=393]
+## … --resolution 1080x2400 res://tools/art_viewer/speed.tscn -- place=vila tiers=1,3,4,5 frames=24 [flags=surpresa5] [msaa=1] [points=393]
 
 func _ready() -> void:
 	call_deferred("_run")
@@ -17,7 +17,7 @@ func _run() -> void:
 	PaceManager.refresh_layout()
 	var key: String = str(o.get("place", "vila"))
 	GameState.reset_chapter(Ch1Places.chapter_of(key))
-	for f in ["intro_seen", "intro2", "intro3", "intro4", "viu_" + key]:
+	for f in ["intro_seen", "intro2", "intro3", "intro4", "intro5", "viu_" + key] + Array(str(o.get("flags", "")).split(",", false)):
 		GameState.flags[f] = true
 	GameState.place = key
 	GameState.entry_key = "mapa"
@@ -33,5 +33,5 @@ func _run() -> void:
 		var many: int = int(o.get("frames", 20))
 		for i in many:
 			await RenderingServer.frame_post_draw
-		print("%s %s: %.1f ms por quadro, %d desenhos" % [key, PaceManager.get_tier_settings()["name"], float(Time.get_ticks_usec() - t0) / 1000.0 / float(many), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+		print("%s %s: %.1f ms por quadro, %d desenhos, %d mil triângulos" % [key, PaceManager.get_tier_settings()["name"], float(Time.get_ticks_usec() - t0) / 1000.0 / float(many), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)) / 1000])
 	get_tree().quit()

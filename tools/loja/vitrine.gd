@@ -6,15 +6,16 @@ const SCENES: Array[Dictionary] = [
 	{"name": "livro", "do": "book:0"},
 	{"name": "pagina", "do": "book:3"},
 	{"name": "cap1", "ch": 1, "place": "vila", "at": Vector3(8.6, 0.0, 7.6), "zoom": 0.8, "talk": "vovo", "say": ["vovo", "Hmm. Ontem à noite o vento soprou diferente... assobiava feito criança chamando pra brincar."]},
-	{"name": "praia", "ch": 1, "place": "praia", "at": Vector3(19.6, 0.0, 7.8), "look": Vector3(20.2, 0.0, 7.0), "zoom": 0.62},
+	# "look": where the camera looks; "wide" and "zoom_wide": the same on a screen that lies down
+	{"name": "praia", "ch": 1, "place": "praia", "at": Vector3(19.6, 0.0, 7.8), "look": Vector3(21.6, 0.0, 7.0), "zoom": 0.56},
 	{"name": "cap2", "ch": 2, "place": "piramide", "flags": "festa", "at": Vector3(12.6, 0.0, 12.4), "look": Vector3(13.8, 0.0, 10.4), "mode": "dance", "zoom": 0.56},
 	{"name": "feira", "ch": 2, "place": "feira", "flags": "groove", "at": Vector3(12.4, 0.0, 9.6), "mode": "dance", "zoom": 0.6},
 	{"name": "cap3", "ch": 3, "place": "marte", "at": Vector3(12.0, 0.0, 14.6), "look": Vector3(13.4, 0.0, 12.0), "zoom": 0.46},
 	{"name": "voo", "ch": 3, "place": "bagatelle", "flags": "envernizado", "at": Vector3(11.2, 0.0, 14.8), "face": Vector3(15.0, 0.0, 16.4), "look": Vector3(13.6, 0.0, 15.0), "zoom": 0.62},
 	{"name": "cap4", "ch": 4, "place": "pelourinho", "at": Vector3(11.0, 0.0, 9.6), "zoom": 0.5},
-	{"name": "farol", "ch": 4, "place": "barra", "at": Vector3(14.6, 0.0, 9.8), "zoom": 0.6},
+	{"name": "farol", "ch": 4, "place": "barra", "at": Vector3(14.6, 0.0, 9.8), "wide": Vector3(13.0, 0.0, 8.2), "zoom": 0.6, "zoom_wide": 0.50},
 	{"name": "prova", "ch": 4, "place": "raia", "flags": "dia_prova,maio,nara1", "do": "race"},
-	{"name": "cap5", "ch": 5, "place": "praca", "flags": "berco5,movel5,lista5,jam5", "at": Vector3(9.4, 0.0, 11.6), "look": Vector3(10.0, 0.0, 10.4), "zoom": 0.74},
+	{"name": "cap5", "ch": 5, "place": "praca", "flags": "berco5,movel5,lista5,jam5", "at": Vector3(9.4, 0.0, 11.6), "look": Vector3(10.0, 0.0, 10.4), "wide": Vector3(9.6, 0.0, 8.4), "zoom": 0.74, "zoom_wide": 0.80},
 	{"name": "castelo", "ch": 5, "place": "quarto", "flags": "berco5,movel5,lista5,cha5,torre5", "at": Vector3(7.6, 0.0, 7.6), "mode": "lift", "zoom": 0.8},
 	{"name": "rua", "ch": 5, "place": "rua", "flags": "berco5,movel5,lista5", "at": Vector3(10.6, 0.0, 5.0), "zoom": 0.6},
 	{"name": "desafio", "ch": 5, "place": "praca", "flags": "berco5,movel5,lista5,lola5", "do": "game:jam"},
@@ -128,12 +129,14 @@ func _take(s: Dictionary, lang: String) -> void:
 				w.race._stroke()
 	if s.has("face"):
 		w.marina.target_yaw = atan2(s["face"].x - w.marina.position.x, s["face"].z - w.marina.position.z)
-	if s.has("zoom"):
-		w.camera_rig.zoom_user = float(s["zoom"])
-		w.camera_rig._s = w.camera_rig.base_scale() * float(s["zoom"])
-	if s.has("look"):                                  # the camera is where the photographer wants it
+	var lying: bool = get_window().size.x > get_window().size.y
+	var near: float = float(s.get("zoom_wide", s.get("zoom", 1.0))) if lying else float(s.get("zoom", 1.0))
+	w.camera_rig.zoom_user = near
+	w.camera_rig._s = w.camera_rig.base_scale() * near
+	var look: Variant = s.get("wide", s.get("look", null)) if lying else s.get("look", null)
+	if look != null and what == "":                    # the camera is where the photographer wants it
 		w.camera_rig.set_process(false)
-		w.camera_rig._c = DioramaCamera.flat((s["look"] as Vector3) + Vector3(0.0, 0.6, 0.0))
+		w.camera_rig._c = DioramaCamera.flat((look as Vector3) + Vector3(0.0, 0.6, 0.0))
 		w.camera_rig._limit()
 		w.camera_rig._apply()
 	await _frames(int(_o.get("wait", 40)) if what != "race" else 2)

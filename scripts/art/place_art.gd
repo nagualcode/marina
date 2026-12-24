@@ -66,7 +66,7 @@ func _write_words() -> void:
 		if w["img"] != null or w["t"] == "Feliz aniversário!" and not _party:
 			continue
 		var t: TextMesh = lettering(str(w["t"]), float(w["h"]))
-		st.append_from(t, 0, _on_the_sign(w))
+		st.append_from(t, 0, _on_the_sign(w).scaled_local(_to_fit(str(w["t"]), t)))
 		var many: int = (t.get_mesh_arrays()[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		var c: Array = w["c"]
 		var ink: PackedColorArray = PackedColorArray()
@@ -107,6 +107,14 @@ static func lettering(text: String, h: float) -> TextMesh:
 	t.curve_step = 2.0
 	t.text = I18n.t(text)
 	return t
+
+
+## the boards were cut for the words in Portuguese: a longer one is set in narrower letters, and a little smaller
+static func _to_fit(text: String, t: TextMesh) -> Vector3:
+	var f: Font = UiTheme.get_font()
+	var room: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x * 1.12
+	var over: float = f.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x / maxf(1.0, room)
+	return Vector3(1.0 / over, 1.0 / pow(over, 0.45), 1.0) if over > 1.0 else Vector3.ONE
 
 
 static func _on_the_sign(w: Dictionary) -> Transform3D:
