@@ -672,7 +672,7 @@ func run(p_tree: SceneTree) -> void:
 	_assert(v_inst != null and (w_inst.get("camera_rig") as DioramaCamera).camera.get_viewport() == v_inst.world, "The place is painted in a picture of its own, under the interface")
 	_assert(w_inst.get("fx") != null, "WorldScene mounted FxManager")
 	var ways: Dictionary = {}
-	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT + WarmUp.GROUND + PackedStringArray([WarmUp.SKY]):
+	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT + WarmUp.GROUND + WarmUp.CURTAIN + PackedStringArray([WarmUp.SKY]):
 		ways["res://shaders/%s.gdshader" % q] = true
 	var cold: Array[String] = []
 	for dir: String in ["res://shaders/toy/", "res://shaders/lens/", "res://shaders/ui/"]:
@@ -680,6 +680,12 @@ func run(p_tree: SceneTree) -> void:
 			if f.ends_with(".gdshader") and not ways.has(dir + f):
 				cold.append(f)
 	_assert(cold.is_empty() and DirAccess.get_files_at("res://shaders").is_empty(), "Every shader is made ready behind the opening %s" % str(cold))
+	var odd: Array[String] = []
+	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT:
+		for l: String in WarmUp.way(q).code.split("\n"):
+			if l.begins_with("#define ") and not l.substr(8).get_slice(" ", 0).get_slice("(", 0).is_valid_ascii_identifier():
+				odd.append(q)
+	_assert(odd.is_empty(), "And what is made ready is what the game paints with %s" % str(odd))
 
 	# 11. v0.3.1 i18n template, complete translations & weak-device PACE scaling tests
 	var i18n_n: Node = root.get_node_or_null("I18n")

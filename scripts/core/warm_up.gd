@@ -7,10 +7,12 @@ extends Node
 ## falls between two places (ArtStage.open_place).
 
 ## the ones that paint things alone, those that paint crowds of them, and the flat ones
-const ALONE: PackedStringArray = ["toy/block_paint", "toy/block_paint FAR", "toy/block_leaf", "toy/block_leaf FAR", "toy/block_walls", "toy/block_stone", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_live", "toy/shade_ground", "toy/ground_look", "toy/ground_look_edge", "toy/stars", "toy/planet_there"]
+const ALONE: PackedStringArray = ["toy/block_paint", "toy/block_paint FAR", "toy/block_leaf", "toy/block_leaf FAR", "toy/block_walls", "toy/block_stone", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_live", "toy/shade_ground", "toy/ground_look", "toy/ground_look_edge"]
 const CROWDS: PackedStringArray = ["toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet", "toy/shade_crowd"]
-const FLAT: PackedStringArray = ["lens/lens", "lens/lens PLAIN", "lens/small", "lens/melt", "lens/blur", "toy/above", "toy/melt_still", "toy/soft", "toy/clouds", "toy/pool", "toy/ripple", "toy/night", "toy/planet", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
+const FLAT: PackedStringArray = ["lens/lens", "lens/lens PLAIN", "lens/small", "lens/melt", "lens/blur", "toy/soft", "toy/clouds", "toy/ripple", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"
+## what is painted as soon as a place opens is met right there, under the curtain
+const CURTAIN: PackedStringArray = ["toy/above", "toy/melt_still", "toy/pool", "toy/night", "toy/planet", "toy/planet_there", "toy/stars"]
 ## each place has its own
 const GROUND: PackedStringArray = ["toy/ground_plain", "toy/ground_path", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/ground_rim", "toy/ground_under", "toy/ground_sheet"]
 ## those that lamps change
@@ -41,6 +43,11 @@ func _ready() -> void:
 	add_child(_corner)
 
 
+## what the lists above call "name" or "name SOMETHING MORE"
+static func way(q: String) -> Shader:
+	return Easel.shader(q.get_slice(" ", 0), q.substr(q.find(" ") + 1) if q.contains(" ") else "")
+
+
 ## one more of them; true when there are none left
 func step() -> bool:
 	if done:
@@ -52,8 +59,7 @@ func step() -> bool:
 		_corner.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		done = true
 		return true
-	var q: String = _all[_k][0]
-	_last = _meet(_corner, Easel.shader(q.get_slice(" ", 0), q.get_slice(" ", 1)), int(_all[_k][1]))
+	_last = _meet(_corner, way(str(_all[_k][0])), int(_all[_k][1]))
 	_corner.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_k += 1
 	return false
