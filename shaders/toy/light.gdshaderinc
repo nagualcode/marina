@@ -12,8 +12,8 @@
 //   world and in the photo studios; Easel hands them out) or from its corners.
 //
 // Every picture a shader declares is handed to the graphics card again for every drawing, looked at or not. So each one
-// says which it needs, before including this file: STILL (the shadows of what stands still), MOVES (of what moves),
-// SOFT (these last as they fall on flat ground), GRAIN (clouds, wood, a net of light), CELLS (heights and slopes).
+// says which it needs, before including this file: STILL (the shadows of what stands still), MOVES (of what moves, and of
+// the clouds), SOFT (these last as they fall on flat ground), GRAIN (wood, a net of light), CELLS (heights and slopes).
 // LAMPS is put there by Easel.shader, only for the places that have some: what a shader might do costs, even undone.
 
 global uniform vec4 r3_env;              // how far away the haze begins, -, the time, -
@@ -25,7 +25,7 @@ global uniform mat4 r3_m10;              // to the same, from the picture of the
 // the light of the place (ArtStage.mix_light), already mixed, with the exposure in it
 uniform mediump vec3 k_sun = vec3(-0.2652, 0.5454, 0.7951);       // towards the sun, one long
 uniform mediump vec4 k_all = vec4(0.3034, 0.2993, 0.328, 0.82);   // what comes from everywhere; the exposure
-uniform mediump vec4 k_up = vec4(0.041, 0.0779, 0.1148, 0.0);     // how it changes from below to above; how much sun the clouds take
+uniform mediump vec4 k_up = vec4(0.041, 0.0779, 0.1148, 0.0);     // how it changes from below to above
 uniform mediump vec4 k_side = vec4(0.1879, 0.1899, 0.1958, 0.0);  // from the side
 uniform mediump vec4 k_day = vec4(0.7052, 0.6396, 0.5248, 0.0);   // the sun
 uniform mediump vec4 k_ceil = vec4(0.5151, 0.5483, 0.6165, 0.11); // the ceiling the varnish mirrors, and how much of it an edge catches
@@ -121,15 +121,11 @@ highp vec3 at_still(highp vec3 w) { return (k_in * vec4(w, 1.0)).xyz; }
 // what throws a still shadow is said to be a little lower than it is, so that nothing shades itself
 highp vec3 throws_still(highp vec3 w) { return pack_depth(at_still(w).z - 1.1667 / k_melt); }
 #ifdef SOFT
-// the shadows of what moves, on flat ground: one look
-mediump float soft_at(highp vec2 u) {
-	mediump vec2 e = abs(u - 0.5);
-	return max(e.x, e.y) < 0.495 ? 1.0 - textureLod(r3_shadow2, u, 0.0).r : 1.0;       // (it keeps what is taken away)
-}
-#endif
-#ifdef GRAIN
-mediump float clouds(mediump float s, highp vec2 u) {
-	return s > 0.01 && k_up.w > 0.0 ? s - s * k_up.w * smoothstep(0.5, 0.66, textureLod(r3_det, u, 0.0).r) : s;
+// What else is on the sun's way to flat ground: one look at a picture made anew every time (ArtStage), that keeps how much of it
+// is taken by what moves (red), and how much by the clouds (green)
+mediump float veiled(mediump float s, highp vec2 u) {
+	mediump vec2 v = textureLod(r3_shadow2, u, 0.0).rg;
+	return min(s, 1.0 - v.x) * (1.0 - v.y);
 }
 #endif
 

@@ -6,12 +6,11 @@ render_mode unshaded, skip_vertex_transform, cull_back, shadows_disabled, fog_di
 //   CUSTOM0: where its paint is on the chart (2) and how many dots across, in sixteens; how much the wind takes it (square root) / 2
 #define STILL
 #define MOVES
-#define GRAIN
 #define LIT
 #include "res://shaders/toy/light.gdshaderinc"
 #include "res://shaders/toy/bathe.gdshaderinc"
 uniform mediump sampler2D paints : filter_linear, repeat_disable;
-varying highp vec4 v_c;              // on the chart: in the shade (2), how much further across in the sun; how far into the haze
+varying highp vec3 v_c;              // on the chart: in the shade (2), how much further across in the sun
 varying mediump float v_low;         // how much gets lost near the ground
 #ifdef LAMPS
 varying mediump vec3 v_lamp;
@@ -21,13 +20,12 @@ void vertex() {
 	highp vec3 w = VERTEX.xzy;
 	mediump vec3 n = NORMAL.xzy;
 	if (CUSTOM0.w > 0.002) w.xy += breeze(w.xy) * (CUSTOM0.w * CUSTOM0.w * 4.0);
-	highp vec4 t = r3_env;
-	v_a = vec4(at_still(w + n * 0.035), w.x * 0.021 + t.z * 0.006);
-	v_b = vec4(at_soft(w), w.y * 0.021 + t.z * 0.0025, 0.0);
+	v_a = vec4(at_still(w + n * 0.035), min((dot(CAMERA_POSITION_WORLD.xzy - w, TO_EYE) - r3_env.x) * k_far, k_haze.w));
+	v_b = vec4(at_soft(w), 0.0, 0.0);
 	// the half of a ball that the camera sees, laid flat
 	highp vec3 f = vec3((n.x - n.y) * 0.70710678, dot(n, vec3(-0.44194174, -0.44194174, 0.78062475)), dot(n, TO_EYE)), q = floor(CUSTOM0.xyz * 255.0 + 0.5) * 16.0;
 	highp vec2 one = 1.0 / vec2(textureSize(paints, 0));
-	v_c = vec4((q.xy + q.z * 0.5 + f.xy * (0.5 * (q.z - 1.0) / max(1.0 + f.z, length(f.xy)))) * one, q.z * one.x, min((dot(CAMERA_POSITION_WORLD.xzy - w, TO_EYE) - t.x) * k_far, k_haze.w));
+	v_c = vec3((q.xy + q.z * 0.5 + f.xy * (0.5 * (q.z - 1.0) / max(1.0 + f.z, length(f.xy)))) * one, q.z * one.x);
 	v_low = COLOR.a * 0.4;
 #ifdef LAMPS
 	v_lamp = COLOR.rgb * COLOR.rgb * 2.0;
@@ -48,6 +46,6 @@ void fragment() {
 #ifdef LAMPS
 	if (v_lamp.r + v_lamp.g + v_lamp.b > 0.004) y = film(unfilm(y) + v_lamp);
 #endif
-	if (v_c.w > 0.0) y = film(mix(unfilm(y), k_haze.rgb, v_c.w));
+	if (v_a.w > 0.0) y = film(mix(unfilm(y), k_haze.rgb, v_a.w));
 	ALBEDO = y;
 }

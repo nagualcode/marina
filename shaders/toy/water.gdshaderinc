@@ -16,7 +16,7 @@ uniform mediump vec3 w2;
 uniform mediump vec3 w3;
 
 varying highp vec4 v_u;              // where it lies in the fields, and in the picture taken from above
-varying highp vec4 v_s;              // in the picture of the soft shadows, in the clouds
+varying highp vec2 v_s;              // in the picture of what moves and of the clouds
 varying highp vec4 v_e;              // towards the eye; how far into the haze
 varying highp vec4 v_net;            // the net of light: two layers that drift apart
 varying highp vec4 v_p;              // where it is (2), and what drifts along
@@ -31,7 +31,7 @@ void vertex() {
 	highp vec4 q = r3_env;
 	highp float t = q.z;
 	v_u = vec4((w.xy - frame.xy) * frame.zw, (w.xy - frame_above.xy) * frame_above.zw);
-	v_s = vec4(at_soft(w), w.xy * 0.021 + t * vec2(0.006, 0.0025));
+	v_s = at_soft(w);
 	v_e = vec4(e, (dot(e, TO_EYE) - q.x) * k_far);
 	v_net = vec4(w.xy * 0.062 + fract(t * vec2(0.0085, 0.005)), w.xy * 0.071 + fract(t * vec2(-0.006, 0.0095)) + 0.43);
 #ifdef SEA
@@ -101,8 +101,7 @@ void fragment() {
 	N += vec3(a1 - 0.5, a2 - 0.5, 0.0) * 0.16;
 	N *= inversesqrt(dot(N, N));
 	highp vec3 V = v_e.xyz * inversesqrt(dot(v_e.xyz, v_e.xyz));
-	if (s > 0.004) s = min(s, soft_at(v_s.xy));
-	s = clouds(s, v_s.zw);
+	s = veiled(s, v_s);
 	mediump float f1 = 1.0 - max(dot(N, V), 0.0), f22 = f1 * f1;
 	mediump vec3 sky = k_all.rgb + k_up.rgb;
 	mediump vec3 L = mix(c * ((k_all.rgb + k_up.rgb * 0.6) * 0.75 + k_day.rgb * (0.32 + 0.36 * s)), sky * 0.96 + k_day.rgb * (0.4 + 0.56 * s), clamp(foam, 0.0, 1.0) * 0.92);

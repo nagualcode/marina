@@ -40,7 +40,7 @@ uniform mediump vec3 neon;
 
 #ifndef SHEET
 varying highp vec4 v_u;              // where it lies in the fields, and in the picture taken from above
-varying highp vec4 v_s;              // in the picture of the soft shadows, in the clouds
+varying highp vec2 v_s;              // in the picture of what moves and of the clouds
 varying mediump vec4 v_v;            // towards the eye; how much of the bright ceiling is behind it
 varying mediump vec4 v_h;            // halfway to the sun; how far into the haze
 varying flat highp vec4 v_g;         // how sharp the grain is read; how many fields' dots a dot of the screen takes, across and up; the time; how wide a line is
@@ -62,7 +62,7 @@ void vertex() {
 	highp vec4 t = r3_env;
 	highp float lod = r3_lod.x, fine = exp2(lod);
 	v_u = vec4((w.xy - frame.xy) * frame.zw, (w.xy - frame_above.xy) * frame_above.zw);
-	v_s = vec4(at_soft(w), w.xy * 0.021 + t.z * vec2(0.006, 0.0025));
+	v_s = at_soft(w);
 	v_v = vec4(u, dot(u, CEILING));
 	v_h = vec4(normalize(k_sun + u), (dot(e, TO_EYE) - t.x) * k_far);
 	v_g = vec4(lod, fine * 0.0172633 * shape.w * 0.1, t.z, fine);
@@ -367,8 +367,7 @@ void fragment() {
 	mediump float sh = gs.r;
 #endif
 #ifndef SHEET
-	if (sh > 0.004) sh = min(sh, soft_at(v_s.xy));
-	sh = clouds(sh, v_s.zw);
+	sh = veiled(sh, v_s);
 #endif
 	mediump vec4 G = gloss(g);
 	mediump vec3 col = c;
@@ -407,8 +406,7 @@ void fragment() {
 #endif
 #endif
 	mediump float sh = dot(N, k_sun) > -0.12 ? still_at(v_a.xyz) : 0.0;
-	if (sh > 0.004) sh = min(sh, soft_at(v_s.xy));
-	sh = clouds(sh, v_s.zw);
+	sh = veiled(sh, v_s);
 	mediump vec4 G = gloss(g);
 	mediump vec3 q = lit(c, N, v_v, v_h.xyz, G, 0.0, ao, sh);
 #ifdef LAMPS

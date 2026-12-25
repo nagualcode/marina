@@ -50,8 +50,10 @@ var _above_vp: SubViewport
 var _above_rect: ColorRect
 var _move_vp: SubViewport
 var _move_cam: Camera3D
-var _soft_vp: SubViewport
+var _soft_vp: SubViewport        ## what else is on the sun's way to the ground: what moves (red), the clouds (green); blue: its edge
 var _soft_veil: MultiMeshInstance2D
+var _soft_edge: Array[ColorRect] = []
+var _soft_clouds: MeshInstance2D
 var _veil: PackedFloat32Array = PackedFloat32Array()     ## where on the ground its picture begins (2), how big it is (2), its dots (2)
 var _m0: Projection
 var _white: Environment
@@ -88,6 +90,17 @@ func _ready() -> void:
 	_soft_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_soft_veil = _make_veil()
 	_soft_vp.add_child(_soft_veil)
+	for k in 4:
+		var e: ColorRect = ColorRect.new()
+		e.color = Color(0.0, 0.0, 1.0)
+		_soft_vp.add_child(e)
+		_soft_edge.append(e)
+	_soft_clouds = MeshInstance2D.new()
+	_soft_clouds.mesh = _net(20, 40)
+	_soft_clouds.material = ShaderMaterial.new()
+	(_soft_clouds.material as ShaderMaterial).shader = preload("res://shaders/toy/clouds.gdshader")
+	_soft_clouds.visible = false
+	_soft_vp.add_child(_soft_clouds)
 	add_child(_soft_vp)
 	_move_vp = _deep_viewport("MovingShadows")
 	_move_vp.mesh_lod_threshold = 1.7                    # it is looked at out of focus
@@ -141,6 +154,26 @@ static func _make_veil() -> MultiMeshInstance2D:
 	n.multimesh = mm
 	n.material = m
 	return n
+
+
+## a net of so many knots across and down, one wide and one high
+static func _net(across: int, down: int) -> ArrayMesh:
+	var v: PackedVector2Array = PackedVector2Array()
+	var idx: PackedInt32Array = PackedInt32Array()
+	for j in down:
+		for i in across:
+			v.append(Vector2(i / float(across - 1), j / float(down - 1)))
+			if i > 0 and j > 0:
+				var k: int = j * across + i
+				idx.append_array(PackedInt32Array([k - across - 1, k - across, k, k - across - 1, k, k - 1]))
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_TEX_UV] = v
+	a[Mesh.ARRAY_INDEX] = idx
+	var m: ArrayMesh = ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 func _deep_viewport(n: String) -> SubViewport:
@@ -204,17 +237,25 @@ func _shape_moving() -> void:
 	var a: float = hold.x / hold.y
 	var side: Vector2 = Vector2(minf(1.0, a), minf(1.0, 1.0 / a))
 	var m: Vector2i = Vector2i.ONE * 2
-	var q: Vector2i = m
 	if move_size > 0:
 		m = Vector2i((side * float(move_size) / 16.0).ceil()) * 16
-		q = Vector2i((side * float(move_size) * 0.8333 / 16.0).ceil()) * 16
+	var q: Vector2i = Vector2i((side * float(move_size if move_size > 0 else 384) * 0.8333 / 16.0).ceil()) * 16
 	if _move_vp.size != m or _soft_vp.size != q:
 		_move_vp.size = m
 		_soft_vp.size = q
-		(_soft_veil.material as ShaderMaterial).set_shader_parameter("dots", Vector2(q))
+		for n: CanvasItem in [_soft_veil, _soft_clouds]:
+			(n.material as ShaderMaterial).set_shader_parameter("dots", Vector2(q))
+		for k in 4:
+			_soft_edge[k].size = Vector2(q.x, 2.0) if k < 2 else Vector2(2.0, q.y)
+			_soft_edge[k].position = [Vector2.ZERO, Vector2(0.0, q.y - 2.0), Vector2.ZERO, Vector2(q.x - 2.0, 0.0)][k]
+	_soft_veil.visible = move_size > 0
 	_tell("r3_shadow1", _move_vp.get_texture() if move_size > 0 else white())
-	_tell("r3_shadow2", _soft_vp.get_texture() if move_size > 0 else nothing())
+	_tell_soft()
 	_shape = sees
+
+
+func _tell_soft() -> void:
+	_tell("r3_shadow2", _soft_vp.get_texture() if move_size > 0 or _soft_clouds.visible else nothing())
 
 
 ## the ground a screen shows that sees so much: half of it across, half of it away from who looks, and how far ahead of
@@ -295,7 +336,9 @@ func set_light(l: Dictionary) -> void:
 	var f: Array = l["fogC"]
 	d["k_haze"] = Vector4(f[0], f[1], f[2], 0.0) * float(l["fog"][3]) + Vector4(0.0, 0.0, 0.0, l["fog"][2])
 	d["k_far"] = float(l["fog"][1])
-	d["k_up"] += Vector4(0.0, 0.0, 0.0, l["cloud"])
+	_soft_clouds.visible = float(l["cloud"]) > 0.0
+	(_soft_clouds.material as ShaderMaterial).set_shader_parameter("much", float(l["cloud"]))
+	_tell_soft()
 	_begin = 7.0 * float(l["fog"][0])
 	Easel.light_lamps(not lamps.is_empty() or not (l.get("film", []) as Array).is_empty())
 	Easel.shine(d)
@@ -471,12 +514,11 @@ func _process(delta: float) -> void:
 		var w: Array = light["wind"]
 		_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
 	_roll_carpet(not reel.is_empty())
-	var moving: bool = move_size > 0 and not resting
 	_turn = (_turn + 1) % every
-	var paint: bool = moving and _turn == 0
-	_move_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint else SubViewport.UPDATE_DISABLED
-	_soft_vp.render_target_update_mode = _move_vp.render_target_update_mode
-	var aimed: Array = [focus, sees, light["sun"], _m0, _move_vp.size]
+	var paint: bool = (move_size > 0 or _soft_clouds.visible) and not resting and _turn == 0
+	_soft_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint else SubViewport.UPDATE_DISABLED
+	_move_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint and move_size > 0 else SubViewport.UPDATE_DISABLED
+	var aimed: Array = [focus, sees, light["sun"], _m0, _soft_vp.size]
 	if paint and aimed != _moon:
 		var s: Array = light["sun"]
 		var b: Basis = sun_axes(Vector3(s[0], s[1], s[2]).normalized())
@@ -513,10 +555,11 @@ func _process(delta: float) -> void:
 		var sm: ShaderMaterial = _soft_veil.material as ShaderMaterial
 		sm.set_shader_parameter("sun", m1)
 		sm.set_shader_parameter("ground", soft)
+		(_soft_clouds.material as ShaderMaterial).set_shader_parameter("ground", soft)
 		sm.set_shader_parameter("stride", Vector2(Vector3(m1.x.x, m1.y.x, m1.z.x).length(), Vector3(m1.x.y, m1.y.y, m1.z.y).length()))
 		_veil = PackedFloat32Array([c2.x, c2.y, 2.0 * q.x, 2.0 * q.y, float(_soft_vp.size.x), float(_soft_vp.size.y)])
-		_moon = [focus, sees, light["sun"], _m0, _move_vp.size]
-	if paint and not _veil.is_empty():
+		_moon = [focus, sees, light["sun"], _m0, _soft_vp.size]
+	if paint and move_size > 0 and not _veil.is_empty():
 		var parts: Variant = Easel.hand.veil(_veil, Easel.throwers())
 		if parts != null:
 			_soft_veil.multimesh.buffer = parts

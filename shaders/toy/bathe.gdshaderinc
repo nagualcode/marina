@@ -1,6 +1,6 @@
 // What changes slowly over a surface, worked out at its corners and carried to the dots.
-varying highp vec4 v_a;         // where it lies in the picture of the still shadows (a step out along the way it faces); in the clouds, across
-varying highp vec4 v_b;         // in the picture of the soft ones (2); in the clouds, down; how far into the haze
+varying highp vec4 v_a;         // where it lies in the picture of the still shadows (a step out along the way it faces); how far into the haze
+varying highp vec4 v_b;         // where the ray of sun that touches it ends, in the picture of what is on its way (2). (ALIVE: where it lies in the picture of what moves; how much sun the clouds let through)
 #ifndef LIT                     // (what was lit beforehand only asks how much sun gets here)
 varying mediump vec4 v_v;       // towards the eye; how much of the bright ceiling is behind it
 varying mediump vec4 v_h;       // halfway between the eye and the sun; how high above the ground
@@ -15,21 +15,24 @@ varying mediump vec4 v_n;       // which way it faces; what comes from below is 
 	v_h = vec4(normalize(k_sun + u_), (W).z); \
 	v_n = vec4(N, 0.86 + 0.14 * smoothstep(-1.0, 0.1, (N).z)); }
 #elif defined(ALIVE)
-// (whoever moves is small beside a cloud: v_a.w is how much sun the clouds let through; v_b, where it lies in the picture of what moves, and the haze)
+// (whoever moves is small beside a cloud)
+#ifdef MOVES
+#define THROUGH(W) (1.0 - textureLod(r3_shadow2, at_soft(W), 0.0).g)
+#else
+#define THROUGH(W) 1.0
+#endif
 #define BATHE(W, N) { \
 	highp vec3 e_ = CAMERA_POSITION_WORLD.xzy - (W), u_ = e_ * inversesqrt(dot(e_, e_)), o_ = (W) + (N) * 0.035; \
-	highp vec4 t_ = r3_env; \
-	v_a = vec4(at_still(o_), clouds(1.0, (W).xy * 0.021 + t_.z * vec2(0.006, 0.0025))); \
-	v_b = vec4((r3_m1 * vec4(o_, 1.0)).xyz - vec3(0.0, 0.0, 0.0015), (dot(e_, TO_EYE) - t_.x) * k_far); \
+	v_a = vec4(at_still(o_), (dot(e_, TO_EYE) - r3_env.x) * k_far); \
+	v_b = vec4((r3_m1 * vec4(o_, 1.0)).xyz - vec3(0.0, 0.0, 0.0015), THROUGH(W)); \
 	v_v = vec4(u_, dot(u_, CEILING)); \
 	v_h = vec4(normalize(k_sun + u_), (W).z); \
 	v_n = vec4(N, 0.86 + 0.14 * smoothstep(-1.0, 0.1, (N).z)); }
 #else
 #define BATHE(W, N) { \
 	highp vec3 e_ = CAMERA_POSITION_WORLD.xzy - (W), u_ = e_ * inversesqrt(dot(e_, e_)); \
-	highp vec4 t_ = r3_env; \
-	v_a = vec4(at_still((W) + (N) * 0.035), (W).x * 0.021 + t_.z * 0.006); \
-	v_b = vec4(at_soft(W), (W).y * 0.021 + t_.z * 0.0025, (dot(e_, TO_EYE) - t_.x) * k_far); \
+	v_a = vec4(at_still((W) + (N) * 0.035), (dot(e_, TO_EYE) - r3_env.x) * k_far); \
+	v_b = vec4(at_soft(W), 0.0, 0.0); \
 	v_v = vec4(u_, dot(u_, CEILING)); \
 	v_h = vec4(normalize(k_sun + u_), (W).z); \
 	v_n = vec4(N, 0.86 + 0.14 * smoothstep(-1.0, 0.1, (N).z)); }
@@ -67,17 +70,14 @@ mediump float v_sunlight() {
 #ifdef MOVES
 	if (s > 0.0) s = min(s, move_edge(v_b.xyz));
 #endif
-	return s * v_a.w;
+	return s * v_b.w;
 #else
 #ifdef MOVES
 	// if nothing that moves stands between the sun and the ground this ray would touch, nothing stands before this point either
-	if (s > 0.0) {
-		mediump vec2 e = abs(v_b.xy - 0.5);
-		if (max(e.x, e.y) > 0.495 || textureLod(r3_shadow2, v_b.xy, 0.0).r > 0.01) s = min(s, move_edge((r3_m10 * vec4(v_a.xyz, 1.0)).xyz));
-	}
-#endif
-#ifdef GRAIN
-	s = clouds(s, vec2(v_a.w, v_b.z));
+	// (nobody knows what is beyond the edge of that picture, which is blue)
+	mediump vec3 v = textureLod(r3_shadow2, v_b.xy, 0.0).rgb;
+	if (v.r + v.b > 0.01 && s > 0.0) s = min(s, move_edge((r3_m10 * vec4(v_a.xyz, 1.0)).xyz));
+	s *= 1.0 - v.g;
 #endif
 	return s;
 #endif
@@ -94,7 +94,7 @@ mediump vec3 v_lit(mediump vec3 a, mediump vec3 N, mediump vec4 G, mediump float
 	c += lamplight(a, N, v_v.xyz, G, v_where()) * (1.0 - min(em, 1.0));
 #endif
 #ifndef STUDIO
-	c = mix(c, k_haze.rgb, clamp(v_b.w, 0.0, k_haze.w));
+	c = mix(c, k_haze.rgb, clamp(v_a.w, 0.0, k_haze.w));
 #endif
 	return c;
 }

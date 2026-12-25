@@ -1,7 +1,6 @@
 shader_type spatial;
 render_mode unshaded, skip_vertex_transform, cull_back, shadows_disabled, fog_disabled, blend_premul_alpha, depth_draw_never;
 #define STILL
-#define GRAIN
 #define MOULD
 #include "res://shaders/toy/mover.gdshaderinc"
 

@@ -26,7 +26,7 @@ const TIERS: Array[Dictionary] = [
 const WORK: Array[Dictionary] = [
 	{"moving": 768, "every": 1, "particles": 1.0, "studio": 60},
 	{"moving": 512, "every": 2, "particles": 0.7, "studio": 30},
-	{"moving": 0, "every": 1, "particles": 0.4, "studio": 20},
+	{"moving": 0, "every": 2, "particles": 0.4, "studio": 20},
 ]
 
 const PREFS_PATH: String = "user://gfx_pace.cfg"
