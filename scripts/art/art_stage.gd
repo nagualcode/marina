@@ -369,7 +369,7 @@ func set_light(l: Dictionary) -> void:
 	(_soft_clouds.material as ShaderMaterial).set_shader_parameter("much", float(l["cloud"]))
 	_tell_soft()
 	_begin = 7.0 * float(l["fog"][0])
-	Easel.light_lamps(not lamps.is_empty() or not (l.get("film", []) as Array).is_empty())
+	Easel.light_lamps(not lamps.is_empty())
 	Easel.shine(d)
 	if place != null and place.water != null:
 		place.water.see()
@@ -422,11 +422,11 @@ var _rolled: Array = []          ## for what the camera saw, the last time
 var _opened: bool = false        ## a place has just come on stage: nobody sees it yet
 
 ## the sheet of the ground rolls after the camera; it waits for the shadows that lie on it
-func _roll_carpet(dancing: bool) -> void:
+func _roll_carpet() -> void:
 	var c: Carpet = place.carpet if place != null else null
 	if c == null or _aimed.is_empty() or _still_age >= 0 and _still_age < 2:
 		return
-	if dancing or not keeps_ground or PaceManager.tier == 0:       # (who can paint everything for every picture does)
+	if not keeps_ground or PaceManager.tier == 0:       # (who can paint everything for every picture does)
 		c.spoil()
 		return
 	if c.ready and is_same(_rolled, _aimed):
@@ -442,9 +442,9 @@ var _lit_by: Array = []          ## from where, and with which lamps in hand, th
 
 ## Every lamp costs a little in every dot, near it or not: only those that reach what the camera sees are lit, and of these
 ## the eight nearest to what she looks at. (A step of the camera is a quarter of a tile: nobody sees them being chosen)
-func _choose_lamps(dancing: bool) -> void:
+func _choose_lamps() -> void:
 	var here: Array = [(focus * 4.0).round(), sees, extra_lamps]
-	if here == _lit_by and not dancing:
+	if here == _lit_by:
 		return
 	_lit_by = here.duplicate(true)
 	var hands: Array = extra_lamps
@@ -537,25 +537,15 @@ func _process(delta: float) -> void:
 				place.throw_shade(false)
 	if light.is_empty():
 		return
-	# the lamps nearest to what she sees (some of them dance: eight moments a second)
-	var reel: Array = light.get("film", [])
-	if not reel.is_empty():
-		var u: float = fposmod(time * 8.0, float(reel.size()))
-		var a: Array = reel[int(u)]
-		var b: Array = reel[(int(u) + 1) % reel.size()]
-		lamps = a.duplicate(true)
-		for k in lamps.size():
-			for c in 7:
-				lamps[k][c] = lerpf(a[k][c], b[k][c], fposmod(u, 1.0))
 	if Easel.lamps:
-		_choose_lamps(not reel.is_empty())
+		_choose_lamps()
 	_tell("r3_env", Vector4(5.6 * reach + _begin, 0.0, time, 0.0))
 	if gust != _told_gust and Easel.hand != null:
 		_told_gust = gust
 		Easel.hand.world("gust", gust)
 		var w: Array = light["wind"]
 		_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
-	_roll_carpet(not reel.is_empty())
+	_roll_carpet()
 	_turn = (_turn + 1) % every
 	var wet: bool = place != null and place.water != null
 	var paint: bool = (move_size > 0 or _soft_clouds.visible or wet) and not resting and _turn == 0
