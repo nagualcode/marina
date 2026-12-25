@@ -7,14 +7,14 @@ extends Node
 ## falls between two places (ArtStage.open_place).
 
 ## the ones that paint things alone, those that paint crowds of them, and the flat ones
-const ALONE: PackedStringArray = ["toy/block", "toy/block_paint", "toy/block_paint FAR", "toy/block_leaf", "toy/block_leaf FAR", "toy/block_skin", "toy/block_walls", "toy/block_stone", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_live", "toy/shade_ground", "toy/ground_look", "toy/ground_look_edge", "toy/stars", "toy/planet_there"]
+const ALONE: PackedStringArray = ["toy/block_paint", "toy/block_paint FAR", "toy/block_leaf", "toy/block_leaf FAR", "toy/block_walls", "toy/block_stone", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_live", "toy/shade_ground", "toy/ground_look", "toy/ground_look_edge", "toy/stars", "toy/planet_there"]
 const CROWDS: PackedStringArray = ["toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet", "toy/shade_crowd"]
 const FLAT: PackedStringArray = ["lens/lens", "lens/lens PLAIN", "lens/small", "lens/melt", "lens/blur", "toy/above", "toy/melt_still", "toy/soft", "toy/clouds", "toy/pool", "toy/ripple", "toy/night", "toy/planet", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"
 ## each place has its own
 const GROUND: PackedStringArray = ["toy/ground_plain", "toy/ground_path", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/ground_rim", "toy/ground_under", "toy/ground_sheet"]
 ## those that lamps change
-const LAMP_ALONE: PackedStringArray = ["toy/block", "toy/block_paint", "toy/block_leaf", "toy/block_skin", "toy/block_glass", "toy/live", "toy/live_skin", "toy/live_glass", "toy/mover", "toy/mover_skin", "toy/mover_glass"]
+const LAMP_ALONE: PackedStringArray = ["toy/block_paint", "toy/block_leaf", "toy/block_glass", "toy/live", "toy/live_skin", "toy/live_glass", "toy/mover", "toy/mover_skin", "toy/mover_glass"]
 const LAMP_CROWDS: PackedStringArray = ["toy/mover", "toy/mover_skin"]
 
 static var _lamps_met: bool = false

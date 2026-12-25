@@ -9,7 +9,7 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last. (All that is painted the same way goes
 ## together: changing paints takes the processor longer than a drawing.)
-const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_leaf": 2, "block_walls": 2, "block_stone": 2, "block_glass": 1, "ground_side": 3, "ground_under": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
+const TURN: Dictionary = {"block_paint": 1, "block_leaf": 2, "block_walls": 2, "block_stone": 2, "block_glass": 1, "ground_side": 3, "ground_under": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
 const UNDER: int = 6                       ## and after all that, what lies under the ground
 const SHINE: Dictionary = {1: 0.2, 2: 0.16, 3: 0.34, 4: 0.26, 6: 0.6, 7: 0.16, 8: 0.3, 9: 0.5}      ## how much each kind of ground shines (ground_kind in shaders/toy/ground)
 
@@ -130,7 +130,7 @@ static func _material(n: String) -> ShaderMaterial:
 
 
 static func _block_material(kind: String) -> ShaderMaterial:
-	return _material("block" + kind.trim_prefix("plain") if kind.begins_with("plain") else "block_" + kind)
+	return _material("block_" + kind)
 
 
 ## What the camera sees of it comes in cells, each about as wide as the screen: only those that the screen touches are drawn.
@@ -285,7 +285,7 @@ func _for_the_sun(n: GeometryInstance3D, where: Node3D, way: String, box: AABB, 
 ## how low and how high what stands here reaches (of what comes by the hundred only the box around their balls is known: it
 ## says too much, and their cells know better)
 func tallness() -> Vector2:
-	var t: Vector2 = Vector2(-0.6, 1.0)
+	var t: Vector2 = Vector2(minf(-0.6, minf(levels.x, levels.y) - 0.05), 1.0)          # (the water too: nothing may be lower than the lowest)
 	var all: Array = _still.cells + _calm.cells + _dark.filter(func(n: GeometryInstance3D) -> bool: return n is MeshInstance3D)
 	for n: GeometryInstance3D in all:
 		t = Vector2(minf(t.x, n.custom_aabb.position.y), maxf(t.y, n.custom_aabb.end.y))
