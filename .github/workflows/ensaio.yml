@@ -1,0 +1,82 @@
+# Ensaio (não vai para o main): grava o que o emulador toca, para contar os engasgos do som.
+name: Ensaio de som
+on:
+  push:
+    branches: [ensaio-som]
+permissions:
+  contents: read
+  actions: read
+env:
+  GODOT: "4.8"
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  som:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot e modelos
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT}-stable"
+          modelos="$HOME/.local/share/godot/export_templates/${GODOT}.stable"
+          mkdir -p ~/godot "$modelos" /tmp/godot
+          curl -fsSL --retry 4 -o /tmp/godot.zip "$base/Godot_v${GODOT}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v* ~/godot/godot
+          chmod +x ~/godot/godot
+          curl -fsSL --retry 4 -o /tmp/modelos.tpz "$base/Godot_v${GODOT}-stable_export_templates.tpz"
+          unzip -q -j /tmp/modelos.tpz 'templates/android_*' 'templates/version.txt' -d "$modelos"
+      - name: Biblioteca de desenho do emulador
+        run: |
+          nativo/compila.sh linux
+          nativo/compila.sh emulador
+          cp nativo/bin/libmarina.android.x86_64.so /tmp/ 2>/dev/null || true
+      - name: Configura
+        run: |
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME_17_X64" > ~/.config/godot/editor_settings-${GODOT}.tres
+          "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore /tmp/t.keystore -alias t -storepass ensaio123 -keypass ensaio123 -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=t"
+          { echo GODOT_ANDROID_KEYSTORE_RELEASE_PATH=/tmp/t.keystore; echo GODOT_ANDROID_KEYSTORE_RELEASE_USER=t; echo GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=ensaio123; } >> "$GITHUB_ENV"
+      - name: Importa
+        run: ~/godot/godot --headless --path . --import > /dev/null 2>&1
+      - name: Motor
+        run: |
+          mkdir -p /tmp/motor
+          gh run download "$(cat ensaio_motor.txt)" -n motor-x86_64 -D /tmp/motor || true
+          ls -R /tmp/motor | head
+      - name: APK do emulador
+        run: |
+          mkdir -p builds
+          tools/ci/android_tv.sh
+          tools/ci/motor.sh /tmp/motor
+          sed -i '/^\[preset.2.options\]/,$ { s#^architectures/arm64-v8a=true#architectures/arm64-v8a=false#; s#^architectures/armeabi-v7a=true#architectures/armeabi-v7a=false#; s#^architectures/x86_64=false#architectures/x86_64=true# }' export_presets.cfg
+          ~/godot/godot --headless --path . --export-release "Android (celular e TV)" builds/emulador.apk 2>&1 | tail -5
+          test -s builds/emulador.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: emulador-apk
+          path: builds/emulador.apk
+      - name: Aceleração
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          mkdir -p som
+      - name: Grava
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          QEMU_AUDIO_DRV: wav
+          QEMU_WAV_PATH: ${{ github.workspace }}/som/tudo.wav
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -audio wav -no-boot-anim -camera-back none
+          script: bash ensaio_som.sh builds/emulador.apk som
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: som
+          path: som
