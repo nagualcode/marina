@@ -36,6 +36,7 @@ uniform highp mat4 k_out = mat4(1.0);    // and back
 uniform highp float k_melt = 100.0;      // how tall the place is, in steps so small that nobody sees a shadow in one of them
 #ifdef LAMPS
 uniform int k_lamps = 0;                 // how many lamps there are; where they are and how far they reach; their colours
+uniform int k_hands = 0;                 // how many of them, the first ones, go about with somebody
 uniform highp vec4 k_lamp[8];
 uniform mediump vec4 k_glow[8];
 uniform highp vec4 k_near[8];            // the same places four at a time: across, down, up, and the square of how far they reach
@@ -152,6 +153,20 @@ bool lamp_near(highp vec3 W) {
 	}
 	return on;
 }
+// some of them together, on what does not shine; and what they come to once they are on film
+mediump vec3 lamp_sum(int from, int to, mediump vec3 N, highp vec3 W) {
+	mediump vec3 s = vec3(0.0);
+	for (int i = from; i < to; i++) {
+		highp vec4 l = k_lamp[i];
+		highp vec3 L = l.xyz - W;
+		highp float d2 = dot(L, L);
+		if (d2 >= l.w * l.w) continue;
+		mediump float d = sqrt(d2), t = d / l.w, k = 1.0 - t * t * (3.0 - 2.0 * t);
+		s += k_glow[i].rgb * (k * k * clamp(dot(N, vec3(L)) / max(d, 0.001) * 0.75 + 0.25, 0.0, 1.0));
+	}
+	return s;
+}
+mediump vec3 lamp_film(mediump vec3 s) { return s * (1.32 * k_all.w / (1.0 + 0.62 * max(s.r, max(s.g, s.b)))); }
 mediump vec3 lamplight(mediump vec3 a, mediump vec3 N, mediump vec3 V, mediump vec4 G, highp vec3 W) {
 	if (!lamp_near(W)) return vec3(0.0);
 	mediump vec3 lD = vec3(0.0), lS = vec3(0.0);

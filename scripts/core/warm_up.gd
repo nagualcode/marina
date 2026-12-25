@@ -12,7 +12,7 @@ const CROWDS: PackedStringArray = ["toy/mover", "toy/mover_skin", "toy/sprite", 
 const FLAT: PackedStringArray = ["lens/lens", "lens/lens PLAIN", "lens/small", "lens/melt", "lens/blur", "toy/above", "toy/melt_still", "toy/soft", "toy/clouds", "toy/pool", "toy/ripple", "toy/night", "toy/planet", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"
 ## each place has its own
-const GROUND: PackedStringArray = ["toy/ground_plain", "toy/ground_path", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/ground_deep", "toy/ground_sheet"]
+const GROUND: PackedStringArray = ["toy/ground_plain", "toy/ground_path", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/ground_rim", "toy/ground_under", "toy/ground_sheet"]
 ## those that lamps change
 const LAMP_ALONE: PackedStringArray = ["toy/block", "toy/block_paint", "toy/block_leaf", "toy/block_skin", "toy/block_glass", "toy/live", "toy/live_skin", "toy/live_glass", "toy/mover", "toy/mover_skin", "toy/mover_glass"]
 const LAMP_CROWDS: PackedStringArray = ["toy/mover", "toy/mover_skin"]

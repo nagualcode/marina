@@ -38,6 +38,12 @@ func _init(ground: MeshInstance3D, p_brush: ShaderMaterial, look: Dictionary) ->
 	_look = look
 
 
+func looks() -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	out.assign(_look.values())
+	return out
+
+
 ## what was painted is no longer so: the light has changed, or something of the ground
 func spoil() -> void:
 	_have = Rect2i()
@@ -223,9 +229,14 @@ func _see_dusk() -> void:
 		dim.append(by[0][n] - (by[1][n] - by[0][n]) * (0.3 / 0.7))
 	for n in 3:
 		dim.append((by[1][n] - by[0][n]) / 0.7)
+	var shade: Vector3 = _flat(0.0)
+	var above: Vector4 = Easel.look["k_ceil"]
 	for k: int in _look:
 		var m: ShaderMaterial = _look[k]
 		m.set_shader_parameter("dim", dim)
+		var g: Variant = m.get_shader_parameter("shine")            # (the sides find on the sheet what lies over their lip)
+		var f: float = float(g) if g != null else 0.2
+		m.set_shader_parameter("top", [shade, _flat(1.0) - shade, Vector3(above.x, above.y, above.z) * ((0.0291 + 0.0189 * f) * (0.25 + 0.75 * f) + above.w * 0.0527)])
 		if m.has_meta("glow"):                 # the line of light around a tile, at its brightest: most of it neon, and shining by itself (K6 in ground)
 			var c: Vector3 = (m.get_meta("glow")[0] as Vector3).lerp(m.get_meta("glow")[1], 0.75)
 			m.set_shader_parameter("glow", _film(c * _light(1.0, 1.0).lerp(Vector3.ONE * 1.67 * (Easel.look["k_all"] as Vector4).w, 0.65)))
@@ -253,6 +264,16 @@ static func light_of(y: float) -> float:
 	var a: float = 1.0 - (0.967 if Easel.raw else 1.02539) * z
 	var b: float = 0.01376 - 0.23557 * z if Easel.raw else 0.0076 - 0.23685 * z
 	return (sqrt(b * b + 4.0 * a * (0.04177 if Easel.raw else 0.04865) * z) - b) / (2.0 * a)
+
+
+## the light of something white that lies flat (but what depends on its tone is that of a middle one)
+static func _flat(sun: float) -> Vector3:
+	var L: Dictionary = Easel.look
+	var z: float = (L["k_sun"] as Vector3).z
+	var x: float = smoothstep(0.0, 1.0, z * 0.884956 + 0.159292)
+	var d: float = x + x * smoothstep(0.0, 1.0, z * 4.166667 + 0.5) * (sun - 1.0)
+	var all: Vector4 = (L["k_all"] as Vector4) + (L["k_up"] as Vector4) + (L["k_side"] as Vector4) * 0.18697 + (L["k_day"] as Vector4) * (d + 0.6 * smoothstep(0.0, 1.0, z * 1.25 + 0.875) * (1.0 - d) * 0.16)
+	return Vector3(all.x, all.y, all.z)
 
 
 static func _light(a: float, sun: float) -> Vector3:

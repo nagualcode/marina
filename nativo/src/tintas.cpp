@@ -10,9 +10,9 @@ static inline float macio(float x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x
 
 bool clareia(Val luz) { Luzeiro Z; Z.cru = luzeiro.cru; auto v = [&](const char* k, int i) { return float(num(idx(get(luz, k), int32_t(i)))); }; const float forca = v("fog", 3), h = 1 / std::sqrt(v("sun", 0) * v("sun", 0) + v("sun", 1) * v("sun", 1) + v("sun", 2) * v("sun", 2)); float beira = 0;
 	for (int i = 0; i < 3; i++) { const float dia = v("sunC", i) * forca, ceu = v("sky", i) * forca, chao = v("gnd", i) * forca; Z.sol[i] = v("sun", i) * h; Z.tudo[i] = (chao + ceu) * .5f; Z.cima[i] = (ceu - chao) * .5f; Z.lado[i] = ceu * .3f + dia * .12f; Z.dia[i] = dia; Z.teto[i] = ceu * 1.25f + dia * .12f; beira += ceu * .16f / Z.teto[i] / 3; } Z.tudo[3] = forca; Z.teto[3] = beira;
-	Z.aceso = !tru(get(luz, "solta")); Val J = get(luz, "lamps"); for (int j = 0; j < len(J); j++) for (int i = 0; i < 7; i++) Z.lampadas.push_back(float(num(idx(idx(J, int32_t(j)), int32_t(i)))));
+	Z.aceso = true; Z.solta = tru(get(luz, "solta")); Val J = get(luz, "lamps"); for (int j = 0; j < len(J); j++) for (int i = 0; i < 7; i++) Z.lampadas.push_back(float(num(idx(idx(J, int32_t(j)), int32_t(i)))));
 	auto igual = [&](const float* a, const float* b, size_t n) { return !memcmp(a, b, n * sizeof(float)); }; const Luzeiro& Y = luzeiro;
-	const bool mesma = Z.aceso == Y.aceso && igual(Z.sol, Y.sol, 3) && igual(Z.tudo, Y.tudo, 4) && igual(Z.cima, Y.cima, 3) && igual(Z.lado, Y.lado, 3) && igual(Z.dia, Y.dia, 3) && Z.lampadas == Y.lampadas; luzeiro = Z; return !mesma; }
+	const bool mesma = Z.aceso == Y.aceso && Z.solta == Y.solta && igual(Z.sol, Y.sol, 3) && igual(Z.tudo, Y.tudo, 4) && igual(Z.cima, Y.cima, 3) && igual(Z.lado, Y.lado, 3) && igual(Z.dia, Y.dia, 3) && Z.lampadas == Y.lampadas; luzeiro = Z; return !mesma; }
 
 void das_lampadas(const float* w, const float* d, const float* a, float g, float em, const std::vector<const float*>& perto, float* soma) {
 	const float N[3] = {d[0], d[2], d[1]}, k = .25f + .75f * g; float lD[3] = {0, 0, 0}, lS[3] = {0, 0, 0};

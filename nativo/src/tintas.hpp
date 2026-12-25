@@ -8,7 +8,7 @@
 #include <unordered_map>
 // The light of the place as the shaders take it (ArtStage.mix_light): the sun, what comes from everywhere, how that changes from below to above, from the
 // side, the ceiling that the varnish mirrors
-struct Luzeiro { float sol[3] = {0, 0, 1}, tudo[4] = {}, cima[3] = {}, lado[3] = {}, dia[3] = {}, teto[4] = {}; bool aceso = false, cru = false; std::vector<float> lampadas; };      // aceso: there is one, and its lamps stay where they are; cru: the engine takes our colours as they are; lampadas: where each is (3), how far it reaches, its colour (3)
+struct Luzeiro { float sol[3] = {0, 0, 1}, tudo[4] = {}, cima[3] = {}, lado[3] = {}, dia[3] = {}, teto[4] = {}; bool aceso = false, cru = false, solta = false; std::vector<float> lampadas; };      // aceso: there is one; cru: the engine takes our colours as they are; solta: some of its lamps go about (the lantern in a cave), so the shaders work all of them out; lampadas: where each is (3), how far it reaches, its colour (3)
 extern Luzeiro luzeiro;
 bool clareia(Val luz);                   // the light of the hour (luz() in mundo.js); false when it is the same as before
 // what the lamps add at a point: w: where it is, d: which way it faces (one long), in the engine's axes; a, g, em: its paint; perto: the lamps that may reach it

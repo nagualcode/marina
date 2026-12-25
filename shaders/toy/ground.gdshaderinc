@@ -48,7 +48,7 @@ varying flat highp vec4 v_g;         // how sharp the grain is read; how many fi
 varying flat mediump vec4 v_ka;      // the only kind there is here: its two colours, its pattern, how much of a path shows over it
 varying flat mediump vec4 v_kb;
 #endif
-#if defined(SIDE) || defined(DEEP)
+#ifdef SIDE
 varying highp vec4 v_a;              // in the picture of the still shadows
 varying mediump vec3 v_n;
 varying highp vec4 v_d;
@@ -72,7 +72,7 @@ void vertex() {
 	v_ka = vec4(col_a[i], pat[i]);
 	v_kb = vec4(col_b[i], 1.0 - min(dot(a, over_path) + shape.z * (1.0 - a.x) * (1.0 - a.y) * (1.0 - a.z) * (1.0 - a.w), 1.0));
 #endif
-#if defined(SIDE) || defined(DEEP)
+#ifdef SIDE
 	v_w = w;
 	v_n = NORMAL.xzy;
 	v_d = CUSTOM0;
@@ -95,7 +95,6 @@ void vertex() {
 #define CLOUD_1 DT(v_w.xy * 0.095, -3.4)
 #define CLOUD_2 DT(v_w.xy * 0.21 + 0.37, -2.25)
 
-#ifndef DEEP
 mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, out mediump float emi OF_HERE) {
 #ifdef PLAIN
 	mediump vec3 a = v_ka.rgb, b = v_kb.rgb, c;
@@ -199,9 +198,8 @@ mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, ou
 	gls = 0.18;
 	return c;
 }
-#endif
 
-#if defined(SIDE) || defined(DEEP)
+#ifdef SIDE
 // earth in layers, like a cake (k: 2 the bank of a river). dz: how far under the top
 void layers(int k, mediump float dz, out mediump vec3 c, out mediump float g, out mediump float ao) {
 	mediump float t = clamp((dz - 0.17) / (shape.x - 0.17), 0.0, 0.999) * 3.0 + (DT(vec2(v_d.z * 0.06, 0.3), -4.0).r - 0.5) * 0.5, ft = fract(t);
@@ -230,7 +228,6 @@ void cave_wall(out mediump vec3 c, out mediump vec2 bm, out mediump float g, out
 }
 #endif
 
-#ifndef DEEP
 #ifdef SHEET
 // MODULATE: where this piece of the sheet begins on the ground, across and towards the camera, and how much of it there is
 void blit() {
@@ -389,33 +386,3 @@ void fragment() {
 	ALBEDO = film(mix(c, k_haze.rgb, clamp(v_h.w, 0.0, k_haze.w)));
 #endif
 }
-#else
-// well under the lip nothing is left of the ground of the top
-void fragment() {
-	int k = int(v_d.x + 0.5);
-	if (k == 1 && v_w.z > -0.2 && texture(f0, v_u.xy).b > 0.5) discard;
-	mediump vec3 N = normalize(v_n), c;
-	mediump vec2 bm = vec2(0.0);
-	mediump float g, ao, dz = -v_w.z;
-#ifdef TOWN
-	quay(dz, c, g, ao);
-#else
-#ifdef CAVE
-	if (v_d.w >= 0.5) cave_wall(c, bm, g, ao);
-	else { layers(k, dz, c, g, ao); c *= 1.0 - smoothstep(0.25, 1.2, dz); }
-	N = normalize(N + vec3(bm * (N.z > 0.3 ? 1.0 : 0.4), 0.0));
-#else
-	layers(k, dz, c, g, ao);
-	if (shape.y > 0.5 && k == 1) c *= mix(1.0, 0.55, smoothstep(0.3, shape.x, dz));
-#endif
-#endif
-	mediump float sh = dot(N, k_sun) > -0.12 ? still_at(v_a.xyz) : 0.0;
-	sh = veiled(sh, v_s);
-	mediump vec4 G = gloss(g);
-	mediump vec3 q = lit(c, N, v_v, v_h.xyz, G, 0.0, ao, sh);
-#ifdef LAMPS
-	q += lamplight(c, N, v_v.xyz, G, v_w);
-#endif
-	ALBEDO = film(mix(q, k_haze.rgb, clamp(v_h.w, 0.0, k_haze.w)));
-}
-#endif

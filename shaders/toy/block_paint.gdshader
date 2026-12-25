@@ -9,7 +9,9 @@ varying highp vec3 v_c;              // on the chart: in the shade (2), how much
 void vertex() {
 	highp vec3 w = VERTEX.xzy;
 	mediump vec3 n = NORMAL.xzy;
+#ifndef LOOSE
 	if (CUSTOM0.w > 0.002) w.xy += breeze(w.xy) * (CUSTOM0.w * CUSTOM0.w * 4.0);
+#endif
 	PAINTED(w, n, COLOR)
 	// the half of a ball that the camera sees, laid flat
 	highp vec3 f = vec3((n.x - n.y) * 0.70710678, dot(n, vec3(-0.44194174, -0.44194174, 0.78062475)), dot(n, TO_EYE)), q = floor(CUSTOM0.xyz * 255.0 + 0.5) * 16.0;

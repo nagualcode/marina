@@ -328,7 +328,7 @@ func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
 	if Easel.lamps or p_key in NIGHTS:
 		var ground: Array[Shader] = []
 		if not Easel.lamps:
-			for m in mats:
+			for m in mats + (place.carpet.looks() if place.carpet != null else []):
 				var by_night: Shader = Easel.by_night(m)
 				if place.carpet != null and m == place.carpet.brush:
 					WarmUp.brush(by_night)
@@ -399,7 +399,7 @@ static func mix_light(l: Dictionary, exposure: float) -> Dictionary:
 
 
 ## where the lamps are and how far they reach, their colours; [x, y, z, reach, r, g, b] each, in the game's axes
-static func lamp_look(L: Array, most: int = MAX_LAMPS) -> Dictionary:
+static func lamp_look(L: Array, most: int = MAX_LAMPS, hands: int = 0) -> Dictionary:
 	var at: PackedVector4Array = PackedVector4Array()
 	var glow: PackedVector4Array = PackedVector4Array()
 	for k in MAX_LAMPS:
@@ -414,7 +414,7 @@ static func lamp_look(L: Array, most: int = MAX_LAMPS) -> Dictionary:
 			for c in 4:
 				x[c][k] = q[c] if c < 3 else q.w * q.w
 		near.append_array(PackedVector4Array(x))
-	return {"k_lamps": mini(most, L.size()), "k_lamp": at, "k_glow": glow, "k_near": near}
+	return {"k_lamps": mini(most, L.size()), "k_hands": hands, "k_lamp": at, "k_glow": glow, "k_near": near}
 
 
 var keeps_ground: bool = true    ## the ground is painted once and looked up afterwards (Carpet)
@@ -447,19 +447,22 @@ func _choose_lamps(dancing: bool) -> void:
 	if here == _lit_by and not dancing:
 		return
 	_lit_by = here.duplicate(true)
-	var L: Array = lamps + extra_lamps
+	var hands: Array = extra_lamps
+	var L: Array = lamps
 	if is_instance_valid(_camera):
 		var walls: Array[Plane] = _camera.get_frustum()
-		L = L.filter(func(q: Array) -> bool:
+		var in_sight: Callable = func(q: Array) -> bool:
 			var c: Vector3 = Vector3(q[0], q[2], q[1])
 			for w in walls:
 				if w.distance_to(c) > float(q[3]) + 0.45:
 					return false
-			return true)
-	if L.size() > MAX_LAMPS:
+			return true
+		L = L.filter(in_sight)
+		hands = hands.filter(in_sight)
+	if L.size() + hands.size() > MAX_LAMPS:
 		var c: Vector2 = Vector2(focus.x, focus.z)
 		L.sort_custom(func(p: Array, q: Array) -> bool: return Vector2(p[0], p[1]).distance_squared_to(c) < Vector2(q[0], q[1]).distance_squared_to(c))
-	Easel.shine(lamp_look(L))
+	Easel.shine(lamp_look(hands + L, MAX_LAMPS, hands.size()))
 
 
 static func sun_axes(sun: Vector3) -> Basis:

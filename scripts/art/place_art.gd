@@ -9,8 +9,9 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last. (All that is painted the same way goes
 ## together: changing paints takes the processor longer than a drawing.)
-const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_leaf": 2, "block_walls": 2, "block_stone": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
+const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_leaf": 2, "block_walls": 2, "block_stone": 2, "block_glass": 1, "ground_side": 3, "ground_under": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
 const UNDER: int = 6                       ## and after all that, what lies under the ground
+const SHINE: Dictionary = {1: 0.2, 2: 0.16, 3: 0.34, 4: 0.26, 6: 0.6, 7: 0.16, 8: 0.3, 9: 0.5}      ## how much each kind of ground shines (ground_kind in shaders/toy/ground)
 
 var key: String = ""
 var size: Vector2 = Vector2.ZERO
@@ -32,7 +33,7 @@ var sky_colors: PackedColorArray = PackedColorArray()
 var fields_ao: Texture2D
 var fields_land: Texture2D
 var water: Water = null                    ## the sea and the rivers, if there are any
-var carpet: Carpet = null                  ## the ground, painted beforehand (none where it glows by itself, nor in a cave: she carries a lantern)
+var carpet: Carpet = null                  ## the ground, painted beforehand
 
 var _party: bool = false             ## the school is dressed for the party (chapter 5): the blackboard says why
 var _still: Shelf
@@ -167,7 +168,7 @@ class Shelf extends Node3D:
 		if way != "block_paint" and way != "block_leaf":
 			return PlaceArt._block_material(kind)
 		if not _paints.has(kind):
-			var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + way, (("LAMPS " if kind.contains("lamps") else "") + ("FAR" if far else "")).strip_edges())
+			var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + way, (("LAMPS LOOSE " if kind.contains("loose") else ("LAMPS " if kind.contains("lamps") else "")) + ("FAR" if far else "")).strip_edges())
 			m.set_shader_parameter("paints", _chart)
 			if way == "block_leaf":
 				m.set_shader_parameter("green", Easel.leaves("leaf"))
@@ -355,14 +356,15 @@ func _ground(d: Dictionary) -> void:
 		var w: String = "K%d " % int(ink["P"][k])
 		if not kinds.contains(w):
 			kinds += w
+	var land: String = "CAVE " if cave else ("TOWN " if city else "")
 	var L: Array = []
 	var parts: PackedInt32Array = PackedInt32Array()
 	var kept: Dictionary = {}
 	var brush: ShaderMaterial = null
-	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2], ["deep", "ground_deep", 2], ["", "ground_sheet", 0]]:
-		if q[0] != "" and not g.has(q[0]) or q[0] == "" and cave:
+	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2], ["deep", "ground_under", 2], ["", "ground_sheet", 0]]:
+		if q[0] != "" and not g.has(q[0]):
 			continue
-		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), kinds + ("CAVE " if cave else ("TOWN " if city else "")) if q[2] == 2 else kinds)
+		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), ("" if q[0] == "deep" else kinds) + (land if q[2] == 2 else ""))
 		if q[0] != "":
 			parts.append(q[2])
 			m.render_priority = TURN[q[1]]
@@ -383,11 +385,18 @@ func _ground(d: Dictionary) -> void:
 			brush = m
 			continue
 		if q[2] < 2:                            # the same, looked up instead of painted
-			var w: ShaderMaterial = _ground_material("toy/ground_look_edge" if q[2] == 1 else "toy/ground_look", "GLOW" if kinds.contains("K6 ") else "")
+			var w: ShaderMaterial = _ground_material("toy/ground_look_edge" if q[2] == 1 else "toy/ground_look", "GLOW" if kinds.contains("K6 ") else ("LAMPS HAND" if cave else ""))
 			w.render_priority = TURN[q[1]]
 			w.set_shader_parameter("f0", f0)
 			w.set_shader_parameter("frame", _v4(ink["fr"]))
-			if kinds.contains("K6 "):          # a line of light beats around some of its tiles
+			if cave:
+				var which: int = Array(ink["P"]).find(4.0)
+				var over: Vector4 = Vector4.ZERO
+				if which > 0:
+					over[which - 1] = 1.0
+				w.set_shader_parameter("f1", f1)
+				w.set_shader_parameter("rock", over)
+			elif kinds.contains("K6 "):        # a line of light beats around some of its tiles
 				var which: int = Array(ink["P"]).find(6.0)
 				var over: Vector4 = Vector4.ZERO
 				if which > 0:
@@ -395,6 +404,15 @@ func _ground(d: Dictionary) -> void:
 				w.set_shader_parameter("f1", f1)
 				w.set_shader_parameter("glow_of", over)
 				w.set_meta("glow", [(_v3(ink["A"], which * 3) + _v3(ink["Bc"], which * 3)) * 0.5, _v3(ink["gl"])])
+			kept[L.size()] = w
+		elif q[0] == "side":
+			var w: ShaderMaterial = _ground_material("toy/ground_rim", land + ("MOUTH " if g.has("water") and not city else ""))
+			w.render_priority = TURN[q[1]]
+			w.set_shader_parameter("f0", f0)
+			w.set_shader_parameter("frame", _v4(ink["fr"]))
+			w.set_shader_parameter("soil", _vecs(ink["so"]))
+			w.set_shader_parameter("shape", m.get_shader_parameter("shape"))
+			w.set_shader_parameter("shine", float(SHINE.get(int(ink["P"][0]), 0.18)))
 			kept[L.size()] = w
 		var s: Dictionary = g[q[0]]
 		s["material"] = m

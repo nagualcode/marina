@@ -18,7 +18,10 @@ varying mediump vec3 v_p2;
 #endif
 
 // at the corners. w: where it is, n: which way it faces, c: what the lamps add (square root of half of it), how much of the shade that gathers near the ground
-#ifdef LAMPS
+// (LOOSE: some of the lamps go about; c is its colour then (square root of its light), and how it shines comes where the wind would)
+#ifdef LOOSE
+#define PAINTED_LAMPS(c) v_lamp = lamplight((c).rgb * (c).rgb, n, normalize(CAMERA_POSITION_WORLD.xzy - w), gloss(CUSTOM0.w), w);
+#elif defined(LAMPS)
 #define PAINTED_LAMPS(c) v_lamp = (c).rgb * (c).rgb * 2.0;
 #else
 #define PAINTED_LAMPS(c)

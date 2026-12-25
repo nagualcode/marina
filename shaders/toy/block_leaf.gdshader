@@ -23,7 +23,9 @@ varying flat highp vec4 v_r;         // how it is turned (2); how much further a
 void vertex() {
 	highp vec3 w = VERTEX.xzy;
 	mediump vec3 n = NORMAL.xzy;
+#ifndef LOOSE
 	if (CUSTOM0.w > 0.002) w.xy += breeze(w.xy) * (CUSTOM0.w * CUSTOM0.w * 4.0);
+#endif
 	PAINTED(w, n, COLOR)
 	highp vec3 q = floor(CUSTOM0.xyz * 255.0 + 0.5);
 	highp float p = floor(q.z / 16.0), s = (q.z - p * 16.0) * 16.0;
