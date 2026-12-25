@@ -117,6 +117,7 @@ func _fit() -> void:
 		world.size = dots
 	world.size_2d_override = Vector2i(get_viewport().get_visible_rect().size.round())
 	world.msaa_3d = PaceManager.world_msaa()
+	_lens.shader = Easel.shader("lens/lens", "PLAIN" if PaceManager.tier > 2 else "")
 	world.mesh_lod_threshold = [1.0, 1.0, 1.0, 1.0, 1.4, 1.8][PaceManager.tier]        # where there are few dots, lighter cuts do
 	var lines: float = minf(FEW if PaceManager.tier > 2 else LINES, sqrt(MOST * win.y / win.x))
 	var tiny: Vector2i = Vector2i(maxi(2, roundi(lines * win.x / win.y)), roundi(lines))

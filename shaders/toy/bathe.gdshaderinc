@@ -1,6 +1,11 @@
 // What changes slowly over a surface, worked out at its corners and carried to the dots.
 varying highp vec4 v_a;         // where it lies in the picture of the still shadows (a step out along the way it faces); how far into the haze
 varying highp vec4 v_b;         // where the ray of sun that touches it ends, in the picture of what is on its way (2). (ALIVE: where it lies in the picture of what moves; how much sun the clouds let through)
+#ifdef MOVES
+#define THROUGH(W) (1.0 - textureLod(r3_shadow2, at_soft(W), 0.0).g)
+#else
+#define THROUGH(W) 1.0
+#endif
 #ifndef LIT                     // (what was lit beforehand only asks how much sun gets here)
 varying mediump vec4 v_v;       // towards the eye; how much of the bright ceiling is behind it
 varying mediump vec4 v_h;       // halfway between the eye and the sun; how high above the ground
@@ -16,11 +21,6 @@ varying mediump vec4 v_n;       // which way it faces; what comes from below is 
 	v_n = vec4(N, 0.86 + 0.14 * smoothstep(-1.0, 0.1, (N).z)); }
 #elif defined(ALIVE)
 // (whoever moves is small beside a cloud)
-#ifdef MOVES
-#define THROUGH(W) (1.0 - textureLod(r3_shadow2, at_soft(W), 0.0).g)
-#else
-#define THROUGH(W) 1.0
-#endif
 #define BATHE(W, N) { \
 	highp vec3 e_ = CAMERA_POSITION_WORLD.xzy - (W), u_ = e_ * inversesqrt(dot(e_, e_)), o_ = (W) + (N) * 0.035; \
 	v_a = vec4(at_still(o_), (dot(e_, TO_EYE) - r3_env.x) * k_far); \

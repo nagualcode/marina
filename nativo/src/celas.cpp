@@ -23,8 +23,7 @@ struct Monte { std::vector<int> I; long peso = 0; int mat = 0; bool funda = fals
 struct Cortada { std::vector<float> lado; };
 static std::vector<std::vector<std::unique_ptr<Cortada>>> cortes;            // by mould and by the cut it lends its points to
 static const std::vector<uint16_t>& triangulos(int fina, int k) { return k == fina ? formas[size_t(fina)].I : no_mesmo_molde(fina, k); }
-static std::vector<int8_t> duas;                                            // whether a mould has two colours
-void celas_esquece(size_t desde) { if (cortes.size() > desde) cortes.resize(desde); if (duas.size() > desde) duas.resize(desde); }
+void celas_esquece(size_t desde) { if (cortes.size() > desde) cortes.resize(desde); duas_esquece(desde); }
 static const Cortada& corte_de(int fina, int k) { if (cortes.size() < formas.size()) cortes.resize(formas.size()); auto& v = cortes[size_t(fina)]; if (v.size() <= size_t(k)) v.resize(size_t(k) + 1); std::unique_ptr<Cortada>& c = v[size_t(k)]; const Forma& f = formas[size_t(fina)];
 	if (!c) { c.reset(new Cortada()); const std::vector<uint16_t>& I = triangulos(fina, k); if (f.tipo == 0) { const size_t n = I.size() / 3; c->lado.resize(n * 3); for (size_t t = 0; t < I.size(); t += 3) { const float *x = &f.P[size_t(I[t]) * 4], *y = &f.P[size_t(I[t + 1]) * 4], *z = &f.P[size_t(I[t + 2]) * 4], u[3] = {y[0] - x[0], y[1] - x[1], y[2] - x[2]}, w[3] = {z[0] - x[0], z[1] - x[1], z[2] - x[2]}; c->lado[t / 3] = u[1] * w[2] - u[2] * w[1]; c->lado[n + t / 3] = u[2] * w[0] - u[0] * w[2]; c->lado[n * 2 + t / 3] = u[0] * w[1] - u[1] * w[0]; } } }
 	return *c; }
@@ -32,8 +31,6 @@ static const Cortada& corte_de(int fina, int k) { if (cortes.size() < formas.siz
 // which of them the camera may see: o, l, a: its axes, turned back to those of the mould (four at a time, on any processor)
 static void vistos(const float* __restrict N, size_t n, const float* o, const float* l, const float* a, float beira, float* __restrict v) { const float *x = N, *y = N + n, *z = N + n * 2, o0 = o[0], o1 = o[1], o2 = o[2], l0 = l[0], l1 = l[1], l2 = l[2], a0 = a[0], a1 = a[1], a2 = a[2]; for (size_t t = 0; t < n; t++) v[t] = x[t] * o0 + y[t] * o1 + z[t] * o2 + beira * (std::fabs(x[t] * l0 + y[t] * l1 + z[t] * l2) + std::fabs(x[t] * a0 + y[t] * a1 + z[t] * a2)); }
 
-// a mould with two colours: does it have any point that takes the second one?
-static bool duas_cores(int k) { std::vector<int8_t>& sabe = duas; if (sabe.size() < formas.size()) sabe.resize(formas.size(), -1); int8_t& q = sabe[size_t(k)]; if (q < 0) { const Forma& f = formas[size_t(k)]; q = 0; if (f.tipo == 0) for (int v = 0; v < f.nv && !q; v++) q = f.P[size_t(v) * 4 + 3] > .5f; } return q > 0; }
 void anota_tintas(const Linha* L, size_t n, Cartela& cartela) { for (size_t i = 0; i < n; i++) if (classe(L[i]) == 0) { cartela.anota(L[i].cor, L[i].brilho, L[i].em); if (duas_cores(L[i].k)) cartela.anota(L[i].t, L[i].brilho, L[i].em); } }
 
 // cuts in two every side that is too long (both triangles that share it cut it at the same place), until there is none. p, n: points and directions on the mould; w: where the points are

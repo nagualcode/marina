@@ -17,6 +17,8 @@ var _bodies: Array[LiveBody] = []
 var _table: ImageTexture = ImageTexture.new()
 var _picture: Image = Image.new()
 var _was: float = -1.0
+var _ink: Texture2DArray = Texture2DArray.new()      ## how each paint of the living looks (Tinteiro in nativo/src/tintas.hpp), and one of its pages
+var _page: Image = Image.create_empty(512, 256, false, Image.FORMAT_RGBA8)
 var _moulds: Dictionary = {}
 var _toys: Dictionary = {}
 var _fields: Dictionary = {}                 ## world -> the soft lights of it, all in a single drawing
@@ -84,6 +86,10 @@ func _ready() -> void:
 	_picture.set_data(320, 4, false, Image.FORMAT_RGBAF, _nothing(4))
 	_table.set_image(_picture)
 	RenderingServer.global_shader_parameter_set("r3_rows", _table)
+	var pages: Array[Image] = []
+	for k in 8:
+		pages.append(_page)
+	_ink.create_from_images(pages)
 	I18n.language_changed.connect(func(_lang: String) -> void: _teach(hand.known()))
 	RenderingServer.frame_pre_draw.connect(paint)      # after everybody has moved, right before the picture is painted
 
@@ -222,6 +228,9 @@ func _show(news: int, here: Array[LiveBody]) -> void:
 		_table.set_image(_picture)
 	else:
 		_table.update(_picture)
+	for k: int in hand.inks():
+		if hand.ink(_page, k):
+			_ink.update_layer(_page, k)
 	for w: int in _fields:
 		if not is_instance_valid(_fields[w]):
 			_fields.erase(w)
@@ -333,6 +342,8 @@ func material(kind: String, ghost: bool = false) -> ShaderMaterial:
 	var k: String = way + ("+" if ghost and kind != "glass" else "")
 	if not _dress.has(k):
 		var m: ShaderMaterial = in_the_sun(ShaderMaterial.new(), way)
+		if kind == "plain":
+			m.set_shader_parameter("paints", _ink)
 		if kind == "glass":
 			m.render_priority = 1
 		elif ghost:

@@ -7,9 +7,11 @@ struct Pedaco { int32_t material; uint64_t formato; uint32_t nv = 0, ni = 0; std
 struct Cesto { int k = 0, vagas = 0, base = 0, n = 0, antes = 0; uint8_t classe = 0, avesso = 0; float r = 0; };                    // so many copies of one mould
 struct Bandeja { std::vector<Cesto> cestos; std::vector<int16_t> onde; int vagas = 0, primeira = -1, dita = -1, olho = -1; bool mudou = false, nova = false; std::vector<Pedaco> malha;                       // where its lines begin in the table, and where the engine was told they do; the mould of the smallest balls, when they are eyes (the next one has as many facets, and comes out of a head a little more); whether the mesh has to be made again, whether there is one the engine has not got yet
   float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f}; bool cresceu = false; std::vector<float> linhas;                 // how far it reaches; its lines, twenty numbers each
+  struct Veste { float cor = 0, brilho = 0, em = 0; int tinta = -1; uint32_t epoca = 0; uint64_t chave = 0; bool quase = false; }; std::vector<Veste> veste;          // the paint that each line wears, and its second one
   std::vector<Linha> antes; double derrete = 0, desde = -9; };                                                                       // what it was before its pose changed
 static const int LARGA = 64, NUMEROS = 20;                  // lines to a row of the table, numbers to a line
-void enche(Bandeja& b, const Linha* L, size_t n);        // lays the lines in the tray
+void enche(Bandeja& b, const Linha* L, size_t n, bool mundo);        // lays the lines in the tray; mundo: it stands in the sun of the place, where plain things look their colours up (tinteiro)
+bool desbota(Bandeja& b);                                // it was not drawn again, but still wears its paints: true when some of them are gone, and it has to be laid again
 void refaz(const Bandeja& b, std::vector<Pedaco>& out, bool sombra);     // its mesh: up to four surfaces, and one more for the shadow it throws
 static const int SOMBRA = 4;                                 // the way of painting of what only throws a shadow
 void linha20(const Linha& L, float* q);                     // one line, as the table wants it

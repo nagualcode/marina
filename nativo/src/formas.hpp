@@ -7,6 +7,7 @@ struct Forma { int tipo = 0, nv = 0, ni = 0, grossa = -1; double erro = 0; float
   std::vector<uint16_t> anel; std::vector<float> aneis; };                          // the points of a round mould stand in rings that bend alike: which one each is in
 extern std::vector<Forma> formas; void formas_aprende();                            // once, after pagina_init()
 int forma_nova(const float* P, const float* A, int nv, const int32_t* I, int ni);   // one more, from outside (the letters of a word)
+bool duas_cores(int k); void duas_esquece(size_t desde);                             // has it any point that takes the second colour? the moulds from this one on are no longer what they were
 double escala(const Linha& L);                                                      // how much its matrix makes it bigger
 double raio(const Linha& L);                                                        // the radius its facets have to follow
 struct Bola { float x, y, z, r; }; void bolas(const Linha& L, Bola* q);             // two balls that hold it: at its beginning and at its end

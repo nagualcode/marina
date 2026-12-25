@@ -5,6 +5,7 @@
 #include "formas.hpp"
 #include <map>
 #include <array>
+#include <unordered_map>
 // The light of the place as the shaders take it (ArtStage.mix_light): the sun, what comes from everywhere, how that changes from below to above, from the
 // side, the ceiling that the varnish mirrors
 struct Luzeiro { float sol[3] = {0, 0, 1}, tudo[4] = {}, cima[3] = {}, lado[3] = {}, dia[3] = {}, teto[4] = {}; bool aceso = false, cru = false; std::vector<float> lampadas; };      // aceso: there is one, and its lamps stay where they are; cru: the engine takes our colours as they are; lampadas: where each is (3), how far it reaches, its colour (3)
@@ -19,3 +20,17 @@ struct Cartela { std::vector<Tinta> tintas; int w = 0, h = 0; std::vector<uint8_
 	void arruma(); void pinta();                                           // gives each its place; paints them all
 	private: std::map<std::array<float, 5>, int> onde; };
 static const int CASA = 16;                 // everything on the chart begins at a multiple of so many dots
+// The paints of whoever is alive. They come and go, so their pictures lie on pages that fill up as somebody asks for them (shaders/toy/live). When there is no
+// room left, a new one takes the place of the one that nobody has worn for the longest time
+struct Tinteiro { static const int LARGO = 512, ALTO = 256, FOLHAS = 8;
+	int de(float cor24, float brilho, float em, bool muda, uint64_t& chave);      // the number of a paint, and what to know it by: its colour as the table has it, its shine, a light of its own; muda: it is another one every time, and one that is nearly the same will do
+	bool dela(int i, uint64_t chave) const { return frascos[size_t(i)].chave == chave; }      // is that one still there?
+	void usa(int i) { frascos[size_t(i)].vista = vez; }                    // somebody still wears it
+	float onde(int i) const;                                                // where it is, in a single number
+	void comeca() { vez++; }                                                // everybody is about to be drawn
+	void pinta();                                                           // the new ones
+	void limpa();                                                           // nobody is here any more
+	void esquece() { for (Frasco& f : frascos) f.fresca = true; }          // another light
+	uint32_t epoca = 1; uint32_t sujas = 0; std::vector<uint8_t> folhas[FOLHAS];      // it grows with limpa; the pages that changed; their dots
+	private: struct Frasco { Tinta t; int folha = 0; uint32_t vista = 0; uint64_t chave = 0; bool fresca = true; }; struct Prateleira { int folha, y, s, x; }; std::vector<Frasco> frascos; std::vector<Prateleira> prateleiras; int cheia[FOLHAS] = {}; std::unordered_map<uint64_t, int> tem; uint32_t vez = 8; int abre(int s); };
+extern Tinteiro tinteiro;
