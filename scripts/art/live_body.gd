@@ -53,7 +53,7 @@ func materials() -> Array[ShaderMaterial]:
 
 ## is there anybody to look at it now?
 func wanted() -> bool:
-	if not is_visible_in_tree():
+	if not (is_inside_tree() and is_visible_in_tree()):
 		return false
 	if studio != null:
 		return studio.painting()

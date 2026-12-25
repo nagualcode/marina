@@ -20,8 +20,11 @@ const CENAS=(()=>{
   const pode=quem=>QUEM[quem]&&PODE[quem]!=null?PODE[quem]+' idle':null;
   function novo(quem,o){ const q=QUEM[quem], e=Object.assign({x:0,y:0,z:0,face:[1,0],yaw:0,ph:0,mode:'idle',seed:1,talk:0,run:0,view:'front',look:quem,quem,f:q?q.f:PPL.draw,solto:null},q&&q.e,o); if(e.spring) PPL.springs(e,0,G,true); return e; }
   function pose(e,nome){ if(e.solto) for(const k in e.solto) e[k]=k==='mode'?'idle':k==='peek'?-9:0; const P=POSES[e.quem], q=P&&P[nome]; e.solto=q||null; if(q){ e.mode='idle'; Object.assign(e,q); } else e.mode=nome; }
+  // the braids: a jump to somewhere else lets them hang again; on a slow device a long moment is lived in short ones, or they would fly up
+  function molas(e,dt,x,y,z,yaw){ e.yaw=yaw; const L=e.spl, x0=L?+L[0]:x, y0=L?+L[1]:y, z0=L?+L[2]:z, longe=!L||Math.abs(x-x0)+Math.abs(y-y0)+Math.abs(z-z0)>max(.9,dt*7), n=longe?1:max(1,Math.ceil(min(dt,1)/.034-.001));
+    for(let i=1;i<=n;i++){ const u=i/n; e.x=x0+(x-x0)*u; e.y=y0+(y-y0)*u; e.z=z0+(z-z0)*u; PPL.springs(e,dt/n,G,longe); } e.x=e.y=e.z=e.yaw=0; }
   // time goes by: v, how fast the ground runs under the feet (tiles a second); where one is and which way one looks, for whoever has braids
-  function passa(e,dt,v,x,y,z,yaw){ e.moving=v>.05; e.run=v>3.1?1:0; e.ph+=v*dt*(e.run?1.25:1.55); if(e.quem==='pavao') e.fan=max(0,min(1,e.fan+(e.abre?dt*1.3:-dt*.9))); if(e.spring){ e.x=x; e.y=y; e.z=z; e.yaw=yaw; const L=e.spl; PPL.springs(e,dt,G,!L||Math.abs(x-L[0])+Math.abs(y-L[1])+Math.abs(z-L[2])>.9); e.x=e.y=e.z=e.yaw=0; } if(e.fidget) PPL.idle(e,dt,G); }
+  function passa(e,dt,v,x,y,z,yaw){ e.moving=v>.05; e.run=v>3.1?1:0; e.ph+=v*dt*(e.run?1.25:1.55); if(e.quem==='pavao') e.fan=max(0,min(1,e.fan+(e.abre?dt*1.3:-dt*.9))); if(e.spring) molas(e,dt,x,y,z,yaw); if(e.fidget) PPL.idle(e,dt,G); }
   // whoever is outside of the world (a portrait, a set) feels neither its wind nor its weight
   const FORA={t:0,dt:.016,S:null,M:null,wind:()=>0,busy:0,mini:null};
   function alguem(p,e,fora){ let g=G; if(fora){ FORA.t=G.t; FORA.dt=G.dt; g=FORA; } e.f(p,e,g,{mood:e.mood}); }
