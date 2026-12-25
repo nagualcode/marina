@@ -11,6 +11,8 @@ const TOY: Dictionary = {"plain": "mover", "skin": "mover_skin", "walls": "mover
 var hand: Object = null                      ## the one that draws (nativo/src/mao.cpp)
 var eye: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 99.0, 99.0])      ## the ground the camera looks at, half of what it sees across and away
 
+var took: float = 0.0                       ## how long everybody took to be drawn for the last picture, in milliseconds
+
 var _bodies: Array[LiveBody] = []
 var _table: ImageTexture = ImageTexture.new()
 var _picture: Image = Image.new()
@@ -104,6 +106,12 @@ static func glows(numbers: PackedFloat32Array) -> MultiMeshInstance3D:
 func paint() -> void:
 	if hand == null:
 		return
+	var t0: int = Time.get_ticks_usec()
+	_paint()
+	took = float(Time.get_ticks_usec() - t0) * 0.001
+
+
+func _paint() -> void:
 	var ids: PackedInt32Array = PackedInt32Array()
 	for b in _bodies:
 		if b.id >= 0 and b.wanted():

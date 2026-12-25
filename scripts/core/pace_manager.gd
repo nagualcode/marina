@@ -211,7 +211,7 @@ func _process(delta: float) -> void:
 	if _quiet > 0.0:
 		_quiet -= delta
 		return
-	var asked: float = 0.0
+	var asked: float = Easel.took
 	for v in _watched:
 		if not v is SubViewport or (v as SubViewport).render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			asked += RenderingServer.viewport_get_measured_render_time_cpu(v.get_viewport_rid())

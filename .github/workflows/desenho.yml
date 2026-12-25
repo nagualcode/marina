@@ -45,7 +45,7 @@ jobs:
           "$godot" --headless --path . --script res://tests/run_tests.gd
 
   outros:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04        # um Linux mais antigo: o que sai daqui funciona nele e em todos os mais novos
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
