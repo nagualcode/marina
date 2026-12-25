@@ -271,12 +271,13 @@ func _for_the_sun(n: GeometryInstance3D, where: Node3D, way: String, box: AABB, 
 	_dark.append(n)
 
 
-## how low and how high what stands here reaches
+## how low and how high what stands here reaches (of what comes by the hundred only the box around their balls is known: it
+## says too much, and their cells know better)
 func tallness() -> Vector2:
 	var t: Vector2 = Vector2(-0.6, 1.0)
-	for n in _dark:
-		if is_instance_valid(n):
-			t = Vector2(minf(t.x, n.custom_aabb.position.y), maxf(t.y, n.custom_aabb.end.y))
+	var all: Array = _still.cells + _calm.cells + _dark.filter(func(n: GeometryInstance3D) -> bool: return n is MeshInstance3D)
+	for n: GeometryInstance3D in all:
+		t = Vector2(minf(t.x, n.custom_aabb.position.y), maxf(t.y, n.custom_aabb.end.y))
 	return t
 
 
