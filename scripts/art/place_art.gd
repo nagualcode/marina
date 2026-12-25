@@ -29,6 +29,7 @@ var levels: Vector2 = Vector2.ZERO
 var sky_colors: PackedColorArray = PackedColorArray()
 var fields_ao: Texture2D
 var fields_land: Texture2D
+var carpet: Carpet = null                  ## the ground, painted beforehand (none where it glows by itself, nor in a cave: she carries a lantern)
 
 var _party: bool = false             ## the school is dressed for the party (chapter 5): the blackboard says why
 var _still: Node3D
@@ -251,12 +252,15 @@ func _ground(d: Dictionary) -> void:
 			kinds += w
 	var L: Array = []
 	var parts: PackedInt32Array = PackedInt32Array()
-	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2], ["deep", "ground_deep", 2]]:
-		if not g.has(q[0]):
+	var kept: Dictionary = {}
+	var brush: ShaderMaterial = null
+	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2], ["deep", "ground_deep", 2], ["", "ground_sheet", 0]]:
+		if q[0] != "" and not g.has(q[0]) or q[0] == "" and (cave or kinds.contains("K6 ")):
 			continue
-		parts.append(q[2])
 		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), kinds + ("CAVE " if cave else ("TOWN " if city else "")) if q[2] == 2 else kinds)
-		m.render_priority = TURN[q[1]]
+		if q[0] != "":
+			parts.append(q[2])
+			m.render_priority = TURN[q[1]]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f1", f1)
 		m.set_shader_parameter("frame", _v4(ink["fr"]))
@@ -270,6 +274,15 @@ func _ground(d: Dictionary) -> void:
 		m.set_shader_parameter("soil", _vecs(ink["so"]))
 		m.set_shader_parameter("neon", _v3(ink["gl"]))
 		m.set_shader_parameter("shape", Vector4(-wz if city else float(d["dep"]), 2.0 if city else (1.0 if space or sky else 0.0), float(ink["bc"]), 10.0))
+		if q[0] == "":
+			brush = m
+			continue
+		if q[2] < 2:                            # the same, looked up instead of painted
+			var w: ShaderMaterial = _ground_material("toy/ground_look_edge" if q[2] == 1 else "toy/ground_look")
+			w.render_priority = TURN[q[1]]
+			w.set_shader_parameter("f0", f0)
+			w.set_shader_parameter("frame", _v4(ink["fr"]))
+			kept[L.size()] = w
 		var s: Dictionary = g[q[0]]
 		s["material"] = m
 		L.append(s)
@@ -279,6 +292,8 @@ func _ground(d: Dictionary) -> void:
 	n.mesh = layers_of        # no lighter versions: its edges must meet
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
+	if brush != null:
+		carpet = Carpet.new(n, brush, kept)
 	var t: MeshInstance3D = _twin(n, null) as MeshInstance3D
 	var shade: Callable = func(part: int) -> ShaderMaterial:
 		var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/shade_ground")
@@ -462,4 +477,6 @@ func ground_materials() -> Array[ShaderMaterial]:
 		if g != null:
 			for k in g.mesh.get_surface_count():
 				out.append(g.mesh.surface_get_material(k) as ShaderMaterial)
+	if carpet != null:
+		out.append(carpet.brush)
 	return out

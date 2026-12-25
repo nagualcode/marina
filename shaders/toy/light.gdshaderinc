@@ -61,6 +61,7 @@ global uniform mediump sampler2D r3_cel : filter_linear_mipmap, repeat_enable;
 #endif
 
 const mediump vec3 TO_EYE = vec3(0.55198, 0.55198, 0.625);         // from the ground, whatever the zoom
+const mediump float BRIGHTEST = 1.6;                                // the most light the sheet of the ground keeps (scripts/art/carpet.gd)
 const mediump vec3 CEILING = vec3(-0.2774, 0.3566, 0.8916);        // where the bright ceiling is
 
 // ---------- shadows ----------

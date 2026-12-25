@@ -7,12 +7,12 @@ extends Node
 ## falls between two places (ArtStage.open_place).
 
 ## the ones that paint things alone, those that paint crowds of them, and the flat ones
-const ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_ground"]
+const ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_ground", "toy/ground_look", "toy/ground_look_edge"]
 const CROWDS: PackedStringArray = ["toy/solid", "toy/walls", "toy/glass", "toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet", "toy/shade_crowd"]
 const FLAT: PackedStringArray = ["lens/lens", "lens/small", "lens/melt", "lens/blur", "toy/above", "toy/pairs", "toy/patch", "toy/soft", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"
 ## each place has its own
-const GROUND: PackedStringArray = ["toy/ground_plain", "toy/ground_path", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/ground_deep"]
+const GROUND: PackedStringArray = ["toy/ground_plain", "toy/ground_path", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/ground_deep", "toy/ground_sheet"]
 ## those that lamps change
 const LAMP_ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/live", "toy/live_skin", "toy/live_glass", "toy/mover", "toy/mover_skin", "toy/mover_glass"]
 const LAMP_CROWDS: PackedStringArray = ["toy/solid", "toy/walls", "toy/glass", "toy/mover", "toy/mover_skin"]
@@ -77,6 +77,17 @@ static func lamps(where: Node, ground: Array[Shader]) -> void:
 		await RenderingServer.frame_post_draw
 	if is_instance_valid(c):
 		c.queue_free()
+
+
+## those that paint on a sheet (Carpet) are met on one of a few dots
+static func brush(s: Shader) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = s
+	var t: DrawableTexture2D = DrawableTexture2D.new()
+	t.setup(4, 4, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color.BLACK, false)
+	t.blit_rect(Rect2i(0, 0, 4, 4), ArtStage.white(), Color.WHITE, 0, m)
 
 
 static func _make_corner() -> SubViewport:

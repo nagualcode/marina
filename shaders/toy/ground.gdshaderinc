@@ -3,6 +3,7 @@
 // Most of the screen is ground, so each place gets a shader with nothing in it but its own kinds (Easel.shader): KINDS says
 // how many there are, K1, K2… which ones: 1 grass, 2 sand, 3 paving, 4 rock, 6 tiles that glow, 7 dunes, 8 cobbles, 9 planks.
 // And most of the ground is of a single kind, with no border near: PLAIN paints only that. PATH: the same, with a path over it.
+// SHEET: painted from above, once, on the sheet that is looked up afterwards (scripts/art/carpet.gd): no clouds, nothing that moves.
 #ifndef KINDS
 #define KINDS 5
 #define K1
@@ -16,7 +17,11 @@
 #endif
 #include "res://shaders/toy/light.gdshaderinc"
 
+#ifdef SHEET
+uniform highp vec4 v_g;              // as below; the same for the whole sheet
+#else
 global uniform vec4 r3_lod;                       // how sharp the grain is read at this distance
+#endif
 
 uniform mediump sampler2D f0 : filter_linear, repeat_disable;   // land, wide land, water, path
 uniform mediump sampler2D f1 : filter_linear, repeat_disable;   // the kinds of ground that lie over the first
@@ -33,6 +38,7 @@ uniform mediump vec3 soil[3];
 uniform mediump vec4 shape = vec4(1.0, 0.0, 0.0, 10.0);     // how deep the cliffs are, space or city, whether the first ground hides the path, dots to a tile
 uniform mediump vec3 neon;
 
+#ifndef SHEET
 varying highp vec4 v_u;              // where it lies in the fields, and in the picture taken from above
 varying highp vec4 v_s;              // in the picture of the soft shadows, in the clouds
 varying mediump vec4 v_v;            // towards the eye; how much of the bright ceiling is behind it
@@ -76,13 +82,21 @@ void vertex() {
 #endif
 }
 
+// what the drawing of a kind has to be told: nothing, it finds where it is by itself
+#define OF_HERE
+#define HERE
+#else
+#define OF_HERE , highp vec2 v_w
+#define HERE , v_w
+#endif
+
 // the fine grain, read at the sharpness this distance asks for (l: how much this layer is stretched); two slow clouds give every ground its patches
 #define DT(u, l) textureLod(r3_det, u, v_g.x + (l))
 #define CLOUD_1 DT(v_w.xy * 0.095, -3.4)
 #define CLOUD_2 DT(v_w.xy * 0.21 + 0.37, -2.25)
 
 #ifndef DEEP
-mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, out mediump float emi) {
+mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, out mediump float emi OF_HERE) {
 #ifdef PLAIN
 	mediump vec3 a = v_ka.rgb, b = v_kb.rgb, c;
 	int p = int(v_ka.w + 0.5);
@@ -213,9 +227,17 @@ void cave_wall(out mediump vec3 c, out mediump vec2 bm, out mediump float g, out
 #endif
 
 #ifndef DEEP
+#ifdef SHEET
+// MODULATE: where this piece of the sheet begins on the ground, across and towards the camera, and how much of it there is
+void blit() {
+	highp vec2 at = MODULATE.xy + UV * MODULATE.zw, v_w = vec2(at.x + at.y, at.y - at.x) * 0.70710678;
+	highp vec4 v_u = vec4((v_w - frame.xy) * frame.zw, (v_w - frame_above.xy) * frame_above.zw);
+	mediump vec4 v_v = vec4(TO_EYE, dot(TO_EYE, CEILING)), v_h = vec4(normalize(k_sun + TO_EYE), 0.0);
+#else
 void fragment() {
+#endif
 #if !defined(PLAIN) || defined(PATH)
-	mediump vec4 f = texture(f0, v_u.xy);
+	mediump vec4 f = textureLod(f0, v_u.xy, 0.0);
 #endif
 #ifdef CUT
 	if (f.r < 0.6 || f.b > 0.42) discard;
@@ -237,7 +259,7 @@ void fragment() {
 		highp vec2 px = frame.zw / shape.w;
 #endif
 #if KINDS > 1 && !defined(PLAIN)
-		mediump vec4 l = texture(f1, v_u.xy), a = step(0.5, l), v = l, gx = vec4(0.0), gy = vec4(0.0);
+		mediump vec4 l = textureLod(f1, v_u.xy, 0.0), a = step(0.5, l), v = l, gx = vec4(0.0), gy = vec4(0.0);
 		// only where one ground meets another is there an edge to draw: its slope tells how wide a dot is there
 		bool meet = dot(step(0.25, l) * step(l, vec4(0.73)), vec4(1.0)) > 0.0;
 		if (meet) {
@@ -259,7 +281,7 @@ void fragment() {
 #if KINDS > 4
 		if (a.w > 0.998) s = 4;
 #endif
-		c = ground_kind(s, bm, g, e);
+		c = ground_kind(s, bm, g, e HERE);
 		if (meet) {
 			mediump vec2 bump;
 			mediump float gls, emi;
@@ -272,7 +294,7 @@ void fragment() {
 				mediump float under = smoothstep(0.36, 0.5, y) * (1.0 - A);
 				c *= 1.0 - 0.2 * under;
 				if (A > 0.0) {
-					mediump vec3 q = ground_kind(i, bump, gls, emi);
+					mediump vec3 q = ground_kind(i, bump, gls, emi HERE);
 					c = mix(c, q * (1.0 + 0.1 * rim), A);
 					bm = mix(bm, bump, A); g = mix(g, gls, A); e = mix(e, emi, A);
 				}
@@ -281,7 +303,7 @@ void fragment() {
 		}
 #else
 		mediump vec4 a = vec4(0.0);
-		c = ground_kind(0, bm, g, e);
+		c = ground_kind(0, bm, g, e HERE);
 #endif
 #if !defined(PLAIN) || defined(PATH)
 		// the earth path runs up to the paving and goes under its rim
@@ -344,8 +366,10 @@ void fragment() {
 	mediump vec3 N = normalize(vec3(bm, 1.0));
 	mediump float sh = gs.r;
 #endif
+#ifndef SHEET
 	if (sh > 0.004) sh = min(sh, soft_at(v_s.xy));
 	sh = clouds(sh, v_s.zw);
+#endif
 	mediump vec4 G = gloss(g);
 	mediump vec3 col = c;
 	c = lit(col, N, v_v, v_h.xyz, G, e, ao, sh);
@@ -356,7 +380,11 @@ void fragment() {
 	c += lamplight(col, N, v_v.xyz, G, vec3(v_w, 0.0)) * (1.0 - min(e, 1.0));
 #endif
 #endif
+#ifdef SHEET
+	COLOR0 = vec4(sqrt(clamp(c / BRIGHTEST, 0.0, 1.0)) + (fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0, sh);
+#else
 	ALBEDO = film(mix(c, k_haze.rgb, clamp(v_h.w, 0.0, k_haze.w)));
+#endif
 }
 #else
 // well under the lip nothing is left of the ground of the top

@@ -232,9 +232,14 @@ func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
 		var ground: Array[Shader] = []
 		if not Easel.lamps:
 			for m in mats:
-				ground.append(Easel.by_night(m))
+				var by_night: Shader = Easel.by_night(m)
+				if place.carpet != null and m == place.carpet.brush:
+					WarmUp.brush(by_night)
+				else:
+					ground.append(by_night)
 		WarmUp.lamps(self, ground)
 	_turn = -1
+	_opened = true
 	return place
 
 
@@ -251,6 +256,8 @@ func apply_flags(flags: Dictionary) -> void:
 		return
 	place.apply_flags(flags)
 	set_light(place.light_for(flags))
+	if place.carpet != null:
+		place.carpet.spoil()
 	take_still()
 
 
@@ -300,6 +307,27 @@ static func lamp_look(L: Array, most: int = MAX_LAMPS) -> Dictionary:
 				x[c][k] = q[c] if c < 3 else q.w * q.w
 		near.append_array(PackedVector4Array(x))
 	return {"k_lamps": mini(most, L.size()), "k_lamp": at, "k_glow": glow, "k_near": near}
+
+
+var keeps_ground: bool = true    ## the ground is painted once and looked up afterwards (Carpet)
+var _rolled: Array = []          ## for what the camera saw, the last time
+var _opened: bool = false        ## a place has just come on stage: nobody sees it yet
+
+## the sheet of the ground rolls after the camera; it waits for the shadows that lie on it
+func _roll_carpet(dancing: bool) -> void:
+	var c: Carpet = place.carpet if place != null else null
+	if c == null or _aimed.is_empty() or _still_age >= 0 and _still_age < 2:
+		return
+	if dancing or not keeps_ground or PaceManager.tier == 0:       # (who can paint everything for every picture does)
+		c.spoil()
+		return
+	if c.ready and is_same(_rolled, _aimed):
+		return
+	_rolled = _aimed
+	c.lamps = lamps
+	var k: float = _screen_scale((_aimed[3] as Vector2).y)
+	c.roll(float(_aimed[2]) * k, (_aimed[3] as Vector2) * k, focus, _opened)
+	_opened = false
 
 
 var _lit_by: Array = []          ## from where, and with which lamps in hand, the lamps were last chosen
@@ -405,6 +433,7 @@ func _process(delta: float) -> void:
 		Easel.hand.world("gust", gust)
 		var w: Array = light["wind"]
 		_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
+	_roll_carpet(not reel.is_empty())
 	var moving: bool = move_size > 0 and not resting
 	_turn = (_turn + 1) % every
 	var paint: bool = moving and _turn == 0
