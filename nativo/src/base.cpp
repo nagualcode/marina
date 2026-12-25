@@ -27,7 +27,7 @@ static Hd* moved(Hd* h) { if (h->kind == KMOVED) return *(Hd**)(h + 1); Hd* q = 
     case KFN: { Fn* a = (Fn*)h; size_t n = sizeof(Fn) + (a->nc ? a->nc - 1 : 0) * 8; Fn* r = (Fn*)knew(n); memcpy((void*)r, (void*)a, n); q = &r->h; break; }
     case KCELL: { Cell* r = (Cell*)knew(sizeof(Cell)); *r = *(Cell*)h; q = &r->h; break; }
     case KTARR: { TArr* a = (TArr*)h; static const uint8_t W[] = {4, 8, 1, 2, 4}; TArr* r = (TArr*)knew(sizeof(TArr)); *r = *a; if (!h->big && a->n) { r->d = knew(size_t(a->n) * W[a->t]); memcpy(r->d, a->d, size_t(a->n) * W[a->t]); } q = &r->h; break; }
-    case KMAPA: { Mapa* a = (Mapa*)h; Mapa* r = (Mapa*)knew(sizeof(Mapa)); *r = *a; r->kv = (Val*)knew(a->cap * 16); memcpy(r->kv, a->kv, a->n * 16); r->ix = nullptr; r->ixn = 0; q = &r->h; break; }
+    case KMAPA: { Mapa* a = (Mapa*)h; Mapa* r = (Mapa*)knew(sizeof(Mapa)); *r = *a; r->kv = (Val*)knew(a->cap * 16); if (a->n) memcpy(r->kv, a->kv, a->n * 16); r->ix = nullptr; r->ixn = 0; q = &r->h; break; }
     default: fprintf(stderr, "memory: what is this? %d\n", h->kind); abort(); }
   q->gen = gen; q->seen = 0; h->kind = KMOVED; *(Hd**)(h + 1) = q; grey.push_back(q); return q; }
 static inline void keep(Val& v) { if (v.b >= (uint64_t(TARR) << 48)) { Hd* h = (Hd*)v.ptr(); if (goes(h)) v = tagged(v.tag(), moved(h)); } else if (todas && v.tag() == TSTR) v.str()->mark = 1; }
@@ -65,7 +65,7 @@ Val add_(Val a, Val b) { uint32_t p = a.tag(), q = b.tag(); if ((p >= TCOR && p 
 static Arr* newarr(uint32_t n) { Arr* a = (Arr*)ynew(sizeof(Arr)); *a = Arr{{KARR, 0, 0, 0}, n, n, nullptr}; if (n) { if (size_t(n) * 8 > BIG) { a->d = (Val*)malloc(size_t(n) * 8); a->h.big = 1; bigs.push_back(&a->h); } else a->d = (Val*)ynew(n * 8); } return a; }
 Val arr(std::initializer_list<Val> L) { uint32_t n = uint32_t(L.size()); Arr* a = (Arr*)ynew(sizeof(Arr) + n * 8); *a = Arr{{KARR, 0, 0, 0}, n, n, (Val*)(a + 1)}; memcpy((void*)a->d, L.begin(), n * 8); return tagged(TARR, a); }
 Val arrn(double x) { uint32_t n = uint32_t(x); Arr* a = newarr(n); for (uint32_t i = 0; i < n; i++) a->d[i] = U; return tagged(TARR, a); }
-Val arrcopy(const Val* p, uint32_t n) { Arr* a = newarr(n); memcpy((void*)a->d, p, n * 8); return tagged(TARR, a); }
+Val arrcopy(const Val* p, uint32_t n) { Arr* a = newarr(n); if (n) memcpy((void*)a->d, p, n * 8); return tagged(TARR, a); }
 void grow(Arr* a, uint32_t need) { uint32_t c = a->cap * 2 < 4 ? 4 : a->cap * 2; if (c < need) c = need; if (a->h.big) a->d = (Val*)realloc((void*)a->d, size_t(c) * 8); else if (size_t(c) * 8 > BIG) { Val* d = (Val*)malloc(size_t(c) * 8); if (a->n) memcpy((void*)d, a->d, a->n * 8); a->d = d; a->h.big = 1; bigs.push_back(&a->h); } else { Val* d = (Val*)gnew(a->h.gen, c * 8); if (a->n) memcpy((void*)d, a->d, a->n * 8); a->d = d; } a->cap = c; }
 Val push_(Val a, Val v) { nota("push on what is not a list", a); (void)v; return U; }
 void spread(Val a, Val from) { from = items(from); Arr *q = a.arr(), *r = from.arr(); uint32_t n = r->n; if (q->n + n > q->cap) grow(q, q->n + n); for (uint32_t i = 0; i < n; i++) { q->d[q->n++] = r->d[i]; barrier(q->h, r->d[i]); } }
@@ -120,7 +120,7 @@ Val m_keys(Val m) { Mapa* q = mapof(m); Val r = arr0(); if (q) for (uint32_t i =
 Val clo(Code f, std::initializer_list<Val> C) { uint32_t n = uint32_t(C.size()); Fn* q = (Fn*)ynew(sizeof(Fn) + n * 8); q->h = Hd{KFN, 0, 0, 0}; q->nc = n; q->f = f; memcpy((void*)q->c, C.begin(), n * 8); return tagged(TFN, q); }
 Val nofn(Val f) { nota("this is not a function", f); return U; }
 void Buf::more(uint32_t need) { uint32_t k = cap * 2 < need ? need * 2 : cap * 2; Val* e = (Val*)ynew(k * 8); memcpy((void*)e, d, c * 8); d = e; cap = k; }
-void Buf::all(Val v) { v = items(v); Arr* a = v.arr(); if (c + a->n > cap) more(c + a->n); memcpy((void*)(d + c), a->d, a->n * 8); c += a->n; }
+void Buf::all(Val v) { v = items(v); Arr* a = v.arr(); if (c + a->n > cap) more(c + a->n); if (a->n) memcpy((void*)(d + c), a->d, a->n * 8); c += a->n; }
 Val callb(Val f, const Buf& b) { if (f.tag() != TFN) return nofn(f); return f.fn()->f(f.fn(), b.d, int(b.c)); }
 double bm_max(const Buf& b) { double m = -INFINITY; for (uint32_t i = 0; i < b.c; i++) m = jmax(m, num(b.d[i])); return m; } double bm_min(const Buf& b) { double m = INFINITY; for (uint32_t i = 0; i < b.c; i++) m = jmin(m, num(b.d[i])); return m; } double bm_hypot(const Buf& b) { double s = 0; for (uint32_t i = 0; i < b.c; i++) { double x = num(b.d[i]); s += x * x; } return std::sqrt(s); }
 void pushall(Val a, const Buf& b) { for (uint32_t i = 0; i < b.c; i++) push(a, b.d[i]); }
