@@ -8,7 +8,7 @@ var text: String = "Marina":
 		_measure()
 var px: int = 90:
 	set(v):
-		px = v
+		px = maxi(1, v)
 		_measure()
 var face: Color = Color("#f4574a")
 var deep: Color = Color("#b9323c")

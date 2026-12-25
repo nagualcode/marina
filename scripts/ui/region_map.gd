@@ -10,7 +10,8 @@ const FNT_NAME: int = 14
 var _backdrop: Control
 var _still: StillWorld
 var _sheet: ColorRect          ## what the map is painted on
-var _art: Control              ## lands, roads, models: painted once
+var _picture: PaintedOnce      ## lands, roads, models: painted once
+var _art: Control              ## where they are painted
 var _live: Control             ## what moves: her face over the place where she is, the glow under a finger
 var _title: Label
 var _secrets: Label
@@ -73,12 +74,11 @@ func _build_ui() -> void:
 	rim.add_theme_stylebox_override("panel", UiTheme.paper(31, 0, 0, 8))
 	_sheet.add_child(rim)
 	_backdrop.add_child(_sheet)
-	_art = Control.new()
-	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_art.clip_contents = true
+	_picture = PaintedOnce.new()
+	_backdrop.add_child(_picture)
+	_art = _picture.paper
 	_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_art.draw.connect(_draw_art)
-	_backdrop.add_child(_art)
 	_live = Control.new()
 	_live.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_live.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -115,7 +115,7 @@ func open(current_place: String) -> void:
 	_backdrop.visible = true
 	_on_layout_changed(PaceManager.layout_info)
 	_refresh()
-	for c: Control in [_sheet, _art, _live]:
+	for c: Control in [_sheet, _picture, _live]:
 		c.pivot_offset = _size * 0.5
 		c.scale = Vector2(0.92, 0.92)
 		c.modulate.a = 0.0
@@ -130,6 +130,7 @@ func open_preview(current_place: String) -> void:
 
 func close() -> void:
 	_backdrop.visible = false
+	_picture.put_away()
 	_still.wake()
 
 
@@ -230,7 +231,8 @@ func _on_layout_changed(info: Dictionary) -> void:
 	var asp: float = clampf(room.x / room.y, 0.64, 1.75)
 	_size = Vector2(minf(room.x, room.y * asp), minf(room.y, room.x / asp)).floor()
 	var at: Vector2 = Vector2(l, t) + ((room - _size) * 0.5).floor()
-	for c: Control in [_sheet, _art, _live]:
+	_picture.lay(at, _size)
+	for c: Control in [_sheet, _live]:
 		c.position = at
 		c.size = _size
 	_btn_close.position = at + Vector2(_size.x - 31.0, -11.0)
@@ -241,7 +243,7 @@ func _on_layout_changed(info: Dictionary) -> void:
 	for pk: String in d["keys"]:
 		_spots[pk] = Vector2(from.get(pk, Vector2(0.5, 0.5))) * _size + (Vector2(0, 8.0) if lying else Vector2.ZERO)
 	_place_words()
-	_art.queue_redraw()
+	_picture.again()
 	_live.queue_redraw()
 
 
@@ -281,7 +283,7 @@ func _refresh() -> void:
 	m.set_shader_parameter("col_b", Color("#54307c") if space else (Color("#a9d48c") if town else Color("#e6cb9c") if paris else (Color("#43bccb") if warm else Color("#79c4e6"))))
 	m.set_shader_parameter("col_c", Color("#a8407e"))
 	_place_words()
-	_art.queue_redraw()
+	_picture.again()
 	_live.queue_redraw()
 
 

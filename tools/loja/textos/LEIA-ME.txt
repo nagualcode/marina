@@ -15,7 +15,7 @@ O que há nesta pasta, onde cada coisa entra e o que só você pode fazer.
       ANDROID_KEYSTORE_BASE64     o texto que o comando acima mostrou
       ANDROID_KEYSTORE_USER       marina
       ANDROID_KEYSTORE_PASSWORD   a senha
-    Depois, Actions > APK Android > Run workflow. O pacote sai em Artifacts como marina-v1.3.5-play.aab.
+    Depois, Actions > APK Android > Run workflow. O pacote sai em Artifacts como marina-v1.3.6-play.aab.
     Não envie o arquivo que tem CHAVE-DE-TESTE no nome: a chave dele não existe mais.
 [x] Política de privacidade: publicada em https://jardimsonoro.com/marina/policy/
     (o original é politica-de-privacidade.html, nesta pasta).
