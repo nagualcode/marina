@@ -24,7 +24,7 @@ func fill(pool: Texture2D) -> void:
 		m.set_shader_parameter("part", Vector2(1.0, 0.0) if sea.is_empty() else Vector2(0.5, 0.5))
 
 
-## what the brush of that picture has to know
+## what the brush of that picture has to know; and how big it is
 func dip(brush: ShaderMaterial, above: Texture2D, frame_above: Vector4) -> Vector2i:
 	brush.set_shader_parameter("f0", land)
 	brush.set_shader_parameter("f2", wide)
@@ -34,7 +34,8 @@ func dip(brush: ShaderMaterial, above: Texture2D, frame_above: Vector4) -> Vecto
 	brush.set_shader_parameter("parts", Vector2(0.0 if sea.is_empty() else 1.0, 0.0 if river.is_empty() else 1.0))
 	brush.set_shader_parameter("sea", sea_colors)
 	brush.set_shader_parameter("river", river_colors)
-	return Vector2i(fields.x * (1 if sea.is_empty() or river.is_empty() else 2), fields.y)
+	var dots: Vector2 = Vector2(fields.x * (1 if sea.is_empty() or river.is_empty() else 2), fields.y)
+	return Vector2i((dots * minf(1.6, sqrt(1.0e6 / (dots.x * dots.y)))).round())         # (fine enough for the shadow of a reed)
 
 
 ## the light changed: how a tone changes with a line of the net of light, in the shade, in the haze
