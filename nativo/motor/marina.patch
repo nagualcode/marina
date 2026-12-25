@@ -83,3 +83,18 @@ index d47da57..6d29f8b 100644
  	// Multiply blending reads a destination that is already scaled by luminance_multiplier
  	frag_color.rgb *= scene_data_block.data.luminance_multiplier;
  #endif // !BLEND_MUL
+diff --git a/platform/android/display_server_android.cpp b/platform/android/display_server_android.cpp
+index eb35213..fc89b77 100644
+--- a/platform/android/display_server_android.cpp
++++ b/platform/android/display_server_android.cpp
+@@ -880,8 +880,10 @@ DisplayServerAndroid::~DisplayServerAndroid() {
+ #if defined(RD_ENABLED)
+ 	memdelete(rendering_device);
+ 
++#ifdef VULKAN_ENABLED
+ 	free_vulkan_global_context();
+ #endif
++#endif
+ }
+ 
+ void DisplayServerAndroid::process_accelerometer(const Vector3 &p_accelerometer) {

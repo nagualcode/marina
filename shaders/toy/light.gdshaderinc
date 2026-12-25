@@ -94,7 +94,8 @@ mediump float still_edge(highp vec3 q) {
 // how deep its middle is (2), how it leans (2). In the right half, how deep the deepest of it is (patch.gdshader).
 const highp float LEAN = 0.032;
 mediump float still_at(highp vec3 q) {
-	highp vec2 u = clamp(q.xy, 0.0, 0.9999) * vec2(0.5, 1.0);
+	highp vec2 e = abs(q.xy - 0.5), u = q.xy * vec2(0.5, 1.0);
+	if (max(e.x, max(e.y, q.z * 0.49)) > 0.49) return 1.0;        // so far away that the picture does not reach it: in the sun
 	highp vec4 t = textureLod(r3_patch, u, 0.0);
 	if (q.z <= dot(t.xy, BYTES) + dot((t.zw - 0.498039216) * LEAN, fract(q.xy * float(textureSize(r3_patch, 0).y)) - 0.5)) return 1.0;
 	t = textureLod(r3_patch, u + vec2(0.5, 0.0), 0.0);
@@ -141,7 +142,7 @@ highp vec3 at_still(highp vec3 w) { return (k_in * vec4(w, 1.0)).xyz; }
 // the shadows of what moves, on flat ground: one look
 mediump float soft_at(highp vec2 u) {
 	mediump vec2 e = abs(u - 0.5);
-	return max(e.x, e.y) < 0.495 ? textureLod(r3_shadow2, u, 0.0).r : 1.0;
+	return max(e.x, e.y) < 0.495 ? 1.0 - textureLod(r3_shadow2, u, 0.0).r : 1.0;       // (it keeps what is taken away)
 }
 #endif
 #ifdef GRAIN

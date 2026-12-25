@@ -52,7 +52,8 @@ var _above_rect: ColorRect
 var _move_vp: SubViewport
 var _move_cam: Camera3D
 var _soft_vp: SubViewport
-var _soft_rect: ColorRect
+var _soft_veil: MultiMeshInstance2D
+var _veil: PackedFloat32Array = PackedFloat32Array()     ## where on the ground its picture begins (2), how big it is (2), its dots (2)
 var _m0: Projection
 var _white: Environment
 
@@ -81,8 +82,13 @@ func _ready() -> void:
 	_still_vp = _deep_viewport("StillShadows")
 	_still_cam = _sun_camera(_still_vp, STILL)
 	_pair_vp.add_child(_still_vp)
-	_soft_vp = _flat_viewport("SoftShadows", preload("res://shaders/toy/soft.gdshader"))
-	_soft_rect = _soft_vp.get_child(0) as ColorRect
+	_soft_vp = SubViewport.new()
+	_soft_vp.name = "SoftShadows"
+	_soft_vp.disable_3d = true
+	_soft_vp.transparent_bg = true
+	_soft_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_soft_veil = _make_veil()
+	_soft_vp.add_child(_soft_veil)
 	add_child(_soft_vp)
 	_move_vp = _deep_viewport("MovingShadows")
 	_move_vp.mesh_lod_threshold = 1.7                    # it is looked at out of focus
@@ -90,7 +96,7 @@ func _ready() -> void:
 	_soft_vp.add_child(_move_vp)
 	PaceManager.watch(_move_vp)
 	PaceManager.watch(_soft_vp)
-	(_soft_rect.material as ShaderMaterial).set_shader_parameter("deep", _move_vp.get_texture())
+	(_soft_veil.material as ShaderMaterial).set_shader_parameter("deep", _move_vp.get_texture())
 	(_pair_rect.material as ShaderMaterial).set_shader_parameter("raw", _still_vp.get_texture())
 	(_above_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
 	(_patch_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
@@ -103,8 +109,9 @@ func _exit_tree() -> void:
 	PaceManager.unwatch(_move_vp)
 	PaceManager.unwatch(_soft_vp)
 	# nobody may go on looking at pictures that are gone
-	for n: String in ["r3_shadow0", "r3_patch", "r3_shadow1", "r3_shadow2"]:
+	for n: String in ["r3_shadow0", "r3_patch", "r3_shadow1"]:
 		_tell(n, null)
+	_tell("r3_shadow2", nothing())
 
 
 func _flat_viewport(n: String, sh: Shader) -> SubViewport:
@@ -119,6 +126,23 @@ func _flat_viewport(n: String, sh: Shader) -> SubViewport:
 	r.material = m
 	v.add_child(r)
 	return v
+
+
+## the parts of the picture of the soft shadows that have to be painted: rectangles, all of them in a single drawing
+static func _make_veil() -> MultiMeshInstance2D:
+	var one: QuadMesh = QuadMesh.new()
+	one.size = Vector2.ONE
+	one.center_offset = Vector3(0.5, 0.5, 0.0)
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.mesh = one
+	mm.instance_count = 48
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = preload("res://shaders/toy/soft.gdshader")
+	var n: MultiMeshInstance2D = MultiMeshInstance2D.new()
+	n.multimesh = mm
+	n.material = m
+	return n
 
 
 func _deep_viewport(n: String) -> SubViewport:
@@ -160,15 +184,23 @@ func _resize_pictures() -> void:
 	_shape_moving()
 
 
-static var _light_everywhere: ImageTexture = null
+static var _plain: Dictionary = {}
 
-## the picture of the shadows of a place where nothing that moves throws one
-static func white() -> ImageTexture:
-	if _light_everywhere == null:
+static func _all_of(c: Color) -> ImageTexture:
+	if not _plain.has(c):
 		var i: Image = Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
-		i.fill(Color.WHITE)
-		_light_everywhere = ImageTexture.create_from_image(i)
-	return _light_everywhere
+		i.fill(c)
+		_plain[c] = ImageTexture.create_from_image(i)
+	return _plain[c] as ImageTexture
+
+
+## the pictures of the shadows of a place where nothing that moves throws one: how deep, and how much sun is taken away
+static func white() -> ImageTexture:
+	return _all_of(Color.WHITE)
+
+
+static func nothing() -> ImageTexture:
+	return _all_of(Color.TRANSPARENT)
 
 
 ## The moving shadows are taken only where the screen looks, so their pictures have its shape: narrow for a phone
@@ -185,9 +217,9 @@ func _shape_moving() -> void:
 	if _move_vp.size != m or _soft_vp.size != q:
 		_move_vp.size = m
 		_soft_vp.size = q
-		_soft_rect.size = Vector2(q)
+		(_soft_veil.material as ShaderMaterial).set_shader_parameter("dots", Vector2(q))
 	_tell("r3_shadow1", _move_vp.get_texture() if move_size > 0 else white())
-	_tell("r3_shadow2", _soft_vp.get_texture() if move_size > 0 else white())
+	_tell("r3_shadow2", _soft_vp.get_texture() if move_size > 0 else nothing())
 	_shape = sees
 
 
@@ -223,6 +255,7 @@ func set_quality(p_still: int, p_move: int, p_every: int = 1) -> void:
 func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
 	close_place()
 	place = PlaceArt.from(p_key, Easel.open_place(p_key, flags))
+	_aimed = []
 	add_child(place)
 	var mats: Array[ShaderMaterial] = place.ground_materials()
 	for m in mats:
@@ -274,6 +307,9 @@ func set_light(l: Dictionary) -> void:
 	Easel.shine(d)
 	_told_gust = -1.0
 	_lit_by = []
+	if Easel.hand != null:
+		var s: Array = l["sun"]
+		Easel.hand.sun(float(s[0]) / float(s[2]), float(s[1]) / float(s[2]))
 
 
 ## the light of a place, or of a studio, the way the shaders take it (k_* in shaders/toy/light): what comes from everywhere, how
@@ -474,10 +510,16 @@ func _process(delta: float) -> void:
 		c2 = c2.snapped(s2) - q
 		var soft: Vector4 = Vector4(c2.x, c2.y, 0.5 / q.x, 0.5 / q.y)
 		_tell("r3_soft", soft)
-		var sm: ShaderMaterial = _soft_rect.material as ShaderMaterial
+		var sm: ShaderMaterial = _soft_veil.material as ShaderMaterial
 		sm.set_shader_parameter("sun", m1)
 		sm.set_shader_parameter("ground", soft)
+		sm.set_shader_parameter("stride", Vector2(Vector3(m1.x.x, m1.y.x, m1.z.x).length(), Vector3(m1.x.y, m1.y.y, m1.z.y).length()))
+		_veil = PackedFloat32Array([c2.x, c2.y, 2.0 * q.x, 2.0 * q.y, float(_soft_vp.size.x), float(_soft_vp.size.y)])
 		_moon = [focus, sees, light["sun"], _m0, _move_vp.size]
+	if paint and not _veil.is_empty():
+		var parts: Variant = Easel.hand.veil(_veil, Easel.throwers())
+		if parts != null:
+			_soft_veil.multimesh.buffer = parts
 
 
 ## the camera of the web version: straight across the tiles, gentle perspective whatever the zoom.
@@ -500,6 +542,8 @@ func aim(cam: Camera3D, target: Vector3, px: float, size: Vector2) -> void:
 	cam.near = maxf(0.5, D - 26.0)
 	cam.far = D + 90.0
 	cam.look_at_from_position(target + EYE * D, target, Vector3.UP)
+	if place != null:
+		place.look(target, sees, D)
 	# how sharp the grain of the ground is read: its dots against the screen's
 	var dots: float = px * 0.625 * _screen_scale(size.y)
 	_tell("r3_lod", Vector4(log(256.0 / dots) / log(2.0), 0, 0, 0))

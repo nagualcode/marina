@@ -21,6 +21,7 @@ static func toy(what: String, studio: PhotoStudio = null) -> MeshInstance3D:
 	n.mesh = d["mesh"] as ArrayMesh
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.layers = 1 | ArtStage.MOVES
+	Easel.throws(n)
 	return n
 
 

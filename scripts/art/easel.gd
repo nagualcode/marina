@@ -230,6 +230,36 @@ func _show(news: int, here: Array[LiveBody]) -> void:
 		woke.emit()
 
 
+# ---------- who else throws a shadow ----------
+## Small things that are not drawn afresh, and the ones that fly by (FxManager): the hand has to know where they are too,
+## for the soft shadows are painted only where something may throw one (ArtStage)
+var sparks: PackedFloat32Array = PackedFloat32Array()        ## four numbers each: across, down, up, how far it goes
+var _things: Array[MeshInstance3D] = []
+
+
+func throws(n: MeshInstance3D) -> void:
+	n.set_meta("box", n.mesh.get_aabb())
+	_things.append(n)
+
+
+func throwers() -> PackedFloat32Array:
+	if _things.is_empty():
+		return sparks
+	var o: PackedFloat32Array = sparks.duplicate()
+	for k in range(_things.size() - 1, -1, -1):
+		if not is_instance_valid(_things[k]):
+			_things.remove_at(k)
+			continue
+		var n: MeshInstance3D = _things[k]
+		if not (n.is_inside_tree() and n.is_visible_in_tree()):
+			continue
+		var b: AABB = n.get_meta("box")
+		var t: Transform3D = n.global_transform
+		var c: Vector3 = t * b.get_center()
+		o.append_array([c.x, c.z, c.y, b.size.length() * 0.5 * maxf(t.basis.x.length(), maxf(t.basis.y.length(), t.basis.z.length()))])
+	return o
+
+
 signal woke                    ## something that was taken for a still thing has moved: PlaceArt takes it out of the still part
 
 
@@ -329,35 +359,14 @@ static func fill(m: ArrayMesh, surfaces: Array, materials: Callable) -> void:
 	m.set("_surfaces", L)
 
 
-## a mould on its own, for what comes by the hundred
+## a mould on its own, for the shadows of what comes by the hundred
 func mould(k: int) -> ArrayMesh:
 	if not _moulds.has(k):
 		var m: ArrayMesh = ArrayMesh.new()
-		var s: Dictionary = hand.mould(k)
-		m.set("_surfaces", [s])
-		if (s.get("lods", []) as Array).is_empty() and int(s["index_count"]) >= 270:
-			s["lods"] = _lighter(m)
-			m.set("_surfaces", [s])
+		m.set("_surfaces", [hand.mould(k)])
 		m.resource_name = str(hand.mould_name(k))
 		_moulds[k] = m
 	return _moulds[k] as ArrayMesh
-
-
-## balls, posts and boxes have coarser cuts of their own; for the other moulds the engine makes them
-static func _lighter(m: ArrayMesh) -> Array:
-	var im: ImporterMesh = ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(0))
-	im.generate_lods(60.0, 25.0, [])
-	var out: Array = []
-	for k in im.get_surface_lod_count(0):
-		var idx: PackedInt32Array = im.get_surface_lod_indices(0, k)
-		var b: PackedByteArray = PackedByteArray()
-		b.resize(idx.size() * 2)
-		for i in idx.size():
-			b.encode_u16(i * 2, idx[i])
-		out.append(im.get_surface_lod_size(0, k))
-		out.append(b)
-	return out
 
 
 ## the material of what never moves by itself: one for all of them

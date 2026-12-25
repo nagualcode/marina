@@ -13,6 +13,7 @@ var _live: Dictionary = {}
 var _mm: Dictionary = {}
 var _soft: MultiMesh
 var _soft_live: Array[Dictionary] = []
+var _thrown: PackedFloat32Array = PackedFloat32Array()      ## where those that throw a shadow are (Easel.sparks)
 var _beacon_on: bool = false
 var _beacon_a: float = 0.0
 var _beacon_t: float = 0.0
@@ -189,9 +190,11 @@ static func _turned(yaw: float, about: Vector3 = Vector3.UP) -> Basis:
 
 
 func _process(delta: float) -> void:
+	_thrown.clear()
 	for k: String in _live:
 		if not (_live[k] as Array).is_empty() or (_mm[k] as MultiMesh).visible_instance_count != 0:
 			_move(k, delta)
+	Easel.sparks = _thrown
 	_move_soft(delta)
 
 
@@ -253,6 +256,8 @@ func _move(kind: String, delta: float) -> void:
 				b = Basis(w * float(f["len"]), Vector3.UP * maxf(0.001, a), w.cross(Vector3.UP) * maxf(0.001, a))
 		mm.set_instance_transform(n, Transform3D(b, p))
 		mm.set_instance_color(n, _root(f["c"]))
+		if kind != "wind" and kind != "puff":
+			_thrown.append_array([p.x, p.z, p.y, 0.2])
 		n += 1
 	_live[kind] = keep
 	mm.visible_instance_count = n

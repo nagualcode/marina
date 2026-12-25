@@ -7,8 +7,9 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 	3: ["sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"],
 	4: ["barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto"], 5: ["casa", "quarto", "rua", "farmacia", "praca", "escola"]}
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
-## about first (0), then what stands there, then the ground, and the water last.
-const TURN: Dictionary = {"ground_side": 2, "ground_deep": 2, "ground_plain": 3, "ground_path": 3, "ground": 3, "ground_edge": 3, "water": 4}
+## about first (0), then what stands there, then the ground, and the water last. (All that is painted the same way goes
+## together: changing paints takes the processor longer than a drawing.)
+const TURN: Dictionary = {"block": 1, "block_skin": 2, "block_walls": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
 
 var key: String = ""
 var size: Vector2 = Vector2.ZERO
@@ -32,8 +33,9 @@ var fields_land: Texture2D
 var carpet: Carpet = null                  ## the ground, painted beforehand (none where it glows by itself, nor in a cave: she carries a lantern)
 
 var _party: bool = false             ## the school is dressed for the party (chapter 5): the blackboard says why
-var _still: Node3D
-var _calm: Node3D
+var _still: Shelf
+var _calm: Shelf
+var _letters: Shelf
 
 
 static func chapter_of(place: String) -> int:
@@ -69,6 +71,7 @@ static func from(place: String, d: Dictionary) -> PlaceArt:
 		a._still.add_child(Easel.glows(d["glows"]))
 	a._calm = a._shelf("Calm")
 	a._stand(a._calm, d["calm"])
+	a._letters = a._shelf("Words")
 	a._ground(d)
 	for k in int(d["parts"]):
 		var m: LiveBody = LiveBody.new()
@@ -82,8 +85,8 @@ static func from(place: String, d: Dictionary) -> PlaceArt:
 	return a
 
 
-func _shelf(n: String) -> Node3D:
-	var q: Node3D = Node3D.new()
+func _shelf(n: String) -> Shelf:
+	var q: Shelf = Shelf.new()
 	q.name = n
 	add_child(q)
 	return q
@@ -114,7 +117,7 @@ static var _mats: Dictionary = {}
 static func _material(n: String) -> ShaderMaterial:
 	if not _mats.has(n):
 		_mats[n] = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + n)
-		(_mats[n] as ShaderMaterial).render_priority = 1
+		(_mats[n] as ShaderMaterial).render_priority = TURN[n]
 	return _mats[n] as ShaderMaterial
 
 
@@ -122,13 +125,65 @@ static func _block_material(kind: String) -> ShaderMaterial:
 	return _material("block" if kind == "plain" else "block_" + kind)
 
 
-## the many small things melted into a few meshes, and what comes by the hundred as one mould drawn many times
-func _stand(where: Node3D, d: Dictionary) -> void:
+## What the camera sees of it comes in cells, each about as wide as the screen: only those that the screen touches are drawn.
+## What throws its shadows is something else, that only the sun sees.
+class Shelf extends Node3D:
+	var cells: Array[MeshInstance3D] = []
+	var _reaches: PackedFloat32Array = PackedFloat32Array()      ## six numbers for each cell: how far it goes on the camera's axes
+	var _seen: PackedInt32Array = PackedInt32Array()
+
+	func put(list: Array, flags: Dictionary) -> void:
+		for q: Dictionary in list:
+			var n: MeshInstance3D = MeshInstance3D.new()
+			n.mesh = Easel.mesh_of([q], PlaceArt._block_material)
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.custom_aabb = (q["surface"]["aabb"] as AABB).grow(0.25)
+			n.layers = 0
+			if str(q["when"]) != "":
+				n.set_meta("when", str(q["when"]))
+			add_child(n)
+			cells.append(n)
+			_reaches.append_array(q["reach"])
+			_seen.append(0)
+		tell(flags)
+
+	func clear() -> void:
+		for n in get_children():
+			remove_child(n)
+			n.queue_free()
+		cells.clear()
+		_reaches.clear()
+		_seen.clear()
+
+	## how the story stands
+	func tell(flags: Dictionary) -> void:
+		for n in cells:
+			if n.has_meta("when"):
+				n.visible = PlaceArt.holds(str(n.get_meta("when")), flags)
+
+	func look(view: PackedFloat32Array) -> void:
+		if cells.is_empty() or view.is_empty():
+			return
+		var now: Variant = Easel.hand.around(view, _reaches, _seen)
+		if now == null:
+			return
+		var was: PackedInt32Array = _seen
+		_seen = now
+		for k in _seen.size():
+			if _seen[k] != was[k]:
+				cells[k].layers = _seen[k]
+
+
+var _view: PackedFloat32Array = PackedFloat32Array()         ## what the camera looks at (2), half of what it sees (2), how far it stands
+var _flags: Dictionary = {}
+
+func _stand(where: Shelf, d: Dictionary) -> void:
+	where.put(d["cells"], _flags)
+	where.look(_view)
 	for q: Dictionary in d["blocks"]:
-		var n: MeshInstance3D = MeshInstance3D.new()
-		n.mesh = Easel.mesh_of([q], _block_material)
-		_place(n, q, q["surface"]["aabb"], str(q["kind"]) != "glass")
-		where.add_child(n)
+		var b: MeshInstance3D = MeshInstance3D.new()
+		b.mesh = Easel.mesh_of([q], func(_kind: String) -> Material: return null)
+		_for_the_sun(b, where, "shade_block", q["surface"]["aabb"], str(q["when"]))
 	for q: Dictionary in d["crowds"]:
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -137,23 +192,17 @@ func _stand(where: Node3D, d: Dictionary) -> void:
 		mm.mesh = Easel.mould(int(q["mould"]))
 		mm.instance_count = int(q["count"])
 		mm.buffer = q["buffer"]
-		var n: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		n.multimesh = mm
-		n.material_override = _material(str(q["kind"]))
-		n.lod_bias = clampf(float(q["size"]), 0.004, 8.0)      # the radius its facets follow, for the lighter cuts
-		_place(n, q, q["box"], bool(q["shade"]) and str(q["kind"]) != "glass")
-		where.add_child(n)
+		var c: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		c.multimesh = mm
+		_for_the_sun(c, where, "shade_crowd", q["box"], str(q["when"]))
 
 
-## where it is, whether it throws a shadow, at which moments of the story it is there
-func _place(n: GeometryInstance3D, d: Dictionary, box: AABB, shade: bool) -> void:
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	n.custom_aabb = box.grow(0.25)
-	if str(d["when"]) != "":
-		n.set_meta("when", str(d["when"]))
-		n.visible = holds(str(d["when"]), {})
-	if shade:
-		_twin(n, _shade_of("shade_crowd" if n is MultiMeshInstance3D else "shade_block"))
+## the camera looks somewhere else: from now on the cells that the screen touches are drawn, and no others
+func look(target: Vector3, sees: Vector2, far: float) -> void:
+	_view = PackedFloat32Array([target.x, target.z, sees.x, sees.y, far])
+	_still.look(_view)
+	_calm.look(_view)
+	_letters.look(_view)
 
 
 # ---------- its shadows ----------
@@ -165,37 +214,32 @@ static func _shade_of(n: String) -> ShaderMaterial:
 	return _shades[n] as ShaderMaterial
 
 
-## whatever throws a still shadow has a twin that is only seen while the picture of the shadows is taken, painted in depths
-func _twin(n: GeometryInstance3D, m: ShaderMaterial) -> GeometryInstance3D:
-	var t: GeometryInstance3D
-	if n is MultiMeshInstance3D:
-		t = MultiMeshInstance3D.new()
-		(t as MultiMeshInstance3D).multimesh = (n as MultiMeshInstance3D).multimesh
-	else:
-		t = MeshInstance3D.new()
-		(t as MeshInstance3D).mesh = (n as MeshInstance3D).mesh
-	t.name = "Shade"
-	t.material_override = m
-	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	t.custom_aabb = n.custom_aabb
-	t.lod_bias = n.lod_bias
-	t.layers = ArtStage.STILL
-	t.visible = false
-	n.add_child(t)
-	return t
+## what throws the still shadows: only seen while their picture is taken, painted in depths
+var _dark: Array[GeometryInstance3D] = []
+
+func _for_the_sun(n: GeometryInstance3D, where: Node3D, way: String, box: AABB, when: String = "") -> void:
+	if way != "":
+		n.material_override = _shade_of(way)
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.custom_aabb = box.grow(0.25)
+	n.layers = ArtStage.STILL
+	n.visible = false
+	if when != "":
+		n.set_meta("when", when)
+	where.add_child(n)
+	_dark.append(n)
 
 
 func throw_shade(on: bool) -> void:
-	for t in find_children("Shade*", "GeometryInstance3D", true, false):
-		(t as GeometryInstance3D).visible = on
+	for n in _dark:
+		n.visible = on and (not n.has_meta("when") or holds(str(n.get_meta("when")), _flags))
 
 
 func _lay_calm(d: Dictionary) -> void:
 	if bool(d["same"]):
 		return
-	for n in _calm.get_children():
-		_calm.remove_child(n)
-		n.queue_free()
+	_dark = _dark.filter(func(n: GeometryInstance3D) -> bool: return n.get_parent() != _calm)
+	_calm.clear()
 	_stand(_calm, d)
 
 
@@ -294,7 +338,10 @@ func _ground(d: Dictionary) -> void:
 	add_child(n)
 	if brush != null:
 		carpet = Carpet.new(n, brush, kept)
-	var t: MeshInstance3D = _twin(n, null) as MeshInstance3D
+	var t: MeshInstance3D = MeshInstance3D.new()
+	t.mesh = layers_of
+	_for_the_sun(t, self, "", AABB())
+	t.custom_aabb = AABB()
 	var shade: Callable = func(part: int) -> ShaderMaterial:
 		var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/shade_ground")
 		_own.append(m)
@@ -312,10 +359,8 @@ func _ground(d: Dictionary) -> void:
 		back["material"] = shade.call(2)
 		bm.set("_surfaces", [back])
 		b.mesh = bm
-		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		b.layers = ArtStage.STILL
-		b.visible = false
-		n.add_child(b)
+		_for_the_sun(b, self, "", AABB())
+		b.custom_aabb = AABB()
 	L = []
 	for q: String in ["water", "coast", "sea"]:
 		if not g.has(q):
@@ -351,46 +396,33 @@ func _ground(d: Dictionary) -> void:
 
 
 # ---------- words ----------
-## the names on the signs, in raised letters and in the player's language: all of them in one mesh
+## the names on the signs, in raised letters and in the player's language
 func _write_words() -> void:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var inks: PackedColorArray = PackedColorArray()
-	var more: PackedByteArray = PackedByteArray()
+	var points: PackedVector3Array = PackedVector3Array()
+	var faces: PackedVector3Array = PackedVector3Array()
+	var corners: PackedInt32Array = PackedInt32Array()
+	var many: PackedInt32Array = PackedInt32Array()
+	var each: PackedFloat32Array = PackedFloat32Array()
 	for w: Dictionary in words:
 		if bool(w["img"]) or w["t"] == "Feliz aniversário!" and not _party:
 			continue
 		var t: TextMesh = lettering(str(w["t"]), float(w["h"]))
-		st.append_from(t, 0, _on_the_sign(w).scaled_local(to_fit(str(w["t"]), t)))
-		var many: int = (t.get_mesh_arrays()[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		var a: Array = t.get_mesh_arrays()
+		if a.size() <= Mesh.ARRAY_INDEX or a[Mesh.ARRAY_VERTEX] == null:
+			continue
+		points.append_array(a[Mesh.ARRAY_VERTEX])
+		faces.append_array(a[Mesh.ARRAY_NORMAL])
+		corners.append_array(a[Mesh.ARRAY_INDEX])
+		many.append((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		many.append((a[Mesh.ARRAY_INDEX] as PackedInt32Array).size())
+		var x: Transform3D = _on_the_sign(w).scaled_local(to_fit(str(w["t"]), t))
 		var c: PackedFloat32Array = w["c"]
-		var ink: PackedColorArray = PackedColorArray()
-		ink.resize(many)
-		ink.fill(Color(sqrt(c[0]), sqrt(c[1]), sqrt(c[2]), float(w["gl"])))
-		inks.append_array(ink)
-		var own: PackedInt32Array = PackedInt32Array()          # CUSTOM0 of block.gdshader: a light of its own, no pattern, solid, still
-		own.resize(many)
-		own.fill(roundi(clampf(sqrt(float(w["em"])) * 0.5, 0.0, 1.0) * 255.0) | 255 << 16)
-		more.append_array(own.to_byte_array())
-	if inks.is_empty():
-		return
-	var a: Array = st.commit_to_arrays()
-	var b: Array = []
-	b.resize(Mesh.ARRAY_MAX)
-	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]:
-		b[k] = a[k]
-	b[Mesh.ARRAY_COLOR] = inks
-	b[Mesh.ARRAY_CUSTOM0] = more
-	var m: ArrayMesh = ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	m.surface_set_material(0, _material("block"))
-	var n: MeshInstance3D = get_node_or_null("Words") as MeshInstance3D
-	if n == null:
-		n = MeshInstance3D.new()
-		n.name = "Words"
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(n)
-	n.mesh = m
+		each.append_array([x.basis.x.x, x.basis.y.x, x.basis.z.x, x.origin.x, x.basis.x.y, x.basis.y.y, x.basis.z.y, x.origin.y,
+			x.basis.x.z, x.basis.y.z, x.basis.z.z, x.origin.z, c[0], c[1], c[2], float(w["em"]), float(w["gl"])])
+	_letters.clear()
+	if not many.is_empty():
+		_letters.put(Easel.hand.words(points, faces, corners, many, each), {})
+		_letters.look(_view)
 
 
 static func lettering(text: String, h: float) -> TextMesh:
@@ -445,9 +477,8 @@ func apply_flags(flags: Dictionary) -> void:
 		_party = not _party
 		if is_inside_tree():
 			_write_words()
-	for n in _still.get_children():
-		if n.has_meta("when"):
-			(n as Node3D).visible = holds(str(n.get_meta("when")), flags)
+	_flags = flags
+	_still.tell(flags)
 	var d: Dictionary = Easel.hand.flags(flags)
 	light = d["light"]
 	grid = d["grid"]

@@ -72,7 +72,7 @@ mediump float v_sunny(mediump vec3 N) {
 	// if nothing that moves stands between the sun and the ground this ray would touch, nothing stands before this point either
 	if (s > 0.0) {
 		mediump vec2 e = abs(v_b.xy - 0.5);
-		if (max(e.x, e.y) > 0.495 || textureLod(r3_shadow2, v_b.xy, 0.0).r < 0.99) s = min(s, move_edge((r3_m10 * vec4(v_a.xyz, 1.0)).xyz));
+		if (max(e.x, e.y) > 0.495 || textureLod(r3_shadow2, v_b.xy, 0.0).r > 0.01) s = min(s, move_edge((r3_m10 * vec4(v_a.xyz, 1.0)).xyz));
 	}
 #endif
 #ifdef GRAIN
