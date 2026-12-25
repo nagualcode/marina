@@ -70,7 +70,11 @@ godot --rendering-driver opengl3 --path . res://tools/photos/signs.tscn         
 
 - O mundo é pintado numa janela própria (`scripts/world/world_view.gd`), com tantos pontos quantos o aparelho aguenta; a interface fica sempre na resolução da tela. A lente de miniatura trabalha em duas imagens minúsculas e a tela é pintada de uma vez só (`shaders/lens/`).
 - `scripts/core/pace_manager.gd` escolhe a qualidade sozinho. Ele mede quanto cada quadro demora e quanto disso foi gasto pedindo desenhos: se a placa de vídeo é o limite, diminui os pontos (`tier`); se é o processador ou o driver, como num emulador, corta trabalho (`spare`). O que funcionou fica guardado para a próxima vez.
-- As sombras do que está parado são tiradas uma vez por lugar; as do que se move, só no pedaço que a tela mostra.
+- **O chão é guardado** (`scripts/art/carpet.gd`): é pintado uma vez, visto de cima, numa folha um pouco maior que a tela; em cada quadro ele só é consultado, e quando a câmera anda só o que entra em cena é pintado.
+- **Só existe o que a câmera pode ver** (`nativo/src/celas.cpp`): como ela nunca gira, as costas das coisas paradas são descartadas quando o lugar abre. O resto vira células do tamanho da tela, e só as que a tela toca são desenhadas; vistas de longe, têm cortes mais leves.
+- As sombras do que está parado são tiradas uma vez por lugar. As do que se move usam malhas bem mais simples e só são amaciadas onde alguém pode mesmo fazer sombra (`Easel.hand.veil`).
+- **Quem se move é desenhado em outro núcleo do processador** (`nativo/src/mao.cpp`), enquanto o quadro anterior vai para a tela. Ninguém espera por ele: se atrasar, o gesto para por um quadro e o jogo não.
+- **O motor é compilado para o jogo** (`nativo/motor/`): o mesmo Godot, sem o que o jogo não usa e sem duas conversões de cor por ponto da tela. O GitHub compila uma vez e guarda; com o Godot oficial o jogo é igual, só um pouco mais pesado.
 - Cada painel e cada botão é recortado da mesma imagem dos sinais (`scripts/ui/paper_box.gd`), e tudo fica numa folha só: uma tela cheia custa dois ou três desenhos.
 - Um shader só entra em cena depois de ter sido preparado atrás da abertura (`scripts/core/warm_up.gd`). Shader novo precisa entrar na lista de lá; a suíte de testes avisa se faltar.
 - Um shader declara só as imagens que consulta (`STILL`, `MOVES`, `SOFT`, `GRAIN`, `CELLS` em `shaders/toy/light.gdshaderinc`).
@@ -172,7 +176,7 @@ python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto                 # os v�
 
 ## Estrutura
 - `html/fonte/`: os desenhos, e o resto da versão HTML
-- `nativo/`: o conversor dos desenhos para C++, a biblioteca e as versões compiladas
+- `nativo/`: o conversor dos desenhos para C++, a biblioteca, as versões compiladas e o motor do jogo (`nativo/motor/`)
 - `art/`: as fotografias e texturas que o jogo guarda
 - `scripts/art/`: o cavalete, lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
 - `scripts/core/`: `game_state.gd`, `i18n.gd`, `pace_manager.gd` (qualidade adaptativa e medidas da tela), `pilot.gd` (controles)

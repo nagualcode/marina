@@ -14,7 +14,7 @@ static const float LADRILHO = 3;                            // no side of a tria
 static const uint64_t F_VERTEX = 1, F_NORMAL = 2, F_TANGENT = 4, F_COLOR = 8, F_CUSTOM0 = 1 << 6, F_CUSTOM1 = 1 << 7, F_CUSTOM2 = 1 << 8, F_INDEX = 1 << 12, F_VERSAO = 1ull << 35, C_UNORM8 = 0, C_HALF4 = 3, C_FLOAT4 = 7;
 static inline float com(const float* a, const float* b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
-double celas_folga = getenv("FOLGA") ? atof(getenv("FOLGA")) : 0;
+int celas_maos = 0;
 struct Peca { const Linha* L; float c[3], r; double raio; };             // one thing: where its middle is on the camera's axes, how far it goes; the radius its facets follow
 struct Monte { std::vector<int> I; long peso = 0; int mat = 0; float de[2] = {1e9f, 1e9f}, ate[2] = {-1e9f, -1e9f}; };        // the things of a cell
 
@@ -64,7 +64,7 @@ static void cela(const std::vector<Peca>& P, Monte& M, const double* fino, Mesa&
 		O.onde.assign(nv, ~0u); const float beira = vento ? BEIRA_VENTO : BEIRA; const bool grande = peca.r > LADRILHO / 2; int antes = -1; std::map<std::pair<uint32_t, uint32_t>, uint32_t> meios;
 		if (grande) { if (!dobrado) { O.p.resize(nv * 3); O.n.assign(f.A.begin(), f.A.end()); for (size_t v = 0; v < nv; v++) memcpy(&O.p[v * 3], &f.P[v * 4], 12); } O.w.resize(nv * 3); for (size_t v = 0; v < nv; v++) { const float* a = &O.p[v * 3]; for (int e = 0; e < 3; e++) O.w[v * 3 + size_t(e)] = m[ORDEM[e]] * a[0] + m[ORDEM[e] + 1] * a[1] + m[ORDEM[e] + 2] * a[2]; } }
 		for (int e = 2; e >= 0; e--) {
-			const int k = !(f.tipo == 0 && peca.raio < .08 && !e) ? cortada(L.k, peca.raio, fino[e]) : L.k;        // (small balls stay as they are: eyes come out of a head by a hair)
+			const int k = e && !(f.tipo == 0 && peca.raio < .08) ? cortada(L.k, peca.raio, fino[e]) : L.k;        // (small balls stay as they are: eyes come out of a head by a hair)
 			if (k != antes) { antes = k; O.frente.clear(); const Cortada& corte = *cortes[size_t(L.k)][size_t(k)]; const std::vector<uint16_t>& Q = triangulos(L.k, k); const size_t nq = Q.size(); O.frente.resize(nq); uint32_t* o = O.frente.data(); const int um = avesso ? 2 : 1, dois = avesso ? 1 : 2;
 				const size_t nt = nq / 3; const float* lados = corte.lado.data(); if (dobrado) { O.lado.resize(nq); float *X = O.lado.data(), *Y = X + nt, *Z = Y + nt; const float* pp = O.p.data(); for (size_t t = 0; t < nt; t++) { const float *a = pp + size_t(Q[t * 3]) * 3, *b = pp + size_t(Q[t * 3 + 1]) * 3, *c = pp + size_t(Q[t * 3 + 2]) * 3, u0 = b[0] - a[0], u1 = b[1] - a[1], u2 = b[2] - a[2], v0 = c[0] - a[0], v1 = c[1] - a[1], v2 = c[2] - a[2]; X[t] = u1 * v2 - u2 * v1; Y[t] = u2 * v0 - u0 * v2; Z[t] = u0 * v1 - u1 * v0; } lados = X; }
 				O.visto.resize(nt); vistos(lados, nt, olho, ao_lado, acima, beira, O.visto.data()); for (size_t t = 0; t < nt; t++) if (O.visto[t] > 0) { const uint16_t* q = &Q[t * 3]; o[0] = q[0]; o[1] = q[um]; o[2] = q[dois]; o += 3; }
@@ -85,11 +85,11 @@ static void cela(const std::vector<Peca>& P, Monte& M, const double* fino, Mesa&
 	junta(C.i, T[0], C.nv); size_t ultimo = T[0].size(); for (int e = 1; e < 3; e++) if (T[e].size() * 5 < ultimo * 4) { C.menos.emplace_back(float(fino[e]), std::vector<uint8_t>()); junta(C.menos.back().second, T[e], C.nv); ultimo = T[e].size(); } }
 
 void celas(const Linha* L, size_t n, const std::string& quando, bool paredes, double ponto, std::vector<Cela>& out) {
-	const double fino[3] = {ponto * celas_folga, ponto / .6, ponto / .36};          // seen from as far as one can go everything is a third of its usual size
+	const double fino[3] = {0, ponto / .6, ponto / .36};          // seen from as far as one can go everything is a third of its usual size
 	std::vector<Peca> P; P.reserve(n); std::map<std::tuple<int, int, int>, Monte> G;
 	for (size_t i = 0; i < n; i++) { const double det = volume(L[i].m), r = raio(L[i]); if (!(det > 1e-15 || det < -1e-15) || !(r < 1e6)) continue;
 		Bola b[2]; bolas(L[i], b); const float c[3] = {(b[0].x + b[1].x) / 2, (b[0].z + b[1].z) / 2, (b[0].y + b[1].y) / 2}, d[3] = {b[1].x - b[0].x, b[1].z - b[0].z, b[1].y - b[0].y}; Peca p{&L[i], {com(c, LADO), com(c, CIMA), com(c, OLHO)}, std::max(b[0].r, b[1].r) + std::sqrt(com(d, d)) / 2, r};
-		for (int e = 0; e < 3; e++) corte_de(L[i].k, cortada(L[i].k, r, fino[e])); corte_de(L[i].k, L[i].k);
+		for (int e = 0; e < 3; e++) corte_de(L[i].k, e ? cortada(L[i].k, r, fino[e]) : L[i].k);
 		const int mat = mat_de(L[i], paredes); Monte& m = G[std::make_tuple(mat, int(std::floor(p.c[0] / LARGURA)), int(std::floor(p.c[1] / ALTURA)))]; m.mat = mat; m.I.push_back(int(P.size())); m.peso += formas[size_t(L[i].k)].ni / 3; for (int a = 0; a < 2; a++) { m.de[a] = std::min(m.de[a], p.c[a] - p.r); m.ate[a] = std::max(m.ate[a], p.c[a] + p.r); } P.push_back(p); }
 	std::vector<Monte> M; for (auto& g : G) M.push_back(std::move(g.second));
 	// a cell with next to nothing in it is not worth a drawing of its own: it goes with the neighbour that grows the least. What is far around the place is seldom seen, and asks for wider ones
@@ -99,7 +99,7 @@ void celas(const Linha* L, size_t n, const std::string& quando, bool paredes, do
 	// the heavy ones first, each to whoever is free
 	std::vector<size_t> fila(M.size()); long peso = 0; for (size_t i = 0; i < M.size(); i++) { fila[i] = i; peso += M[i].peso; } std::sort(fila.begin(), fila.end(), [&](size_t a, size_t b) { return M[a].peso > M[b].peso; });
 	std::vector<Cela> C(M.size()); std::atomic<size_t> vez{0}; auto trabalha = [&] { Mesa mesa; for (size_t i; (i = vez++) < fila.size();) cela(P, M[fila[i]], fino, mesa, C[fila[i]]); };
-	const int maos = peso < 30000 ? 1 : std::max(1, std::min(4, int(std::thread::hardware_concurrency()) / 2)); std::vector<std::thread> ajuda; for (int i = 1; i < maos; i++) ajuda.emplace_back(trabalha); trabalha(); for (std::thread& t : ajuda) t.join();
+	const int maos = celas_maos ? celas_maos : peso < 30000 ? 1 : std::max(1, std::min(4, int(std::thread::hardware_concurrency()) / 2)); std::vector<std::thread> ajuda; for (int i = 1; i < maos; i++) ajuda.emplace_back(trabalha); trabalha(); for (std::thread& t : ajuda) t.join();
 	for (Cela& c : C) if (c.nv) { c.quando = quando; out.push_back(std::move(c)); } }
 
 bool olha(const float* look, const float* limites, size_t n, int32_t* vistas) {
