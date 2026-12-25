@@ -174,7 +174,7 @@ const PPL=(()=>{
     if(e.lamp) lantern(p,e,G); if(P.sleep){ const u=(G.t*.5)%1; p.label('z',.3,0,Z.head+.2+u*.3,.16,'#ffffff',{a:1-u,em:.5}); } p.pop(); }
   // the lantern with the luminhos inside
   function lantern(p,e,G){ const h=e._hand&&e._hand[1]||[0,.2,.3]; p.push().at(.06,.2,.24+sin((e.ph||0)*TAU)*(e.moving?.015:0)); p.c('#4a4f5c',.7).cyl(0,0,-.12,.055,.055,.02,.008).cyl(0,0,.02,.055,.03,.03,.008).tor(0,0,.075,.03,.008).c('#fff6b8',.9,.8).cyl(0,0,-.1,.045,.045,.12,.02).pop(); const n=min(5,e.lamp); for(let i=0;i<n;i++) p.glow(.06+cos(G.t*2+i*1.3)*.05,.2+sin(G.t*1.7+i*2)*.05,.2+sin(G.t*2.3+i)*.04,.2,'#e8ff9a',.7); }
-  R3.lathe('skirt',[[0,1],[.5,1],[.56,.96],[.62,.8],[.72,.5],[.86,.2],[.985,.05],[1,0],[.95,-.03],[.8,.02],[0,.12]],28);
+  R3.lathe('skirt',[[0,1],[.5,1],[.56,.96],[.62,.8],[.72,.5],[.86,.2],[.985,.05],[1,0],[.95,-.03],[.8,.02],[0,.12]],28); R3.vary('skirt',[[10,1,'skirt--'],[84,1,'skirt'],[Infinity,1,'skirt+']]); // (the ribbon round the hem lies on it by a hair: no coarser cut in between)
   // ---------- Mingau, a white kitten like a cloud ----------
   function cat(p,e,G,o){ o=o||{}; const t=G.t, mv=e.moving, a=(e.ph||0)*PI*1.6, sc=e.mode==='scared', sl=e.mode==='sleep', sit=!mv&&!sc&&!sl&&e.mode!=='stand', W=o.dark?'#2c2836':'#fffdfa', K='#ffb3c1', k=(e.scale||1)*(o.k||1); p.push().sc(k); if(!o.noTurn) p.rz(yawOf(e,G)); const lg=G.S&&G.S.lowg&&!sl, bob=mv?abs(sin(a))*(lg?.09:.03):lg?.02+sin(t*1.4)*.02:0; p.at(0,0,bob); const br=1+sin(t*2.4)*.02;
     if(sl){ p.c(W,.32).sph(0,0,.13,.25,.22,.13*br); let q=[-.2,.02,.08]; for(let i=1;i<8;i++){ const u=2.9-i*.36, r=[cos(u)*.25,sin(u)*.25,.07]; p.c(i>5?'#ffe6d8':W,.32).cap(...q,...r,.05-.002*i,.048-.002*i); q=r; } p.at(.14,.04,.15).rz(.3).ry(.3); }

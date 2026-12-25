@@ -42,7 +42,7 @@ varying flat highp vec4 v_g;         // how sharp the grain is read; how many fi
 varying flat mediump vec4 v_ka;      // the only kind there is here: its two colours, its pattern, how much of a path shows over it
 varying flat mediump vec4 v_kb;
 #endif
-#ifdef SIDE
+#if defined(SIDE) || defined(DEEP)
 varying highp vec4 v_a;              // in the picture of the still shadows
 varying mediump vec3 v_n;
 varying highp vec4 v_d;
@@ -66,7 +66,7 @@ void vertex() {
 	v_ka = vec4(col_a[i], pat[i]);
 	v_kb = vec4(col_b[i], 1.0 - min(dot(a, over_path) + shape.z * (1.0 - a.x) * (1.0 - a.y) * (1.0 - a.z) * (1.0 - a.w), 1.0));
 #endif
-#ifdef SIDE
+#if defined(SIDE) || defined(DEEP)
 	v_w = w;
 	v_n = NORMAL.xzy;
 	v_d = CUSTOM0;
@@ -81,6 +81,7 @@ void vertex() {
 #define CLOUD_1 DT(v_w.xy * 0.095, -3.4)
 #define CLOUD_2 DT(v_w.xy * 0.21 + 0.37, -2.25)
 
+#ifndef DEEP
 mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, out mediump float emi) {
 #ifdef PLAIN
 	mediump vec3 a = v_ka.rgb, b = v_kb.rgb, c;
@@ -180,7 +181,38 @@ mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, ou
 	gls = 0.18;
 	return c;
 }
+#endif
 
+#if defined(SIDE) || defined(DEEP)
+// earth in layers, like a cake (k: 2 the bank of a river). dz: how far under the top
+void layers(int k, mediump float dz, out mediump vec3 c, out mediump float g, out mediump float ao) {
+	mediump float t = clamp((dz - 0.17) / (shape.x - 0.17), 0.0, 0.999) * 3.0 + (DT(vec2(v_d.z * 0.06, 0.3), -4.0).r - 0.5) * 0.5, ft = fract(t);
+	c = t < 1.0 ? soil[0] : (t < 2.0 ? soil[1] : soil[2]);
+	c *= (0.9 + 0.14 * smoothstep(0.0, 0.3, ft) * (1.0 - smoothstep(0.75, 1.0, ft))) * (0.92 + 0.16 * DT(vec2(v_d.z * 0.22, dz * 0.9), -0.15).g);
+	if (k == 2) c = soil[1] * 0.82;
+	g = 0.3;
+	ao = mix(0.95, 0.62, clamp(dz / shape.x, 0.0, 1.0));
+}
+// the stone quays of a river in town
+void quay(mediump float dz, out mediump vec3 c, out mediump float g, out mediump float ao) {
+	highp float r = dz / 0.19, q = v_d.z / 0.42 + 0.5 * mod(floor(r), 2.0), h = fract(sin(floor(r) * 12.7 + floor(q) * 78.2) * 43.7);
+	mediump float jr = abs(fract(r) - 0.5), jq = abs(fract(q) - 0.5), wl = smoothstep(shape.x - 0.34, shape.x - 0.05, dz);
+	c = mix(soil[0], soil[1], h * 0.6) * (1.0 - 0.26 * max(smoothstep(0.40, 0.49, jr), smoothstep(0.45, 0.495, jq)));
+	c = mix(c * (0.88 + 0.24 * DT(vec2(v_d.z * 0.22, dz * 0.9), -0.15).g), soil[2], wl * 0.75);
+	g = mix(0.28, 0.7, wl);
+	ao = mix(1.0, 0.72, clamp(dz / shape.x, 0.0, 1.0));
+}
+// the walls of a cave
+void cave_wall(out mediump vec3 c, out mediump vec2 bm, out mediump float g, out mediump float ao) {
+	mediump float n = DT(vec2(v_d.z * 0.16, v_w.z * 0.5), -1.0).r, h = v_w.z;
+	c = mix(soil[0], soil[1], n) * ((1.0 + 0.25 * (DT(vec2(v_d.z * 0.4, v_w.z * 1.1), 0.14).g - 0.5)) * mix(1.0, 0.05, smoothstep(0.35, 0.95, h)));
+	bm = vec2(n - 0.5, 0.5 - n) * 1.4;
+	g = 0.3;
+	ao = mix(0.8, 1.0, smoothstep(0.0, 0.3, h));
+}
+#endif
+
+#ifndef DEEP
 void fragment() {
 #if !defined(PLAIN) || defined(PATH)
 	mediump vec4 f = texture(f0, v_u.xy);
@@ -196,10 +228,9 @@ void fragment() {
 	mediump vec3 c = vec3(0.0);
 	mediump vec2 bm = vec2(0.0), ea = abs(v_u.zw - 0.5);
 	mediump float g = 0.22, e = 0.0, ao = 1.0;
-	mediump vec4 gs = max(ea.x, ea.y) < 0.5 ? textureLod(above, v_u.zw, 0.0) : vec4(1.0);
+	mediump vec2 gs = max(ea.x, ea.y) < 0.5 ? textureLod(above, v_u.zw, 0.0).rg : vec2(1.0);
 #ifdef SIDE
-	bool earth = (k == 1 || k == 2 || (k == 4 && v_d.w < 0.5)) && (k == 4 || v_d.w < 0.5) && (-v_w.z > (k == 2 ? 0.08 : 0.21));
-	if (!earth)
+	if (v_d.w >= 0.5 || v_w.z > (k == 2 ? -0.08 : -0.21))
 #endif
 	{
 #if !defined(PLAIN) || defined(PATH)
@@ -283,53 +314,26 @@ void fragment() {
 #endif
 	}
 #ifdef SIDE
-	if (k == 1 || k == 2 || (k == 4 && v_d.w < 0.5)) { // layered cake
-		mediump float dz = -v_w.z, sand = k == 4 ? 0.0 : v_d.w;
-		mediump float lip = k == 2 ? 0.075 : 0.155 + 0.03 * sin(v_d.z * 7.0) + 0.02 * sin(v_d.z * 17.0 + 1.0);
-		if (sand < 0.5 && dz > lip) {
-			mediump float t = clamp((dz - 0.17) / (shape.x - 0.17), 0.0, 0.999) * 3.0 + (DT(vec2(v_d.z * 0.06, 0.3), -4.0).r - 0.5) * 0.5;
-			mediump vec3 s = t < 1.0 ? soil[0] : (t < 2.0 ? soil[1] : soil[2]);
-			mediump float ft = fract(t);
-			s *= 0.9 + 0.14 * smoothstep(0.0, 0.3, ft) * (1.0 - smoothstep(0.75, 1.0, ft));
-			s *= 0.92 + 0.16 * DT(vec2(v_d.z * 0.22, dz * 0.9), -0.15).g;
-			c = s; g = 0.3; bm = vec2(0.0); e = 0.0;
-			if (k == 2) c = soil[1] * 0.82;
-			ao = mix(0.95, 0.62, clamp(dz / shape.x, 0.0, 1.0));
-		}
+	mediump float dz = -v_w.z;
+	// what is under the lip; at the lip itself its edge wavers
+	if (k == 1 || k == 2 || (k == 4 && v_d.w < 0.5)) {
+#ifdef TOWN
+		if (dz > 0.075) quay(dz, c, g, ao);
+#else
+		mediump float sand = k == 4 ? 0.0 : v_d.w, lip = k == 2 ? 0.075 : 0.155 + 0.03 * sin(v_d.z * 7.0) + 0.02 * sin(v_d.z * 17.0 + 1.0);
+		if (sand < 0.5 && dz > lip) { layers(k, dz, c, g, ao); bm = vec2(0.0); e = 0.0; }
 		if (sand >= 0.5) {
 			mediump float wt = smoothstep(0.3, 0.44, dz);
 			c = mix(c, c * vec3(0.74, 0.69, 0.62), wt);
 			g = mix(g, 0.75, wt * 0.8);
 		}
+#endif
 	}
-	if (k == 4) { // the walls of a cave
-		mediump float t = v_d.w;
-		if (t >= 0.5) {
-			mediump float n = DT(vec2(v_d.z * 0.16, v_w.z * 0.5), -1.0).r, h = v_w.z;
-			if (h > 0.012) {
-				c = mix(soil[0], soil[1], n) * (1.0 + 0.25 * (DT(vec2(v_d.z * 0.4, v_w.z * 1.1), 0.14).g - 0.5));
-				bm = vec2(n - 0.5, 0.5 - n) * 1.4;
-				g = 0.3;
-				c *= mix(1.0, 0.05, smoothstep(0.35, 0.95, h));
-				ao = mix(0.8, 1.0, smoothstep(0.0, 0.3, h));
-			}
-		} else c *= 1.0 - smoothstep(0.25, 1.2, -v_w.z);
-	}
-	if (shape.y > 1.5 && k == 2) { // the stone quays of a river in town
-		mediump float dz = -v_w.z;
-		if (dz > 0.075) {
-			highp float r = dz / 0.19, q = v_d.z / 0.42 + 0.5 * mod(floor(r), 2.0), h = fract(sin(floor(r) * 12.7 + floor(q) * 78.2) * 43.7);
-			mediump vec3 s = mix(soil[0], soil[1], h * 0.6);
-			mediump float jr = abs(fract(r) - 0.5), jq = abs(fract(q) - 0.5);
-			s *= 1.0 - 0.26 * max(smoothstep(0.40, 0.49, jr), smoothstep(0.45, 0.495, jq));
-			s *= 0.88 + 0.24 * DT(vec2(v_d.z * 0.22, dz * 0.9), -0.15).g;
-			mediump float wl = smoothstep(shape.x - 0.34, shape.x - 0.05, dz);
-			c = mix(s, soil[2], wl * 0.75);
-			g = mix(0.28, 0.7, wl);
-			ao = mix(1.0, 0.72, clamp(dz / shape.x, 0.0, 1.0));
-		}
-	}
-	if (shape.y > 0.5 && shape.y < 1.5 && k == 1) c *= mix(1.0, 0.55, smoothstep(0.3, shape.x, -v_w.z));
+#ifdef CAVE
+	if (v_d.w >= 0.5) { if (v_w.z > 0.012) cave_wall(c, bm, g, ao); }
+	else c *= 1.0 - smoothstep(0.25, 1.2, dz);
+#endif
+	if (shape.y > 0.5 && shape.y < 1.5 && k == 1) c *= mix(1.0, 0.55, smoothstep(0.3, shape.x, dz));
 	N = normalize(N + vec3(bm * (N.z > 0.3 ? 1.0 : 0.4), 0.0));
 	mediump float sh = 0.0;
 	if (dot(N, k_sun) > -0.12) {
@@ -354,3 +358,34 @@ void fragment() {
 #endif
 	ALBEDO = film(mix(c, k_haze.rgb, clamp(v_h.w, 0.0, k_haze.w)));
 }
+#else
+// well under the lip nothing is left of the ground of the top
+void fragment() {
+	int k = int(v_d.x + 0.5);
+	if (k == 1 && v_w.z > -0.2 && texture(f0, v_u.xy).b > 0.5) discard;
+	mediump vec3 N = normalize(v_n), c;
+	mediump vec2 bm = vec2(0.0);
+	mediump float g, ao, dz = -v_w.z;
+#ifdef TOWN
+	quay(dz, c, g, ao);
+#else
+#ifdef CAVE
+	if (v_d.w >= 0.5) cave_wall(c, bm, g, ao);
+	else { layers(k, dz, c, g, ao); c *= 1.0 - smoothstep(0.25, 1.2, dz); }
+	N = normalize(N + vec3(bm * (N.z > 0.3 ? 1.0 : 0.4), 0.0));
+#else
+	layers(k, dz, c, g, ao);
+	if (shape.y > 0.5 && k == 1) c *= mix(1.0, 0.55, smoothstep(0.3, shape.x, dz));
+#endif
+#endif
+	mediump float sh = dot(N, k_sun) > -0.12 ? still_at(v_a.xyz) : 0.0;
+	if (sh > 0.004) sh = min(sh, soft_at(v_s.xy));
+	sh = clouds(sh, v_s.zw);
+	mediump vec4 G = gloss(g);
+	mediump vec3 q = lit(c, N, v_v, v_h.xyz, G, 0.0, ao, sh);
+#ifdef LAMPS
+	q += lamplight(c, N, v_v.xyz, G, v_w);
+#endif
+	ALBEDO = film(mix(q, k_haze.rgb, clamp(v_h.w, 0.0, k_haze.w)));
+}
+#endif

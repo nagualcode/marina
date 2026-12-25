@@ -45,7 +45,9 @@ const PILOT=(()=>{
   addEventListener('keyup',e=>{ const w=CODE[e.code]||SIGN[e.key]; if(!w) return; down.delete(w); if(w==='in'||w==='out'){ down.delete('in'); down.delete('out'); } release(w); },true);
   addEventListener('blur',()=>{ down.clear(); held=null; if(H&&H.on) lift(); });
   addEventListener('pointerdown',e=>{ if(e.isTrusted!==false||!window.__bot) setBy(false); },true);
-  function joystick(){ const L=navigator.getGamepads?navigator.getGamepads():[]; let p=null; for(const q of L) if(q&&q.connected){ p=q; break; } if(!p){ if(pad.on){ pad.on=0; pad.b={}; pad.v=[0,0]; pad.zoom=0; } return; } pad.on=1; const on={}; p.buttons.forEach((b,i)=>{ if(PAD[i]&&(b.pressed||b.value>.5)) on[i]=1; });
+  // (nobody asks for a gamepad sixty times a second when there has never been one: the browser says when one arrives, and a look every half second is enough for those that do not)
+  let padSeen=0, padT=0; addEventListener('gamepadconnected',()=>{ padSeen=1; });
+  function joystick(){ if(!padSeen&&++padT%30) return; const L=navigator.getGamepads?navigator.getGamepads():[]; let p=null; for(const q of L) if(q&&q.connected){ p=q; break; } if(!p){ if(pad.on){ pad.on=0; pad.b={}; pad.v=[0,0]; pad.zoom=0; } return; } pad.on=1; const on={}; p.buttons.forEach((b,i)=>{ if(PAD[i]&&(b.pressed||b.value>.5)) on[i]=1; });
     for(const i in on) if(!pad.b[i]) press(PAD[i],'joystick'); for(const i in pad.b) if(!on[i]) release(PAD[i]); pad.b=on; const x=p.axes[0]||0, y=p.axes[1]||0, m=Math.hypot(x,y), k=m>.3?Math.min(1,(m-.3)/.6)/m:0; pad.v=[x*k,y*k]; pad.zoom=(on[5]||on[7]?1:0)-(on[4]||on[6]?1:0)-(Math.abs(p.axes[3]||0)>.4?p.axes[3]:0);
     const far=Math.max(Math.abs(x),Math.abs(y)), way=far<(pad.way?.35:.55)?null:Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down'); if(way!==pad.way){ const was=pad.way; pad.way=way; if(was) release(was); if(way) press(way,'joystick'); } }
   // where the arrows point: up to one long

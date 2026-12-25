@@ -398,6 +398,7 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 		GameState.flags["trol_fim"] = (spawn.x > 15.5 and spawn.z > 8.0)
 
 	fx.clear_all()
+	Easel.hand.sharp(camera_rig.dots_to_tile())
 	props.build_place(place_key, terrain, GameState.flags)
 	_read_exits(entries, stage.place.words)
 	_light_up()

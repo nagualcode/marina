@@ -29,17 +29,18 @@ export function lean(file, mod, doors, extra = '') { const s = sets(read(FONTE +
 function sets(s) { const keep = new Set(['n', 'col', 'pos', 'draw', 'stage', 'kind', 'names']), out = []; (function go(m) { if (!m || typeof m !== 'object') return; if (Array.isArray(m)) { m.forEach(go); return; } if (m.type === 'CallExpression' && (m.callee.name === 'recall' || m.callee.property && m.callee.property.name === 'recall') && m.arguments[0] && m.arguments[0].type === 'ObjectExpression') { out.push([m.start, m.end, '{' + m.arguments[0].properties.filter(p => keep.has(p.key.name)).map(p => s.slice(p.start, p.end)).join(',') + '}']); return; } for (const k in m) if (k !== 'type' && k !== 'start' && k !== 'end') go(m[k]); })(parse(s)); for (const [a, b, t] of out.sort((x, y) => y[0] - x[0])) s = s.slice(0, a) + t + s.slice(b); return s; }
 
 // the engine without the engine: colours and moulds. The pen itself is written in C++ (src/caneta.hpp); for the proof, the page's own is used
-function r3(proof) { const s = read(FONTE + 'r3.js'), first = between(s, 'const S3=', '\nconst R3=');
-  const moulds = between(s, '  // ---------- colours ----------', '  // ---------- the pen: draws shapes into a tray ----------');
+function r3(proof) { const s = read(FONTE + 'r3.js'), first = 'const PM=[-1,1];\n' + between(s, 'const S3=', '\nconst R3=');
+  // (lists with a name hanging on them do not exist in C++: the versions of a mould go in one list, and whether only its outline counts beside it)
+  const moulds = swap(between(s, '  // ---------- colours ----------', '  // ---------- the pen: draws shapes into a tray ----------'), 'q.flat=flat?1:0; VAR[id]=q;', proof ? 'q.flat=flat?1:0; VAR[id]=q;' : 'VAR[id]=[q,flat?1:0];').replace(/q\.reduce\(\(s,p\)=>s\+p\[(\d)\],0\)/g, 'soma(q,$1)').replace('  const sparse=', '  const soma=(q,e)=>{ let s=0; for(const p of q) s+=p[e]; return s; };\n  const sparse=');
   const pen = between(s, '  const T=new Float64Array(12)', '  // ---------- the sheet of labels');
   const photo = `${proof ? '' : 'const pen=__pen();'} const foto=[null], snap=(c,x,y,w,h,fn,o)=>{ foto[0]=o; fn(pen,q=>R3.glass(()=>q(pen))); return true; };`;
-  const api = `return {foto,snap,MOB:false,col,lathe,puff,blob,weld,faces,GEO,KEY,VAR,LOW,mesh:(key,a,b,f)=>add(key,0,grid(a,b,f)),geoId:k=>KEY[k],raw:(key,P,N,I)=>add(key,0,{P,N,I}),
+  const api = `return {foto,snap,MOB:false,col,lathe,puff,blob,weld,faces,GEO,KEY,VAR,LOW,mesh:(key,a,b,f)=>add(key,0,grid(a,b,f)),geoId:k=>KEY[k],raw:(key,P,N,I)=>add(key,0,{P,N,I}), vary:(key,L)=>vary(KEY[key],L.map(([px,R,k])=>[px,R,KEY[k]])), lower:(key,k)=>{ LOW[KEY[key]]=KEY[k]; },
     ball:(key,a,b)=>add(key,0,grid(a,b,(u,v)=>{ const f=u*TAU, l=(v-.5)*Math.PI, x=Math.cos(l)*Math.cos(f), y=Math.cos(l)*Math.sin(f), z=Math.sin(l); return [x,y,z,0,x,y,z]; })),
     mould:k=>{ const g=need(GEO[k]); return g; }${proof ? ',tape,glass,ghost,textW,pen,sec:()=>{}' : ''}};`;
-  if (!proof) return first + `\nconst R3=(()=>{ const R2=Math.SQRT1_2, Z3=[0,0,0];\n${moulds}\n  __moldes(SPH,CAP,CYL,BOX,CUBE,TOR,VAR,KEY,GEO);\n  ${photo}\n  ${api}\n})();`;
+  if (!proof) return first + `\nconst R3=(()=>{ const R2=Math.SQRT1_2, Z3=[0,0,0];\n${moulds}\n  __moldes(SPH,CAP,CYL,BOX,CUBE,TOR,VAR,KEY,GEO,CHA);\n  ${photo}\n  ${api}\n})();`;
   let p = pen;
-  p = swap(p, 'function put(k,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,a,b,c,d){ const q=out.bin(k)', 'function put(k,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,a,b,c,d){ TP.push(k,TG,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,cr,cg,cb,em,a,b,c,d,glo,sw,pat,al); return; const q=out.bin(k)');
-  p = swap(p, 'spr(kind,x,y,z,w,h,c,a,o){ const q=out.sp', 'spr(kind,x,y,z,w,h,c,a,o){ { const k=c?col(c):Z3; TS.push(TP.length/26,T[0]*x+T[1]*y+T[2]*z+T[3],T[4]*x+T[5]*y+T[6]*z+T[7],T[8]*x+T[9]*y+T[10]*z+T[11],kind,w*kS,(h==null?w:h)*kS,o&&o.rot||0,o&&o.k||0,k[0],k[1],k[2],a==null?1:a); return pen; } const q=out.sp');
+  p = swap(p, 'function put(k,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,a,b,c,d){ const q=out.bin(k*3+skin)', 'function put(k,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,a,b,c,d){ TP.push(k,TG,m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,Q[0],Q[1],Q[2],Q[3],a,b,c,d,Q[4],Q[5],pat,Q[6]); return; const q=out.bin(k*3+skin)');
+  p = swap(p, 'spr(kind,x,y,z,w,h,c,a,o){ const q=out.sp', 'spr(kind,x,y,z,w,h,c,a,o){ { const k=c?col(c):Z3; TS.push(TP.length/26,T[0]*x+T[1]*y+T[2]*z+T[3],T[4]*x+T[5]*y+T[6]*z+T[7],T[8]*x+T[9]*y+T[10]*z+T[11],kind,w*Q[7],(h==null?w:h)*Q[7],o&&o.rot||0,o&&o.k||0,k[0],k[1],k[2],a==null?1:a); return pen; } const q=out.sp');
   p = swap(p, 'label(t,x,y,z,h,c,o){ const L=label(t,o)', "label(t,x,y,z,h,c,o){ { const q=col(c||'#5b3b44'); TL.push({n:TP.length/26,t:String(t),h,m:[T[0],T[1],T[2],T[0]*x+T[1]*y+T[2]*z+T[3],T[4],T[5],T[6],T[4]*x+T[5]*y+T[6]*z+T[7],T[8],T[9],T[10],T[8]*x+T[9]*y+T[10]*z+T[11]],c:[q[0],q[1],q[2]],em:o&&o.em||0,gl:o&&o.gl!=null?o.gl:.3,a:o&&o.a!=null?o.a:1,img:!!(o&&o.draw)}); return pen; } const L=label(t,o)");
   return first + `\nconst R3=(()=>{ const R2=Math.SQRT1_2, Z3=[0,0,0], FL=24; let out=null, TP=[], TS=[], TL=[], TG=0;\n${moulds}\n${p}
   function tape(fn,lk){ TP=[]; TS=[]; TL=[]; TG=0; LK=lk||1.3; pen.reset(); fn(pen); pen.reset(); return {p:TP,s:TS,l:TL}; }
@@ -47,7 +48,11 @@ function r3(proof) { const s = read(FONTE + 'r3.js'), first = between(s, 'const 
   ${photo}
   ${api}\n})();`; }
 
-function land() { let s = read(FONTE + 'land3.js'); s = cut(s, '  function upload(){', '  R3.lathe(\'blade\''); s = swap(s, '    upload(); return F; }', '    return F; }'); s = swap(s, 'return {build,shadow,scatter,get F(){ return F; }', 'return {build,scatter,get F(){ return F; },get U(){ return U; },get cnt(){ return {nFull,nTop,nW,nSea}; }'); return s; }
+function land() { let s = read(FONTE + 'land3.js'); s = cut(s, '  function upload(){', '  R3.lathe(\'blade\'');
+  s = cut(s, '  const KEPT=new Map(); function build(', '  function make(', '  function build(s,trails,props){ S=s; B=BIOME[s.biome]; make(s,trails,props); return F; }\n');
+  // (the app sorts the ground in its own way, src/chao.cpp: of the page's neighbourhoods it only needs to know which sides nobody ever sees)
+  s = cut(s, '    { const hid=[], a=quarters(V,I,0,nFull)', '\n', '    const hid=[], lados=quarters(V,I,nTop,I.length,1,hid), I9=I.slice(0,lados.end); nSide=I9.length; for(const k of hid) I9.push(k);'); s = swap(s, 'i:mkIdx(I,V.length/10)', 'i:mkIdx(I9,V.length/10)'); s = swap(s, '[...M.values()].sort', '[...M].map(q=>q[1]).sort'); s = swap(s, 'nFull=0, nTop=0,', 'nFull=0, nTop=0, nSide=0,');
+  s = swap(s, 'return {build,shadow,scatter,get F(){ return F; }', 'return {build,scatter,get F(){ return F; },get U(){ return U; },get cnt(){ return {nFull,nTop,nSide,nW,nSea}; }'); return s; }
 function items() { const s = read(FONTE + 'items3.js'); const a = s.indexOf('  const PIC=new Map();'), b = s.indexOf('\n', a); return swap(s.slice(0, a) + '  const pic=()=>null;' + s.slice(b), '  R3.onRestore.push(()=>PIC.clear());\n', ''); }
 
 export const MODULES = ['core', 'r3', 'mould3', 'land3', 'items3', 'world', 'ch2world', 'ch3world', 'ch4world', 'ch5world', 'prop3', 'ch2props3', 'city3', 'monum3', 'ch3props3', 'bahia3', 'ch4props3', 'urb3', 'ch5props3', 'people3', 'fauna3', 'ch2people3', 'ch3people3', 'ch4people3', 'ch5people3', 'trecos', 'amb3'];

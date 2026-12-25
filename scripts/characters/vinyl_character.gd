@@ -265,7 +265,7 @@ var creature_color: String = "#ffffff"
 var cloud_scale: float = 1.0
 var lantern: bool = false
 var studio: PhotoStudio = null       ## under whose lamps they stand (null: the sun of the place)
-var fine: float = 0.0                ## for photographs: how far their facets may fall from the round shape (0: as the game needs)
+var fine: bool = false               ## for photographs: cut as finely as can be
 var height: float = 1.1
 var statue: bool = false             ## holding still, whatever happens
 
@@ -339,8 +339,8 @@ func setup(look_id: String, custom_seed: float = 0.0, col_override: String = "")
 	if _wears.begins_with("marina"):          # her braids swing, and she cannot keep still for long
 		o["spring"] = 1
 		o["fidget"] = 1
-	if fine > 0.0:
-		o.merge({"fine": fine, "zoom": 4.0})
+	if fine:
+		o["zoom"] = 4.0
 	_body.start("someone", _wears, o)
 	_poses = _poses_of(_wears)
 	height = float(HEIGHTS[_wears])

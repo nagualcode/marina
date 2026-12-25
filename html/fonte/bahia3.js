@@ -167,7 +167,7 @@ const BAHIA=(()=>{
   // ---------- drums ----------
   // the big ones, painted green, yellow, red and black; k: size, w: height
   function tambor(p,r,h,o){ o=o||{}; const C=o.cols||['#2f9a4f','#ffd23f','#e2483f','#26262c']; p.c(C[0],.55).cyl(0,0,0,r*.96,r*.96,h,.02); p.lod(-1); const n=12; for(let k=0;k<n;k++){ p.push().rz(k*TAU/n); p.c(C[1+k%3],.55).push().at(r*.965,0,h*.5).ry(PI/2).geo('tri',0,0,-.004,h*.3,h*.24*(r>.3?1:.8),.012).pop(); p.c('#e8e0d0',.7).cap(r*1.02,0,h*.04,r*1.02,0,h*.96,.009).pop(); } p.lod(0).c('#d9dde2',.92).tor(0,0,h*.985,r,.03).tor(0,0,.02,r,.03).c('#fff7e8',.5,o.hit?.25*o.hit:0).cyl(0,0,h*.96,r*.95,r*.95,.035,.012); if(o.star!==0) p.c(C[2],.5).geo('star5',0,0,h+.0,r*.4,r*.4,.012); }
-  const timbal=(p,k,o)=>{ p.c(['#ffd23f','#4fc3e8','#ff7f96'][k%3],.55).cyl(0,0,0,.14,.24,.8,.02).lod(-1); for(let i=0;i<10;i++) p.push().rz(i*TAU/10).c('#ffffff',.7).cap(.16,0,.06,.25,0,.78,.008).pop(); p.lod(0).c('#d9dde2',.92).tor(0,0,.79,.245,.022).tor(0,0,.03,.145,.02).c('#fff7e8',.5).cyl(0,0,.77,.23,.23,.03,.01); };
+  const timbal=(p,k,o)=>{ p.c(['#ffd23f','#4fc3e8','#ff7f96'][k%3],.55).cyl(0,0,0,.14,.24,.8,.02).lod(-1); for(let i=0;i<10;i++) p.push().rz(i*TAU/10).c('#ffffff',.7).cap(.16,0,.06,.25,0,.78,.008).pop(); p.lod(0).c('#d9dde2',.92).tor(0,0,.79,.245,.022).tor(0,0,.03,.145,.02).c('#fff7e8',.5).cyl(0,0,.77,.23,.23,.034,.01); };
   const baqueta=(p,c)=>p.c('#e0b878',.45).cap(-.2,0,0,.18,0,0,.022).c(c||'#fff6e6',.4).sph(.23,0,0,.062);
 
   // ---------- the beach and the race ----------

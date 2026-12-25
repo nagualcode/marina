@@ -46,7 +46,7 @@ func _ready() -> void:
 		clock.time = 1.2                   # the moment when she looks at us with her eyes open
 		var c: VinylCharacter = VinylCharacter.new()
 		c.studio = _studio
-		c.fine = FINE
+		c.fine = true
 		c.setup(who, 1.0)
 		c.mood = "happy"
 		_studio.show_person(c, "marina", Vector2(SIDE, SIDE))

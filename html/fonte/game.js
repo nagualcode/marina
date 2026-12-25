@@ -23,7 +23,7 @@ function screenSize(){ const vv=window.visualViewport, de=document.documentEleme
 const SIZES=R3.MOB?[[2.25,2.6e6,4],[2,1.9e6,4],[1.75,1.2e6,2],[1.55,.95e6,2],[1.35,.75e6,2],[1.15,.55e6,2],[1,.42e6,2],[.85,.3e6,2]]:[[2,4.2e6,4],[2,3.3e6,4],[2,2.6e6,4],[1.6,2e6,4],[1.3,1.45e6,4],[1.1,1.05e6,2],[.95,.75e6,2],[.8,.5e6,2]];
 function sizes(sw,sh,raw){ const out=[]; let start=0; SIZES.forEach(([d,mp,ms],i)=>{ const k=Math.min(raw,d,Math.sqrt(mp/(sw*sh))), w=Math.max(1,Math.round(sw*k)), h=Math.max(1,Math.round(sh*k)), p=out[out.length-1]; if(!p||p.w-w>p.w*.05||p.ms!==ms) out.push({w,h,ms,fancy:i<(R3.MOB?2:5)?1:0,k:k*k,i}); if(i===2) start=out.length-1; }); return [out,start]; }
 // the picture in its present size
-function dress(){ const l=PACE.at; if(!l) return; const k=Math.min(window.devicePixelRatio||1,R3.MOB?[3,3,2,2,2,1.6,1.4,1.2][l.i]:2,Math.sqrt((R3.MOB?(l.i<2?2.9e6:1.6e6):4.4e6)/(VP.w*VP.h))); R3.size(Math.max(l.w,Math.round(VP.w*k)),Math.max(l.h,Math.round(VP.h*k)),l.w,l.h,l); if(G.S&&R3.coarse()) G.stillDirty=1; AMB.quality(l.i>5?2:l.i>3?1:0); }
+function dress(){ const l=PACE.at; if(!l) return; const k=Math.min(window.devicePixelRatio||1,R3.MOB?[3,3,2,2,2,1.6,1.4,1.2][l.i]:2,Math.sqrt((R3.MOB?(l.i<2?2.9e6:1.6e6):4.4e6)/(VP.w*VP.h))); l.up=Math.max(1,VP.w*k/l.w); R3.size(l.w,l.h,l.w,l.h,l); if(G.S&&R3.coarse()) G.stillDirty=1; AMB.quality(l.i>5?2:l.i>3?1:0); }
 function layout(){ if(!ok3) return; const [sw,sh]=screenSize(), raw=window.devicePixelRatio||1, fresh=sw!==VP.w||sh!==VP.h||raw!==VP.raw; VP.w=sw; VP.h=sh; VP.raw=raw; VP.I=rawInsets(); G.lay.inset=VP.I; const st=stage.style; st.width=sw+'px'; st.height=sh+'px'; for(const k of ['l','t','r','b']) st.setProperty('--i'+k,VP.I[k]+'px');
   const cl=stage.classList; cl.toggle('small',sh<=420); cl.toggle('lying',sh<=520&&sw>sh*1.25); cl.toggle('tiny',sh<=340); cl.toggle('narrow',sw<=(sw>sh*1.25?720:640)); cl.toggle('tall',sh>sw*1.05); G.lay.u=clamp(Math.min(sh/760,sw/(sh>sw?640:1180)),1,1.8); st.setProperty('--u',G.lay.u.toFixed(3));
   const uiDpr=Math.min(raw,2), pw=Math.round(sw*uiDpr), ph=Math.round(sh*uiDpr); if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; cvDirty=true; ICE=0; }
@@ -59,14 +59,14 @@ function frameUp(){ const M=G.M, b=sPlay(); let k=1, ax=0, ay=0, w=0; if(!M) ret
 function camStep(dt){ const C=G.cam; if(G.camTo){ const A0=G.camTo, u=Math.min(1,(G.t-A0.t0)/A0.dur), e=u*u*(3-2*u); C.cx=lerp(A0.x0,A0.x1,e); C.cy=lerp(A0.y0,A0.y1,e); C.s=lerp(A0.s0,A0.s1,e); if(u>=1){ G.camTo=null; A0.res&&A0.res(); } clampCam(); applyCam(); return; }
   if(G.vel){ C.cx-=G.vel.x*dt/C.s; C.cy-=G.vel.y*dt/C.s; const k=Math.exp(-dt*4.4); G.vel.x*=k; G.vel.y*=k; if(Math.hypot(G.vel.x,G.vel.y)<12) G.vel=null; clampCam(); applyCam(); return; }
   const T=G.track||G.M; if(T&&(!GS||GS.k==='follow'||GS.k==='tap')&&G.t>C.hold){ const F=G.mini?{s:C.s,ax:0,ay:0}:frameUp(); const q=G.fr||(G.fr={ax:0,ay:0}), kf=1-Math.exp(-dt*1.6); q.ax+=(F.ax-q.ax)*kf; q.ay+=(F.ay-q.ay)*kf; const la=T.moving?.95:0; let x=T.x+q.ax+(T.moving?T.face[0]*la:0), y=T.y+q.ay+(T.moving?T.face[1]*la:0); const who=UI.dlg&&UI.dlg.ent; if(who&&who!==G.M&&!who.hidden&&Math.hypot(who.x-T.x,who.y-T.y)<5){ x=(T.x+who.x)/2; y=(T.y+who.y)/2; }
-    const p=P2(x,y,(T.z||0)+.95+liftAt(T.x,T.y)/ZK), k=1-Math.exp(-dt*(T.moving?3.4:2.4)); const dh=UI.dlg?($('dlg').offsetHeight+20)*.5/C.s:0; G.dlgOff=(G.dlgOff||0)+(dh-(G.dlgOff||0))*Math.min(1,dt*4); C.cx+=(p[0]-C.cx)*k; C.cy+=(p[1]+G.dlgOff-C.cy)*k; if(!G.mini) C.s*=Math.exp(Math.log(F.s/C.s)*(1-Math.exp(-dt*1.15))); clampCam(); applyCam(); } }
+    const p=P2(x,y,(T.z||0)+.95+liftAt(T.x,T.y)/ZK), k=1-Math.exp(-dt*(T.moving?3.4:2.4)); const dh=UI.dlg?(UI.sizeOf($('dlg'))[1]+20)*.5/C.s:0; G.dlgOff=(G.dlgOff||0)+(dh-(G.dlgOff||0))*Math.min(1,dt*4); C.cx+=(p[0]-C.cx)*k; C.cy+=(p[1]+G.dlgOff-C.cy)*k; if(!G.mini) C.s*=Math.exp(Math.log(F.s/C.s)*(1-Math.exp(-dt*1.15))); clampCam(); applyCam(); } }
 // glide to a point and zoom (cutscenes)
 A.cam=(x,y,z,s,dur)=>new Promise(res=>{ const p=P2(x,y,z||0), C=G.cam; G.camTo={x0:C.cx,y0:C.cy,s0:C.s,x1:p[0],y1:p[1],s1:clamp(s||C.s,G.smin,G.smax),t0:G.t,dur:dur||.8,res}; G.cam.hold=G.t+(dur||.8)+.2; });
 A.follow=(e)=>{ G.track=e||null; G.cam.hold=0; };
 A.zoom=k=>sPlay()*(k||1);
 
 // ---------- the still part of a place (ground, houses, trees): built when she arrives or when something changes ----------
-function restill(){ const s=G.S; if(!s) return; G.stillDirty=0; R3.record(p=>{ LAND.scatter(p,s); PROP.extras(p,s); for(const o of G.props) if(o.S) o.S(p,G); if(s.under3) s.under3(p,G); }); R3.setScene({key:G.key,cx:s.W/2,cy:s.H/2,hs:Math.hypot(s.W,s.H)*.6,shadow:LAND.shadow}); }
+function restill(same){ const s=G.S; if(!s) return; G.stillDirty=0; R3.record(p=>{ LAND.scatter(p,s); PROP.extras(p,s); for(const o of G.props) if(o.S) o.S(p,G); if(s.under3) s.under3(p,G); },same===1); if(same!==1) R3.setScene({key:G.key,cx:s.W/2,cy:s.H/2,hs:Math.hypot(s.W,s.H)*.6,shadow:LAND.shadow}); }
 
 // ---------- the trails that leave a place: a tongue of land carries the path on, past the edge of the screen ----------
 function trailFor(s,x){ if(x.ride||x.noTrail||s.cave||s.flat||s.sky&&!s.space) return null; const ex=x.at[0], ey=x.at[1], d={'-x':ex,'+x':s.W-ex,'-y':ey,'+y':s.H-ey}; let dir=null, best=1.9; for(const k in d) if(d[k]<best){ best=d[k]; dir=k; } if(!dir) return null;
@@ -144,16 +144,18 @@ A.mode=(e,m,dur)=>{ e=typeof e==='string'?A.npc(e):e; e.mode=m; e.modeT=G.t; ret
 function drawEnt(p,e){ if(e.hidden) return; let z=(e.z||0)*ZK, y=e.y; if(G.decks.length&&!e.z) for(const o of G.decks){ const q=o.deck(e.x,e.y); if(q){ z+=q[0]; y+=q[1]; break; } } p.push().at(e.x,y,z); (e.draw||PPL.draw)(p,e,e.still?Object.create(G,{t:{value:e.still}}):G); p.pop(); }
 // a small star over the heads of those who have something to say
 function signs(p){ if(UI.dlg||G.mini||G.stage||document.body.classList.contains('cine')) return; for(const e of G.ents){ if(!e.sign||e.hidden||e===G.M||!inView(e.x,e.y,60)) continue; const L=PPL.LOOKS[e.look], h=(L?({kid:1.42,adult:1.66,big:1.68,old:1.6}[L.size]||1.6)*(L.tall||1):(e.signH||.95))+((L&&L.hat)?.12:0), z=e.z?e.z*ZK:liftAt(e.x,e.y); p.push().at(e.x,e.y,z+h+Math.sin(G.t*2.6+e.x)*.035).rz(-Math.PI/4+Math.sin(G.t*1.7+e.y)*.35); p.glow(0,0,.02,.2,'#ffe27a',.5); p.push().rx(Math.PI/2).c('#ffd23f',.95,.22).geo('star5',0,0,-.028,.115,.115,.058).pop().pop(); } }
+// 0: out of the picture, 1: in it, 2: draw it and take its measure as well (always at first, later once in a while)
+let RN=0, RI=0; const worth=o=>{ const v=o._rm||(o._rm=R3.reach(RI++)); return v[4]<40||(RN+v[5]&15)===0?2:R3.sees(v,o.x,o.y)?1:0; };
 const inView=(x,y,m)=>{ const p=P2(x,y,0), V=G.lay.view, q=m||150; return p[0]>V.x0-q&&p[0]<V.x1+q&&p[1]>V.y0-q&&p[1]<V.y1+q; };
 
 // ---------- frame ----------
 // ICE: while a page, the map or the pause menu is open the world holds its breath. Its last picture stays on the flat canvas and the 3D one rests
 let ICE=0;
-function frame(now){ requestAnimationFrame(frame); if(document.hidden){ G.last=now; PACE.rest(); return; }
-  const cold=G.screen==='play'&&UI.still(); if(!PACE.tick(now,cold||!!WP)) return;
+function frame(now){ requestAnimationFrame(frame); const t0=performance.now(); if(document.hidden){ G.last=now; PACE.rest(); return; }
+  const cold=G.screen==='play'&&UI.still(); if(!PACE.tick(now,cold||!!WP||G.screen!=='play')) return;
   const dt=Math.min(.05,(now-G.last)/1000)*(window.__speed||1); G.last=now; if(!cold||!ICE) G.t+=dt;
   if((G.fc=(G.fc||0)+1)%30===0){ const z=screenSize(); if(z[0]!==VP.w||z[1]!==VP.h) layout(); }
-  const on=G.screen==='play'; if(on&&!cold) update(dt); if(!on) LIVRO.frame(dt); UI.frame(dt); PILOT.frame(dt/(window.__speed||1)); if(on&&!(cold&&ICE)) render(cold); drawWipe(now); }
+  const on=G.screen==='play'; if(on&&!cold) update(dt); if(!on) LIVRO.frame(dt); UI.frame(dt); PILOT.frame(dt/(window.__speed||1)); if(on&&!(cold&&ICE)) render(cold); drawWipe(now); if(on&&!cold) PACE.busy(performance.now()-t0); }
 function update(dt){ if(!G.S) return; G.dt=dt; if(SAVE&&G.screen==='play') SAVE.time+=dt; MINI.tick(dt,G);
   for(let i=G.timers.length-1;i>=0;i--) if(G.t>=G.timers[i].t){ const q=G.timers.splice(i,1)[0]; q.res(); }
   if(G.mini&&G.mini.update) G.mini.update(dt);
@@ -215,8 +217,10 @@ const over=on=>{ if(over.on!==on){ over.on=on; cv.style.opacity=on?'':'0'; } }; 
 function render(cold){ if(!G.S||!G.bounds) return; const l=G.lay, d=l.dpr, S=G.S;
   const need2d=G.bubbles.length>0||!!(G.mini&&G.mini.draw)||!!window.__dbgGrid;
   if(window.__norender){ if(G.stage) STAGE.place(G); return; }
-  const sx=G.shake&&G.t-G.shake.t<G.shake.d?Math.sin(G.t*47)*G.shake.a*(1-(G.t-G.shake.t)/G.shake.d):0; if(sx||G._sx) applyCam(sx); G._sx=sx; if(G.stillDirty) restill(); luxFor();
-  const p=R3.begin(); for(const o of G.props) if(o.D&&(o.r>280||inView(o.x,o.y,(o.r||60)+110))) o.D(p,G); for(const e of G.ents) if(e!==G.M&&!e.hidden&&(e.far||inView(e.x,e.y,e.vr||150))) drawEnt(p,e); signs(p); PILOT.draw3(p); if(G.M&&!G.M.hidden) R3.ghost(()=>drawEnt(p,G.M));
+  const sx=G.shake&&G.t-G.shake.t<G.shake.d?Math.sin(G.t*47)*G.shake.a*(1-(G.t-G.shake.t)/G.shake.d):0; if(sx||G._sx) applyCam(sx); G._sx=sx; if(G.stillDirty) restill(); else if(G.zoomT&&!GS&&G.t-G.zoomT>.3){ G.zoomT=0; if(R3.coarse()) restill(1); } luxFor(); // (once the fingers have finished zooming, everything is cut again to the size it now has)
+ 
+  const p=R3.begin(); RN++; const lite=PACE.lite&&!G.stage; for(const o of G.props) if(o.D&&(o.r>280||inView(o.x,o.y,(o.r||60)+110))){ const w=worth(o); if(w===1&&lite){ if(RN+o._rm[5]&1&&R3.again(o,0,0,0)) continue; R3.mark(); G.dt*=2; o.D(p,G); G.dt*=.5; R3.keep(o,0,0,0); } else if(w){ if(w>1) R3.mark(); o.D(p,G); if(w>1) R3.learn(o._rm,o.x,o.y); } }
+  for(const e of G.ents) if(e!==G.M&&!e.hidden&&(e.far||inView(e.x,e.y,e.vr||150))){ const w=worth(e), z=(e.z||0)*ZK; if(w===1&&lite){ if(RN+e._rm[5]&1&&R3.again(e,e.x,e.y,z)) continue; R3.mark(); G.dt*=2; drawEnt(p,e); G.dt*=.5; R3.keep(e,e.x,e.y,z); } else if(w){ if(w>1) R3.mark(); drawEnt(p,e); if(w>1) R3.learn(e._rm,e.x,e.y); } } signs(p); PILOT.draw3(p); if(G.M&&!G.M.hidden) R3.ghost(()=>drawEnt(p,G.M));
   FX.draw(p,G); AMB.draw(p,G); if(S.space) MINI2.over(p,G); if(G.ch===3) MINI3.over(p,G); if(G.mini&&G.mini.d3) G.mini.d3(p,G); UI.got3(p,G); if(G.stage) STAGE.draw(p,G); R3.frame();
   if(cvDirty||need2d||cold||ICE){ ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); cvDirty=need2d; if(cold) ctx.drawImage(glc,0,0,cv.width,cv.height); }
   if(!!cold!==!!ICE){ ICE=cold?1:0; stage.classList.toggle('still',!!cold); } over(need2d||!!cold);
@@ -235,7 +239,7 @@ function zoomAt(mx,my,k,dx,dy){ const C=G.cam, a=flatW(mx-dx,my-dy), p=P2(a[0],a
 // a finger that stays down leads the way: she keeps walking towards it
 function followFinger(){ const g=GS, M=G.M; if(G.busy||G.mini||!g||g.x==null) return; if(G.t-(g.ft||0)<.16) return; g.ft=G.t; const w=toWorld(g.x,g.y), t=nearestOk(w[0],w[1],2.2); if(!t||Math.hypot(t[0]-M.x,t[1]-M.y)<.3) return; G.pending=null; G.cam.hold=0; walkTo(M,t[0],t[1],null); if(Math.hypot(t[0]-M.x,t[1]-M.y)>4.2) M.run=1; }
 // closer and further with the keys: she stays in the middle
-function zoomKeys(k){ const C=G.cam; C.s=clamp(C.s*k,G.smin,G.smax); G.uz=clamp((G.uz||1)*k,.4,2); clampCam(); applyCam(); }
+function zoomKeys(k){ const C=G.cam; C.s=clamp(C.s*k,G.smin,G.smax); G.uz=clamp((G.uz||1)*k,.4,2); clampCam(); applyCam(); G.zoomT=G.t; }
 const blocked=()=>!!WP||UI.modal();
 // a finger that has just closed a talk or a menu is nobody's until it is lifted
 cv.addEventListener('pointerdown',e=>{ AUDIO.resume(); if(G.screen!=='play'||blocked()) return; e.preventDefault(); if(!G.mini&&performance.now()-UI.shutAt<340) return; if(e.isPrimary){ PT.clear(); GS=null; } const x=e.clientX, y=e.clientY; if(G.mini&&G.mini.down){ G.mini.down(x,y,e.pointerId); try{ cv.setPointerCapture(e.pointerId); }catch(err){} return; } PT.set(e.pointerId,{x,y}); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
@@ -299,8 +303,8 @@ function enter(key,entry,o){ o=o||{}; const s=WORLD.level(key), at0=o.pos||s.ent
   const tin=!o.pos&&entry&&G.trails.find(t=>t.x.to===entry); if(tin&&!o.noWalkIn){ const x0=M.x, y0=M.y; M.x=tin.ax?tin.b0+tin.ax*1.5:tin.c; M.y=tin.ay?tin.b0+tin.ay*1.5:tin.c;
     // she stops when the sign is behind her, and the way back too
     let sx=x0, sy=y0; const X=tin.x, far=X.post==null?2.3:Math.max(2.3,.4-X.post); while(-outOf(X,sx,sy)[0]<far&&walkable(sx-X.out[0]*.1,sy-X.out[1]*.1)){ sx-=X.out[0]*.1; sy-=X.out[1]*.1; } M.path=[[sx,sy]]; M.run=0; }
-  G.bounds=TERR.bounds(s.L); s._trails=G.trails; LAND.build(s,G.trails,G.props); restill(); G.idle=0; G.uz=o.moment?G.uz||1:1; G.fr=null; G.dlgOff=0;
-  G.cam.s=o.s||G.cam.s0||sPlay()*(G.uz||1); limits(); focus(M.x,M.y,.95); G.cam.hold=0; AMB.reset(G); paint(s.cave?'#08050c':s.space?(BIOME[s.biome].sky||['#120c2e'])[0]:s.sky?'#8fd0f6':BIOME[s.biome].sea2); PACE.rest(1200);
+  G.bounds=TERR.bounds(s.L); s._trails=G.trails; LAND.build(s,G.trails,G.props); G.idle=0; G.uz=o.moment?G.uz||1:1; G.fr=null; G.dlgOff=0;
+  G.cam.s=o.s||G.cam.s0||sPlay()*(G.uz||1); limits(); focus(M.x,M.y,.95); G.cam.hold=0; G.zoomT=0; restill(); AMB.reset(G); paint(s.cave?'#08050c':s.space?(BIOME[s.biome].sky||['#120c2e'])[0]:s.sky?'#8fd0f6':BIOME[s.biome].sea2); PACE.rest(1200);
   if(o.setup) o.setup(); AUDIO.playSong(STORY.music(key)); UI.hud(true); persist(); }
 G.enter=enter; A.rebuild=()=>{ buildGrid(); G.stillDirty=1; }; A.reraster=()=>{ G.stillDirty=1; }; A.ground=()=>{ LAND.build(G.S,G.trails,G.props); G.stillDirty=1; };
 A.travel=(key,entry,o)=>new Promise(res=>{ const M=G.M, q=toScr(M.x,M.y,.6); wipe(()=>{ enter(key,entry,o); },STORY.wipeCol(key),q[0],q[1],()=>{ res(); if(!(o&&o.quiet)) run(()=>STORY.arrive(key,entry)); }); });

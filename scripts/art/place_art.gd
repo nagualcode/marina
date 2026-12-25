@@ -8,7 +8,7 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 	4: ["barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto"], 5: ["casa", "quarto", "rua", "farmacia", "praca", "escola"]}
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last.
-const TURN: Dictionary = {"ground_side": 2, "ground_plain": 3, "ground_path": 3, "ground": 3, "ground_edge": 3, "water": 4}
+const TURN: Dictionary = {"ground_side": 2, "ground_deep": 2, "ground_plain": 3, "ground_path": 3, "ground": 3, "ground_edge": 3, "water": 4}
 
 var key: String = ""
 var size: Vector2 = Vector2.ZERO
@@ -251,11 +251,11 @@ func _ground(d: Dictionary) -> void:
 			kinds += w
 	var L: Array = []
 	var parts: PackedInt32Array = PackedInt32Array()
-	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2]]:
+	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2], ["deep", "ground_deep", 2]]:
 		if not g.has(q[0]):
 			continue
 		parts.append(q[2])
-		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), kinds)
+		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), kinds + ("CAVE " if cave else ("TOWN " if city else "")) if q[2] == 2 else kinds)
 		m.render_priority = TURN[q[1]]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f1", f1)
@@ -280,18 +280,32 @@ func _ground(d: Dictionary) -> void:
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
 	var t: MeshInstance3D = _twin(n, null) as MeshInstance3D
-	for k in parts.size():
-		var m: ShaderMaterial = ShaderMaterial.new()
-		_own.append(Easel.in_the_sun(m, "toy/shade_ground"))
-		m.set_shader_parameter("part", parts[k])
+	var shade: Callable = func(part: int) -> ShaderMaterial:
+		var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/shade_ground")
+		_own.append(m)
+		m.set_shader_parameter("part", part)
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("frame", _v4(ink["fr"]))
-		t.set_surface_override_material(k, m)
+		return m
+	for k in parts.size():
+		t.set_surface_override_material(k, shade.call(parts[k]))
+	if g.has("back"):                          # the sides that turn their backs on us are only there for the shadow they throw
+		var back: Dictionary = g["back"]
+		var b: MeshInstance3D = MeshInstance3D.new()
+		b.name = "ShadeBack"
+		var bm: ArrayMesh = ArrayMesh.new()
+		back["material"] = shade.call(2)
+		bm.set("_surfaces", [back])
+		b.mesh = bm
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.layers = ArtStage.STILL
+		b.visible = false
+		n.add_child(b)
 	L = []
-	for q: String in ["water", "sea"]:
+	for q: String in ["water", "coast", "sea"]:
 		if not g.has(q):
 			continue
-		var m: ShaderMaterial = _ground_material("toy/sea" if q == "sea" else "toy/water")
+		var m: ShaderMaterial = _ground_material({"water": "toy/water", "coast": "toy/water_edge", "sea": "toy/sea"}[q])
 		m.render_priority = TURN["water"]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f2", f2)
@@ -299,8 +313,8 @@ func _ground(d: Dictionary) -> void:
 		m.set_shader_parameter("frame_above", _v4(ink["br"]))
 		var flow: Array = Array(g["flow"])
 		m.set_shader_parameter("flow", Vector4(flow[0], flow[1], 0.0 if float(d["still"]) > 0.0 else (0.34 if city else 1.0), 0.0))
-		m.set_shader_parameter("w1", _v3(ink["w1"] if q == "water" else ink["s1"]))
-		m.set_shader_parameter("w2", _v3(ink["w2"] if q == "water" else ink["s2"]))
+		m.set_shader_parameter("w1", _v3(ink["s1"] if q == "sea" else ink["w1"]))
+		m.set_shader_parameter("w2", _v3(ink["s2"] if q == "sea" else ink["w2"]))
 		m.set_shader_parameter("w3", _v3(ink["w3"]))
 		var s: Dictionary = g[q]
 		s["material"] = m

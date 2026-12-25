@@ -81,6 +81,12 @@ func base_scale() -> float:
 	return clampf(_screen.y / 375.0 * 1.56, 1.34, 3.6)
 
 
+## how many real dots a tile takes at the usual distance, as sharp as this device can paint the place
+func dots_to_tile() -> float:
+	var win: Vector2 = Vector2(DisplayServer.window_get_size())
+	return base_scale() * ArtStage.S3 * PaceManager.dots_to_point(win) * PaceManager.world_scale(win)
+
+
 func _range() -> Vector2:
 	var lo: float = base_scale() * 0.34
 	if not bounds.is_empty():

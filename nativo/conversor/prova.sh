@@ -18,6 +18,7 @@ fi
 "${CXX:-clang++}" "$obra"/obj/*.o -o "$obra/prova" -lpthread
 prova() { node "$aqui/prova.mjs" "$@"; }
 prova lista "$obra/lista.txt"
+echo "Os moldes:"; "$obra/prova" moldes "$obra/moldes.bin" 2>/dev/null; prova moldes "$obra/moldes.bin"
 echo "Personagens, bichos, objetos, páginas e desafios:"; "$obra/prova" cenas "$obra/cenas.bin" 2>/dev/null; prova cenas "$obra/cenas.bin"
 echo "Os lugares:"; "$obra/prova" "$obra/lista.txt" "$obra/lugares.bin" 2>/dev/null; prova confere "$obra/lista.txt" "$obra/lugares.bin"
 echo "O chão dos lugares:"; "$obra/prova" terra "$obra/lista.txt" "$obra/terra.bin" 2>/dev/null; prova terra "$obra/lista.txt" "$obra/terra.bin"

@@ -52,7 +52,9 @@ void fragment() {
 	mediump vec4 f = texture(f0, v_u.xy);
 #ifndef SEA
 	int k = int(v_d.x + 0.5);
-	if (k == 5 && (f.b < 0.4 || f.r < 0.5)) discard;
+#ifdef CUT
+	if (f.b < 0.4 || f.r < 0.5) discard;
+#endif
 #endif
 	mediump vec3 c;
 	mediump float foam = 0.0;

@@ -45,7 +45,7 @@ func _people() -> void:
 	for q: Array in [["marina", 0.86, 1.18, "happy"], ["mingau", 1.12, 0.92, "happy"]]:
 		var c: VinylCharacter = VinylCharacter.new()
 		c.studio = studio
-		c.fine = 0.0006                          # they will be as big as a hand
+		c.fine = true                            # they will be as big as a hand
 		c.setup(q[0], 1.0)
 		c.mood = q[3]
 		studio.show_person(c, q[0], Vector2(SIDE, SIDE))
