@@ -1,0 +1,43 @@
+# Temporário: abre num Android de verdade o MESMO APK dos aparelhos (arm64), com o tradutor de ARM do emulador
+name: APK dos aparelhos no emulador
+on:
+  push:
+    branches: [cpp]
+    paths: [".github/workflows/arm.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  arm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pega o APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh run list -R "$GITHUB_REPOSITORY" -w "APK Android" -b cpp -s success -L 1 --json databaseId --jq '.[0].databaseId')
+          a=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$n/artifacts" --jq '.artifacts[] | select(.name | endswith(".apk")) | .id')
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -o jogo.apk "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$a/zip"
+          ls -la jogo.apk; unzip -l jogo.apk | grep "lib/" | head
+      - name: Liga a aceleração do emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: adb shell getprop ro.product.cpu.abilist; bash tools/ci/emulador.sh jogo.apk capturas; adb shell dumpsys package com.nagualcode.marina | grep -i "primaryCpuAbi"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capturas-arm
+          path: capturas
+          if-no-files-found: ignore
