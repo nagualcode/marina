@@ -5,6 +5,12 @@ uniform vec2 dots = vec2(100.0, 100.0);         // its size, in points
 uniform vec4 corners = vec4(16.0);              // top left, top right, bottom right, bottom left
 uniform float head = 0.0;
 
+varying float seen;                             // how much of it shows (in fragment, COLOR already carries the picture itself)
+
+void vertex() {
+	seen = COLOR.a;
+}
+
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	vec2 p = UV * dots;
@@ -20,5 +26,5 @@ void fragment() {
 		float w = max(fwidth(p.x), 0.0001);
 		a = clamp(0.5 - e / w, 0.0, 1.0);
 	}
-	COLOR = c * a * COLOR.a;
+	COLOR = c * a * seen;
 }

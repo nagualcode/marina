@@ -53,8 +53,8 @@ void vertex() {
 #endif
 #ifdef SKIN
 	v_s = S;
-	vec2 r = vec2(r0.x, r1.x);
-	v_r = r / max(dot(r0.x, r0.x) + dot(r1.x, r1.x) + dot(r2.x, r2.x), 1e-6);
+	highp vec3 r = (mat3(MODEL_MATRIX) * vec3(r0.x, r2.x, r1.x)).xzy;
+	v_r = r.xy / max(dot(r, r), 1e-6);
 #endif
 	v_shadow = PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : 0.0;
 #ifdef GHOST

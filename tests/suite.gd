@@ -625,6 +625,15 @@ func run(p_tree: SceneTree) -> void:
 	await tree.process_frame
 	_assert(w_inst.get("marina") != null, "WorldScene spawned Marina")
 	_assert(w_inst.get("region_map") != null, "WorldScene mounted RegionMap")
+	# the map has a great many strokes: they are painted once, in a picture, and it gives its memory back when nobody looks
+	var the_map: Control = w_inst.get("region_map") as Control
+	the_map.call("open", "vila")
+	await tree.process_frame
+	var once: Object = the_map.get("_picture")
+	var its_view: SubViewport = once.get("_view") as SubViewport
+	_assert(its_view.size.x > 2 and its_view.render_target_update_mode != SubViewport.UPDATE_ALWAYS and (once.get("paper") as Control).visible, "The map is painted once, in a picture of its own")
+	the_map.call("close")
+	_assert(its_view.size.x <= 2 and not (once.get("paper") as Control).visible, "A closed map keeps no picture")
 	_assert(w_inst.get("story") != null, "WorldScene mounted Ch1Story")
 	w_inst.call("_build_place_contents", "vila", "start")
 	await tree.process_frame
