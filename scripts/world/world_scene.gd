@@ -40,6 +40,7 @@ var _running: bool = false
 var _exit_cooldown: float = 0.0
 var _transitioning: bool = false
 var _sky: ShaderMaterial
+var _night: NightSky                          ## what is in it when the place floats in space
 
 # fingers
 var _touches: Dictionary = {}
@@ -153,6 +154,9 @@ func _light_up() -> void:
 	if art == null:
 		return
 	view.set_mood(stage.light)
+	if _night != null:
+		_night.visible = art.space
+	_sky_over = Vector3.INF
 	var env: Environment = world_env.environment
 	if art.space or art.sky or art.flat:
 		env.background_mode = Environment.BG_SKY
@@ -160,6 +164,10 @@ func _light_up() -> void:
 		for k in 3:
 			var c: Color = art.sky_colors[k]
 			_sky.set_shader_parameter("c%d" % k, Vector3(c.r, c.g, c.b))
+		if art.space and _night == null:
+			_night = NightSky.new()
+			stage.add_child(_night)
+			_sky.set_shader_parameter("night", _night.picture())
 	else:
 		env.background_mode = Environment.BG_COLOR
 		if art.cave:
@@ -1029,12 +1037,12 @@ func _process(delta: float) -> void:
 	_exit_cooldown = maxf(0.0, _exit_cooldown - delta)
 	_air(delta)
 	_lamps()
-	_sky.set_shader_parameter("now", ArtStage.now)
 	var over: Vector3 = Vector3((camera_rig.target_pos.x - camera_rig.target_pos.z) * 0.035, -(camera_rig.target_pos.x + camera_rig.target_pos.z) * 0.03, camera_rig._screen.x / maxf(1.0, camera_rig._screen.y))
 	if over != _sky_over:
 		_sky_over = over
-		_sky.set_shader_parameter("aspect", over.z)
-		_sky.set_shader_parameter("pan", Vector2(over.x, over.y))
+		if _night != null and _night.visible:
+			_night.hang(stage.place.sky_colors, over.z, float(view.world.size.y))
+			_night.drift(Vector2(over.x, over.y), over.z)
 	if preview_mode or hud == null or story == null:
 		return
 	cast.story_on = _is_story_busy() or minigames.is_open() or _transitioning

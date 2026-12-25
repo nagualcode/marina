@@ -360,7 +360,7 @@ func _ground(d: Dictionary) -> void:
 	var kept: Dictionary = {}
 	var brush: ShaderMaterial = null
 	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2], ["deep", "ground_deep", 2], ["", "ground_sheet", 0]]:
-		if q[0] != "" and not g.has(q[0]) or q[0] == "" and (cave or kinds.contains("K6 ")):
+		if q[0] != "" and not g.has(q[0]) or q[0] == "" and cave:
 			continue
 		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), kinds + ("CAVE " if cave else ("TOWN " if city else "")) if q[2] == 2 else kinds)
 		if q[0] != "":
@@ -383,10 +383,18 @@ func _ground(d: Dictionary) -> void:
 			brush = m
 			continue
 		if q[2] < 2:                            # the same, looked up instead of painted
-			var w: ShaderMaterial = _ground_material("toy/ground_look_edge" if q[2] == 1 else "toy/ground_look")
+			var w: ShaderMaterial = _ground_material("toy/ground_look_edge" if q[2] == 1 else "toy/ground_look", "GLOW" if kinds.contains("K6 ") else "")
 			w.render_priority = TURN[q[1]]
 			w.set_shader_parameter("f0", f0)
 			w.set_shader_parameter("frame", _v4(ink["fr"]))
+			if kinds.contains("K6 "):          # a line of light beats around some of its tiles
+				var which: int = Array(ink["P"]).find(6.0)
+				var over: Vector4 = Vector4.ZERO
+				if which > 0:
+					over[which - 1] = 1.0
+				w.set_shader_parameter("f1", f1)
+				w.set_shader_parameter("glow_of", over)
+				w.set_meta("glow", [(_v3(ink["A"], which * 3) + _v3(ink["Bc"], which * 3)) * 0.5, _v3(ink["gl"])])
 			kept[L.size()] = w
 		var s: Dictionary = g[q[0]]
 		s["material"] = m

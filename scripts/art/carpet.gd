@@ -91,6 +91,7 @@ func _lay(px: float, size: Vector2) -> void:
 		var m: ShaderMaterial = _look[k]
 		m.set_shader_parameter("sheet", _sheet)
 		m.set_shader_parameter("roll", _dense / Vector2(_cells * CELL))
+		m.set_shader_parameter("fine", fine)
 	_see_dusk()
 
 
@@ -223,7 +224,11 @@ func _see_dusk() -> void:
 	for n in 3:
 		dim.append((by[1][n] - by[0][n]) / 0.7)
 	for k: int in _look:
-		(_look[k] as ShaderMaterial).set_shader_parameter("dim", dim)
+		var m: ShaderMaterial = _look[k]
+		m.set_shader_parameter("dim", dim)
+		if m.has_meta("glow"):                 # the line of light around a tile, at its brightest: most of it neon, and shining by itself (K6 in ground)
+			var c: Vector3 = (m.get_meta("glow")[0] as Vector3).lerp(m.get_meta("glow")[1], 0.75)
+			m.set_shader_parameter("glow", _film(c * _light(1.0, 1.0).lerp(Vector3.ONE * 1.67 * (Easel.look["k_all"] as Vector4).w, 0.65)))
 
 
 ## film() and lit() of shaders/toy/light, for a ground of grey

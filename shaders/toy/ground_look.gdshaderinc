@@ -7,18 +7,30 @@ uniform highp vec2 roll = vec2(0.1);     // how many sheets to a tile, across an
 uniform mediump vec3 dim[6];             // how much a colour loses in the shade: by how light it is (0, 1, 2), and more when there is more of it (3, 4, 5)
 varying highp vec4 v_a;                  // where it lies in the sheet, and in the picture of what moves and of the clouds
 varying highp float v_far;               // how far into the haze
-#ifdef CUT
-uniform mediump sampler2D f0 : filter_linear, repeat_disable;   // land, wide land, water, path
+#ifdef GLOW                              // (some of its tiles have a line of light around them, that beats)
+uniform mediump sampler2D f1 : filter_linear, repeat_disable;   // the kinds of ground that lie over the first
+uniform mediump vec4 glow_of;            // which of them it is
+uniform mediump vec3 glow;               // how the line looks at its brightest
+uniform highp float fine = 1.0;          // how wide a dot of the screen is there (v_g.w in ground)
+varying highp vec2 v_g;
+varying flat highp float v_beat;
+#endif
+#if defined(CUT) || defined(GLOW)
 uniform highp vec4 frame;
 varying highp vec2 v_u;
+uniform mediump sampler2D f0 : filter_linear, repeat_disable;   // land, wide land, water, path
 #endif
 
 void vertex() {
 	highp vec3 w = VERTEX.xzy;
 	v_a = vec4(vec2(w.x - w.y, w.x + w.y) * 0.70710678 * roll, at_soft(w));
 	v_far = min((dot(CAMERA_POSITION_WORLD.xzy - w, TO_EYE) - r3_env.x) * k_far, k_haze.w);
-#ifdef CUT
+#if defined(CUT) || defined(GLOW)
 	v_u = (w.xy - frame.xy) * frame.zw;
+#endif
+#ifdef GLOW
+	v_g = w.xy;
+	v_beat = mod(r3_env.z * 1.6, TAU);
 #endif
 }
 
@@ -29,6 +41,14 @@ void fragment() {
 #endif
 	mediump vec4 c = textureLod(sheet, v_a.xy, 0.0);
 	mediump vec3 y = c.rgb;
+#ifdef GLOW
+	highp vec2 id = floor(v_g), e = abs(v_g - id - 0.5);
+	mediump float l = max(e.x, e.y), w = 0.0045 * fine + 0.004;
+	if (l > 0.47 - w) {
+		mediump float k = smoothstep(0.47 - w, 0.47 + w, l) * smoothstep(0.44, 0.56, dot(textureLod(f1, v_u, 0.0), glow_of)) * (1.0 - smoothstep(0.36, 0.41, textureLod(f0, v_u, 0.0).a));
+		y += (glow - y) * (k * (0.5 + 0.5 * sin(v_beat - (id.x + id.y) * 0.55)));
+	}
+#endif
 	mediump float d = c.a - veiled(c.a, v_a.zw);
 	if (d > 0.002) y -= y * (((dim[2] + dim[5] * d) * y + dim[1] + dim[4] * d) * y + dim[0] + dim[3] * d) * d;
 	if (v_far > 0.0) y = film(mix(unfilm(y), k_haze.rgb, v_far));

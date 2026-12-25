@@ -183,7 +183,11 @@ mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, ou
 		highp vec2 id = floor(q), f = abs(q - id - 0.5);
 		mediump float l = max(f.x, f.y), w = 0.0045 * v_g.w + 0.004, k = smoothstep(0.47 - w, 0.47 + w, l);
 		highp float h = fract(sin(dot(id, vec2(12.7, 78.2))) * 437.5);
+#ifdef SHEET
+		mediump float pu = 0.0;                                     // (their pulse is added afterwards: ground_look)
+#else
 		mediump float pu = 0.5 + 0.5 * sin(v_g.z * 1.6 - (id.x + id.y) * 0.55);
+#endif
 		emi = k * (0.25 + 0.4 * pu);
 		gls = 0.6;
 		return mix(mix(a, b, h), neon, k * (0.35 + 0.4 * pu));
