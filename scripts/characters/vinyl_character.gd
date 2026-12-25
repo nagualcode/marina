@@ -357,11 +357,6 @@ func wear(look_id: String) -> void:
 		setup(look_id, seed_v, creature_color)
 
 
-## what the photographer has to light (only once the character is dressed)
-func studio_materials() -> Array[ShaderMaterial]:
-	return _body.materials()
-
-
 # ---------- poses ----------
 func _knows(p: String) -> bool:
 	return PEOPLE.has(p) if _poses == null else (_poses as PackedStringArray).has(p)

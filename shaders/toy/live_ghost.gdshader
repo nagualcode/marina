@@ -6,7 +6,7 @@ stencil_mode read, write, compare_not_equal, 7;
 #include "res://shaders/toy/live.gdshaderinc"
 
 void fragment() {
-	if (v_shadow > 0.5 || v_w.z < 0.06) discard;
+	if (v_a.z < 0.06) discard;
 	ALBEDO = vec3(1.0, 0.93, 0.86);
 	ALPHA = 0.44;
 }

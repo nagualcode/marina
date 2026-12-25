@@ -2,26 +2,29 @@
 // the page (nativo/). One mesh for each of them, made of as many copies of the moulds as they have parts; where each part
 // is, how big and of which colour comes from a table written once for each picture. So each asks for a single drawing.
 //   VERTEX, NORMAL: where on the mould; CUSTOM0.x: 16 x line of the table + 8 where the second colour goes + how the mould bends
+#define ALIVE
 #include "res://shaders/toy/light.gdshaderinc"
+#include "res://shaders/toy/bathe.gdshaderinc"
 #include "res://shaders/toy/shape.gdshaderinc"
 #ifdef SKIN
 #include "res://shaders/toy/pattern.gdshaderinc"
 #endif
 global uniform highp sampler2D r3_rows : filter_nearest, repeat_disable;
 
-uniform int first = 0;                // where their lines begin
+instance uniform int first = 0;       // where their lines begin
 
-varying highp vec3 v_w;      // where it is
-varying highp vec3 v_n;
-varying flat vec4 v_c;       // colour, light of its own
-varying flat vec3 v_m;       // shine, how see-through, pattern
-varying flat float v_shadow; // are we taking the picture of the shadows?
-#if defined(SKIN) || defined(GLASS)
-varying highp vec3 v_l;      // where on its own mould
-#endif
+varying flat mediump vec4 v_c;       // colour, light of its own
+varying flat highp float v_shadow;   // are we taking the picture of the shadows?
 #ifdef SKIN
-varying flat highp vec4 v_s; // its measures
-varying flat vec2 v_r;       // how it is turned
+varying highp vec3 v_w;              // where it is
+varying highp vec3 v_l;              // where on its own mould
+varying flat highp vec4 v_s;         // its measures
+varying flat mediump vec4 v_r;       // how it is turned (2), pattern, shine
+#elif defined(GLASS)
+varying highp vec3 v_l;
+varying flat mediump vec3 v_t;       // shine, how see-through, pattern
+#elif !defined(GHOST)
+varying flat mediump vec4 v_g;       // gloss()
 #endif
 
 void vertex() {
@@ -36,32 +39,47 @@ void vertex() {
 	highp float pat = floor(what.w * 0.0625), sw = what.w - pat * 16.0 - 8.0;
 #ifndef GLASS
 	if (abs(sw) > 0.01) w.xy += breeze((MODEL_MATRIX * vec4(r0.w, r2.w, r1.w, 1.0)).xz) * (sw > 0.0 ? sw : -sw * p.z * p.z);
-	v_m = vec3(what.z, 1.0, pat);
-#else
-	v_m = vec3(what.z, sw, pat);
-#endif
-	highp vec3 a = cross(r1.xyz, r2.xyz), N = vec3(dot(a, n), dot(cross(r2.xyz, r0.xyz), n), dot(cross(r0.xyz, r1.xyz), n));
-	if (dot(r0.xyz, a) < 0.0) N = -N;
-	v_n = normalize((mat3(MODEL_MATRIX) * N.xzy).xzy + vec3(0.0, 0.0, 1e-9));
-	v_w = w;
-	highp float cb = floor(what.x / 65536.0), cg = floor((what.x - cb * 65536.0) / 256.0);
-	vec3 c = vec3(what.x - cb * 65536.0 - cg * 256.0, cg, cb) / 255.0;
-	v_c = vec4(c * c, what.y);
-	if ((q & 8) != 0 && k == 0) v_c.rgb = S.rgb;
-#if defined(SKIN) || defined(GLASS)
-	v_l = p;
-#endif
-#ifdef SKIN
-	v_s = S;
-	highp vec3 r = (mat3(MODEL_MATRIX) * vec3(r0.x, r2.x, r1.x)).xzy;
-	v_r = r.xy / max(dot(r, r), 1e-6);
 #endif
 	v_shadow = PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : 0.0;
-#ifdef GHOST
-	v_w += normalize(CAMERA_POSITION_WORLD.xzy - v_w) * 0.75;
-	if (v_shadow > 0.5) v_w = vec3(0.0);
+	if (v_shadow > 0.5) {
+		// (threads and the like throw no shadow; glass and the shape behind things neither)
+#if defined(GLASS) || defined(GHOST)
+		w = vec3(0.0, 0.0, -99.0);
+#else
+		if (pat > 8.5 && pat < 9.5) w = vec3(0.0, 0.0, -99.0);
 #endif
-	if (v_shadow > 0.5 && pat > 8.5 && pat < 9.5) v_w = vec3(0.0, 0.0, -99.0);     // threads and the like throw no shadow
-	VERTEX = (VIEW_MATRIX * vec4(v_w.xzy, 1.0)).xyz;
+#ifdef STUDIO
+		v_a = vec4(at_still(w), 0.0);
+#else
+		v_a = vec4((r3_m1 * vec4(w, 1.0)).xyz, 0.0);
+#endif
+	} else {
+#ifdef GHOST
+		w += normalize(CAMERA_POSITION_WORLD.xzy - w) * 0.75;
+		v_a = vec4(w, 0.0);
+#else
+		highp vec3 a = cross(r1.xyz, r2.xyz), N = vec3(dot(a, n), dot(cross(r2.xyz, r0.xyz), n), dot(cross(r0.xyz, r1.xyz), n));
+		if (dot(r0.xyz, a) < 0.0) N = -N;
+		N = normalize((mat3(MODEL_MATRIX) * N.xzy).xzy + vec3(0.0, 0.0, 1e-9));
+		BATHE(w, N)
+		highp float cb = floor(what.x / 65536.0), cg = floor((what.x - cb * 65536.0) / 256.0);
+		vec3 c = vec3(what.x - cb * 65536.0 - cg * 256.0, cg, cb) / 255.0;
+		v_c = vec4(c * c, what.y);
+		if ((q & 8) != 0 && k == 0) v_c.rgb = S.rgb;
+#ifdef SKIN
+		v_w = w;
+		v_l = p;
+		v_s = S;
+		highp vec3 r = (mat3(MODEL_MATRIX) * vec3(r0.x, r2.x, r1.x)).xzy;
+		v_r = vec4(r.xy / max(dot(r, r), 1e-6), pat, what.z);
+#elif defined(GLASS)
+		v_l = p;
+		v_t = vec3(what.z, sw, pat);
+#else
+		v_g = gloss(what.z);
+#endif
+#endif
+	}
+	VERTEX = (VIEW_MATRIX * vec4(w.xzy, 1.0)).xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
 }

@@ -1,31 +1,24 @@
 // What somebody drawn afresh looks like once it is known where they are (shared by live.gdshader, live_skin.gdshader…).
 void fragment() {
 	if (v_shadow > 0.5) {
-#ifdef STUDIO
-		ALBEDO = to_bytes(pack_depth((s_m * vec4(v_w, 1.0)).z));
-#else
-		ALBEDO = to_bytes(pack_depth(at_move(v_w).z));
-#endif
+		ALBEDO = to_bytes(pack_depth(v_a.z));
 	} else {
-		highp vec3 N = normalize(v_n), Ey = CAMERA_POSITION_WORLD.xzy - v_w, V = Ey * inversesqrt(dot(Ey, Ey));
-		vec3 a = v_c.rgb;
-		float g = v_m.x, em = v_c.a, cv = 1.0;
+		mediump vec3 N = normalize(v_n.xyz);
+#ifndef SKIN
+		mediump float sh = v_sunny(N);
+#endif
+		mediump vec3 a = v_c.rgb;
+		mediump float em = v_c.a, ao = v_low();
 #ifdef SKIN
-		skin(int(v_m.z + 0.5), a, N, g, em, cv, v_w, v_l, v_s, v_r, V);
-		g *= mix(0.5, 1.0, cv);
-#endif
-		float ao = mix(0.66, 1.0, smoothstep(-0.02, 0.42, v_w.z)) * mix(0.86, 1.0, smoothstep(-1.0, 0.1, N.z)) * mix(0.62, 1.0, cv);
-		float sh = 1.0;
-#ifdef STUDIO
-		if (dot(N, L_SUN) > -0.12) sh = studio_sun(v_w, N);
-		ALBEDO = to_screen(film(lit(a, N, v_w, V, g, em, ao, sh)));
+		mediump float g = v_r.w, cv = 1.0;
+		int p = int(v_r.z + 0.5);
+		if (p != 0) skin(p, a, N, g, em, cv, v_w, v_l, v_s, v_r.xy, v_v.xyz);
+		mediump vec4 G = gloss(g * (0.5 + 0.5 * cv));
+		ao *= 0.62 + 0.38 * cv;
+		mediump float sh = v_sunny(N);
 #else
-		if (dot(N, r3_sun) > -0.12) {
-			sh = sun_still(v_w, N);
-			if (sh > 0.0) sh = min(sh, sun_move(v_w, N));
-			if (sh > 0.01) sh *= clouds(v_w.xy);
-		}
-		ALBEDO = to_screen(film(haze(lit(a, N, v_w, V, g, em, ao, sh), dot(Ey, r3_view.xyz))));
+		mediump vec4 G = v_g;
 #endif
+		ALBEDO = film(v_lit(a, N, G, em, ao, sh));
 	}
 }

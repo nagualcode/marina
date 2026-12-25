@@ -3,18 +3,26 @@ extends Node
 ## A graphics card gets each way of painting ready the first time it meets it, and that takes long enough to make a stroll
 ## stumble: the first word of a talk, the first puff of dust... So all of them are met here, one for each picture, in a
 ## corner nobody sees, while the mark of the studio is on the screen. What was made is kept by the device for the next time.
+## The ground is painted differently in each place, and lamps change everything: those are met under the curtain that
+## falls between two places (ArtStage.open_place).
 
 ## the ones that paint things alone, those that paint crowds of them, and the flat ones
-const ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/ground", "toy/ground_edge", "toy/ground_side", "toy/water", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop"]
-const CROWDS: PackedStringArray = ["toy/solid", "toy/walls", "toy/glass", "toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet"]
-const FLAT: PackedStringArray = ["lens/lens", "lens/small", "lens/melt", "toy/above", "toy/pairs", "toy/soft", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
+const ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/water", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_ground"]
+const CROWDS: PackedStringArray = ["toy/solid", "toy/walls", "toy/glass", "toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet", "toy/shade_crowd"]
+const FLAT: PackedStringArray = ["lens/lens", "lens/small", "lens/melt", "toy/above", "toy/pairs", "toy/patch", "toy/soft", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"
+## each place has its own
+const GROUND: PackedStringArray = ["toy/ground", "toy/ground_edge", "toy/ground_side"]
+## those that lamps change
+const LAMP_ALONE: PackedStringArray = ["toy/block", "toy/block_skin", "toy/block_walls", "toy/block_glass", "toy/live", "toy/live_skin", "toy/live_glass", "toy/mover", "toy/mover_skin", "toy/mover_glass"]
+const LAMP_CROWDS: PackedStringArray = ["toy/solid", "toy/walls", "toy/glass", "toy/mover", "toy/mover_skin"]
+
+static var _lamps_met: bool = false
 
 var done: bool = false
 var _k: int = 0
 var _all: Array[Array] = []
 var _corner: SubViewport
-var _env: Environment
 var _last: Node = null
 
 
@@ -29,19 +37,7 @@ func _ready() -> void:
 	for q: String in FLAT:
 		_all.append([q, 2])
 	_all.append([SKY, 3])
-	_corner = SubViewport.new()
-	_corner.size = Vector2i(16, 16)
-	_corner.own_world_3d = true
-	_corner.gui_disable_input = true
-	_corner.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
-	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	var cam: Camera3D = Camera3D.new()
-	cam.position = Vector3(0.0, 0.0, 2.0)
-	cam.environment = _env
-	_corner.add_child(cam)
+	_corner = _make_corner()
 	add_child(_corner)
 
 
@@ -56,14 +52,62 @@ func step() -> bool:
 		_corner.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		done = true
 		return true
+	_last = _meet(_corner, Easel.shader(str(_all[_k][0])), int(_all[_k][1]))
+	_corner.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_k += 1
+	return false
+
+
+## under the curtain: all the ways of painting that lamps change (only the first time), and the ground of this place by night
+static func lamps(where: Node, ground: Array[Shader]) -> void:
+	if DisplayServer.get_name() == "headless" or _lamps_met and ground.is_empty():
+		return
+	var c: SubViewport = _make_corner()
+	for s: Shader in ground:
+		_meet(c, s, 0)
+	if not _lamps_met:
+		_lamps_met = true
+		for q: String in LAMP_ALONE:
+			_meet(c, Easel.shader(q, "LAMPS"), 0)
+		for q: String in LAMP_CROWDS:
+			_meet(c, Easel.shader(q, "LAMPS"), 1)
+	where.add_child(c)
+	c.render_target_update_mode = SubViewport.UPDATE_ONCE
+	for k in 3:
+		await RenderingServer.frame_post_draw
+	if is_instance_valid(c):
+		c.queue_free()
+
+
+static func _make_corner() -> SubViewport:
+	var c: SubViewport = SubViewport.new()
+	c.name = "Corner"
+	c.size = Vector2i(16, 16)
+	c.own_world_3d = true
+	c.gui_disable_input = true
+	c.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var env: Environment = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var cam: Camera3D = Camera3D.new()
+	cam.name = "Eye"
+	cam.position = Vector3(0.0, 0.0, 2.0)
+	cam.environment = env
+	c.add_child(cam)
+	return c
+
+
+static func _meet(corner: SubViewport, s: Shader, how: int) -> Node:
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = Easel.shader(str(_all[_k][0]))
-	match int(_all[_k][1]):
+	m.shader = s
+	var n: Node = null
+	match how:
 		0, 1:
 			var q: QuadMesh = QuadMesh.new()
 			q.material = m
 			var g: GeometryInstance3D
-			if int(_all[_k][1]) == 0:
+			if how == 0:
 				g = MeshInstance3D.new()
 				(g as MeshInstance3D).mesh = q
 			else:
@@ -74,20 +118,19 @@ func step() -> bool:
 				g = MultiMeshInstance3D.new()
 				(g as MultiMeshInstance3D).multimesh = mm
 			g.extra_cull_margin = 1000.0
-			_last = g
+			n = g
 		2:
 			var r: ColorRect = ColorRect.new()
 			r.size = Vector2(16, 16)
 			r.material = m
-			_last = r
+			n = r
 		3:
-			var s: Sky = Sky.new()
-			s.sky_material = m
-			s.radiance_size = Sky.RADIANCE_SIZE_32
-			_env.sky = s
-			_env.background_mode = Environment.BG_SKY
-	if _last != null:
-		_corner.add_child(_last)
-	_corner.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_k += 1
-	return false
+			var y: Sky = Sky.new()
+			y.sky_material = m
+			y.radiance_size = Sky.RADIANCE_SIZE_32
+			var env: Environment = (corner.get_node("Eye") as Camera3D).environment
+			env.sky = y
+			env.background_mode = Environment.BG_SKY
+	if n != null:
+		corner.add_child(n)
+	return n

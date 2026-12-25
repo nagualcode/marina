@@ -2,7 +2,8 @@ class_name ArtStage
 extends Node3D
 ## The toy diorama's lamp room: sun, sky and haze of each place, one picture of the shadows that stay still
 ## (taken once), a small one of those that move, and the picture from above that gives the ground its soft shade.
-## Everything speaks to the shaders in shaders/toy through the r3_* globals.
+## What belongs to the place goes with its materials (Easel.shine); what changes with every picture is told to all the
+## shaders of shaders/toy at once, through the r3_* globals, and they read it at the corners of things, never at the dots.
 
 signal place_ready
 
@@ -11,6 +12,7 @@ const MOVES: int = 1 << 11      ## layer of what throws a moving one
 const S3: float = 45.254834     ## pixels to a tile at scale one, in the numbers of the web version
 const EYE: Vector3 = Vector3(0.5519801, 0.625, 0.5519801)   ## from the ground towards the camera
 const MAX_LAMPS: int = 8
+const NIGHTS: PackedStringArray = ["vila", "pelourinho"]     ## night falls here once the story is told: its lamps are made ready beforehand
 const SQRT2: float = 1.41421356
 const ACROSS: Vector3 = Vector3(0.70710678, 0.0, -0.70710678)     ## to the right of the screen, on the ground
 const AWAY: Vector3 = Vector3(-0.70710678, 0.0, -0.70710678)      ## and up it
@@ -30,17 +32,20 @@ var reach: float = 8.0           ## half of what the camera sees, along its long
 var sees: Vector2 = Vector2(4, 8)   ## half of what it sees, across and up the screen
 var still_size: int = 1536
 var move_size: int = 768         ## the longer side of the picture of what moves
-var shadows: bool = true
 var every: int = 1               ## the moving shadows are painted once for this many pictures
 var _turn: int = -1
 var _told_gust: float = -1.0
 var _shape: Vector2 = Vector2.ONE
+var _told: Dictionary = {}       ## what the globals were told last
+var _begin: float = 0.0          ## the haze begins so far behind what the camera looks at
 
 var _still_vp: SubViewport
 var _still_cam: Camera3D
 var _still_age: int = -1         ## pictures since the still shadows were taken
 var _pair_vp: SubViewport
 var _pair_rect: ColorRect
+var _patch_vp: SubViewport       ## which patches of the still shadows are all light or all shade
+var _patch_rect: ColorRect
 var _above_vp: SubViewport
 var _above_rect: ColorRect
 var _move_vp: SubViewport
@@ -68,7 +73,10 @@ func _ready() -> void:
 	add_child(_above_vp)
 	_pair_vp = _flat_viewport("Pairs", preload("res://shaders/toy/pairs.gdshader"))
 	_pair_rect = _pair_vp.get_child(0) as ColorRect
-	_above_vp.add_child(_pair_vp)
+	_patch_vp = _flat_viewport("Patches", preload("res://shaders/toy/patch.gdshader"))
+	_patch_rect = _patch_vp.get_child(0) as ColorRect
+	_above_vp.add_child(_patch_vp)
+	_patch_vp.add_child(_pair_vp)
 	_still_vp = _deep_viewport("StillShadows")
 	_still_cam = _sun_camera(_still_vp, STILL)
 	_pair_vp.add_child(_still_vp)
@@ -84,6 +92,7 @@ func _ready() -> void:
 	(_soft_rect.material as ShaderMaterial).set_shader_parameter("deep", _move_vp.get_texture())
 	(_pair_rect.material as ShaderMaterial).set_shader_parameter("raw", _still_vp.get_texture())
 	(_above_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
+	(_patch_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
 	_resize_pictures()
 	Easel.field(0, self)
 
@@ -93,9 +102,8 @@ func _exit_tree() -> void:
 	PaceManager.unwatch(_move_vp)
 	PaceManager.unwatch(_soft_vp)
 	# nobody may go on looking at pictures that are gone
-	_tell("r3_shadow0", null)
-	_tell("r3_shadow1", null)
-	_tell("r3_shadow2", null)
+	for n: String in ["r3_shadow0", "r3_patch", "r3_shadow1", "r3_shadow2"]:
+		_tell(n, null)
 
 
 func _flat_viewport(n: String, sh: Shader) -> SubViewport:
@@ -135,15 +143,31 @@ func _sun_camera(vp: SubViewport, layer: int) -> Camera3D:
 
 
 func _tell(n: String, v: Variant) -> void:
-	RenderingServer.global_shader_parameter_set(n, v)
+	if _told.get(n) != v or not _told.has(n):
+		_told[n] = v
+		RenderingServer.global_shader_parameter_set(n, v)
 
 
 func _resize_pictures() -> void:
 	_pair_vp.size = Vector2i(still_size, still_size)
 	_pair_rect.size = Vector2(still_size, still_size)
-	_tell("r3_shz", Vector4(still_size, 1.0 / still_size, 0.0, 0.0))
+	_patch_vp.size = Vector2i(still_size / 4, still_size / 8)
+	_patch_rect.size = Vector2(_patch_vp.size)
+	(_patch_rect.material as ShaderMaterial).set_shader_parameter("across", float(still_size / 8))
 	_tell("r3_shadow0", _pair_vp.get_texture())
+	_tell("r3_patch", _patch_vp.get_texture())
 	_shape_moving()
+
+
+static var _light_everywhere: ImageTexture = null
+
+## the picture of the shadows of a place where nothing that moves throws one
+static func white() -> ImageTexture:
+	if _light_everywhere == null:
+		var i: Image = Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+		i.fill(Color.WHITE)
+		_light_everywhere = ImageTexture.create_from_image(i)
+	return _light_everywhere
 
 
 ## The moving shadows are taken only where the screen looks, so their pictures have its shape: narrow for a phone
@@ -161,9 +185,8 @@ func _shape_moving() -> void:
 		_move_vp.size = m
 		_soft_vp.size = q
 		_soft_rect.size = Vector2(q)
-	_tell("r3_shadow1", _move_vp.get_texture())
-	_tell("r3_shadow2", _soft_vp.get_texture())
-	_tell("r3_shm", Vector4(m.x, m.y, 1.0 / m.x, 1.0 / m.y))
+	_tell("r3_shadow1", _move_vp.get_texture() if move_size > 0 else white())
+	_tell("r3_shadow2", _soft_vp.get_texture() if move_size > 0 else white())
 	_shape = sees
 
 
@@ -204,6 +227,12 @@ func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
 	for m in mats:
 		m.set_shader_parameter("above", _above_vp.get_texture())
 	apply_flags(flags)
+	if Easel.lamps or p_key in NIGHTS:
+		var ground: Array[Shader] = []
+		if not Easel.lamps:
+			for m in mats:
+				ground.append(Easel.by_night(m))
+		WarmUp.lamps(self, ground)
 	_turn = -1
 	return place
 
@@ -226,13 +255,41 @@ func apply_flags(flags: Dictionary) -> void:
 
 func set_light(l: Dictionary) -> void:
 	light = l
-	var s: Array = l["sun"]
-	var sun: Vector3 = Vector3(s[0], s[1], s[2]).normalized()
-	_tell("r3_sun", sun)
-	for q in [["r3_sunc", "sunC"], ["r3_sky", "sky"], ["r3_gnd", "gnd"], ["r3_fogc", "fogC"]]:
-		var a: Array = l[q[1]]
-		_tell(q[0], Vector3(a[0], a[1], a[2]))
 	lamps = l.get("lamps", [])
+	var d: Dictionary = mix_light(l, float(l["fog"][3]))
+	var f: Array = l["fogC"]
+	d["k_haze"] = Vector4(f[0], f[1], f[2], 0.0) * float(l["fog"][3]) + Vector4(0.0, 0.0, 0.0, l["fog"][2])
+	d["k_far"] = float(l["fog"][1])
+	d["k_up"] += Vector4(0.0, 0.0, 0.0, l["cloud"])
+	_begin = 7.0 * float(l["fog"][0])
+	Easel.light_lamps(not lamps.is_empty() or not (l.get("film", []) as Array).is_empty())
+	Easel.shine(d)
+	_told_gust = -1.0
+
+
+## the light of a place, or of a studio, the way the shaders take it (k_* in shaders/toy/light): what comes from everywhere, how
+## it changes from below to above, from the side, the sun, the bright ceiling that the varnish mirrors; all with the exposure in it
+static func mix_light(l: Dictionary, exposure: float) -> Dictionary:
+	var s: Array = l["sun"]
+	var c: Dictionary = {}
+	for k: String in ["sunC", "sky", "gnd"]:
+		var a: Array = l[k]
+		c[k] = Vector4(a[0], a[1], a[2], 0.0) * exposure
+	var ceil: Vector4 = c["sky"] * 1.25 + c["sunC"] * 0.12
+	var edge: Vector4 = c["sky"] * 0.16 / ceil
+	return {"k_sun": Vector3(s[0], s[1], s[2]).normalized(), "k_all": (c["gnd"] + c["sky"]) * 0.5 + Vector4(0.0, 0.0, 0.0, exposure), "k_up": (c["sky"] - c["gnd"]) * 0.5,
+		"k_side": c["sky"] * 0.3 + c["sunC"] * 0.12, "k_day": c["sunC"], "k_ceil": ceil + Vector4(0.0, 0.0, 0.0, (edge.x + edge.y + edge.z) / 3.0)}
+
+
+## where the lamps are and how far they reach, their colours; [x, y, z, reach, r, g, b] each, in the game's axes
+static func lamp_look(L: Array, most: int = MAX_LAMPS) -> Dictionary:
+	var at: PackedVector4Array = PackedVector4Array()
+	var glow: PackedVector4Array = PackedVector4Array()
+	for k in MAX_LAMPS:
+		var q: Array = L[k] if k < L.size() else [0.0, 0.0, -99.0, 0.001, 0.0, 0.0, 0.0]
+		at.append(Vector4(q[0], q[1], q[2], q[3]))
+		glow.append(Vector4(q[4], q[5], q[6], 0.0))
+	return {"k_lamps": mini(most, L.size()), "k_lamp": at, "k_glow": glow}
 
 
 static func sun_axes(sun: Vector3) -> Basis:
@@ -263,7 +320,7 @@ func take_still() -> void:
 	_still_cam.far = 2.0 * deep
 	_still_cam.transform = Transform3D(b, c + b.z * deep)
 	_m0 = sun_matrix(b, c, Vector2(half, half), deep)
-	_tell("r3_m0", _m0)
+	Easel.shine({"k_in": _m0, "k_out": _m0.inverse()})
 	var m: ShaderMaterial = _above_rect.material as ShaderMaterial
 	_above_vp.size = place.above_size
 	_above_rect.size = Vector2(place.above_size)
@@ -277,8 +334,9 @@ func take_still() -> void:
 	m.set_shader_parameter("soft", Vector4(0.17 / w, 3.2 * half * 0.085 / w, 0.035 / w, float(still_size)))
 	m.set_shader_parameter("level", place.levels)
 	_still_vp.size = Vector2i(still_size, still_size)
-	for v: SubViewport in [_still_vp, _pair_vp, _above_vp]:
+	for v: SubViewport in [_still_vp, _pair_vp, _patch_vp, _above_vp]:
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	place.throw_shade(true)
 	_still_age = 0
 
 
@@ -288,14 +346,13 @@ func _process(delta: float) -> void:
 	now = time
 	if _still_age >= 0:
 		_still_age += 1
-		if _still_age > 3:                 # it was only needed to make the other two: nineteen megabytes go back
+		if _still_age > 3:                 # it was only needed to make the others: nineteen megabytes go back
 			_still_vp.size = Vector2i(2, 2)
 			_still_age = -1
+			if place != null:
+				place.throw_shade(false)
 	if light.is_empty():
 		return
-	var f: Array = light["fog"]
-	var D: float = 5.6 * reach
-	_tell("r3_fog", Vector4(D + 7.0 * float(f[0]), f[1], f[2], f[3]))
 	# the lamps nearest to what she sees (some of them dance: eight moments a second)
 	var reel: Array = light.get("film", [])
 	if not reel.is_empty():
@@ -306,23 +363,19 @@ func _process(delta: float) -> void:
 		for k in lamps.size():
 			for c in 7:
 				lamps[k][c] = lerpf(a[k][c], b[k][c], fposmod(u, 1.0))
-	var L: Array = lamps + extra_lamps
-	var c: Vector2 = Vector2(focus.x, focus.z)
-	if L.size() > MAX_LAMPS:
-		L.sort_custom(func(p: Array, q: Array) -> bool: return Vector2(p[0], p[1]).distance_squared_to(c) < Vector2(q[0], q[1]).distance_squared_to(c))
-	var n: int = mini(MAX_LAMPS, L.size())
-	for k in n:
-		var q: Array = L[k]
-		_tell("r3_l%d" % k, Vector4(q[0], q[1], q[2], q[3]))
-		_tell("r3_c%d" % k, Vector4(q[4], q[5], q[6], 0.0))
-	_tell("r3_env", Vector4(light["cloud"], 1.0 if shadows else 0.0, time, n))
+	if Easel.lamps:
+		var L: Array = lamps + extra_lamps
+		if L.size() > MAX_LAMPS:
+			var c: Vector2 = Vector2(focus.x, focus.z)
+			L.sort_custom(func(p: Array, q: Array) -> bool: return Vector2(p[0], p[1]).distance_squared_to(c) < Vector2(q[0], q[1]).distance_squared_to(c))
+		Easel.shine(lamp_look(L))
+	_tell("r3_env", Vector4(5.6 * reach + _begin, 0.0, time, 0.0))
 	if gust != _told_gust and Easel.hand != null:
 		_told_gust = gust
 		Easel.hand.world("gust", gust)
-	var w: Array = light["wind"]
-	_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
-	var moving: bool = shadows and move_size > 0 and not resting
-	_tell("r3_view", Vector4(EYE.x, EYE.z, EYE.y, 1.0 if moving else 0.0))
+		var w: Array = light["wind"]
+		_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
+	var moving: bool = move_size > 0 and not resting
 	_turn = (_turn + 1) % every
 	var paint: bool = moving and _turn == 0
 	_move_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint else SubViewport.UPDATE_DISABLED
@@ -347,13 +400,23 @@ func _process(delta: float) -> void:
 		_move_cam.size = 2.0 * half.y
 		_move_cam.far = 2.0 * deep
 		_move_cam.transform = Transform3D(b, o + b.z * deep)
-		_tell("r3_m1", sun_matrix(b, o, half, deep))
+		var m1: Projection = sun_matrix(b, o, half, deep)
+		_tell("r3_m1", m1)
+		# from the picture of the still ones to this one, a little nearer to the sun, so that nothing shades itself
+		var m10: Projection = m1 * _m0.inverse()
+		m10.w += m10.z * 0.0012
+		m10.w.z -= 0.0015
+		_tell("r3_m10", m10)
 		# the same on the ground itself, without the room for the tall
 		var q: Vector2 = Vector2(hold.x - 0.9, hold.y) * SQRT2
 		var c2: Vector2 = Vector2(focus.x - focus.z, focus.x + focus.z - hold.z * SQRT2)
 		var s2: Vector2 = 2.0 * q / Vector2(_soft_vp.size)
 		c2 = c2.snapped(s2) - q
-		_tell("r3_soft", Vector4(c2.x, c2.y, 0.5 / q.x, 0.5 / q.y))
+		var soft: Vector4 = Vector4(c2.x, c2.y, 0.5 / q.x, 0.5 / q.y)
+		_tell("r3_soft", soft)
+		var sm: ShaderMaterial = _soft_rect.material as ShaderMaterial
+		sm.set_shader_parameter("sun", m1)
+		sm.set_shader_parameter("ground", soft)
 
 
 ## the camera of the web version: straight across the tiles, gentle perspective whatever the zoom.

@@ -1026,6 +1026,7 @@ func _process(delta: float) -> void:
 	_exit_cooldown = maxf(0.0, _exit_cooldown - delta)
 	_air(delta)
 	_lamps()
+	_sky.set_shader_parameter("now", ArtStage.now)
 	_sky.set_shader_parameter("aspect", camera_rig._screen.x / maxf(1.0, camera_rig._screen.y))
 	_sky.set_shader_parameter("pan", Vector2((camera_rig.target_pos.x - camera_rig.target_pos.z) * 0.035, -(camera_rig.target_pos.x + camera_rig.target_pos.z) * 0.03))
 	if preview_mode or hud == null or story == null:

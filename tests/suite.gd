@@ -672,7 +672,7 @@ func run(p_tree: SceneTree) -> void:
 	_assert(v_inst != null and (w_inst.get("camera_rig") as DioramaCamera).camera.get_viewport() == v_inst.world, "The place is painted in a picture of its own, under the interface")
 	_assert(w_inst.get("fx") != null, "WorldScene mounted FxManager")
 	var ways: Dictionary = {}
-	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT + PackedStringArray([WarmUp.SKY]):
+	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT + WarmUp.GROUND + PackedStringArray([WarmUp.SKY]):
 		ways["res://shaders/%s.gdshader" % q] = true
 	var cold: Array[String] = []
 	for dir: String in ["res://shaders/toy/", "res://shaders/lens/", "res://shaders/ui/"]:

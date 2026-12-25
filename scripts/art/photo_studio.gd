@@ -107,7 +107,6 @@ func clear() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_extras.clear()
-	_mats.clear()
 	art = null
 	lit = -1
 	if _back != null:
@@ -115,10 +114,52 @@ func clear() -> void:
 
 
 # ---------- light ----------
-## every material that stands in the studio (people come with their own)
-var _mats: Array[ShaderMaterial] = []
-var _light: Dictionary = {}
-var _shade: Projection = Projection.IDENTITY
+const LIGHT: Dictionary = {"sun": [SUN.x, SUN.y, SUN.z], "sunC": [0.86, 0.78, 0.64], "sky": [0.42, 0.46, 0.54], "gnd": [0.32, 0.27, 0.26]}
+
+## one material for each way of painting: everybody who stands here shares them, and with them the light (k_* in shaders/toy/light)
+var _mats: Dictionary = {}
+var _look: Dictionary = {}
+
+
+func material(kind: String) -> ShaderMaterial:
+	var way: String = "toy/" + str(Easel.STUDIO[kind])
+	if not _mats.has(way):
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = Easel.shader(way, _lamps_or_not())
+		if kind == "glass":
+			m.render_priority = 1
+		for k: String in _look:
+			m.set_shader_parameter(k, _look[k])
+		_mats[way] = m
+	return _mats[way] as ShaderMaterial
+
+
+func _lamps_or_not() -> String:
+	return "LAMPS" if int(_look.get("k_lamps", 0)) > 0 else ""
+
+
+## l: sun (where it comes from), sunC, sky, gnd, exp and lights [[x, y, z, reach, r, g, b], ...], in the game's axes; what it
+## does not say is as in a plain portrait
+func light_up(l: Dictionary) -> void:
+	var all: Dictionary = LIGHT.duplicate()
+	all.merge(l, true)
+	var s: Array = all["sun"]
+	_sun = Vector3(s[0], s[1], s[2]).normalized()
+	_give(ArtStage.mix_light(all, float(all.get("exp", 0.82))))
+	_give(ArtStage.lamp_look(all.get("lights", []), 2))
+	for way: String in _mats:
+		var sh: Shader = Easel.shader(way, _lamps_or_not())
+		if (_mats[way] as ShaderMaterial).shader != sh:
+			(_mats[way] as ShaderMaterial).shader = sh
+
+
+func _give(d: Dictionary) -> void:
+	for k: String in d:
+		if _look.get(k) == d[k] and _look.has(k):
+			continue
+		_look[k] = d[k]
+		for way: String in _mats:
+			(_mats[way] as ShaderMaterial).set_shader_parameter(k, d[k])
 
 
 func _process(_delta: float) -> void:
@@ -134,15 +175,13 @@ func _aim_lamp(c: Vector3, half: float) -> void:
 	_lamp_cam.size = 2.0 * half
 	_lamp_cam.far = 2.0 * deep
 	_lamp_cam.transform = Transform3D(b, c + b.z * deep)
-	_shade = ArtStage.sun_matrix(b, c, Vector2(half, half), deep)
-	for q in _mats:
-		_give_shade(q)
+	var m: Projection = ArtStage.sun_matrix(b, c, Vector2(half, half), deep)
+	_give({"k_in": m, "k_out": m.inverse()})
+	_give_shade()
 
 
-func _give_shade(q: ShaderMaterial) -> void:
-	q.set_shader_parameter("s_m", _shade)
-	q.set_shader_parameter("s_shadow", _lamp.get_texture())
-	q.set_shader_parameter("s_shz", Vector4(_lamp.size.x, 1.0 / float(_lamp.size.x), 0.86 if shadows else 0.0, 0.0))
+func _give_shade() -> void:
+	_give({"k_shadow": _lamp.get_texture(), "k_shade": 0.86 if shadows else 0.0})
 
 
 const LAMP: int = 640
@@ -153,8 +192,7 @@ func open(dots: Vector2i) -> void:
 	var l: int = LAMP if dots.x > 2 else 2
 	if _lamp.size.x != l:
 		_lamp.size = Vector2i(l, l)
-		for q in _mats:
-			_give_shade(q)
+		_give_shade()
 
 
 func close() -> void:
@@ -166,50 +204,17 @@ func close() -> void:
 ## something more on the table of a set (somebody, or a toy made for this studio): it goes in the table's own measures,
 ## under the same lamps
 func add_to_set(n: Node3D) -> void:
-	var mats: Array[ShaderMaterial] = []
-	if n is VinylCharacter:
-		mats.append_array((n as VinylCharacter).studio_materials())
-	elif n is LiveBody:
-		mats.append_array((n as LiveBody).materials())
-	for m in mats:
-		light_up(m, _light)
-		_give_shade(m)
-	_mats.append_array(mats)
 	_extras.append(n)
 	table.add_child(n)
-
-
-## l: sun (where it comes from), sunC, sky, gnd, exp and lights [[x, y, z, reach, r, g, b], ...], in the game's axes
-static func light_up(m: ShaderMaterial, l: Dictionary) -> void:
-	if l.has("sun"):
-		var d: Array = l["sun"]
-		m.set_shader_parameter("s_sun", Vector3(d[0], d[1], d[2]).normalized())
-	for q: Array in [["sunC", "s_sunc"], ["sky", "s_sky"], ["gnd", "s_gnd"]]:
-		if l.has(q[0]):
-			var c: Array = l[q[0]]
-			m.set_shader_parameter(q[1], Vector3(c[0], c[1], c[2]))
-	if l.has("exp"):
-		m.set_shader_parameter("s_exp", float(l["exp"]))
-	var many: Array = l.get("lights", [])
-	for k in mini(2, many.size()):
-		var a: Array = many[k]
-		m.set_shader_parameter("s_l%d" % k, Vector4(a[0], a[1], a[2], a[3]))
-		m.set_shader_parameter("s_c%d" % k, Vector4(a[4], a[5], a[6], 0.0))
 
 
 func _bring(a: StageArt, l: Dictionary) -> void:
 	clear()
 	art = a
-	_light = l
-	var d: Array = l.get("sun", [SUN.x, SUN.y, SUN.z])
-	_sun = Vector3(d[0], d[1], d[2]).normalized()
+	light_up(l)
 	_model = LiveBody.new()
 	_model.studio = self
 	_model.start(a.kind, a.key)
-	for m in _model.materials():
-		light_up(m, l)
-		_give_shade(m)
-		_mats.append(m)
 	table.add_child(_model)
 
 
@@ -227,8 +232,7 @@ var _guest: Node3D
 ## any toy (ToyModels.toy, made for this studio), at rest on the table; half: half the room it takes, middle: where its middle is
 func show_thing(n: LiveBody, half: float, middle: Vector3 = Vector3.ZERO) -> void:
 	_send_away()
-	_sun = SUN
-	_mats.append_array(n.materials())
+	light_up({})
 	_guest = n
 	add_child(n)
 	_aim_lamp(middle, half)
@@ -238,8 +242,7 @@ func show_thing(n: LiveBody, half: float, middle: Vector3 = Vector3.ZERO) -> voi
 ## before it is dressed
 func show_person(c: VinylCharacter, who: String, dots: Vector2) -> void:
 	_send_away()
-	_sun = SUN
-	_mats.append_array(c.studio_materials())
+	light_up({})
 	_guest = c
 	add_child(c)
 	var f: Array = Portraits.of(who)

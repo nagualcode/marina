@@ -5,7 +5,7 @@ extends Node
 ## sets of the challenges are asked for here too.
 
 const WORLD: Dictionary = {"plain": "live", "skin": "live_skin", "walls": "live_skin", "glass": "live_glass"}
-const STUDIO: Dictionary = {"plain": "live_studio", "skin": "live_studio", "walls": "live_walls_studio", "glass": "live_glass_studio"}
+const STUDIO: Dictionary = {"plain": "live_studio", "skin": "live_skin_studio", "walls": "live_walls_studio", "glass": "live_glass_studio"}
 const TOY: Dictionary = {"plain": "mover", "skin": "mover_skin", "walls": "mover_skin", "glass": "mover_glass"}
 
 var hand: Object = null                      ## the one that draws (nativo/src/mao.cpp)
@@ -22,6 +22,54 @@ var _toys: Dictionary = {}
 var _fields: Dictionary = {}                 ## world -> the soft lights of it, all in a single drawing
 var _pages: Dictionary = {}
 var _dress: Dictionary = {}
+
+# ---------- the light ----------
+## What stands in the sun of the place: each of its materials, and the way of painting it uses. They all carry the light of
+## the place with them (k_* in shaders/toy/light): a dot of the screen has no time to go and look for it.
+var look: Dictionary = {}
+var lamps: bool = false                      ## are there lamps in this place?
+var _sunny: Dictionary = {}
+
+
+func in_the_sun(m: ShaderMaterial, way: String, extra: String = "") -> ShaderMaterial:
+	_sunny[m] = [way, extra]
+	m.shader = _painted(m)
+	for k: String in look:
+		m.set_shader_parameter(k, look[k])
+	return m
+
+
+func out_of_the_sun(m: ShaderMaterial) -> void:
+	_sunny.erase(m)
+
+
+## the light changed: what is new in it goes to everybody
+func shine(d: Dictionary) -> void:
+	for k: String in d:
+		if look.has(k) and look[k] == d[k]:
+			continue
+		look[k] = d[k]
+		for m: ShaderMaterial in _sunny:
+			m.set_shader_parameter(k, d[k])
+
+
+## painting lamps costs, even where there are none: only the places that have some use that way of painting
+func light_lamps(on: bool) -> void:
+	if on == lamps:
+		return
+	lamps = on
+	for m: ShaderMaterial in _sunny:
+		m.shader = _painted(m)
+
+
+func _painted(m: ShaderMaterial) -> Shader:
+	return by_night(m) if lamps else shader(_sunny[m][0], _sunny[m][1])
+
+
+## how it is painted where there are lamps
+func by_night(m: ShaderMaterial) -> Shader:
+	var q: Array = _sunny[m]
+	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/sea"] else "LAMPS"))
 
 
 func _init() -> void:
@@ -186,11 +234,40 @@ func _teach(words: Array) -> void:
 # ---------- meshes ----------
 var _shaders: Dictionary = {}
 
-## each way of painting is read once and kept: a graphics card takes its time to get one ready
-func shader(n: String) -> Shader:
-	if not _shaders.has(n):
-		_shaders[n] = load("res://shaders/%s.gdshader" % n)
-	return _shaders[n] as Shader
+## each way of painting is read once and kept: a graphics card takes its time to get one ready.
+## extra: words that change it ("LAMPS", "K1 K2 KINDS=2")
+func shader(n: String, extra: String = "") -> Shader:
+	var k: String = n + " " + extra if extra != "" else n
+	if not _shaders.has(k):
+		var s: Shader = load("res://shaders/%s.gdshader" % n)
+		if extra != "":
+			var v: Shader = Shader.new()
+			var at: int = s.code.find(";", s.code.find("render_mode")) + 1
+			var more: String = "\n"
+			for w in extra.split(" ", false):
+				more += "#define %s\n" % w.replace("=", " ")
+			v.code = s.code.insert(at, more)
+			s = v
+		_shaders[k] = s
+	return _shaders[k] as Shader
+
+
+## the material of whoever is drawn afresh and stands in the sun: one for all of them, so that the graphics card does not
+## have to change its paints from one to the next. ghost: a soft shape of them shows through what stands before them
+func material(kind: String, ghost: bool = false) -> ShaderMaterial:
+	var way: String = "toy/" + str(WORLD[kind])
+	var k: String = way + ("+" if ghost and kind != "glass" else "")
+	if not _dress.has(k):
+		var m: ShaderMaterial = in_the_sun(ShaderMaterial.new(), way)
+		if kind == "glass":
+			m.render_priority = 1
+		elif ghost:
+			var g: ShaderMaterial = ShaderMaterial.new()
+			g.shader = shader("toy/live_ghost")
+			g.render_priority = 3
+			m.next_pass = g
+		_dress[k] = m
+	return _dress[k] as ShaderMaterial
 
 
 ## surfaces come from the hand already packed the way the engine keeps them
@@ -243,8 +320,7 @@ static func _lighter(m: ArrayMesh) -> Array:
 ## the material of what never moves by itself: one for all of them
 func toy_material(kind: String) -> ShaderMaterial:
 	if not _dress.has(kind):
-		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = shader("toy/" + str(TOY[kind]))
+		var m: ShaderMaterial = in_the_sun(ShaderMaterial.new(), "toy/" + str(TOY[kind]))
 		if kind == "glass":
 			m.render_priority = 1
 		_dress[kind] = m

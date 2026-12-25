@@ -112,7 +112,8 @@ static var _mats: Dictionary = {}
 
 static func _material(n: String) -> ShaderMaterial:
 	if not _mats.has(n):
-		_mats[n] = load("res://art/mat/%s.tres" % n)
+		_mats[n] = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + n)
+		(_mats[n] as ShaderMaterial).render_priority = 1
 	return _mats[n] as ShaderMaterial
 
 
@@ -147,11 +148,45 @@ func _stand(where: Node3D, d: Dictionary) -> void:
 func _place(n: GeometryInstance3D, d: Dictionary, box: AABB, shade: bool) -> void:
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.custom_aabb = box.grow(0.25)
-	# layer 1: seen; layer 11: throws a still shadow
-	n.layers = 1 | (ArtStage.STILL if shade else 0)
 	if str(d["when"]) != "":
 		n.set_meta("when", str(d["when"]))
 		n.visible = holds(str(d["when"]), {})
+	if shade:
+		_twin(n, _shade_of("shade_crowd" if n is MultiMeshInstance3D else "shade_block"))
+
+
+# ---------- its shadows ----------
+static var _shades: Dictionary = {}
+
+static func _shade_of(n: String) -> ShaderMaterial:
+	if not _shades.has(n):
+		_shades[n] = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + n)
+	return _shades[n] as ShaderMaterial
+
+
+## whatever throws a still shadow has a twin that is only seen while the picture of the shadows is taken, painted in depths
+func _twin(n: GeometryInstance3D, m: ShaderMaterial) -> GeometryInstance3D:
+	var t: GeometryInstance3D
+	if n is MultiMeshInstance3D:
+		t = MultiMeshInstance3D.new()
+		(t as MultiMeshInstance3D).multimesh = (n as MultiMeshInstance3D).multimesh
+	else:
+		t = MeshInstance3D.new()
+		(t as MeshInstance3D).mesh = (n as MeshInstance3D).mesh
+	t.name = "Shade"
+	t.material_override = m
+	t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	t.custom_aabb = n.custom_aabb
+	t.lod_bias = n.lod_bias
+	t.layers = ArtStage.STILL
+	t.visible = false
+	n.add_child(t)
+	return t
+
+
+func throw_shade(on: bool) -> void:
+	for t in find_children("Shade*", "GeometryInstance3D", true, false):
+		(t as GeometryInstance3D).visible = on
 
 
 func _lay_calm(d: Dictionary) -> void:
@@ -183,6 +218,19 @@ static func _v4(a: PackedFloat32Array) -> Vector4:
 	return Vector4(a[0], a[1], a[2], a[3])
 
 
+var _own: Array[ShaderMaterial] = []       ## what is only of this place
+
+func _ground_material(way: String, extra: String = "") -> ShaderMaterial:
+	_own.append(Easel.in_the_sun(ShaderMaterial.new(), way, extra))
+	return _own[-1]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for m in _own:
+			Easel.out_of_the_sun(m)
+
+
 func _ground(d: Dictionary) -> void:
 	var g: Dictionary = d["ground"]
 	var ink: Dictionary = g["ink"]
@@ -194,12 +242,20 @@ func _ground(d: Dictionary) -> void:
 	above_size = Vector2i(int(d["br"]["w"]), int(d["br"]["h"]))
 	var wz: float = float(d["wz"]) if d["wz"] != null else -0.14
 	var layers_of: ArrayMesh = ArrayMesh.new()
+	# the ground is most of the screen: its shader knows of no other kinds than those of this place
+	var many: int = clampi(int(ink["nl"]), 1, 5)
+	var kinds: String = "KINDS=%d " % many
+	for k in many:
+		var w: String = "K%d " % int(ink["P"][k])
+		if not kinds.contains(w):
+			kinds += w
 	var L: Array = []
+	var parts: PackedInt32Array = PackedInt32Array()
 	for q: Array in [["full", "ground"], ["edge", "ground_edge"], ["side", "ground_side"]]:
 		if not g.has(q[0]):
 			continue
-		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = Easel.shader("toy/" + str(q[1]))
+		parts.append(["full", "edge", "side"].find(q[0]))
+		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), kinds)
 		m.render_priority = TURN[q[1]]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f1", f1)
@@ -209,7 +265,6 @@ func _ground(d: Dictionary) -> void:
 		m.set_shader_parameter("col_b", _vecs(ink["Bc"]))
 		m.set_shader_parameter("pat", ink["P"])
 		m.set_shader_parameter("over_path", _v4(ink["cv"]))
-		m.set_shader_parameter("kinds", int(ink["nl"]))
 		m.set_shader_parameter("path_a", _v3(ink["pa"]))
 		m.set_shader_parameter("path_b", _v3(ink["pe"]))
 		m.set_shader_parameter("soil", _vecs(ink["so"]))
@@ -222,15 +277,21 @@ func _ground(d: Dictionary) -> void:
 	var n: MeshInstance3D = MeshInstance3D.new()
 	n.name = "Ground"
 	n.mesh = layers_of        # no lighter versions: its edges must meet
-	n.layers = 1 | ArtStage.STILL
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(n)
+	var t: MeshInstance3D = _twin(n, null) as MeshInstance3D
+	for k in parts.size():
+		var m: ShaderMaterial = ShaderMaterial.new()
+		_own.append(Easel.in_the_sun(m, "toy/shade_ground"))
+		m.set_shader_parameter("part", parts[k])
+		m.set_shader_parameter("f0", f0)
+		m.set_shader_parameter("frame", _v4(ink["fr"]))
+		t.set_surface_override_material(k, m)
 	L = []
 	for q: String in ["water", "sea"]:
 		if not g.has(q):
 			continue
-		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = Easel.shader("toy/water")
+		var m: ShaderMaterial = _ground_material("toy/sea" if q == "sea" else "toy/water")
 		m.render_priority = TURN["water"]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f2", f2)
@@ -293,7 +354,7 @@ func _write_words() -> void:
 	b[Mesh.ARRAY_CUSTOM0] = more
 	var m: ArrayMesh = ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	m.surface_set_material(0, preload("res://art/mat/block.tres"))
+	m.surface_set_material(0, _material("block"))
 	var n: MeshInstance3D = get_node_or_null("Words") as MeshInstance3D
 	if n == null:
 		n = MeshInstance3D.new()

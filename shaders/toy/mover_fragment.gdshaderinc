@@ -1,24 +1,14 @@
 // What a thing looks like once it knows where it is (shared by mover.gdshader and mover_skin.gdshader).
 void fragment() {
-	if (v_shadow > 0.5) {
-		ALBEDO = to_bytes(pack_depth(at_move(v_w).z));
+	if (v_m.w > 0.5) {
+		ALBEDO = to_bytes(pack_depth(v_a.z));
 	} else {
-		highp vec3 N = normalize(v_n), Ey = CAMERA_POSITION_WORLD.xzy - v_w, V = Ey * inversesqrt(dot(Ey, Ey));
-		vec3 a = v_c.rgb;
-		float g = v_m.x, em = v_c.a, cv = 1.0;
+		mediump vec3 N = normalize(v_n.xyz), a = v_c.rgb;
+		mediump float g = v_m.x, em = v_c.a, cv = 1.0;
 #ifdef SKIN
 		int p = int(v_m.z + 0.5);
-		if (p != 0) skin(p, a, N, g, em, cv, v_w, v_l, vec4(0.0), vec2(1.0, 0.0), V);
+		if (p != 0) skin(p, a, N, g, em, cv, v_w, v_l, vec4(0.0), vec2(1.0, 0.0), v_v.xyz);
 #endif
-		float ao = mix(0.66, 1.0, smoothstep(-0.02, 0.42, v_w.z)) * mix(0.86, 1.0, smoothstep(-1.0, 0.1, N.z)) * mix(0.62, 1.0, cv);
-		g *= mix(0.5, 1.0, cv);
-		float sh = 1.0;
-		if (dot(N, r3_sun) > -0.12) {
-			sh = sun_still(v_w, N);
-			if (sh > 0.0) sh = min(sh, sun_move(v_w, N));
-			if (sh > 0.01) sh *= clouds(v_w.xy);
-		}
-		vec3 c = film(haze(lit(a, N, v_w, V, g, em, ao, sh), dot(Ey, r3_view.xyz)));
-		ALBEDO = to_screen(mix(c, wash.rgb, wash.a));
+		ALBEDO = film(v_lit(a, N, gloss(g * (0.5 + 0.5 * cv)), em, v_low() * (0.62 + 0.38 * cv), v_sunny(N)));
 	}
 }

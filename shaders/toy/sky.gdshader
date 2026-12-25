@@ -3,7 +3,7 @@ render_mode disable_fog;
 // What is behind a place that floats: the open sky of the hill and of the towers, or the night of the dream with its
 // nebulae, stars, a ringed planet and the odd shooting star.
 
-global uniform vec4 r3_env;
+uniform highp float now = 0.0;
 uniform int kind = 0;                 // 0 one colour, 1 sky, 2 space
 uniform vec3 c0 = vec3(0.5);
 uniform vec3 c1 = vec3(0.5);
@@ -21,7 +21,7 @@ void sky() {
 	vec3 c = c0;
 	if (kind > 0) c = mix(mix(c0, c1, smoothstep(0.0, 0.75, y)), c2, smoothstep(0.35, 1.0, y));
 	if (kind > 1) {
-		highp float t = r3_env.z;
+		highp float t = now;
 		vec2 d = vec2(v.x - 0.22, v.y - 0.7);
 		c += vec3(0.42, 0.13, 0.3) * exp(-dot(d, d) * 7.0) * 0.55;
 		d = vec2(v.x - 0.85, v.y - 0.3);
