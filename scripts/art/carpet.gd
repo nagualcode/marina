@@ -173,12 +173,19 @@ static func _along(had0: int, had1: int, need0: int, need1: int, room: int) -> V
 func _stroke(r: Rect2i) -> void:
 	if Easel.lamps:
 		var on: Array = _reached(r)
-		if on.size() > ArtStage.MAX_LAMPS and maxi(r.size.x, r.size.y) > 3:
+		if on.size() > ArtStage.MAX_LAMPS and maxi(r.size.x, r.size.y) > 1:
 			var half: Vector2i = Vector2i(r.size.x / 2, r.size.y) if r.size.x >= r.size.y else Vector2i(r.size.x, r.size.y / 2)
 			var rest: Vector2i = Vector2i(half.x, 0) if r.size.x >= r.size.y else Vector2i(0, half.y)
 			_stroke(Rect2i(r.position, half))
 			_stroke(Rect2i(r.position + rest, r.size - rest))
 			return
+		if on.size() > ArtStage.MAX_LAMPS:         # so many of them: the ones that tell the most here
+			var mid: Vector2 = (Vector2(r.position) + Vector2(r.size) * 0.5) * CELL / _dense
+			var says: Callable = func(q: Array) -> float:
+				var far: float = Vector3((q[0] - q[1]) / ArtStage.SQRT2 - mid.x, (q[0] + q[1]) / ArtStage.SQRT2 - mid.y, q[2]).length()
+				var k: float = 1.0 - smoothstep(0.0, float(q[3]), far)
+				return k * k * maxf(q[4], maxf(q[5], q[6]))
+			on.sort_custom(func(p: Array, q: Array) -> bool: return says.call(p) > says.call(q))
 		var look: Dictionary = ArtStage.lamp_look(on)
 		for k: String in look:
 			brush.set_shader_parameter(k, look[k])

@@ -325,8 +325,13 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	SynthAudio.play_song(GameState.get_music_for_place(place_key))
 	_walk_in(entry_key)
 	PaceManager.rest(0.6)
-	for k in 2:                       # the first picture of a new place takes longer than the others: it stays under the colour
+	for k in 10:                      # the first pictures of a new place take longer than the others: they stay under the colour,
 		await get_tree().process_frame
+		if k > 0 and stage.settled():
+			break
+	await get_tree().process_frame    # and so does the first one where all is as it will be
+	if not is_inside_tree():
+		return
 	if hud != null:
 		await hud.fade_from_color(0.34)
 	if not is_inside_tree():

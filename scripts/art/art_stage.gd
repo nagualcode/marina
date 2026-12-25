@@ -438,6 +438,12 @@ func _roll_carpet() -> void:
 	_opened = false
 
 
+## has all that is painted only once been painted?
+func settled() -> bool:
+	var c: Carpet = place.carpet if place != null else null
+	return (_still_age < 0 or _still_age > 1) and (c == null or c.ready or not keeps_ground or PaceManager.tier == 0)
+
+
 var _lit_by: Array = []          ## from where, and with which lamps in hand, the lamps were last chosen
 
 ## Every lamp costs a little in every dot, near it or not: only those that reach what the camera sees are lit, and of these
