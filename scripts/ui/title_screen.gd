@@ -18,6 +18,7 @@ const LAST_ART: String = "natal"
 const LAST_COLOUR: String = "#c9748c"
 const SITE: String = "https://jardimsonoro.com/marina"
 const SITE_NAME: String = "jardimsonoro.com/marina"
+const PRIVACY: String = "https://jardimsonoro.com/marina/policy/"   ## the stores ask for it inside the app too
 const CLOTH: Color = Color("#d8463a")     ## what the covers are bound in
 const PAPER: Color = Color("#fff9ed")
 const TAB: float = 46.0                   ## how much of the markers one sees
@@ -561,27 +562,41 @@ func _play_row(page: Control, n: int, saved: bool, col: Color) -> Control:
 ## who made it, and for whom
 func _add_names(page: Control, v: VBoxContainer, wide: float, low: bool) -> void:
 	v.add_child(_label(I18n.t("Desenvolvido por"), 14, UiTheme.COL_COCOA_SOFT, wide))
-	v.add_child(_label(I18n.t("Frederico Flores e Octávio Flores"), 20 if low else 22, UiTheme.COL_COCOA, wide, 17))
+	v.add_child(_label(I18n.t("Frederico e Octávio"), 20 if low else 22, UiTheme.COL_COCOA, wide, 17))
 	v.add_child(_label(I18n.t("como um presente de Natal para"), 14, UiTheme.COL_COCOA_SOFT, wide))
-	v.add_child(_label(I18n.t("Marina Flores"), 30 if low else 34, UiTheme.COL_CORAL, wide))
+	v.add_child(_label(I18n.t("Marina"), 30 if low else 34, UiTheme.COL_CORAL, wide, 24))
 	v.add_child(_gap(2.0 if low else 8.0))
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.custom_minimum_size.y = 40.0
 	v.add_child(row)
+	row.add_child(_way_out(page, SITE_NAME, SITE))
+	var foot: HBoxContainer = HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_theme_constant_override("separation", 10)
+	v.add_child(foot)
+	foot.add_child(_way_out(page, I18n.t("Privacidade"), PRIVACY, true))
+	var mark: Label = Label.new()
+	mark.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
+	UiTheme.style_label(mark, Color(UiTheme.COL_COCOA_SOFT, 0.7), 12)
+	foot.add_child(mark)
+
+
+## a button that opens a page of our site, after asking for a grown-up
+func _way_out(page: Control, says: String, to: String, small: bool = false) -> Button:
 	var b: Button = Button.new()
-	b.text = SITE_NAME
-	b.custom_minimum_size = Vector2(0, 40)
-	UiTheme.style_button(b, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA_SOFT, 20, Color("#ecdcc6"), 2, 15, 16, 2)
+	b.text = says
+	b.custom_minimum_size = Vector2(0, 32 if small else 40)
+	UiTheme.style_button(b, UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA_SOFT, 16 if small else 20, Color("#ecdcc6"), 2, 13 if small else 15, 12 if small else 16, 2)
 	if PaceManager.on_tv():                # a television has nowhere to open it
 		b.disabled = true
 	else:
 		b.pressed.connect(func() -> void:
-			_question(I18n.t("Sair do jogo?"), I18n.t("Este botão abre um site na internet. Chame um adulto!"), I18n.t("Abrir o site"), I18n.t("Não"), func() -> void: OS.shell_open(SITE)))
+			_question(I18n.t("Sair do jogo?"), I18n.t("Este botão abre um site na internet. Chame um adulto!"), I18n.t("Abrir o site"), I18n.t("Não"), func() -> void: OS.shell_open(to)))
 		(page.get_meta("buttons") as Array).append(b)
-	row.add_child(b)
-	v.add_child(_label("v%s" % str(ProjectSettings.get_setting("application/config/version", "")), 12, Color(UiTheme.COL_COCOA_SOFT, 0.7), wide))
+	return b
 
 
 func _add_picture(c: Control, n: int, r: Rect2, corner: float = 13.0) -> void:

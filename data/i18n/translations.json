@@ -6424,20 +6424,15 @@
     "Créé par",
     "つくった人"
   ],
-  "Frederico Flores e Octávio Flores": [
-    "Frederico Flores and Octávio Flores",
-    "Frederico Flores et Octávio Flores",
-    "Frederico Flores ・ Octávio Flores"
+  "Frederico e Octávio": [
+    "Frederico and Octávio",
+    "Frederico et Octávio",
+    "Frederico ・ Octávio"
   ],
   "como um presente de Natal para": [
     "as a Christmas present for",
     "comme cadeau de Noël pour",
     "クリスマスのおくりもの"
-  ],
-  "Marina Flores": [
-    "Marina Flores",
-    "Marina Flores",
-    "Marina Flores へ"
   ],
   "Sair do jogo?": [
     "Leave the game?",
@@ -6448,6 +6443,11 @@
     "This button opens a website. Ask a grown-up first!",
     "Ce bouton ouvre un site internet. Appelle un adulte !",
     "このボタンは、インターネットのページをひらきます。おとなの人をよんでね！"
+  ],
+  "Privacidade": [
+    "Privacy",
+    "Confidentialité",
+    "プライバシー"
   ],
   "Abrir o site": [
     "Open the website",
