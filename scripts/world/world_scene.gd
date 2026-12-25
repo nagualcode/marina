@@ -65,7 +65,7 @@ var _sky_over: Vector3 = Vector3.INF         ## what part of the sky was last sh
 var _gust_t: float = 0.0
 var _held_by_gust: bool = false
 var _near: Dictionary = {}                 ## what the main key would use now (only for those who play with keys)
-var _keys_wait: bool = false
+var _keys_wait: int = -1                   ## only an arrow pressed after this one leads her again (-1: any)
 var _keys_still: float = 0.0
 var _push: float = 0.0
 var _squeeze: float = 0.0
@@ -248,10 +248,12 @@ func _setup_ui_and_story() -> void:
 			load_place(pk, "mapa")
 	)
 	hud.restart_requested.connect(func() -> void:
+		await Veil.over(get_tree()).cover(Veil.CREAM, Veil.HONEY, 0.25).finished
 		GameState.reset_chapter(GameState.chapter)
 		get_tree().reload_current_scene()
 	)
 	hud.title_requested.connect(func() -> void:
+		await Veil.over(get_tree()).cover(Veil.SKY, Color.WHITE, 0.25).finished
 		get_tree().change_scene_to_file("res://scenes/title_screen.tscn")
 	)
 
@@ -275,6 +277,9 @@ func _begin_play() -> void:
 	var override_pos: Variant = GameState.player_pos if use_saved_pos else null
 	_build_place_contents(start_place, start_entry, override_pos)
 	SynthAudio.play_song(GameState.get_music_for_place(start_place))
+	await _unveil()
+	if not is_inside_tree():
+		return
 	if GameState.chapter == 2:
 		if not GameState.has_flag("intro2") and start_place == "cratera":
 			story2.play_opening()
@@ -300,6 +305,18 @@ func _begin_play() -> void:
 			story.run_opening_if_needed()
 		else:
 			story.on_arrive(start_place, false)
+
+
+## the first pictures of a place take longer than the others: they stay behind the marks of the paws
+func _unveil() -> void:
+	if Veil.here == null or not Veil.here.visible:
+		return
+	for k in 14:
+		await get_tree().process_frame
+		if k > 1 and stage.settled():
+			break
+	await get_tree().process_frame
+	Veil.here.lift(0.4)
 
 
 # ---------- going from one place to another ----------
@@ -338,7 +355,7 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 		return
 	_exit_cooldown = 1.0
 	_exit_left = ""
-	_keys_wait = false                # an arrow that is still down goes on leading her
+	_keys_wait = -1                   # an arrow that is still down goes on leading her
 	_transitioning = false
 	if not preview_mode:
 		if GameState.chapter == 2 and story2 != null:
@@ -531,7 +548,7 @@ func pilot_level() -> int:
 func pilot_act() -> bool:
 	if _held_by_gust or not _pending.is_empty() or _just_shut():
 		return true
-	_keys_wait = true
+	_keys_wait = Pilot.presses
 	if not _near.is_empty():
 		_interact(_near)
 		return true
@@ -1083,10 +1100,11 @@ func _process(delta: float) -> void:
 
 func _walk(delta: float) -> void:
 	var kb: Vector2 = Pilot.heading(self)
-	if _keys_wait:                    # she is on her way to use something: the arrow that is still down has to be let go first
-		if kb == Vector2.ZERO:
-			_keys_wait = false
-		kb = Vector2.ZERO
+	if _keys_wait >= 0:               # she is on her way to use something: the arrow that is still down has to be let go first
+		if kb == Vector2.ZERO or Pilot.presses > _keys_wait:
+			_keys_wait = -1
+		else:
+			kb = Vector2.ZERO
 	if kb != Vector2.ZERO and not terrain.is_walkable(marina.position):
 		# still coming in from the edge of the picture (or put somewhere odd by the story): first to firm ground
 		if _walk_path.is_empty():
@@ -1202,7 +1220,7 @@ func _check_auto_exits() -> void:
 		if q.x > (-0.95 if keys else -0.2) and q.y < 1.15 and h.dot(ex["out"]) > 0.35:
 			if keys:
 				_exit_left = str(ex["id"])
-				_keys_wait = true
+				_keys_wait = Pilot.presses
 			_stop_walking()
 			_dispatch_exit(ex)
 			return

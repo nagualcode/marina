@@ -22,6 +22,10 @@ const JOY: Array[int] = [0, 2, 4, 7, 9]
 const BLUE: Array[int] = [0, 3, 5, 7, 10]
 const STEPS: Dictionary = {1: 0, 2: 1, 3: 2, 5: 3, 6: 4}      ## the degrees of the scale the effects are written in
 const VOICES: int = 14
+## Songs in which something has to happen exactly on time (the strokes of the race, the dance of the statues): they play on "Stage",
+## as close to the ears as the little sounds. All the others play on "Music", and our own engine (nativo/motor) takes them more
+## than half a second ahead, so that no picture that takes too long can leave them without what to play.
+const CLOSE: Array[String] = ["prova", "surpresa"]
 const QUIET: float = -60.0
 const UPBEAT: float = 6144.0 / 44100.0       ## every song is recorded from a little before its first note (EARLY, in gravar.py)
 
@@ -31,9 +35,12 @@ var current_song: String = ""
 var persistence_enabled: bool = true
 
 var _music_bus: int = -1
+var _stage_bus: int = -1
 var _solo_bus: int = -1
 var _decks: Array[AudioStreamPlayer] = []       ## two, so that a song can leave while the next one comes
 var _fades: Array = [null, null]
+var _dimmer: Tween = null
+var _light: float = 1.0                          ## how much of the song is let through: all of it, or nothing during the challenges
 var _deck: int = 0
 var _asked: String = ""                          ## the file that is still being read
 var _pool: Array[AudioStreamPlayer] = []
@@ -51,16 +58,11 @@ func _ready() -> void:
 	_headless = DisplayServer.get_name() == "headless"
 	_load_prefs()
 	_music_bus = _bus("Music", 0.0)
+	_stage_bus = _bus("Stage", 0.0)
 	var sfx: int = _bus("SFX", -5.0)
 	_solo_bus = _bus("Solo", -4.0)
-	var room: AudioEffectReverb = AudioEffectReverb.new()
-	room.room_size = 0.55
-	room.damping = 0.6
-	room.wet = 0.24
-	room.dry = 1.0
-	AudioServer.add_bus_effect(_solo_bus, room)
-	AudioServer.set_bus_effect_enabled(_solo_bus, 0, false)      # it costs something even when nobody plays: only during the challenges
-	for b: int in [_music_bus, sfx, _solo_bus]:
+	AudioServer.add_bus_effect(_solo_bus, _room())
+	for b: int in [_music_bus, _stage_bus, sfx, _solo_bus]:
 		AudioServer.set_bus_mute(b, not enabled)
 	for k in 2:
 		var d: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -75,6 +77,18 @@ func _ready() -> void:
 	set_process(false)
 	if not _headless:
 		_bank_asked = ResourceLoader.load_threaded_request(BANK_PATH) == OK
+
+
+## the room where the notes of the challenges sound: our own (nativo/src/sala.hpp), made of prime numbers and very light; the one of
+## the engine where the library is missing. Neither costs anything while nobody plays there
+func _room() -> AudioEffect:
+	if ClassDB.class_exists(&"VelvetRoom"):
+		return ClassDB.instantiate(&"VelvetRoom") as AudioEffect
+	var r: AudioEffectReverb = AudioEffectReverb.new()
+	r.room_size = 0.55
+	r.damping = 0.6
+	r.wet = 0.24
+	return r
 
 
 func _bus(bus_name: String, db: float) -> int:
@@ -95,7 +109,7 @@ func _load_prefs() -> void:
 
 func set_enabled(on: bool) -> void:
 	enabled = on
-	for b: String in ["Music", "SFX", "Solo"]:
+	for b: String in ["Music", "Stage", "SFX", "Solo"]:
 		AudioServer.set_bus_mute(AudioServer.get_bus_index(b), not enabled)
 	_decks[_deck].stream_paused = not enabled or ducked       # a song nobody hears is not worth unpacking
 	if persistence_enabled:
@@ -169,11 +183,11 @@ func _process(_delta: float) -> void:
 			var d: AudioStreamPlayer = _decks[_deck]
 			_still(_deck)
 			d.stream = s
+			d.bus = &"Stage" if current_song in CLOSE else &"Music"
 			d.volume_db = QUIET
 			d.play()
 			d.stream_paused = not enabled or ducked
-			if not ducked:
-				_fade(_deck, 0.0, 0.3)
+			_fade(_deck, 0.0, 0.3)
 	_asked = ""
 	set_process(false)
 
@@ -203,18 +217,31 @@ func _leave(k: int, sec: float) -> void:
 	_fade(k, QUIET, sec).tween_callback(d.stop)
 
 
-## silence for the ears: the song fades out, waits, and later goes on from the very same bar
+## silence for the ears: the song fades out, waits, and later goes on from the very same bar. (It is the bus that fades, and not
+## the one who plays: what was already mixed ahead has to fall silent too)
 func hush(duck: bool) -> void:
 	ducked = duck
-	AudioServer.set_bus_effect_enabled(_solo_bus, 0, duck)
-	if _headless or _asked != "":
+	if _headless:
 		return
-	var d: AudioStreamPlayer = _decks[_deck]
 	if duck:
-		_fade(_deck, QUIET, 0.45).tween_callback(func() -> void: d.stream_paused = true)
+		_dim(0.0, 0.45).tween_callback(func() -> void: _decks[_deck].stream_paused = true)
 	else:
-		d.stream_paused = not enabled
-		_fade(_deck, 0.0, 1.6)
+		_decks[_deck].stream_paused = not enabled
+		_dim(1.0, 1.6)
+
+
+func _dim(to: float, sec: float) -> Tween:
+	if _dimmer != null and _dimmer.is_valid():
+		_dimmer.kill()
+	_dimmer = create_tween()
+	_dimmer.tween_method(_let_through, _light, to, sec)
+	return _dimmer
+
+
+func _let_through(v: float) -> void:
+	_light = v
+	for b: int in [_music_bus, _stage_bus]:
+		AudioServer.set_bus_volume_db(b, linear_to_db(maxf(v, 0.001)))
 
 
 ## the needle lifted from the record, and put back in the same groove (the dance of the statues)

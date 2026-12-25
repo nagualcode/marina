@@ -52,6 +52,55 @@ func _press(key: int) -> void:
 	await tree.process_frame
 
 
+func _key(code: Key, down: bool) -> void:
+	var e: InputEventKey = InputEventKey.new()
+	e.keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await tree.process_frame
+
+
+## where the arrows lead: with keys that can be held together, with one that nobody says was let go, and with the four of a
+## remote control, which are pressed one at a time
+func _arrows(pilot: Node, who: Node) -> void:
+	var pace: GDScript = root.get_node("PaceManager").get_script() as GDScript
+	var goes: Callable = func() -> String:
+		var v: Vector2 = pilot.call("heading", who)
+		return ("down" if v.y > 0.3 else ("up" if v.y < -0.3 else "")) + ("right" if v.x > 0.3 else ("left" if v.x < -0.3 else ""))
+	var said: PackedStringArray = PackedStringArray()
+	var play: Callable = func(L: Array) -> void:
+		said.clear()
+		for q: Array in L:
+			await _key(q[0], q[1])
+			said.append(goes.call())
+	await play.call([[KEY_RIGHT, true], [KEY_DOWN, true], [KEY_RIGHT, false], [KEY_DOWN, false]])
+	_assert(",".join(said) == "right,downright,down,", "Two arrows of a keyboard lead between the two, and each by itself")
+	await play.call([[KEY_RIGHT, true], [KEY_LEFT, true], [KEY_LEFT, false]])
+	_assert(",".join(said) == "right,left,", "An arrow that nobody said was let go never holds the opposite one back, nor goes on by itself")
+	await _key(KEY_RIGHT, false)
+	await _key(KEY_UP, true)
+	pilot.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_assert(goes.call() == "", "When the game loses the keyboard she stops")
+	await _key(KEY_UP, false)
+	pace.set("_tv", 1)
+	await play.call([[KEY_RIGHT, true], [KEY_RIGHT, false], [KEY_DOWN, true], [KEY_DOWN, false], [KEY_DOWN, true], [KEY_DOWN, false]])
+	_assert(",".join(said) == "right,,downright,,down,", "A remote control: right and then down goes between the two, and down again goes straight down")
+	pilot.set("_let_go", -9.0)
+	await play.call([[KEY_LEFT, true], [KEY_LEFT, false], [KEY_RIGHT, true], [KEY_RIGHT, false]])
+	_assert(said[2] == "right", "A remote control: the opposite arrow turns her round at once")
+	pilot.set("_let_go", -9.0)
+	await play.call([[KEY_UP, true], [KEY_LEFT, true], [KEY_LEFT, false]])
+	_assert(",".join(said) == "up,upleft,", "A remote control: an arrow pressed over another one counts as the next, and when it is let go she stops")
+	pilot.set("_let_go", -9.0)
+	await _key(KEY_DOWN, true)
+	_assert(goes.call() == "down", "After a rest every arrow is straight")
+	await _key(KEY_DOWN, false)
+	pace.set("_tv", 0)
+	for k: Key in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		await _key(k, false)
+
+
 ## the game without a finger
 func _controls(gs: Node, i18n: Node) -> void:
 	var pilot: Node = root.get_node_or_null("Pilot")
@@ -87,6 +136,8 @@ func _controls(gs: Node, i18n: Node) -> void:
 	await _press(KEY_SPACE)
 	_assert(",".join(under.pressed) == "a" and m.pressed.size() == 1, "The screen on top gets the keys")
 	under.queue_free()
+	await tree.process_frame
+	await _arrows(pilot, m)
 	m.queue_free()
 	await tree.process_frame
 

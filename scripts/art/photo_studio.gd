@@ -265,7 +265,7 @@ func _bring(a: StageArt, l: Dictionary) -> void:
 func light_piece(k: int) -> void:
 	lit = k
 	if _model != null and _model.id >= 0:
-		Easel.hand.sound(_model.id, k, ArtStage.now)
+		Easel.hand.sound(_model.id, k, Easel.now)
 
 
 # ---------- one thing, one person ----------

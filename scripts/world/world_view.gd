@@ -90,7 +90,7 @@ func _exit_tree() -> void:
 	_go_straight(false)
 	if here == self:
 		here = null
-		ArtStage.resting = false
+		Easel.resting = false
 	for v: Viewport in [get_viewport(), world, _small, _melt]:
 		PaceManager.unwatch(v)
 	get_viewport().disable_3d = false
@@ -181,7 +181,7 @@ func rest(who: Node, on: bool) -> void:
 		_over.append(who)
 		_blur.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var still: bool = not _over.is_empty()
-	ArtStage.resting = still
+	Easel.resting = still
 	for v: SubViewport in [world, _small, _melt]:
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED if still else SubViewport.UPDATE_ALWAYS
 	_screen.visible = not still

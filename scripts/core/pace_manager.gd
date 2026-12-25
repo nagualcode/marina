@@ -150,6 +150,11 @@ func is_low_power() -> bool:
 	return tier >= 4
 
 
+## can this device afford what only pleases: the pictures of the book alive, letters that hop, the wind in a tree?
+func can_play() -> bool:
+	return tier <= 2 and spare == 0 and not on_tv() and not _is_soft_phone
+
+
 # ---------- giving up and getting back ----------
 func set_tier(new_tier: int) -> void:
 	_change(clampi(new_tier, 0, TIERS.size() - 1), spare)

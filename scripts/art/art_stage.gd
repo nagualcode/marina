@@ -7,8 +7,6 @@ extends Node3D
 
 signal place_ready
 
-const STILL: int = 1 << 10      ## layer of what throws a still shadow
-const MOVES: int = 1 << 11      ## layer of what throws a moving one
 const S3: float = 45.254834     ## pixels to a tile at scale one, in the numbers of the web version
 const EYE: Vector3 = Vector3(0.5519801, 0.625, 0.5519801)   ## from the ground towards the camera
 const MAX_LAMPS: int = 8
@@ -16,9 +14,6 @@ const NIGHTS: PackedStringArray = ["vila", "pelourinho"]     ## night falls here
 const SQRT2: float = 1.41421356
 const ACROSS: Vector3 = Vector3(0.70710678, 0.0, -0.70710678)     ## to the right of the screen, on the ground
 const AWAY: Vector3 = Vector3(-0.70710678, 0.0, -0.70710678)      ## and up it
-
-static var now: float = 0.0       ## the time every film is read at
-static var resting: bool = false  ## somebody put a photograph over the world: nobody needs its shadows
 
 var place: PlaceArt = null
 var time: float = 0.0
@@ -98,7 +93,7 @@ func _ready() -> void:
 	_melt_vp.transparent_bg = false                 # (where nothing has to be seen through, the engine keeps ten bits of each colour)
 	_above_vp.add_child(_melt_vp)
 	_still_vp = _deep_viewport("StillShadows")
-	_still_cam = _sun_camera(_still_vp, STILL)
+	_still_cam = _sun_camera(_still_vp, Easel.STILL)
 	_still_cam.environment = _white.duplicate() as Environment
 	_still_cam.environment.background_color = Color.BLACK                    # (nothing there: as low as can be)
 	_melt_vp.add_child(_still_vp)
@@ -123,7 +118,7 @@ func _ready() -> void:
 	add_child(_soft_vp)
 	_move_vp = _deep_viewport("MovingShadows")
 	_move_vp.mesh_lod_threshold = 1.7                    # it is looked at out of focus
-	_move_cam = _sun_camera(_move_vp, MOVES)
+	_move_cam = _sun_camera(_move_vp, Easel.MOVES)
 	_soft_vp.add_child(_move_vp)
 	PaceManager.watch(_move_vp)
 	PaceManager.watch(_soft_vp)
@@ -144,7 +139,7 @@ func _exit_tree() -> void:
 	# nobody may go on looking at pictures that are gone
 	for n: String in ["r3_shadow0", "r3_shadow1", "r3_ripple"]:
 		_tell(n, null)
-	_tell("r3_shadow2", nothing())
+	_tell("r3_shadow2", Easel.nothing())
 
 
 func _flat_viewport(n: String, sh: Shader) -> SubViewport:
@@ -234,25 +229,6 @@ func _resize_pictures() -> void:
 	_shape_moving()
 
 
-static var _plain: Dictionary = {}
-
-static func _all_of(c: Color) -> ImageTexture:
-	if not _plain.has(c):
-		var i: Image = Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
-		i.fill(c)
-		_plain[c] = ImageTexture.create_from_image(i)
-	return _plain[c] as ImageTexture
-
-
-## the pictures of the shadows of a place where nothing that moves throws one: how deep, and how much sun is taken away
-static func white() -> ImageTexture:
-	return _all_of(Color.WHITE)
-
-
-static func nothing() -> ImageTexture:
-	return _all_of(Color.TRANSPARENT)
-
-
 ## The moving shadows are taken only where the screen looks, so their pictures have its shape: narrow for a phone
 ## upright. Half the dots of a square one, and nobody who stands out of sight is painted in it.
 func _shape_moving() -> void:
@@ -273,14 +249,14 @@ func _shape_moving() -> void:
 			_soft_edge[k].size = Vector2(q.x, 2.0) if k < 2 else Vector2(2.0, q.y)
 			_soft_edge[k].position = [Vector2.ZERO, Vector2(0.0, q.y - 2.0), Vector2.ZERO, Vector2(q.x - 2.0, 0.0)][k]
 	_soft_veil.visible = move_size > 0
-	_tell("r3_shadow1", _move_vp.get_texture() if move_size > 0 else white())
+	_tell("r3_shadow1", _move_vp.get_texture() if move_size > 0 else Easel.white())
 	_tell("r3_ripple", _ripple_vp.get_texture())
 	_tell_soft()
 	_shape = sees
 
 
 func _tell_soft() -> void:
-	_tell("r3_shadow2", _soft_vp.get_texture() if move_size > 0 or _soft_clouds.visible else nothing())
+	_tell("r3_shadow2", _soft_vp.get_texture() if move_size > 0 or _soft_clouds.visible else Easel.nothing())
 
 
 ## the ground a screen shows that sees so much: half of it across, half of it away from who looks, and how far ahead of
@@ -533,7 +509,7 @@ func take_still() -> void:
 func _process(delta: float) -> void:
 	if not frozen:
 		time += delta
-	now = time
+	Easel.now = time
 	if _still_age >= 0:
 		_still_age += 1
 		if _still_age > 3:                 # it was only needed to make the others: nineteen megabytes go back
@@ -554,7 +530,7 @@ func _process(delta: float) -> void:
 	_roll_carpet()
 	_turn = (_turn + 1) % every
 	var wet: bool = place != null and place.water != null
-	var paint: bool = (move_size > 0 or _soft_clouds.visible or wet) and not resting and _turn == 0
+	var paint: bool = (move_size > 0 or _soft_clouds.visible or wet) and not Easel.resting and _turn == 0
 	_soft_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint else SubViewport.UPDATE_DISABLED
 	_ripple_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint and wet else SubViewport.UPDATE_DISABLED
 	_move_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint and move_size > 0 else SubViewport.UPDATE_DISABLED

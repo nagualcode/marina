@@ -19,7 +19,7 @@ func _ready() -> void:
 	if o.has("time"):                       # one moment, however late
 		stage.frozen = true
 		stage.time = float(o["time"])
-		ArtStage.now = stage.time
+		Easel.now = stage.time
 		RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, stage.time, 0.0))
 	var place: Dictionary = {}
 	if o.has("place"):

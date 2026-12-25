@@ -3,9 +3,6 @@ extends Node3D
 ## One place, drawn here in the device by the hand of the easel (nativo/): still shapes, ground, water, light, words, and
 ## what moves in it. Everything comes from the same drawings as the page; nothing of it is kept in files.
 
-const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2: ["cratera", "feira", "jardim", "deserto", "piramide"],
-	3: ["sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"],
-	4: ["barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto"], 5: ["casa", "quarto", "rua", "farmacia", "praca", "escola"]}
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last. (All that is painted the same way goes
 ## together: changing paints takes the processor longer than a drawing.)
@@ -39,13 +36,6 @@ var _party: bool = false             ## the school is dressed for the party (cha
 var _still: Shelf
 var _calm: Shelf
 var _letters: Shelf
-
-
-static func chapter_of(place: String) -> int:
-	for ch: int in PLACES:
-		if (PLACES[ch] as Array).has(place):
-			return ch
-	return 0
 
 
 ## d: what the hand gave back when it opened the place (f_open in nativo/src/mao.cpp)
@@ -274,7 +264,7 @@ func _for_the_sun(n: GeometryInstance3D, where: Node3D, way: String, box: AABB, 
 		n.material_override = _shade_of(way)
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.custom_aabb = box.grow(0.25)
-	n.layers = ArtStage.STILL
+	n.layers = Easel.STILL
 	n.visible = false
 	if when != "":
 		n.set_meta("when", when)
@@ -501,7 +491,7 @@ func _write_words() -> void:
 	for w: Dictionary in words:
 		if bool(w["img"]) or w["t"] == "Feliz aniversário!" and not _party:
 			continue
-		var t: TextMesh = lettering(str(w["t"]), float(w["h"]))
+		var t: TextMesh = Lettering.make(str(w["t"]), float(w["h"]))
 		var a: Array = t.get_mesh_arrays()
 		if a.size() <= Mesh.ARRAY_INDEX or a[Mesh.ARRAY_VERTEX] == null:
 			continue
@@ -510,7 +500,7 @@ func _write_words() -> void:
 		corners.append_array(a[Mesh.ARRAY_INDEX])
 		many.append((a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		many.append((a[Mesh.ARRAY_INDEX] as PackedInt32Array).size())
-		var x: Transform3D = _on_the_sign(w).scaled_local(to_fit(str(w["t"]), t))
+		var x: Transform3D = _on_the_sign(w).scaled_local(Lettering.to_fit(str(w["t"]), t))
 		var c: PackedFloat32Array = w["c"]
 		each.append_array([x.basis.x.x, x.basis.y.x, x.basis.z.x, x.origin.x, x.basis.x.y, x.basis.y.y, x.basis.z.y, x.origin.y,
 			x.basis.x.z, x.basis.y.z, x.basis.z.z, x.origin.z, c[0], c[1], c[2], float(w["em"]), float(w["gl"])])
@@ -518,25 +508,6 @@ func _write_words() -> void:
 	if not many.is_empty():
 		_letters.put(Easel.hand.words(points, faces, corners, many, each), {})
 		_letters.look(_view)
-
-
-static func lettering(text: String, h: float) -> TextMesh:
-	var t: TextMesh = TextMesh.new()
-	t.font = UiTheme.get_font()
-	t.font_size = 40
-	t.pixel_size = absf(h) * 0.769 / 40.0
-	t.depth = 0.014
-	t.curve_step = 2.0
-	t.text = I18n.t(text)
-	return t
-
-
-## the boards were cut for the words in Portuguese: a longer one is set in narrower letters, and a little smaller
-static func to_fit(text: String, t: TextMesh) -> Vector3:
-	var f: Font = UiTheme.get_font()
-	var room: float = f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x * 1.12
-	var over: float = f.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, t.font_size).x / maxf(1.0, room)
-	return Vector3(1.0 / over, 1.0 / pow(over, 0.45), 1.0) if over > 1.0 else Vector3.ONE
 
 
 static func _on_the_sign(w: Dictionary) -> Transform3D:

@@ -4,9 +4,17 @@ extends Node
 ## picture, and shows the graphics card the table with every line of it (r3_rows). Places, things of the bag, pages and
 ## sets of the challenges are asked for here too.
 
+const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2: ["cratera", "feira", "jardim", "deserto", "piramide"],
+	3: ["sotao", "dauphine", "cais", "notredame", "torres", "marte", "montmartre", "bagatelle"],
+	4: ["barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto"], 5: ["casa", "quarto", "rua", "farmacia", "praca", "escola"]}
 const WORLD: Dictionary = {"plain": "live", "skin": "live_skin", "walls": "live_skin", "glass": "live_glass"}
 const STUDIO: Dictionary = {"plain": "live_studio", "skin": "live_skin_studio", "walls": "live_walls_studio", "glass": "live_glass_studio"}
 const TOY: Dictionary = {"plain": "mover", "skin": "mover_skin", "walls": "mover_skin", "glass": "mover_glass"}
+const STILL: int = 1 << 10      ## layer of what throws a still shadow
+const MOVES: int = 1 << 11      ## layer of what throws a moving one
+
+static var now: float = 0.0       ## the time every film is read at
+static var resting: bool = false  ## somebody put a photograph over the world: nobody needs its shadows
 
 var hand: Object = null                      ## the one that draws (nativo/src/mao.cpp)
 var eye: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 99.0, 99.0])      ## the ground the camera looks at, half of what it sees across and away
@@ -128,6 +136,25 @@ func field(world: int, where: Node) -> void:
 	_fields[world] = n
 
 
+static var _plain: Dictionary = {}
+
+static func _all_of(c: Color) -> ImageTexture:
+	if not _plain.has(c):
+		var i: Image = Image.create_empty(2, 2, false, Image.FORMAT_RGBA8)
+		i.fill(c)
+		_plain[c] = ImageTexture.create_from_image(i)
+	return _plain[c] as ImageTexture
+
+
+## the pictures of the shadows of a place where nothing that moves throws one: how deep, and how much sun is taken away
+static func white() -> ImageTexture:
+	return _all_of(Color.WHITE)
+
+
+static func nothing() -> ImageTexture:
+	return _all_of(Color.TRANSPARENT)
+
+
 static var _square: QuadMesh = null
 
 static func glow_square() -> QuadMesh:
@@ -180,7 +207,6 @@ func _paint() -> void:
 		if b.id >= 0 and b.wanted():
 			here.append(b)
 			hurry = hurry or b.studio != null and not b.drawn_in(_turn)
-	var now: float = ArtStage.now
 	if here.is_empty():
 		_was = now
 		return
@@ -297,11 +323,11 @@ static func _light_up(n: MultiMeshInstance3D, numbers: PackedFloat32Array) -> vo
 ## words are drawn with moulds of their own: each one is taught the first time it is asked for, in the player's language
 func _teach(words: Array) -> void:
 	for w: String in words:
-		var t: TextMesh = PlaceArt.lettering(w, 1.0)
+		var t: TextMesh = Lettering.make(w, 1.0)
 		t.depth = 0.07
 		var a: Array = t.get_mesh_arrays()
 		if a.size() > Mesh.ARRAY_INDEX and a[Mesh.ARRAY_VERTEX] != null:
-			var fit: Vector3 = PlaceArt.to_fit(w, t)
+			var fit: Vector3 = Lettering.to_fit(w, t)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 			for k in v.size():
 				v[k] *= fit
@@ -418,14 +444,21 @@ func toy_material(kind: String) -> ShaderMaterial:
 
 
 # ---------- places ----------
+static func chapter_of(place: String) -> int:
+	for ch: int in PLACES:
+		if (PLACES[ch] as Array).has(place):
+			return ch
+	return 0
+
+
 ## everything a place is made of (PlaceArt.from), as the story stands
 func open_place(key: String, flags: Dictionary) -> Dictionary:
-	return hand.open(PlaceArt.chapter_of(key), key, flags)
+	return hand.open(chapter_of(key), key, flags)
 
 
 ## only what one has to know to walk in it: its size, its grid, how high its stairs are
 func look_at(key: String, flags: Dictionary) -> Dictionary:
-	return hand.look(PlaceArt.chapter_of(key), key, flags)
+	return hand.look(chapter_of(key), key, flags)
 
 
 # ---------- small things ----------

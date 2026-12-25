@@ -4,6 +4,7 @@ render_mode blend_premul_alpha;
 uniform vec2 dots = vec2(100.0, 100.0);         // its size, in points
 uniform vec4 corners = vec4(16.0);              // top left, top right, bottom right, bottom left
 uniform float head = 0.0;
+uniform vec4 part = vec4(0.0, 0.0, 1.0, 1.0);  // which piece of the picture shows: where it begins, and how much of it
 
 varying float seen;                             // how much of it shows (in fragment, COLOR already carries the picture itself)
 
@@ -12,7 +13,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(TEXTURE, UV);
+	vec4 c = texture(TEXTURE, part.xy + UV * part.zw);
 	vec2 p = UV * dots;
 	float a = 1.0;
 	if (p.y > head) {

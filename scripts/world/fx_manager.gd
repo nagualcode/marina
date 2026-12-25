@@ -25,7 +25,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 func _ready() -> void:
 	_rng.randomize()
 	for k: String in SOLID:
-		var n: MultiMeshInstance3D = ToyModels.crowd(SOLID[k], MOST, 1 | (0 if k == "wind" or k == "puff" else ArtStage.MOVES), true)
+		var n: MultiMeshInstance3D = ToyModels.crowd(SOLID[k], MOST, 1 | (0 if k == "wind" or k == "puff" else Easel.MOVES), true)
 		if n == null:
 			continue
 		n.name = k.capitalize()

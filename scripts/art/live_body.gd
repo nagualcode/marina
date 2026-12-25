@@ -4,7 +4,7 @@ extends MeshInstance3D
 ## a page. It is a single mesh whose parts read where they are from the table of the easel (shaders/toy/live).
 
 var id: int = -1
-var studio: PhotoStudio = null           ## under whose lamps it stands (null: the sun of the place)
+var studio: SubViewport = null           ## the PhotoStudio under whose lamps it stands (null: the sun of the place)
 var ghost: bool = false                  ## a soft shape of it shows through what stands before it
 var _turn: int = -1                      ## the last time it was drawn (Easel._turn), and the time before
 var _last: int = -1
@@ -28,7 +28,7 @@ func start(kind: String, what: String, opts: Dictionary = {}) -> void:
 		_dark = MeshInstance3D.new()
 		_dark.name = "Dark"
 		_dark.mesh = ArrayMesh.new()
-		_dark.layers = ArtStage.MOVES
+		_dark.layers = Easel.MOVES
 		_dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_dark)
 	id = Easel.hand.raise(kind, what, opts) if Easel.hand != null else -1
@@ -50,7 +50,7 @@ func wanted() -> bool:
 		return false
 	if studio != null:
 		return studio.painting()
-	return not ArtStage.resting
+	return not Easel.resting
 
 
 ## what changed: where its lines begin, its mesh, how far it reaches
