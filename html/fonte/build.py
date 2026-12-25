@@ -15,6 +15,8 @@ b64=lambda b:base64.b64encode(b).decode()
 # the band: tables, levels measured against the recordings of the app (volume.json, from tools/html/volume.py) and samples
 BD=json.load(open('banda.json')); BD['cal']=json.load(open('volume.json')) if os.path.exists('volume.json') else {}
 js='\n'.join(open(f,encoding='utf8').read() for f in SRC).replace('/*GERADO*/',gerar.texto()).replace('/*BANDA*/null',json.dumps(BD,separators=(',',':'))); shell=open('shell.html',encoding='utf8').read(); assert '</script' not in js
+# two things the sources say in the plainest way and the page does without making anything new at every turn: both sides of whatever has two, and a rod from a point to another
+js='// both sides of whatever has two sides\nconst PM=[-1,1];\n'+re.sub(r'\.cap\(\.\.\.(\w+),\.\.\.(\w+),',r'.pipe(\1,\2,',re.sub(r'(?<= of )\[-1,1\](?=\))','PM',js))
 D={}
 for f in sorted(os.listdir('lang')) if os.path.isdir('lang') else []:
     if f.endswith('.json') and f[0]!='_':

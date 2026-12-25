@@ -1,6 +1,7 @@
 // ===== Marina — what sits over the picture: the talking box, the bag, titles, the map of the region, cards =====
 const UI=(()=>{
   const $=id=>document.getElementById(id), FNT='"M PLUS Rounded 1c",sans-serif', OUT='#5a2f3a';
+  const SZ=new Map(), sized=window.ResizeObserver?new ResizeObserver(L=>{ for(const e of L) SZ.set(e.target,[e.target.offsetWidth,e.target.offsetHeight,e.target.clientWidth,e.target.clientHeight]); }):null, sizeOf=el=>{ let q=SZ.get(el); if(!q){ q=[el.offsetWidth,el.offsetHeight,el.clientWidth,el.clientHeight]; if(sized){ SZ.set(el,q); sized.observe(el); } } return q; };
   const dlg=$('dlg'), dport=$('dport'), dname=$('dname'), dtext=$('dtext'), dopts=$('dopts'), catcher=$('catch'), inv=$('inv'), hud=$('hud'), toastEl=$('toast'), gotEl=$('got'), ov=$('ov'), card=$('card'), titleEl=$('title'), mapc=$('mapc'), bars=$('bars');
   const pctx=dport.getContext('2d'); let D=null, T=0;
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -74,8 +75,8 @@ const UI=(()=>{
   // ---------- per frame ----------
   function frame(dt){ T+=dt; const G=window.__G&&window.__G.G; if(!G) return;
     if(D&&!D.done){ D.acc+=dt*(D.cjk?27:D.who==='narr'?42:46); if(D.hold>0){ D.hold-=dt; } else { let k=0; while(D.acc>=1&&D.n<D.chars.length){ D.acc-=1; D.n++; k++; const c2=D.chars[D.n-1][0]; if(/[.!?,;:…。、！？]/.test(c2)){ D.hold=/[,;:、]/.test(c2)?.09:.2; D.acc=0; break; } if(c2!==' '&&D.n%2===0&&D.W.voice) AUDIO.sfx('voice',D.W.voice); } if(k) say(D.n); if(D.n>=D.chars.length) finish(); } }
-    if(D&&D.W.port){ const tk=!D.done&&Math.sin(T*24)>-.3, iv=tk?.05:.085;
-      if(D._pT==null||T-D._pT>=iv||D._pTk!==tk||D._pMd!==D.mood){ D._pT=T; D._pTk=tk; D._pMd=D.mood; const w=dport.clientWidth, h=dport.clientHeight, d=Math.min(2,G.lay.dpr*(G.lay.u||1)), pw=Math.round(w*d), ph=Math.round(h*d); if(dport.width!==pw||dport.height!==ph){ dport.width=pw; dport.height=ph; } pctx.setTransform(d,0,0,d,0,0); pctx.clearRect(0,0,w,h);
+    if(D&&D.W.port){ const tk=!D.done&&Math.sin(T*24)>-.3, tired=R3.MOB&&PACE.at&&PACE.at.i>4||PACE.lite||PACE.div>PACE.base, iv=tk?(tired?.09:.05):tired?.16:.085;
+      if(D._pT==null||T-D._pT>=iv||D._pTk!==tk||D._pMd!==D.mood){ D._pT=T; D._pTk=tk; D._pMd=D.mood; const [,,w,h]=sizeOf(dport), d=Math.min(2,G.lay.dpr*(G.lay.u||1)), pw=Math.round(w*d), ph=Math.round(h*d); if(dport.width!==pw||dport.height!==ph){ dport.width=pw; dport.height=ph; } pctx.setTransform(d,0,0,d,0,0); pctx.clearRect(0,0,w,h);
         if(typeof D.W.port==='function') D.W.port(pctx,w,h,{t:T,talk:tk,mood:D.mood,dpr:d}); else if(D.W.port==='ppl') PPL.portrait(pctx,w,h,D.W.look,{t:T,talk:tk,mood:D.mood,dpr:d}); else FAUNA.portrait(pctx,w,h,D.W.look,{t:T,talk:tk,mood:D.mood,dpr:d}); } }
     gotStep(G); if(PAGE){ const q=PAGE; if(!q.cv.isConnected) PAGE=null; else if(!R3.MOB||q.lt==null||T-q.lt>=.033){ q.lt=T; const w=q.cv.clientWidth, h=q.cv.clientHeight, d=Math.min(R3.MOB?1.5:2,q.d), pw=Math.round(w*d), ph=Math.round(h*d); if(q.cv.width!==pw||q.cv.height!==ph){ q.cv.width=pw; q.cv.height=ph; } q.cx.setTransform(d,0,0,d,0,0); q.cx.clearRect(0,0,w,h); q.art(q.cx,w,h,T-q.t0); } } MAPA.draw(dt); }
   function fit(){ fitCard(); }
@@ -86,5 +87,5 @@ const UI=(()=>{
   function modal(book){ return ov.classList.contains('on')||MAPA.on||!book&&titleEl.classList.contains('on')||!!D; }
   function hudOn(on){ const g=window.__G; hud.classList.toggle('on',!!on); hud.classList.toggle('nomap',!!(on&&STORY.nomap&&g&&STORY.nomap(g.G.key))); if(on) invDraw(); }
   function bag(on){ hud.classList.toggle('busy',!on); }
-  return {frame,fit,no3d,modal,still,menu,relang,tip,theEnd,veil,nomap,cardBack,advance,get shutAt(){ return shutAt; },get map(){ return MAPA.on; },mapPilot:()=>MAPA.pilot(),shut,SET,rehand(){ MAPA.again(); },bag,hud:hudOn,inv:invDraw,got,got3,photo,faceOf,repaint(){ invDraw(); },toast,icon,cardOpen,cardClose,get dlg(){ return D; }};
+  return {frame,fit,sizeOf,no3d,modal,still,menu,relang,tip,theEnd,veil,nomap,cardBack,advance,get shutAt(){ return shutAt; },get map(){ return MAPA.on; },mapPilot:()=>MAPA.pilot(),shut,SET,rehand(){ MAPA.again(); },bag,hud:hudOn,inv:invDraw,got,got3,photo,faceOf,repaint(){ invDraw(); },toast,icon,cardOpen,cardClose,get dlg(){ return D; }};
 })();
