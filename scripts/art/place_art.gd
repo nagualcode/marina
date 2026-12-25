@@ -8,7 +8,7 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 	4: ["barra", "mercado", "pelourinho", "porto", "raia", "dunas", "aeroporto"], 5: ["casa", "quarto", "rua", "farmacia", "praca", "escola"]}
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last.
-const TURN: Dictionary = {"ground_side": 2, "ground": 3, "ground_edge": 3, "water": 4}
+const TURN: Dictionary = {"ground_side": 2, "ground_plain": 3, "ground_path": 3, "ground": 3, "ground_edge": 3, "water": 4}
 
 var key: String = ""
 var size: Vector2 = Vector2.ZERO
@@ -251,10 +251,10 @@ func _ground(d: Dictionary) -> void:
 			kinds += w
 	var L: Array = []
 	var parts: PackedInt32Array = PackedInt32Array()
-	for q: Array in [["full", "ground"], ["edge", "ground_edge"], ["side", "ground_side"]]:
+	for q: Array in [["plain", "ground_plain", 0], ["path", "ground_path", 0], ["full", "ground", 0], ["edge", "ground_edge", 1], ["side", "ground_side", 2]]:
 		if not g.has(q[0]):
 			continue
-		parts.append(["full", "edge", "side"].find(q[0]))
+		parts.append(q[2])
 		var m: ShaderMaterial = _ground_material("toy/" + str(q[1]), kinds)
 		m.render_priority = TURN[q[1]]
 		m.set_shader_parameter("f0", f0)

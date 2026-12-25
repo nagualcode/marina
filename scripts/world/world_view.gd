@@ -2,12 +2,13 @@ class_name WorldView
 extends Node
 ## The window onto the diorama. The place is painted in a picture of its own, as sharp as the device can afford, while the
 ## interface over it always keeps every dot of the screen. Two tiny pictures made from it hold what the lens of a miniature
-## needs (what is out of focus, what glows), so that the screen itself is painted in one go, with three looks for each dot.
+## adds (what is out of focus, what glows), so that the screen itself is painted in one go, with two looks for each dot.
 ##
 ## Who comes first: the shadows (ArtStage lives in here), the place, the tiny pictures, the screen. The engine paints
 ## pictures inside pictures from the innermost outwards, and that is why they are nested like this.
 
-const LINES: int = 280              ## how high the tiny picture is, whatever the screen
+const LINES: float = 280.0          ## the lens looks around in steps of so many to the height of the screen
+const MOST: float = 72000.0         ## and the tiny picture has no more dots than this: lying down, its lines are fewer
 
 static var here: WorldView = null   ## the one on the screen
 
@@ -18,7 +19,9 @@ var _small: SubViewport
 var _small_rect: ColorRect
 var _melt: SubViewport
 var _melt_rect: ColorRect
-var _screen: ColorRect
+var _blur: SubViewport             ## all of it out of focus: only made when something is written over the place
+var _blur_rect: ColorRect
+var _screen: Glass
 var _lens: ShaderMaterial
 
 
@@ -39,7 +42,12 @@ func _init() -> void:
 	add_child(_melt)
 	(_small_rect.material as ShaderMaterial).set_shader_parameter("world", world.get_texture())
 	(_melt_rect.material as ShaderMaterial).set_shader_parameter("small", _small.get_texture())
-	_screen = ColorRect.new()
+	_blur = _tiny("Blur", preload("res://shaders/lens/blur.gdshader"))
+	_blur_rect = _blur.get_child(0) as ColorRect
+	_blur.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	(_blur_rect.material as ShaderMaterial).set_shader_parameter("small", _small.get_texture())
+	add_child(_blur)
+	_screen = Glass.new()
 	_screen.name = "Screen"
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -106,27 +114,31 @@ func _fit() -> void:
 		world.size = dots
 	world.size_2d_override = Vector2i(get_viewport().get_visible_rect().size.round())
 	world.msaa_3d = PaceManager.world_msaa()
-	var tiny: Vector2i = Vector2i(maxi(2, roundi(LINES * win.x / win.y)), LINES)
-	_small.size = tiny
-	_small_rect.size = Vector2(tiny)
-	_melt.size = Vector2i(tiny.x, LINES + LINES / 2)
-	_melt_rect.size = Vector2(_melt.size)
-	for r: ColorRect in [_small_rect, _melt_rect]:
+	var lines: float = minf(LINES, sqrt(MOST * win.y / win.x))
+	var tiny: Vector2i = Vector2i(maxi(2, roundi(lines * win.x / win.y)), roundi(lines))
+	for v: SubViewport in [_small, _melt, _blur]:
+		v.size = tiny
+		var r: ColorRect = v.get_child(0) as ColorRect
+		r.size = Vector2(tiny)
 		(r.material as ShaderMaterial).set_shader_parameter("dots", Vector2(tiny))
-	_lens.set_shader_parameter("screen", win)
-	_lens.set_shader_parameter("one", Vector2.ONE / Vector2(dots))
-	_lens.set_shader_parameter("crisp", clampf((1.0 - k) * 0.5, 0.0, 0.16))
+	for m: ShaderMaterial in [_melt_rect.material, _blur_rect.material]:
+		m.set_shader_parameter("wide", lines / LINES)
+	(_small_rect.material as ShaderMaterial).set_shader_parameter("looks", clampi(ceili(float(dots.y) / lines * 0.5), 1, 4))
+	for m: ShaderMaterial in [_melt_rect.material, _lens]:
+		m.set_shader_parameter("screen", win)
+	_screen.fit(win, tiny)
 
 
 ## the mood comes with the light of the place (PlaceArt.lights)
 func set_mood(l: Dictionary) -> void:
 	if l.is_empty():
 		return
-	_lens.set_shader_parameter("bloom", float(l["bloom"]))
-	_lens.set_shader_parameter("vignette", float(l["vig"]))
 	var t: Array = l["tint"]
 	tint = Vector4(t[0], t[1], t[2], t[3])
-	_lens.set_shader_parameter("tint", tint)
+	(_melt_rect.material as ShaderMaterial).set_shader_parameter("bloom", float(l["bloom"]))
+	for m: ShaderMaterial in [_melt_rect.material, _lens]:
+		m.set_shader_parameter("vignette", float(l["vig"]))
+		m.set_shader_parameter("tint", tint)
 
 
 var _over: Array[Node] = []        ## what covers the whole screen now
@@ -137,6 +149,7 @@ func rest(who: Node, on: bool) -> void:
 	_over.erase(who)
 	if on:
 		_over.append(who)
+		_blur.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var still: bool = not _over.is_empty()
 	ArtStage.resting = still
 	for v: SubViewport in [world, _small, _melt]:
@@ -144,6 +157,70 @@ func rest(who: Node, on: bool) -> void:
 	_screen.visible = not still
 
 
-## the place out of focus (in the upper two thirds), for what is written over it
+## the place out of focus, for what is written over it
 func soft_picture() -> Texture2D:
-	return _melt.get_texture()
+	return _blur.get_texture()
+
+
+## The whole screen, as a net: what the lens takes away changes slowly, and is worked out only at its knots. Where things
+## melt the knots are on the dots of the tiny picture, so that what one takes away is just what the other gives.
+class Glass:
+	extends Control
+
+	var _net: ArrayMesh = null
+	var _for: Vector4 = Vector4.ZERO
+
+	func _draw() -> void:
+		if _net != null:
+			draw_mesh(_net, null, Transform2D(0.0, size, 0.0, Vector2.ZERO))
+
+	## win: the screen; tiny: the dots of the tiny picture
+	func fit(win: Vector2, tiny: Vector2i) -> void:
+		var q: Vector4 = Vector4(win.x, win.y, tiny.x, tiny.y)
+		if q == _for:
+			return
+		_for = q
+		var edge: float = 0.1 if win.x > win.y else 0.06
+		# the ground begins to melt so far above the middle, and so far below (melts, in shaders/lens/lens)
+		var tall: float = win.y / maxf(win.x, win.y) * 2.0
+		_net = _weave(_steps(tiny.x, edge, edge, 12, 8), _steps(tiny.y, maxf(0.13, 0.5 - 0.4468 / tall), maxf(0.13, 0.5 - 0.5580 / tall), 28, 8))
+		queue_redraw()
+
+	## from one side to the other: `fine` steps on the dots until where it is sharp, `few` wide ones, and the same on the other side
+	static func _steps(dots: int, first: float, last: float, fine: int, few: int) -> PackedFloat32Array:
+		var a: PackedFloat32Array = PackedFloat32Array([0.0])
+		var by: int = maxi(1, roundi(first * dots / fine))
+		for k in range(0, dots, by):
+			if (k + 0.5) / dots < first - 0.2 / dots:
+				a.append((k + 0.5) / dots)
+		for k in few + 1:
+			a.append(lerpf(first, 1.0 - last, float(k) / few))
+		by = maxi(1, roundi(last * dots / fine))
+		var end: PackedFloat32Array = PackedFloat32Array()
+		for k in range(0, dots, by):
+			if (k + 0.5) / dots < last - 0.2 / dots:
+				end.append(1.0 - (k + 0.5) / dots)
+		end.reverse()
+		a.append_array(end)
+		a.append(1.0)
+		return a
+
+	static func _weave(x: PackedFloat32Array, y: PackedFloat32Array) -> ArrayMesh:
+		var v: PackedVector2Array = PackedVector2Array()
+		var idx: PackedInt32Array = PackedInt32Array()
+		for j in y.size():
+			for i in x.size():
+				v.append(Vector2(x[i], y[j]))
+				if i > 0 and j > 0:
+					var k: int = j * x.size() + i
+					var up: int = k - x.size()
+					# each square is cut so that both of its halves look towards the middle
+					idx.append_array(PackedInt32Array([up - 1, up, k - 1, up, k, k - 1]) if (x[i] <= 0.5) == (y[j] <= 0.5) else PackedInt32Array([up - 1, up, k, up - 1, k, k - 1]))
+		var a: Array = []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_TEX_UV] = v
+		a[Mesh.ARRAY_INDEX] = idx
+		var m: ArrayMesh = ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		return m

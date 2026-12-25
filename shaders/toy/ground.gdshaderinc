@@ -2,6 +2,7 @@
 // painted with crisp edges at any zoom: grass, sand, planks, paving, rock, earth, layer over layer like cut felt.
 // Most of the screen is ground, so each place gets a shader with nothing in it but its own kinds (Easel.shader): KINDS says
 // how many there are, K1, K2… which ones: 1 grass, 2 sand, 3 paving, 4 rock, 6 tiles that glow, 7 dunes, 8 cobbles, 9 planks.
+// And most of the ground is of a single kind, with no border near: PLAIN paints only that. PATH: the same, with a path over it.
 #ifndef KINDS
 #define KINDS 5
 #define K1
@@ -37,6 +38,10 @@ varying highp vec4 v_s;              // in the picture of the soft shadows, in t
 varying mediump vec4 v_v;            // towards the eye; how much of the bright ceiling is behind it
 varying mediump vec4 v_h;            // halfway to the sun; how far into the haze
 varying flat highp vec4 v_g;         // how sharp the grain is read; how many fields' dots a dot of the screen takes, across and up; the time; how wide a line is
+#ifdef PLAIN
+varying flat mediump vec4 v_ka;      // the only kind there is here: its two colours, its pattern, how much of a path shows over it
+varying flat mediump vec4 v_kb;
+#endif
 #ifdef SIDE
 varying highp vec4 v_a;              // in the picture of the still shadows
 varying mediump vec3 v_n;
@@ -55,6 +60,12 @@ void vertex() {
 	v_v = vec4(u, dot(u, CEILING));
 	v_h = vec4(normalize(k_sun + u), (dot(e, TO_EYE) - t.x) * k_far);
 	v_g = vec4(lod, fine * 0.0172633 * shape.w * 0.1, t.z, fine);
+#ifdef PLAIN
+	int k = int(CUSTOM0.x + 0.5), i = k % 8;
+	vec4 a = mod(floor(vec4(float(k / 8)) / vec4(1.0, 2.0, 4.0, 8.0)), 2.0);          // which of the kinds that lie over the first are there
+	v_ka = vec4(col_a[i], pat[i]);
+	v_kb = vec4(col_b[i], 1.0 - min(dot(a, over_path) + shape.z * (1.0 - a.x) * (1.0 - a.y) * (1.0 - a.z) * (1.0 - a.w), 1.0));
+#endif
 #ifdef SIDE
 	v_w = w;
 	v_n = NORMAL.xzy;
@@ -71,9 +82,14 @@ void vertex() {
 #define CLOUD_2 DT(v_w.xy * 0.21 + 0.37, -2.25)
 
 mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, out mediump float emi) {
+#ifdef PLAIN
+	mediump vec3 a = v_ka.rgb, b = v_kb.rgb, c;
+	int p = int(v_ka.w + 0.5);
+#else
 	mediump vec3 a = col_a[i], b = col_b[i], c;
-	highp vec2 q = v_w.xy;
 	int p = int(pat[i] + 0.5);
+#endif
+	highp vec2 q = v_w.xy;
 	bump = vec2(0.0); gls = 0.22; emi = 0.0;
 #ifdef K1
 	if (p == 1) { // grass
@@ -166,7 +182,9 @@ mediump vec3 ground_kind(int i, out mediump vec2 bump, out mediump float gls, ou
 }
 
 void fragment() {
+#if !defined(PLAIN) || defined(PATH)
 	mediump vec4 f = texture(f0, v_u.xy);
+#endif
 #ifdef CUT
 	if (f.r < 0.6 || f.b > 0.42) discard;
 #endif
@@ -184,11 +202,13 @@ void fragment() {
 	if (!earth)
 #endif
 	{
+#if !defined(PLAIN) || defined(PATH)
 		highp vec2 px = frame.zw / shape.w;
-#if KINDS > 1
+#endif
+#if KINDS > 1 && !defined(PLAIN)
 		mediump vec4 l = texture(f1, v_u.xy), a = step(0.5, l), v = l, gx = vec4(0.0), gy = vec4(0.0);
 		// only where one ground meets another is there an edge to draw: its slope tells how wide a dot is there
-		bool meet = dot(step(0.2, l) * step(l, vec4(0.8)), vec4(1.0)) > 0.0;
+		bool meet = dot(step(0.25, l) * step(l, vec4(0.73)), vec4(1.0)) > 0.0;
 		if (meet) {
 			gx = textureLod(f1, v_u.xy + vec2(px.x, 0.0), 0.0) - l;
 			gy = textureLod(f1, v_u.xy + vec2(0.0, px.y), 0.0) - l;
@@ -232,8 +252,9 @@ void fragment() {
 		mediump vec4 a = vec4(0.0);
 		c = ground_kind(0, bm, g, e);
 #endif
+#if !defined(PLAIN) || defined(PATH)
 		// the earth path runs up to the paving and goes under its rim
-		if (f.a > 0.3) {
+		if (f.a > 0.33) {
 			mediump vec2 gp = vec2(0.0);
 			mediump float w = 0.004;
 			if (f.a < 0.66) {
@@ -241,7 +262,11 @@ void fragment() {
 				w += (abs(gp.x - gp.y) + abs(gp.x + gp.y) * 1.6) * (v_g.y * 0.8);
 			}
 			mediump float pa = smoothstep(0.5 - w, 0.5 + w, f.a), pe = smoothstep(0.385 - w, 0.385 + w, f.a);
+#ifdef PLAIN
+			mediump float cv = v_kb.w;
+#else
 			mediump float cv = 1.0 - min(dot(a, over_path) + shape.z * (1.0 - a.x) * (1.0 - a.y) * (1.0 - a.z) * (1.0 - a.w), 1.0);
+#endif
 			pa *= cv; pe *= cv;
 			mediump vec3 pc = mix(path_a, path_a * 0.93, smoothstep(0.45, 0.6, CLOUD_2.r));
 			pc *= mix(0.93, 1.03, smoothstep(0.02, 0.2, textureLod(r3_cel, v_w.xy * 0.55, v_g.x - 0.86).x));
@@ -250,6 +275,7 @@ void fragment() {
 			g = mix(g, 0.24, pe);
 			e *= 1.0 - pe;
 		}
+#endif
 #ifdef SIDE
 		ao = v_w.z > -0.1 ? gs.g : 1.0;
 #else
