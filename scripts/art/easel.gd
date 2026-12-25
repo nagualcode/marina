@@ -151,11 +151,12 @@ static func glows(numbers: PackedFloat32Array) -> MultiMeshInstance3D:
 
 
 ## Draws everybody who can be seen. While the engine paints one picture, another thread already draws the next: so what is
-## seen of a gesture is as old as the last picture, but where each one stands is always of now. Whoever has just come, and
-## is not among those already drawn, waits for one picture; not in a studio, though, which may be taking a single one.
+## seen of a gesture is as old as the last picture, but where each one stands is always of now. If the other thread is late
+## nobody waits for it: gestures stop for one picture, the game does not. Whoever has just come, and is not among those
+## already drawn, waits for the next; not in a studio, though, which may be taking a single picture.
 var at_once: bool = false                   ## nobody waits for anybody (for photographs that have to come out the same)
-var _turn: int = 0                          ## how many times everybody has been drawn
-var _begun: bool = false                    ## is the other thread at it?
+var _turn: int = 0                          ## how many times everybody has been drawn, counting the one that is being drawn
+var _done: int = 0                          ## which of them is on the graphics card
 
 func paint() -> void:
 	if hand == null:
@@ -166,39 +167,40 @@ func paint() -> void:
 
 
 func _paint() -> void:
-	var ids: PackedInt32Array = PackedInt32Array()
-	var steps: PackedFloat32Array = PackedFloat32Array()
 	var here: Array[LiveBody] = []
 	var hurry: bool = at_once
 	for b in _bodies:
 		if b.id >= 0 and b.wanted():
-			b.follow()
-			ids.append(b.id)
-			steps.append(b.since)
-			steps.append(b.speed)
-			b.since = 0.0
 			here.append(b)
-			hurry = hurry or b.studio != null and b.turn != _turn
+			hurry = hurry or b.studio != null and not b.drawn_in(_turn)
 	var now: float = ArtStage.now
-	if ids.is_empty():
+	if here.is_empty():
 		_was = now
 		return
+	if _done != _turn and not hurry:
+		if not hand.done():
+			for b in here:
+				b.show_up(b.drawn_in(_done))
+			return
+		_done = _turn
+		_show(hand.news(), here)
 	var dt: float = clampf(now - _was, 0.0, 0.1) if _was >= 0.0 else 0.0
 	_was = now
-	if hurry:
-		_begun = false
-		_turn += 1
-		for b in here:
-			b.turn = _turn
-		_show(hand.paint(now, dt, ids, eye, steps), here)
-		return
-	if _begun:
-		_show(hand.news(), here)
+	var ids: PackedInt32Array = PackedInt32Array()
+	var steps: PackedFloat32Array = PackedFloat32Array()
 	_turn += 1
 	for b in here:
-		b.turn = _turn
-	_begun = true
-	hand.begin(now, dt, ids, eye, steps)
+		b.follow()
+		b.draw_in(_turn)
+		ids.append(b.id)
+		steps.append(b.since)
+		steps.append(b.speed)
+		b.since = 0.0
+	if hurry:
+		_done = _turn
+		_show(hand.paint(now, dt, ids, eye, steps), here)
+	else:
+		hand.begin(now, dt, ids, eye, steps)
 
 
 ## what has been drawn goes to the graphics card
@@ -209,7 +211,7 @@ func _show(news: int, here: Array[LiveBody]) -> void:
 			if b != null:
 				b.take_shape(c)
 	for b in here:
-		b.show_up(b.turn == _turn)
+		b.show_up(b.drawn_in(_done))
 	_teach(hand.unknown())
 	var high: int = hand.high()
 	if _picture.get_height() != high:

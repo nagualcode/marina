@@ -6,7 +6,8 @@ extends MeshInstance3D
 var id: int = -1
 var studio: PhotoStudio = null           ## under whose lamps it stands (null: the sun of the place)
 var ghost: bool = false                  ## a soft shape of it shows through what stands before it
-var turn: int = -1                       ## the last time it was drawn (Easel._turn)
+var _turn: int = -1                      ## the last time it was drawn (Easel._turn), and the time before
+var _last: int = -1
 var _first: int = -1                     ## where its lines begin in the table
 var _up: bool = false                    ## are they there now?
 var _kinds: PackedStringArray = PackedStringArray()     ## of each surface of its mesh
@@ -58,6 +59,15 @@ func take_shape(c: Dictionary) -> void:
 	if _first != int(c["first"]):
 		_first = int(c["first"])
 		_up = false
+
+
+func draw_in(turn: int) -> void:
+	_last = _turn
+	_turn = turn
+
+
+func drawn_in(turn: int) -> bool:
+	return _turn == turn or _last == turn
 
 
 ## the table that is about to be used has its lines, or not

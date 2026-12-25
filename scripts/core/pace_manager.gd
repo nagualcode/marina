@@ -11,14 +11,15 @@ signal quality_changed(tier: int, settings: Dictionary)
 signal layout_changed(info: Dictionary)
 
 ## dots: with how many million dots the place is painted at the most (the interface always has all those of the screen);
-## msaa: how smooth its edges are; portraits: the same for the little studios
+## msaa: how smooth its edges are; portraits: the same for the little studios; moving: dots across the picture of the
+## shadows that move, at the most (their edges are soft: a coarser picture does not need more)
 const TIERS: Array[Dictionary] = [
-	{"name": "ULTRA", "dots": 8.3, "msaa": Viewport.MSAA_4X, "portraits": Viewport.MSAA_4X},
-	{"name": "HIGH", "dots": 2.6, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
-	{"name": "BALANCED", "dots": 1.75, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
-	{"name": "SMOOTH", "dots": 1.2, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
-	{"name": "LIGHT", "dots": 0.8, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED},
-	{"name": "BATTERY", "dots": 0.55, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED},
+	{"name": "ULTRA", "dots": 8.3, "msaa": Viewport.MSAA_4X, "portraits": Viewport.MSAA_4X, "moving": 768},
+	{"name": "HIGH", "dots": 2.6, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X, "moving": 768},
+	{"name": "BALANCED", "dots": 1.85, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X, "moving": 768},
+	{"name": "SMOOTH", "dots": 1.3, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X, "moving": 640},
+	{"name": "LIGHT", "dots": 0.85, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED, "moving": 512},
+	{"name": "BATTERY", "dots": 0.55, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED, "moving": 448},
 ]
 ## moving: dots across the picture of the shadows that move; every: how many pictures go by between one and the next;
 ## particles: how many little stars and puffs; studio: pictures a second of portraits and challenges
@@ -91,7 +92,7 @@ func _first_guess() -> void:
 		tier = 2 if OS.get_processor_count() > 4 else 3
 		for c: String in OLD_CARDS:
 			if adapter.contains(c):
-				tier = 4
+				tier = 3
 
 
 static func _is_phone() -> bool:
@@ -112,7 +113,8 @@ func unwatch(v: Viewport) -> void:
 
 func get_tier_settings() -> Dictionary:
 	var d: Dictionary = TIERS[tier].duplicate()
-	d.merge(WORK[spare])
+	d.merge(WORK[spare], true)
+	d["moving"] = mini(int(TIERS[tier]["moving"]), int(WORK[spare]["moving"]))
 	return d
 
 
