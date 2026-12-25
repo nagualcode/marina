@@ -19,5 +19,5 @@ void fragment() {
 	vec4 f = textureLod(f0, (v_w.xy - frame.xy) * frame.zw, 0.0);
 	if (part == 1 && (f.r < 0.6 || f.b > 0.42)) discard;
 	if (int(v_k + 0.5) == 1 && f.b > 0.5 && v_w.z > -0.2) discard;
-	ALBEDO = to_bytes(pack_depth(at_still(v_w).z));
+	ALBEDO = to_bytes(throws_still(v_w));
 }

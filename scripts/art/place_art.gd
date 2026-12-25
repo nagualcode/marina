@@ -271,6 +271,15 @@ func _for_the_sun(n: GeometryInstance3D, where: Node3D, way: String, box: AABB, 
 	_dark.append(n)
 
 
+## how low and how high what stands here reaches
+func tallness() -> Vector2:
+	var t: Vector2 = Vector2(-0.6, 1.0)
+	for n in _dark:
+		if is_instance_valid(n):
+			t = Vector2(minf(t.x, n.custom_aabb.position.y), maxf(t.y, n.custom_aabb.end.y))
+	return t
+
+
 func throw_shade(on: bool) -> void:
 	for n in _dark:
 		n.visible = on and (not n.has_meta("when") or holds(str(n.get_meta("when")), _flags))

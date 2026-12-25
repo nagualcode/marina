@@ -31,6 +31,7 @@ var focus: Vector3 = Vector3.ZERO   ## what the camera looks at
 var reach: float = 8.0           ## half of what the camera sees, along its longer side
 var sees: Vector2 = Vector2(4, 8)   ## half of what it sees, across and up the screen
 var still_size: int = 1536
+const STEEP: float = 1.0 / 0.06              ## a step is so small a part of a tile (k_melt)
 var move_size: int = 768         ## the longer side of the picture of what moves
 var every: int = 1               ## the moving shadows are painted once for this many pictures
 var _turn: int = -1
@@ -43,10 +44,8 @@ var _begin: float = 0.0          ## the haze begins so far behind what the camer
 var _still_vp: SubViewport
 var _still_cam: Camera3D
 var _still_age: int = -1         ## pictures since the still shadows were taken
-var _pair_vp: SubViewport
-var _pair_rect: ColorRect
-var _patch_vp: SubViewport       ## which patches of the still shadows are all light or all shade
-var _patch_rect: ColorRect
+var _melt_vp: SubViewport        ## the same, melted: this is the one that is looked at
+var _melt_rect: ColorRect
 var _above_vp: SubViewport
 var _above_rect: ColorRect
 var _move_vp: SubViewport
@@ -73,15 +72,15 @@ func _ready() -> void:
 	_above_vp = _flat_viewport("Above", preload("res://shaders/toy/above.gdshader"))
 	_above_rect = _above_vp.get_child(0) as ColorRect
 	add_child(_above_vp)
-	_pair_vp = _flat_viewport("Pairs", preload("res://shaders/toy/pairs.gdshader"))
-	_pair_rect = _pair_vp.get_child(0) as ColorRect
-	_patch_vp = _flat_viewport("Patches", preload("res://shaders/toy/patch.gdshader"))
-	_patch_rect = _patch_vp.get_child(0) as ColorRect
-	_above_vp.add_child(_patch_vp)
-	_patch_vp.add_child(_pair_vp)
+	_melt_vp = _flat_viewport("Melted", preload("res://shaders/toy/melt_still.gdshader"))
+	_melt_rect = _melt_vp.get_child(0) as ColorRect
+	_melt_vp.transparent_bg = false                 # (where nothing has to be seen through, the engine keeps ten bits of each colour)
+	_above_vp.add_child(_melt_vp)
 	_still_vp = _deep_viewport("StillShadows")
 	_still_cam = _sun_camera(_still_vp, STILL)
-	_pair_vp.add_child(_still_vp)
+	_still_cam.environment = _white.duplicate() as Environment
+	_still_cam.environment.background_color = Color.BLACK                    # (nothing there: as low as can be)
+	_melt_vp.add_child(_still_vp)
 	_soft_vp = SubViewport.new()
 	_soft_vp.name = "SoftShadows"
 	_soft_vp.disable_3d = true
@@ -97,9 +96,8 @@ func _ready() -> void:
 	PaceManager.watch(_move_vp)
 	PaceManager.watch(_soft_vp)
 	(_soft_veil.material as ShaderMaterial).set_shader_parameter("deep", _move_vp.get_texture())
-	(_pair_rect.material as ShaderMaterial).set_shader_parameter("raw", _still_vp.get_texture())
-	(_above_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
-	(_patch_rect.material as ShaderMaterial).set_shader_parameter("deep", _pair_vp.get_texture())
+	(_melt_rect.material as ShaderMaterial).set_shader_parameter("high", _still_vp.get_texture())
+	(_above_rect.material as ShaderMaterial).set_shader_parameter("high", _still_vp.get_texture())
 	_resize_pictures()
 	Easel.field(0, self)
 
@@ -109,7 +107,7 @@ func _exit_tree() -> void:
 	PaceManager.unwatch(_move_vp)
 	PaceManager.unwatch(_soft_vp)
 	# nobody may go on looking at pictures that are gone
-	for n: String in ["r3_shadow0", "r3_patch", "r3_shadow1"]:
+	for n: String in ["r3_shadow0", "r3_shadow1"]:
 		_tell(n, null)
 	_tell("r3_shadow2", nothing())
 
@@ -174,13 +172,9 @@ func _tell(n: String, v: Variant) -> void:
 
 
 func _resize_pictures() -> void:
-	_pair_vp.size = Vector2i(still_size, still_size)
-	_pair_rect.size = Vector2(still_size, still_size)
-	_patch_vp.size = Vector2i(still_size / 4, still_size / 8)
-	_patch_rect.size = Vector2(_patch_vp.size)
-	(_patch_rect.material as ShaderMaterial).set_shader_parameter("across", float(still_size / 8))
-	_tell("r3_shadow0", _pair_vp.get_texture())
-	_tell("r3_patch", _patch_vp.get_texture())
+	_melt_vp.size = Vector2i(still_size, still_size)
+	_melt_rect.size = Vector2(still_size, still_size)
+	_tell("r3_shadow0", _melt_vp.get_texture())
 	_shape_moving()
 
 
@@ -417,8 +411,15 @@ func take_still() -> void:
 	_still_cam.size = 2.0 * half
 	_still_cam.far = 2.0 * deep
 	_still_cam.transform = Transform3D(b, c + b.z * deep)
+	# this picture keeps how high things are, not how deep: what is nearer to the sun, on each of its rays, is higher
+	var tall: Vector2 = place.tallness()
 	_m0 = sun_matrix(b, c, Vector2(half, half), deep)
-	Easel.shine({"k_in": _m0, "k_out": _m0.inverse()})
+	for k in 3:
+		_m0[k].z = 1.0 / (tall.y - tall.x) if k == 2 else 0.0
+	_m0.w.z = -tall.x / (tall.y - tall.x)
+	var steep: float = STEEP * (tall.y - tall.x)
+	Easel.shine({"k_in": _m0, "k_out": _m0.inverse(), "k_melt": steep})
+	(_melt_rect.material as ShaderMaterial).set_shader_parameter("steep", steep)
 	var m: ShaderMaterial = _above_rect.material as ShaderMaterial
 	_above_vp.size = place.above_size
 	_above_rect.size = Vector2(place.above_size)
@@ -429,10 +430,10 @@ func take_still() -> void:
 	m.set_shader_parameter("frame", g[0].get_shader_parameter("frame"))
 	m.set_shader_parameter("frame_above", g[0].get_shader_parameter("frame_above"))
 	var w: float = 2.0 * half
-	m.set_shader_parameter("soft", Vector4(0.17 / w, 3.2 * half * 0.085 / w, 0.035 / w, float(still_size)))
+	m.set_shader_parameter("soft", Vector4(0.17 / w, (tall.y - tall.x) / (float(s[2]) / Vector3(s[0], s[1], s[2]).length()) * 0.085 / w, 0.035 / w, float(still_size)))
 	m.set_shader_parameter("level", place.levels)
 	_still_vp.size = Vector2i(still_size, still_size)
-	for v: SubViewport in [_still_vp, _pair_vp, _patch_vp, _above_vp]:
+	for v: SubViewport in [_still_vp, _melt_vp, _above_vp]:
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE
 	place.throw_shade(true)
 	_still_age = 0
@@ -500,7 +501,6 @@ func _process(delta: float) -> void:
 		_tell("r3_m1", m1)
 		# from the picture of the still ones to this one, a little nearer to the sun, so that nothing shades itself
 		var m10: Projection = m1 * _m0.inverse()
-		m10.w += m10.z * 0.0012
 		m10.w.z -= 0.0015
 		_tell("r3_m10", m10)
 		# the same on the ground itself, without the room for the tall

@@ -76,7 +76,7 @@ void vertex() {
 	v_w = w;
 	v_n = NORMAL.xzy;
 	v_d = CUSTOM0;
-	v_a = vec4(at_still(w + NORMAL.xzy * 0.035) - vec3(0.0, 0.0, 0.0012), 0.0);
+	v_a = vec4(at_still(w + NORMAL.xzy * 0.035), 0.0);
 #else
 	v_w = w.xy;
 #endif

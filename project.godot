@@ -184,10 +184,6 @@ r3_m10={
 "type": "mat4",
 "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
 }
-r3_patch={
-"type": "sampler2D",
-"value": ""
-}
 r3_shadow0={
 "type": "sampler2D",
 "value": ""

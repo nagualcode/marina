@@ -19,7 +19,7 @@ varying mediump vec4 v_n;       // which way it faces; what comes from below is 
 #define BATHE(W, N) { \
 	highp vec3 e_ = CAMERA_POSITION_WORLD.xzy - (W), u_ = e_ * inversesqrt(dot(e_, e_)), o_ = (W) + (N) * 0.035; \
 	highp vec4 t_ = r3_env; \
-	v_a = vec4(at_still(o_) - vec3(0.0, 0.0, 0.0012), clouds(1.0, (W).xy * 0.021 + t_.z * vec2(0.006, 0.0025))); \
+	v_a = vec4(at_still(o_), clouds(1.0, (W).xy * 0.021 + t_.z * vec2(0.006, 0.0025))); \
 	v_b = vec4((r3_m1 * vec4(o_, 1.0)).xyz - vec3(0.0, 0.0, 0.0015), (dot(e_, TO_EYE) - t_.x) * k_far); \
 	v_v = vec4(u_, dot(u_, CEILING)); \
 	v_h = vec4(normalize(k_sun + u_), (W).z); \
@@ -28,7 +28,7 @@ varying mediump vec4 v_n;       // which way it faces; what comes from below is 
 #define BATHE(W, N) { \
 	highp vec3 e_ = CAMERA_POSITION_WORLD.xzy - (W), u_ = e_ * inversesqrt(dot(e_, e_)); \
 	highp vec4 t_ = r3_env; \
-	v_a = vec4(at_still((W) + (N) * 0.035) - vec3(0.0, 0.0, 0.0012), (W).x * 0.021 + t_.z * 0.006); \
+	v_a = vec4(at_still((W) + (N) * 0.035), (W).x * 0.021 + t_.z * 0.006); \
 	v_b = vec4(at_soft(W), (W).y * 0.021 + t_.z * 0.0025, (dot(e_, TO_EYE) - t_.x) * k_far); \
 	v_v = vec4(u_, dot(u_, CEILING)); \
 	v_h = vec4(normalize(k_sun + u_), (W).z); \
@@ -41,7 +41,7 @@ highp vec3 v_where() {
 #ifdef STUDIO
 	return (k_out * vec4(v_a.xy, v_a.z + 0.0022, 1.0)).xyz;
 #else
-	return (k_out * vec4(v_a.xy, v_a.z + 0.0012, 1.0)).xyz;
+	return (k_out * vec4(v_a.xyz, 1.0)).xyz;
 #endif
 }
 #endif

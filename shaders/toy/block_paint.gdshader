@@ -22,7 +22,7 @@ void vertex() {
 	mediump vec3 n = NORMAL.xzy;
 	if (CUSTOM0.w > 0.002) w.xy += breeze(w.xy) * (CUSTOM0.w * CUSTOM0.w * 4.0);
 	highp vec4 t = r3_env;
-	v_a = vec4(at_still(w + n * 0.035) - vec3(0.0, 0.0, 0.0012), w.x * 0.021 + t.z * 0.006);
+	v_a = vec4(at_still(w + n * 0.035), w.x * 0.021 + t.z * 0.006);
 	v_b = vec4(at_soft(w), w.y * 0.021 + t.z * 0.0025, 0.0);
 	// the half of a ball that the camera sees, laid flat
 	highp vec3 f = vec3((n.x - n.y) * 0.70710678, dot(n, vec3(-0.44194174, -0.44194174, 0.78062475)), dot(n, TO_EYE)), q = floor(CUSTOM0.xyz * 255.0 + 0.5) * 16.0;

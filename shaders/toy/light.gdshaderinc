@@ -6,7 +6,7 @@
 // A phone paints a million dots sixty times a second, so each one is left with very few sums:
 // - what changes slowly over a surface is worked out at its corners and carried to the dots (bathe.gdshaderinc);
 // - places travel in full precision, colours and directions in half of it (mediump);
-// - a small picture says beforehand which patches of the shadows are all light or all shade: only an edge looks closer;
+// - the still shadows are melted beforehand, in such a way that one look is as good as sixteen;
 // - THE GLOBAL VALUES (r3_*) ARE READ ONLY AT THE CORNERS: the engine keeps them in a picture, and each one that a
 //   fragment() mentions is one more look for every dot. What a dot needs comes from its material (k_*, the same in the
 //   world and in the photo studios; Easel hands them out) or from its corners.
@@ -31,8 +31,9 @@ uniform mediump vec4 k_day = vec4(0.7052, 0.6396, 0.5248, 0.0);   // the sun
 uniform mediump vec4 k_ceil = vec4(0.5151, 0.5483, 0.6165, 0.11); // the ceiling the varnish mirrors, and how much of it an edge catches
 uniform mediump vec4 k_haze = vec4(0.6, 0.7, 0.8, 0.0);           // the haze, and what it is at its most
 uniform highp float k_far = 0.02;                                   // how fast it grows
-uniform highp mat4 k_in = mat4(1.0);     // from the world to the picture of the still shadows (in a studio: to its only one)
+uniform highp mat4 k_in = mat4(1.0);     // from the world to the picture of the still shadows, and to how high (in a studio: to its only one, and to how deep)
 uniform highp mat4 k_out = mat4(1.0);    // and back
+uniform highp float k_melt = 100.0;      // how tall the place is, in steps so small that nobody sees a shadow in one of them
 #ifdef LAMPS
 uniform int k_lamps = 0;                 // how many lamps there are; where they are and how far they reach; their colours
 uniform highp vec4 k_lamp[8];
@@ -44,8 +45,7 @@ uniform mediump float k_shade = 0.0;     // how dark the shadows are
 uniform highp sampler2D k_shadow : filter_nearest, repeat_disable, hint_default_white;
 #endif
 #ifdef STILL
-global uniform highp sampler2D r3_shadow0 : filter_nearest, repeat_disable;
-global uniform highp sampler2D r3_patch : filter_nearest, repeat_disable;
+global uniform highp sampler2D r3_shadow0 : filter_linear, repeat_disable;
 #endif
 #ifdef MOVES
 global uniform highp sampler2D r3_shadow1 : filter_nearest, repeat_disable;
@@ -64,7 +64,7 @@ const mediump vec3 TO_EYE = vec3(0.55198, 0.55198, 0.625);         // from the g
 const mediump vec3 CEILING = vec3(-0.2774, 0.3566, 0.8916);        // where the bright ceiling is
 
 // ---------- shadows ----------
-// depth travels in ordinary pictures: two bytes for each measure
+// how deep or how high travels in ordinary pictures: two bytes for each measure (what lies between two dots is still right: it is a sum)
 const highp vec2 BYTES = vec2(1.0, 0.00392156863);
 highp vec3 pack_depth(highp float z) {
 	highp float v = clamp(z, 0.0, 0.99998) * 255.0, a = floor(v);
@@ -72,33 +72,14 @@ highp vec3 pack_depth(highp float z) {
 }
 
 #ifdef STILL
-// the picture of the still shadows keeps two neighbours in every dot, so six looks make a soft edge three dots wide
-mediump float still_edge(highp vec3 q) {
-	highp float n = float(textureSize(r3_shadow0, 0).x), d = 1.0 / n;
-	highp vec2 p = q.xy * n - vec2(1.5, 1.0), k = floor(p);
-	mediump vec2 f = p - k;
-	mediump float s = 0.0, w = 1.0 - f.y;
-	p = (k + 0.5) * d;
-	for (int j = 0; j < 3; j++) {
-		highp vec4 t = textureLod(r3_shadow0, p, 0.0);
-		s += w * (step(q.z, dot(t.xy, BYTES)) * (1.0 - f.x) + step(q.z, dot(t.zw, BYTES)));
-		t = textureLod(r3_shadow0, vec2(p.x + 2.0 * d, p.y), 0.0);
-		s += w * (step(q.z, dot(t.xy, BYTES)) + step(q.z, dot(t.zw, BYTES)) * f.x);
-		p.y += d;
-		w = j == 0 ? 1.0 : f.y;
-	}
-	return s * 0.1666667;
-}
-// Everything in a patch of eight by eight dots (and two around it) lies behind a plane, kept in the left half of r3_patch:
-// how deep its middle is (2), how it leans (2). In the right half, how deep the deepest of it is (patch.gdshader).
-const highp float LEAN = 0.032;
+// The picture of the still shadows keeps, for each ray of the sun, how high the first thing it meets is, how much of the sun
+// gets past its edge, and down to what height (melt_still.gdshader): one look is as good as sixteen.
+// q: where in it (2), how high (at_still)
 mediump float still_at(highp vec3 q) {
-	highp vec2 e = abs(q.xy - 0.5), u = q.xy * vec2(0.5, 1.0);
-	if (max(e.x, max(e.y, q.z * 0.49)) > 0.49) return 1.0;        // so far away that the picture does not reach it: in the sun
-	highp vec4 t = textureLod(r3_patch, u, 0.0);
-	if (q.z <= dot(t.xy, BYTES) + dot((t.zw - 0.498039216) * LEAN, fract(q.xy * float(textureSize(r3_patch, 0).y)) - 0.5)) return 1.0;
-	t = textureLod(r3_patch, u + vec2(0.5, 0.0), 0.0);
-	return q.z > dot(t.xy, BYTES) ? 0.0 : still_edge(q);
+	highp vec3 t = textureLod(r3_shadow0, q.xy, 0.0).rgb;
+	highp float h = q.z * k_melt + 0.5;
+	mediump vec2 up = clamp(vec2(h, h + 0.5) - t.xz * k_melt, 0.0, 1.0);
+	return max(up.x, up.y * t.y);
 }
 #endif
 
@@ -137,6 +118,8 @@ mediump float studio_sun(highp vec3 q) {
 #endif
 
 highp vec3 at_still(highp vec3 w) { return (k_in * vec4(w, 1.0)).xyz; }
+// what throws a still shadow is said to be a little lower than it is, so that nothing shades itself
+highp vec3 throws_still(highp vec3 w) { return pack_depth(at_still(w).z - 1.1667 / k_melt); }
 #ifdef SOFT
 // the shadows of what moves, on flat ground: one look
 mediump float soft_at(highp vec2 u) {
