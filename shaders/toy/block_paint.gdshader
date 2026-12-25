@@ -15,6 +15,11 @@ varying mediump float v_low;         // how much gets lost near the ground
 #ifdef LAMPS
 varying mediump vec3 v_lamp;
 #endif
+#ifdef FAR                           // (the haze of a city, that gathers over all that is far: what it makes of a tone y is v_p0 + y * (v_p1 + y * v_p2))
+varying mediump vec3 v_p0;
+varying mediump vec3 v_p1;
+varying mediump vec3 v_p2;
+#endif
 
 void vertex() {
 	highp vec3 w = VERTEX.xzy;
@@ -29,6 +34,17 @@ void vertex() {
 	v_low = COLOR.a * 0.4;
 #ifdef LAMPS
 	v_lamp = COLOR.rgb * COLOR.rgb * 2.0;
+#endif
+#ifdef FAR
+	// worked out for a dark tone, a middle one and a light one; the others follow the curve that goes through these
+	highp float haze = clamp(v_a.w, 0.0, 1.0);
+	const highp vec3 TONES = vec3(0.04, 0.42, 0.9);
+	highp vec3 y0 = film(mix(unfilm(vec3(TONES.x)), k_haze.rgb, haze)), d1 = (film(mix(unfilm(vec3(TONES.y)), k_haze.rgb, haze)) - y0) / (TONES.y - TONES.x), d2 = (film(mix(unfilm(vec3(TONES.z)), k_haze.rgb, haze)) - y0) / (TONES.z - TONES.x);
+	d2 = (d2 - d1) / (TONES.z - TONES.y);
+	d1 -= d2 * (TONES.x + TONES.y);
+	v_p0 = y0 - TONES.x * (d1 + TONES.x * d2);
+	v_p1 = d1;
+	v_p2 = d2;
 #endif
 	VERTEX = (VIEW_MATRIX * vec4(w.xzy, 1.0)).xyz;
 	NORMAL = vec3(0.0, 0.0, 1.0);
@@ -46,6 +62,10 @@ void fragment() {
 #ifdef LAMPS
 	if (v_lamp.r + v_lamp.g + v_lamp.b > 0.004) y = film(unfilm(y) + v_lamp);
 #endif
+#ifdef FAR
+	if (v_a.w > 0.0) y = v_p0 + y * (v_p1 + y * v_p2);
+#else
 	if (v_a.w > 0.0) y = film(mix(unfilm(y), k_haze.rgb, v_a.w));
+#endif
 	ALBEDO = y;
 }

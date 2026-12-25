@@ -49,6 +49,7 @@ static func chapter_of(place: String) -> int:
 ## d: what the hand gave back when it opened the place (f_open in nativo/src/mao.cpp)
 static func from(place: String, d: Dictionary) -> PlaceArt:
 	var a: PlaceArt = PlaceArt.new()
+	var hazy: bool = float(d["light"]["fog"][2]) > 0.25
 	a.key = place
 	a.name = place.capitalize().replace(" ", "")
 	a.size = Vector2(d["W"], d["H"])
@@ -67,12 +68,15 @@ static func from(place: String, d: Dictionary) -> PlaceArt:
 		a.heights_size = Vector3i(int(h["W"]), int(h["H"]), int(h["R"]))
 		a.heights = h["z"]
 	a._still = a._shelf("Still")
+	a._still.far = hazy
 	a._stand(a._still, d)
 	if (d["glows"] as PackedFloat32Array).size() > 0:
 		a._still.add_child(Easel.glows(d["glows"]))
 	a._calm = a._shelf("Calm")
+	a._calm.far = hazy
 	a._stand(a._calm, d["calm"])
 	a._letters = a._shelf("Words")
+	a._letters.far = hazy
 	a._ground(d)
 	for k in int(d["parts"]):
 		var m: LiveBody = LiveBody.new()
@@ -134,6 +138,7 @@ class Shelf extends Node3D:
 	var _reaches: PackedFloat32Array = PackedFloat32Array()      ## six numbers for each cell: how far it goes on the camera's axes
 	var _seen: PackedInt32Array = PackedInt32Array()
 
+	var far: bool = false                                       ## a thick haze gathers over what is far (cities, seen from their roofs)
 	var _chart: ImageTexture = null                             ## how each paint of the plain things looks (nativo/src/tintas.cpp)
 	var _paints: Dictionary = {}
 
@@ -160,7 +165,7 @@ class Shelf extends Node3D:
 		if not kind.begins_with("paint"):
 			return PlaceArt._block_material(kind)
 		if not _paints.has(kind):
-			var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/block_paint", "LAMPS" if kind.contains("lamps") else "")
+			var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/block_paint", (("LAMPS " if kind.contains("lamps") else "") + ("FAR" if far else "")).strip_edges())
 			m.set_shader_parameter("paints", _chart)
 			m.render_priority = PlaceArt.UNDER if kind.ends_with("_under") else int(PlaceArt.TURN["block_paint"])
 			_paints[kind] = m
