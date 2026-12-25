@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [cpp]
-    paths: ["nativo/src/**", "nativo/gerado/**", "nativo/compila.sh", ".github/workflows/desenho.yml"]
+    paths: ["html/fonte/*.js", "nativo/**", "!nativo/bin/**", ".github/workflows/desenho.yml"]
 
 concurrency:
   group: desenho-${{ github.ref }}
@@ -31,10 +31,14 @@ jobs:
         with:
           name: biblioteca-macos
           path: nativo/bin/libmarina.macos.dylib
-      # num processador ARM de verdade, como o dos celulares
+      # num processador ARM de verdade, como o dos celulares: desenha tudo em JavaScript e em C++ e compara número por número
+      - name: Prova
+        run: |
+          (cd nativo/conversor && npm install --silent)
+          nativo/conversor/prova.sh
       - name: Testes no Mac
         run: |
-          curl -fsSL --retry 4 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_macos.universal.zip"
+          curl -fsSL --retry 4 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_macos.arm64.zip"
           unzip -q /tmp/godot.zip -d /tmp
           godot=/tmp/Godot.app/Contents/MacOS/Godot
           "$godot" --headless --path . --import
@@ -45,6 +49,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: O C++ guardado é mesmo o destes desenhos?
+        run: |
+          (cd nativo/conversor && npm install --silent)
+          node nativo/conversor/conversor.mjs
+          git diff --stat --exit-code nativo/gerado || { echo "Os desenhos mudaram: rode node nativo/conversor/conversor.mjs"; exit 1; }
       - name: Compila para Linux e Android
         run: |
           nativo/compila.sh linux

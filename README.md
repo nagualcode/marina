@@ -38,21 +38,32 @@ Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimso
 
 ## De onde vem a arte
 
-Nenhuma imagem ou modelo foi feito à mão: tudo nasce de código, o mesmo que desenha a versão HTML.
+Nenhuma imagem ou modelo foi feito à mão, e nenhum vem pronto no aplicativo: **tudo é desenhado por código, no próprio aparelho**, com a mesma mão que desenha a versão HTML.
 
-1. **Estúdio** (`tools/art_baker/`): abre a versão HTML com um "gravador" dentro da caneta 3D e transforma cada desenho em malhas e filmes de animação. O último passo de cada lugar (`lean.py`) junta o que pode ser desenhado de uma vez só: a mesma imagem, com um terço dos pedidos à placa de vídeo.
-2. **Importador** (`tools/art_import/`): grava recursos nativos do Godot em `res://art` (lugares, elenco, objetos, páginas, cenários dos desafios). `signs.tscn` desenha a folha única de onde saem todos os sinais, painéis e botões da interface.
-3. **No jogo**: `scripts/art/` monta tudo, e `shaders/toy/` dá a luz de brinquedo, o vinil, as texturas, a água, as sombras macias e a lente de miniatura.
+1. **Os desenhos** ficam em `html/fonte/` (`people3.js`, `prop3.js`, `urb3.js`, `land3.js`…). É ali que se muda uma árvore, um rosto, uma rua: a página e o aplicativo mudam juntos.
+2. **O conversor** (`nativo/conversor/`) transforma esses desenhos em C++ (`nativo/gerado/`, que ninguém edita à mão). `nativo/cenas.js` e `nativo/mundo.js` dizem o que o aplicativo pede: um personagem numa pose, um objeto, uma página, um lugar inteiro.
+3. **A biblioteca** (`nativo/src/`) junta isso com a caneta 3D e conversa com o Godot. O que se move vira uma malha só por pessoa, redesenhada a cada quadro; o que está parado é juntado uma vez, na chegada ao lugar.
+4. **No jogo**, `scripts/art/easel.gd` (o cavalete) pede os desenhos à biblioteca, e `shaders/toy/` dá a luz de brinquedo, o vinil, as texturas, a água, as sombras macias e a lente de miniatura.
 
-Para refazer um lugar depois de mudar o desenho em `tools/art_baker/web/marina.html` (precisa de Python 3 com `numpy`, `Pillow` e `playwright`, e do Google Chrome; outro navegador, com `CHROME=/caminho`):
+Mudou um desenho? Converta, confira e compile (precisa de Node, `clang++` e, para o Android, do NDK):
 
 ```bash
-cd tools/art_baker
-python3 page.py web/marina.html /tmp/estudio.html
-python3 places.py /tmp/estudio.html vila          # actors.py, toys.py e pages.py funcionam do mesmo jeito
-python3 lean.py vila                              # só para lugares
-cd ../..
-godot --headless --path . res://tools/art_import/import_art.tscn -- vila
+(cd nativo/conversor && npm install)      # só na primeira vez
+node nativo/conversor/conversor.mjs       # html/fonte → nativo/gerado
+nativo/conversor/prova.sh                 # desenha tudo em JavaScript e em C++ e compara número por número
+nativo/compila.sh                         # a biblioteca do editor, no Mac ou no Linux
+nativo/compila.sh android                 # as dos aparelhos (arm64 e arm32)
+```
+
+As bibliotecas prontas ficam em `nativo/bin/`, então quem só clona o projeto não precisa compilar nada. **Actions > Biblioteca de desenho** compila todas de uma vez, inclusive a do Mac.
+
+As únicas imagens guardadas são fotografias que o próprio jogo tira dos seus desenhos (`tools/photos/`): os retratos dos diálogos, os itens da mochila, as maquetes do mapa, a toalha do livro (`art/photos/`, `art/tex/`) e a folha única de onde saem os sinais, painéis e botões da interface. Para tirar de novo:
+
+```bash
+# precisa de uma tela; num servidor, com xvfb-run na frente. Os .py usam numpy, OpenCV e Pillow
+godot --rendering-driver opengl3 --path . res://tools/photos/photos.tscn && python3 tools/photos/photos.py   # retratos, itens e maquetes
+godot --rendering-driver opengl3 --path . res://tools/photos/mesa.tscn && python3 tools/photos/mesa.py       # a toalha do livro
+godot --rendering-driver opengl3 --path . res://tools/photos/signs.tscn                                      # sinais, painéis e botões
 ```
 
 ## Como ele se mantém leve
@@ -70,7 +81,7 @@ godot --headless --path . res://tools/art_import/import_art.tscn -- vila
 
 Ela nasce de `html/fonte/`:
 
-- os **desenhos** (`people3.js`, `prop3.js`, `urb3.js`…) são os mesmos que o estúdio transforma na arte do Godot;
+- os **desenhos** (`people3.js`, `prop3.js`, `urb3.js`…) são os mesmos que o conversor transforma na biblioteca do aplicativo;
 - as **histórias dos capítulos 4 e 5**, os mapas, os nomes e as traduções vêm direto dos scripts do Godot (`gerar.py` e `gd2js.py`): quem muda uma fala lá muda aqui também;
 - as **músicas** são tocadas ao vivo, das mesmas partituras e com os mesmos sons do `nostalgia.sf2`. Uma oficina em segundo plano (`audio.js`) toca meio segundo de cada vez, com a sala, o eco e a fita do estúdio, e `tools/html/volume.py` acerta cada música com a gravação do aplicativo.
 
@@ -114,7 +125,7 @@ A cada push em `main` ou `graficos-ricos`, o workflow **APK Android** roda os te
 
 Um APK só serve para celular, tablet e televisão: `arm64-v8a` e `armeabi-v7a`. O emulador leva um APK só dele (`x86_64`), que não é guardado.
 
-Antes de empacotar, `tools/ci/espreme.py` comprime a arte de novo, sem perda. A pasta `publish_assets/` (material da loja) tem um `.gdignore`, para não entrar no jogo.
+A biblioteca de desenho é compilada ali mesmo, da fonte, e as notas soltas são comprimidas de novo, sem perda (`tools/ci/espreme.py`). A pasta `publish_assets/` (material da loja) tem um `.gdignore`, para não entrar no jogo.
 
 **Assinatura.** Sem configuração, cada APK sai com uma chave de teste nova: desinstale a versão anterior antes de instalar a seguinte. Para usar a sua chave, crie estes segredos em *Settings > Secrets and variables > Actions*:
 
@@ -160,8 +171,10 @@ python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto                 # os v�
 ```
 
 ## Estrutura
-- `art/`: a arte pronta, em recursos nativos do Godot
-- `scripts/art/`: lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
+- `html/fonte/`: os desenhos, e o resto da versão HTML
+- `nativo/`: o conversor dos desenhos para C++, a biblioteca e as versões compiladas
+- `art/`: as fotografias e texturas que o jogo guarda
+- `scripts/art/`: o cavalete, lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
 - `scripts/core/`: `game_state.gd`, `i18n.gd`, `pace_manager.gd` (qualidade adaptativa e medidas da tela), `pilot.gd` (controles)
 - `scripts/world/`: `world_scene.gd`, a janela do mundo com a lente de miniatura, câmera, elenco e objetos de cada lugar, efeitos
 - `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`, `ch4_story.gd` (a prova de natação está em `scripts/world/swim_race.gd`), `ch5_story.gd` (a dança das estátuas está em `scripts/world/statue_dance.gd`)
@@ -173,4 +186,4 @@ python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto                 # os v�
 - `data/i18n/translations.json`: as quatro línguas
 - `LICENCAS.txt`: licenças do motor e das letras, que vão dentro do aplicativo (`tools/licencas.gd` refaz o arquivo)
 - `tests/`: suíte automática
-- `tools/`: estúdio de arte, importador, visualizadores, robô, capturas e scripts do GitHub Actions
+- `tools/`: fotografias, visualizadores, robô, capturas e scripts do GitHub Actions

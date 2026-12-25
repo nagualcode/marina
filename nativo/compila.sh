@@ -27,7 +27,7 @@ faz() { # nome, saida, compilador, opções para compilar… -- opções para ju
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find "$aqui/src" "$aqui/gerado" -name '*.hpp' -newer "$o" -print -quit)" ]; then printf '%s\0%s\0' "$f" "$o"; fi
   done > "$pasta/falta"
   export CXX_="$cxx" OPC_="$(printf '%q ' "${comuns[@]}" ${antes[@]+"${antes[@]}"})"
-  xargs -0 -P "$nucleos" -n 2 bash -c 'eval "$CXX_ $OPC_ -c \"\$1\" -o \"\$2.tmp\"" && mv "$2.tmp" "$2"' _ < "$pasta/falta"
+  if [ -s "$pasta/falta" ]; then xargs -0 -P "$nucleos" -n 2 bash -c 'eval "$CXX_ $OPC_ -c \"\$1\" -o \"\$2.tmp\"" && mv "$2.tmp" "$2"' _ < "$pasta/falta"; fi
   "$cxx" "${lista[@]}" ${antes[@]+"${antes[@]}"} -shared -o "$saida" ${depois[@]+"${depois[@]}"}
   ls -l "$saida" | awk '{printf "%s  %.1f MB\n", $NF, $5 / 1048576}'
 }
