@@ -71,7 +71,7 @@ func _painted(m: ShaderMaterial) -> Shader:
 ## how it is painted where there are lamps
 func by_night(m: ShaderMaterial) -> Shader:
 	var q: Array = _sunny[m]
-	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/ground_look", "toy/ground_look_edge", "toy/block_paint", "toy/block_walls", "toy/block_stone"] else "LAMPS"))
+	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/ground_look", "toy/ground_look_edge", "toy/block_paint", "toy/block_leaf", "toy/block_walls", "toy/block_stone"] else "LAMPS"))
 
 
 func _init() -> void:
@@ -306,6 +306,24 @@ func _teach(words: Array) -> void:
 			for k in v.size():
 				v[k] *= fit
 			hand.teach(w, v, a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_INDEX])
+
+
+var _leaves: Dictionary = {}
+
+## the creases of a ball of leaves, for each way out of its middle (tools/folhas.gd): "leaf" or, in autumn, "fall"
+func leaves(n: String) -> Cubemap:
+	if not _leaves.has(n):
+		var strip: Image = load("res://art/tex/%s.res" % n)
+		var side: int = strip.get_width()
+		var sides: Array[Image] = []
+		for k in 6:
+			var i: Image = strip.get_region(Rect2i(0, k * side, side, side))
+			i.generate_mipmaps()
+			sides.append(i)
+		var c: Cubemap = Cubemap.new()
+		c.create_from_images(sides)
+		_leaves[n] = c
+	return _leaves[n] as Cubemap
 
 
 # ---------- meshes ----------

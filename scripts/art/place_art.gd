@@ -9,7 +9,7 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last. (All that is painted the same way goes
 ## together: changing paints takes the processor longer than a drawing.)
-const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_walls": 2, "block_stone": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
+const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_leaf": 2, "block_walls": 2, "block_stone": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
 const UNDER: int = 6                       ## and after all that, what lies under the ground
 
 var key: String = ""
@@ -162,12 +162,16 @@ class Shelf extends Node3D:
 		tell(flags)
 
 	func _material_of(kind: String) -> ShaderMaterial:
-		if not kind.begins_with("paint"):
+		var way: String = "block_" + kind.get_slice("_", 0)
+		if way != "block_paint" and way != "block_leaf":
 			return PlaceArt._block_material(kind)
 		if not _paints.has(kind):
-			var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/block_paint", (("LAMPS " if kind.contains("lamps") else "") + ("FAR" if far else "")).strip_edges())
+			var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + way, (("LAMPS " if kind.contains("lamps") else "") + ("FAR" if far else "")).strip_edges())
 			m.set_shader_parameter("paints", _chart)
-			m.render_priority = PlaceArt.UNDER if kind.ends_with("_under") else int(PlaceArt.TURN["block_paint"])
+			if way == "block_leaf":
+				m.set_shader_parameter("green", Easel.leaves("leaf"))
+				m.set_shader_parameter("fall", Easel.leaves("fall"))
+			m.render_priority = PlaceArt.UNDER if kind.ends_with("_under") else int(PlaceArt.TURN[way])
 			_paints[kind] = m
 		return _paints[kind] as ShaderMaterial
 
