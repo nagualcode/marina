@@ -76,7 +76,7 @@ static gd::V f_open(Args a, int n) { passo(nullptr); sinais(n > 2 ? a[2] : nullp
 static gd::V f_flags(Args a, int n) { sinais(n > 0 ? a[0] : nullptr, true); std::fill(vivas.begin(), vivas.end(), uint8_t(0)); gd::V d = gd::mapa(); gd::poe(d, "light", gd::de(p_luz({}))); gd::poe(d, "grid", gd::de(p_grade({}))); acordou = false; acalma(); gd::poe(d, "calm", calma(false)); memory_frame(); return d; }
 static gd::V f_calm(Args, int) { acordou = false; acalma(); gd::V d = calma(false); memory_frame(); return d; }
 static gd::V f_grid(Args a, int n) { if (n > 0) sinais(a[0], true); gd::V d = gd::de(p_grade({})); memory_frame(); return d; }
-static gd::V f_mould(Args a, int) { Pedaco P; molde(int(gd::num(a[0])), P); return superficie(P); }
+static gd::V f_mould(Args a, int) { int k = int(gd::num(a[0])); if (k < 0 || k >= int(formas.size())) return gd::V(); Pedaco P; molde(k, P); return superficie(P); }
 static gd::V f_mould_name(Args a, int) { return gd::de(caneta_nome(int(gd::num(a[0])))); }
 // something of the place is shaken, turned or hurried by name; where it stands
 static gd::V f_stir(Args a, int n) { std::string k = gd::texto(a[0]); double t = n > 1 ? gd::num(a[1]) : 0, x = n > 2 ? gd::num(a[2]) : 0, y = n > 3 ? gd::num(a[3]) : 0; p_mexe({strv(k.c_str()), n > 1 && gd::tipo(a[1]) ? nv(t) : U, n > 2 ? nv(x) : U, nv(y)}); memory_frame(); return gd::V(); }

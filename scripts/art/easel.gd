@@ -205,10 +205,31 @@ static func fill(m: ArrayMesh, surfaces: Array, materials: Callable) -> void:
 func mould(k: int) -> ArrayMesh:
 	if not _moulds.has(k):
 		var m: ArrayMesh = ArrayMesh.new()
-		m.set("_surfaces", [hand.mould(k)])
+		var s: Dictionary = hand.mould(k)
+		m.set("_surfaces", [s])
+		if (s.get("lods", []) as Array).is_empty() and int(s["index_count"]) >= 270:
+			s["lods"] = _lighter(m)
+			m.set("_surfaces", [s])
 		m.resource_name = str(hand.mould_name(k))
 		_moulds[k] = m
 	return _moulds[k] as ArrayMesh
+
+
+## balls, posts and boxes have coarser cuts of their own; for the other moulds the engine makes them
+static func _lighter(m: ArrayMesh) -> Array:
+	var im: ImporterMesh = ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(0))
+	im.generate_lods(60.0, 25.0, [])
+	var out: Array = []
+	for k in im.get_surface_lod_count(0):
+		var idx: PackedInt32Array = im.get_surface_lod_indices(0, k)
+		var b: PackedByteArray = PackedByteArray()
+		b.resize(idx.size() * 2)
+		for i in idx.size():
+			b.encode_u16(i * 2, idx[i])
+		out.append(im.get_surface_lod_size(0, k))
+		out.append(b)
+	return out
 
 
 ## the material of what never moves by itself: one for all of them
