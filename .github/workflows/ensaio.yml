@@ -10,7 +10,35 @@ env:
   GODOT: "4.8"
   GH_TOKEN: ${{ github.token }}
 jobs:
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - id: guardado
+        uses: actions/cache@v4
+        with:
+          path: motor
+          key: motor-ensaio-x86_64-${{ hashFiles('nativo/motor/**') }}
+      - uses: actions/setup-java@v5
+        if: steps.guardado.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-python@v6
+        if: steps.guardado.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      - if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          pip install -q scons zstandard
+          nativo/motor/compila.sh x86_64 motor
+      - uses: actions/upload-artifact@v7
+        with:
+          name: motor-x86_64
+          path: motor
   som:
+    needs: motor
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
@@ -40,10 +68,10 @@ jobs:
       - name: Importa
         run: ~/godot/godot --headless --path . --import > /dev/null 2>&1
       - name: Motor
-        run: |
-          mkdir -p /tmp/motor
-          gh run download "$(cat ensaio_motor.txt)" -n motor-x86_64 -D /tmp/motor || true
-          ls -R /tmp/motor | head
+        uses: actions/download-artifact@v5
+        with:
+          name: motor-x86_64
+          path: /tmp/motor
       - name: APK do emulador
         run: |
           mkdir -p builds

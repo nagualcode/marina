@@ -8,6 +8,7 @@ adb install -r "$apk" || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size 540x1200; adb shell wm density 210
 adb shell getevent -pl > "$pasta/teclados.txt"
+adb shell cmd media_session volume --stream 3 --set 15
 adb logcat -c
 marca() { echo "$(date +%s.%N) $1" | tee -a "$pasta/marcas.txt"; }
 adb shell dumpsys media.audio_flinger > "$pasta/flinger0.txt"
@@ -30,6 +31,7 @@ adb exec-out screencap -p > "$pasta/1.png"
 ev=$(awk '/^add device/ {d=$4} /KEY_DOWN / {if (!f) {f=1; print d}}' "$pasta/teclados.txt")
 echo "teclado: $ev"
 segura() { adb shell "sendevent $ev 1 $1 1; sendevent $ev 0 0 0; sleep $2; sendevent $ev 1 $1 0; sendevent $ev 0 0 0"; }
+(sleep 30; adb shell "top -H -b -n 3 -d 3 -m 14" > "$pasta/top_andando.txt") &
 for r in $(seq 14); do segura 108 1.4; segura 106 1.2; segura 103 1.4; segura 105 1.2; done   # baixo, direita, cima, esquerda
 marca parou
 adb shell dumpsys media.audio_flinger > "$pasta/flinger2.txt"
