@@ -1,8 +1,11 @@
 // What somebody drawn afresh looks like once it is known where they are (shared by live.gdshader, live_skin.gdshader…).
 void fragment() {
+#ifdef STUDIO
 	if (v_shadow > 0.5) {
 		ALBEDO = to_bytes(pack_depth(v_a.z));
-	} else {
+	} else
+#endif
+	{
 		mediump vec3 N = normalize(v_n.xyz);
 #ifndef SKIN
 		mediump float sh = v_sunny(N);

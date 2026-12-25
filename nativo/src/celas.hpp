@@ -5,5 +5,6 @@
 #include "bandeja.hpp"
 struct Cela : Pedaco { std::string quando; float vento = 0, de[3] = {1e9f, 1e9f, 1e9f}, ate[3] = {-1e9f, -1e9f, -1e9f}; };      // material: 0 plain, 1 skin, 2 walls, 3 glass; at which moments of the story it is there; how much the wind moves it; how far it goes to the right, up and towards the eye
 void celas(const Linha* L, size_t n, const std::string& quando, bool paredes, double ponto, std::vector<Cela>& out);     // ponto: how many tiles a dot of the screen takes at the usual distance
+void celas_esquece(size_t desde);        // the moulds from this one on are no longer what they were
 // look: what the camera looks at (x, y), half of what it sees (across, up), how far it stands. limites: de, ate of each cell. True when the ones to be drawn are not the same any more
 bool olha(const float* look, const float* limites, size_t n, int32_t* vistas);

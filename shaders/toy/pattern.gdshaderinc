@@ -32,7 +32,6 @@ mediump vec3 wall(mediump vec3 a, int p, mediump vec3 N, highp vec3 W0, highp ve
 		highp float n = max(1.0, floor(W / (p == 10 ? 0.62 : 0.70) + 0.35)), m = max(1.0, floor(H / 0.72 + 0.4));
 		highp float cw = W / n, ch = H / m, iu = floor(u / cw), iv = floor(v / ch);
 		mediump float xs = u - (iu + 0.5) * cw, x = abs(xs), y = v - iv * ch, c = ch, hw = 0.128, z0 = 0.13, z1 = c - 0.15;
-		highp float h = hsh(vec3(iu, iv, S.x * 3.1 + S.z * 1.7 + (sd ? 5.0 : 0.0)));
 		mediump vec3 st = p == 10 ? a * 1.13 : vec3(0.83, 0.71, 0.53);
 		mediump float far = 1.0 - smoothstep(0.012, 0.035, wv);
 		if (p == 10) {
@@ -49,6 +48,8 @@ mediump vec3 wall(mediump vec3 a, int p, mediump vec3 N, highp vec3 W0, highp ve
 			a = mix(a, st, q);
 			a *= 1.0 - 0.16 * IN(y - c + 0.09, wv) * IN(c - 0.05 - y, wv);
 		}
+		if (x > hw + 0.07 + wu || y < z0 - 0.035 - wv || y > z1 + 0.05 + wv) return a;         // half of a wall is only wall
+		highp float h = hsh(vec3(iu, iv, S.x * 3.1 + S.z * 1.7 + (sd ? 5.0 : 0.0)));
 		mediump float fy = IN(y - z0 + 0.035, wv) * IN(z1 + 0.05 - y, wv), fr = IN(hw + 0.045 - x, wu) * fy, gl = IN(hw - x, wu) * IN(y - z0, wv) * IN(z1 - y, wv);
 		a = mix(a, st * 1.06, fr);
 		a *= 1.0 - 0.3 * IN(x - hw - 0.045, wu) * IN(hw + 0.07 - x, wu) * fy * far;

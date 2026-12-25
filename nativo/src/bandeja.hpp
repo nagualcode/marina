@@ -10,7 +10,8 @@ struct Bandeja { std::vector<Cesto> cestos; std::vector<int16_t> onde; int vagas
   std::vector<Linha> antes; double derrete = 0, desde = -9; };                                                                       // what it was before its pose changed
 static const int LARGA = 64, NUMEROS = 20;                  // lines to a row of the table, numbers to a line
 void enche(Bandeja& b, const Linha* L, size_t n);        // lays the lines in the tray
-void refaz(const Bandeja& b, std::vector<Pedaco>& out);     // its mesh: up to four surfaces
+void refaz(const Bandeja& b, std::vector<Pedaco>& out, bool sombra);     // its mesh: up to four surfaces, and one more for the shadow it throws
+static const int SOMBRA = 4;                                 // the way of painting of what only throws a shadow
 void linha20(const Linha& L, float* q);                     // one line, as the table wants it
 // numbers as the engine packs them: half a float; triangles over few points and over many; which way of painting a line takes
 static inline uint16_t meio(float x) { uint32_t f; memcpy(&f, &x, 4); uint32_t s = (f >> 16) & 0x8000; int e = int((f >> 23) & 255) - 112; uint32_t m = f & 0x7FFFFF; if (e <= 0) { if (e < -10) return uint16_t(s); m |= 0x800000; uint32_t d = uint32_t(14 - e), r = m >> d; if ((m >> (d - 1)) & 1) r++; return uint16_t(s | r); } if (e >= 31) return uint16_t(s | 0x7C00); uint32_t r = s | uint32_t(e) << 10 | m >> 13; if (m & 0x1000) r++; return uint16_t(r); }

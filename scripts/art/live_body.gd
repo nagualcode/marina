@@ -11,6 +11,7 @@ var _last: int = -1
 var _first: int = -1                     ## where its lines begin in the table
 var _up: bool = false                    ## are they there now?
 var _kinds: PackedStringArray = PackedStringArray()     ## of each surface of its mesh
+var _dark: MeshInstance3D = null         ## what throws its shadow on the place: much simpler, and only the sun sees it
 
 
 ## kind: someone, thing, movers, air, page, set (see f_raise in nativo/src/mao.cpp)
@@ -20,11 +21,16 @@ func start(kind: String, what: String, opts: Dictionary = {}) -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not mesh is ArrayMesh:
 		mesh = ArrayMesh.new()
+	layers = 1
 	if studio != null:
 		opts["world"] = studio.world
-		layers = 1
-	else:
-		layers = 1 | ArtStage.MOVES
+	elif _dark == null:
+		_dark = MeshInstance3D.new()
+		_dark.name = "Dark"
+		_dark.mesh = ArrayMesh.new()
+		_dark.layers = ArtStage.MOVES
+		_dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_dark)
 	id = Easel.hand.raise(kind, what, opts) if Easel.hand != null else -1
 	Easel.take(self)
 
@@ -51,11 +57,21 @@ func wanted() -> bool:
 func take_shape(c: Dictionary) -> void:
 	if c.has("mesh"):
 		_kinds.clear()
+		var seen: Array = []
+		var dark: Array = []
 		for q: Dictionary in c["mesh"]:
+			if str(q["kind"]) == "shade":
+				dark.append(q)
+				continue
 			_kinds.append(str(q["kind"]))
-		Easel.fill(mesh as ArrayMesh, c["mesh"], material)
+			seen.append(q)
+		Easel.fill(mesh as ArrayMesh, seen, material)
+		if _dark != null:
+			Easel.fill(_dark.mesh as ArrayMesh, dark, Easel.shade_material)
 	if c.has("box"):
 		custom_aabb = c["box"]
+		if _dark != null:
+			_dark.custom_aabb = custom_aabb
 	if _first != int(c["first"]):
 		_first = int(c["first"])
 		_up = false
@@ -76,6 +92,8 @@ func show_up(on: bool) -> void:
 		return
 	_up = on
 	set_instance_shader_parameter("first", _first if on else -1)
+	if _dark != null:
+		_dark.set_instance_shader_parameter("first", _first if on else -1)
 
 
 func show_through() -> void:

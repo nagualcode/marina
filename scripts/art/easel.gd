@@ -343,6 +343,13 @@ func material(kind: String, ghost: bool = false) -> ShaderMaterial:
 	return _dress[k] as ShaderMaterial
 
 
+## of what throws the shadow of the living
+func shade_material(_kind: String) -> ShaderMaterial:
+	if not _dress.has("shade"):
+		_dress["shade"] = in_the_sun(ShaderMaterial.new(), "toy/shade_live")
+	return _dress["shade"] as ShaderMaterial
+
+
 ## surfaces come from the hand already packed the way the engine keeps them
 static func mesh_of(surfaces: Array, materials: Callable) -> ArrayMesh:
 	var m: ArrayMesh = ArrayMesh.new()

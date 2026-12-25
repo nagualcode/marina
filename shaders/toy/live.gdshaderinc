@@ -14,7 +14,9 @@ global uniform highp sampler2D r3_rows : filter_nearest, repeat_disable;
 instance uniform int first = -1;      // where their lines begin; before they have any, all of them read the first, which is nothing at all
 
 varying flat mediump vec4 v_c;       // colour, light of its own
-varying flat highp float v_shadow;   // are we taking the picture of the shadows?
+#ifdef STUDIO
+varying flat highp float v_shadow;   // are we taking the picture of the shadows? (in the world that is another mesh: shade_live.gdshader)
+#endif
 #ifdef SKIN
 varying highp vec3 v_w;              // where it is
 varying highp vec3 v_l;              // where on its own mould
@@ -40,20 +42,19 @@ void vertex() {
 #ifndef GLASS
 	if (abs(sw) > 0.01) w.xy += breeze((MODEL_MATRIX * vec4(r0.w, r2.w, r1.w, 1.0)).xz) * (sw > 0.0 ? sw : -sw * p.z * p.z);
 #endif
+#ifdef STUDIO
 	v_shadow = PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : 0.0;
 	if (v_shadow > 0.5) {
-		// (threads and the like throw no shadow; glass and the shape behind things neither)
-#if defined(GLASS) || defined(GHOST)
+		// (threads and the like throw no shadow; glass neither)
+#ifdef GLASS
 		w = vec3(0.0, 0.0, -99.0);
 #else
 		if (pat > 8.5 && pat < 9.5) w = vec3(0.0, 0.0, -99.0);
 #endif
-#ifdef STUDIO
 		v_a = vec4(at_still(w), 0.0);
-#else
-		v_a = vec4((r3_m1 * vec4(w, 1.0)).xyz, 0.0);
+	} else
 #endif
-	} else {
+	{
 #ifdef GHOST
 		w += normalize(CAMERA_POSITION_WORLD.xzy - w) * 0.75;
 		v_a = vec4(w, 0.0);
