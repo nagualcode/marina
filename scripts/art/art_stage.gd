@@ -76,6 +76,7 @@ func _ready() -> void:
 	_soft_rect = _soft_vp.get_child(0) as ColorRect
 	add_child(_soft_vp)
 	_move_vp = _deep_viewport("MovingShadows")
+	_move_vp.mesh_lod_threshold = 1.7                    # it is looked at out of focus
 	_move_cam = _sun_camera(_move_vp, MOVES)
 	_soft_vp.add_child(_move_vp)
 	PaceManager.watch(_move_vp)
