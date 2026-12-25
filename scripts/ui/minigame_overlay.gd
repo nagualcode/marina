@@ -74,7 +74,6 @@ var _lum: Array[Dictionary] = []
 var _lum_caught: int = 0
 var _lamp: MeshInstance3D
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
-var _sv_accum: float = 0.0
 
 
 func _ready() -> void:
@@ -198,7 +197,7 @@ func _on_layout_changed(_info: Dictionary) -> void:
 	_btn_replay.position = Vector2(sz.x - right - _btn_replay.size.x - 16.0, sz.y - low - 72.0) if lying else Vector2((sz.x - _btn_replay.size.x) * 0.5, sz.y - low - 92.0)
 	_place_head()
 	# a picture of another size is empty until it is taken again
-	_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+	_studio.live = true
 
 
 ## what is left for the set between the words, the beads and the button, in points
@@ -737,12 +736,8 @@ func _process(delta: float) -> void:
 	if _kind == "luminhos":
 		_fly(delta)
 	_over.queue_redraw()
-	var iv: float = PaceManager.get_subviewport_interval()
-	if iv > 0.0:
-		_sv_accum += delta
-		if _sv_accum >= iv or since < 0.05:
-			_sv_accum = 0.0
-			_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if since < 0.05 and not _studio.painting():      # what one has just touched shows at once
+		_studio.shoot()
 
 
 func _draw_over() -> void:

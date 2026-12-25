@@ -82,9 +82,11 @@ func _ready() -> void:
 	PaceManager.quality_changed.connect(_on_quality_changed)
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	_fit()
+	_go_straight(OS.has_feature("android"))
 
 
 func _exit_tree() -> void:
+	_go_straight(false)
 	if here == self:
 		here = null
 		ArtStage.resting = false
@@ -139,6 +141,31 @@ func set_mood(l: Dictionary) -> void:
 	for m: ShaderMaterial in [_melt_rect.material, _lens]:
 		m.set_shader_parameter("vignette", float(l["vig"]))
 		m.set_shader_parameter("tint", tint)
+
+
+# ---------- straight to the screen ----------
+## The engine paints a window in a picture of its own and then copies it to the screen, dot by dot. In a phone that copy is
+## as much work as the lens, so here the window is painted on the screen itself. There the engine works from the bottom up:
+## everything is handed to it upside down. (Nobody may read the window back in the meantime, as the book of the title does.)
+var _straight: bool = false
+
+func _go_straight(on: bool) -> void:
+	if on == _straight:
+		return
+	_straight = on
+	var w: RID = get_window().get_viewport_rid()
+	RenderingServer.viewport_set_render_direct_to_screen(w, on)
+	if on:
+		RenderingServer.frame_pre_draw.connect(_upside_down)
+	else:
+		RenderingServer.frame_pre_draw.disconnect(_upside_down)
+		RenderingServer.viewport_set_global_canvas_transform(w, get_window().get_final_transform())
+
+
+## said again before every picture: the window forgets it whenever its size changes
+func _upside_down() -> void:
+	var w: Window = get_window()
+	RenderingServer.viewport_set_global_canvas_transform(w.get_viewport_rid(), Transform2D(0.0, Vector2(1.0, -1.0), 0.0, Vector2(0.0, w.size.y)) * w.get_final_transform())
 
 
 var _over: Array[Node] = []        ## what covers the whole screen now

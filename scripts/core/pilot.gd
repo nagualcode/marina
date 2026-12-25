@@ -293,12 +293,12 @@ func choose(id: String) -> void:
 # ---------- every frame ----------
 func _process(delta: float) -> void:
 	_t += delta
-	_find_screen()
-	if not by_keys:
+	if not by_keys:                   # (the first key looks for the screen by itself)
 		if _ring.visible:
 			_ring.visible = false
 		_held = Vector2i.ZERO
 		return
+	_find_screen()
 	if _held != Vector2i.ZERO:
 		if _one_way(Input.get_vector("go_left", "go_right", "go_up", "go_down"), 0.3) != _held:
 			_held = Vector2i.ZERO

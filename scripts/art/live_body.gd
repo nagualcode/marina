@@ -6,6 +6,9 @@ extends MeshInstance3D
 var id: int = -1
 var studio: PhotoStudio = null           ## under whose lamps it stands (null: the sun of the place)
 var ghost: bool = false                  ## a soft shape of it shows through what stands before it
+var turn: int = -1                       ## the last time it was drawn (Easel._turn)
+var _first: int = -1                     ## where its lines begin in the table
+var _up: bool = false                    ## are they there now?
 var _kinds: PackedStringArray = PackedStringArray()     ## of each surface of its mesh
 
 
@@ -52,7 +55,17 @@ func take_shape(c: Dictionary) -> void:
 		Easel.fill(mesh as ArrayMesh, c["mesh"], material)
 	if c.has("box"):
 		custom_aabb = c["box"]
-	set_instance_shader_parameter("first", int(c["first"]))
+	if _first != int(c["first"]):
+		_first = int(c["first"])
+		_up = false
+
+
+## the table that is about to be used has its lines, or not
+func show_up(on: bool) -> void:
+	if on and _first < 0 or on == _up:
+		return
+	_up = on
+	set_instance_shader_parameter("first", _first if on else -1)
 
 
 func show_through() -> void:
@@ -80,6 +93,10 @@ func follow() -> void:
 		Easel.hand.place(id, _at)
 
 
-func step(delta: float, speed: float) -> void:
-	if id >= 0:
-		Easel.hand.step(id, delta, speed, global_transform)
+## life goes on: how long since the last time, how fast the ground runs under the feet (the hand is told with the next picture)
+var since: float = 0.0
+var speed: float = 0.0
+
+func step(delta: float, how_fast: float) -> void:
+	since += delta
+	speed = how_fast

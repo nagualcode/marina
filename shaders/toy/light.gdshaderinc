@@ -37,6 +37,7 @@ uniform highp mat4 k_out = mat4(1.0);    // and back
 uniform int k_lamps = 0;                 // how many lamps there are; where they are and how far they reach; their colours
 uniform highp vec4 k_lamp[8];
 uniform mediump vec4 k_glow[8];
+uniform highp vec4 k_near[8];            // the same places four at a time: across, down, up, and the square of how far they reach
 #endif
 #ifdef STUDIO
 uniform mediump float k_shade = 0.0;     // how dark the shadows are
@@ -157,7 +158,22 @@ mediump vec4 gloss(mediump float g) {
 
 #ifdef LAMPS
 // lamps add up like light on film: many of them together glow, they never burn
+// (few dots have a lamp near, and all it takes to know is to measure four of them at once)
+bool lamp_near(highp vec3 W) {
+	highp vec4 q = k_near[0] - W.x, d = q * q;
+	q = k_near[1] - W.y; d += q * q;
+	q = k_near[2] - W.z; d += q * q;
+	bool on = any(lessThan(d, k_near[3]));
+	if (k_lamps > 4) {
+		q = k_near[4] - W.x; d = q * q;
+		q = k_near[5] - W.y; d += q * q;
+		q = k_near[6] - W.z; d += q * q;
+		on = on || any(lessThan(d, k_near[7]));
+	}
+	return on;
+}
 mediump vec3 lamplight(mediump vec3 a, mediump vec3 N, mediump vec3 V, mediump vec4 G, highp vec3 W) {
+	if (!lamp_near(W)) return vec3(0.0);
 	mediump vec3 lD = vec3(0.0), lS = vec3(0.0);
 	for (int i = 0; i < k_lamps; i++) {
 		highp vec4 l = k_lamp[i];
@@ -194,16 +210,17 @@ mediump vec3 lit(mediump vec3 a, mediump vec3 N, mediump vec4 V, mediump vec3 H,
 }
 
 // film: from light to what the eye sees
+mediump vec3 rich(mediump vec3 c) { return max(c * 1.08 - dot(c, vec3(0.02, 0.048, 0.012)), 0.0); }
 mediump vec3 grade(mediump vec3 c) {
-	mediump float l = dot(c, vec3(0.25, 0.6, 0.15));
-	c = max(c * 1.08 - l * 0.08, 0.0);
+	c = rich(c);
 	return clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
 }
 // The Compatibility renderer takes a picture's colours to linear and back with a quick formula that swallows the
-// darkest tones; the last curve gives them what they are about to lose (within half a step of 255).
+// darkest tones. This is grade, the eye's curve and what those tones are about to lose, all in one quotient (within a
+// fifth of a step of 255).
 mediump vec3 film(mediump vec3 c) {
-	mediump vec3 s = sqrt(grade(c));
-	return (((0.27048 * s - 0.5526) * s + 0.27873) * s + 0.97909) * s + 0.02569;
+	c = rich(c);
+	return sqrt(c * (c + 0.0076) / (c * (1.02539 * c + 0.23685) + 0.04865)) + 0.0271;
 }
 // the same in two steps, for what lets see through it
 mediump vec3 film_eye(mediump vec3 c) {

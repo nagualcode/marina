@@ -190,7 +190,8 @@ static func _turned(yaw: float, about: Vector3 = Vector3.UP) -> Basis:
 
 func _process(delta: float) -> void:
 	for k: String in _live:
-		_move(k, delta)
+		if not (_live[k] as Array).is_empty() or (_mm[k] as MultiMesh).visible_instance_count != 0:
+			_move(k, delta)
 	_move_soft(delta)
 
 

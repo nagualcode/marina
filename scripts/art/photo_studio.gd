@@ -73,6 +73,48 @@ func _init() -> void:
 	Easel.field(world, self)
 
 
+## pictures one after the other, as many as this device can afford
+var live: bool = false:
+	set(on):
+		live = on
+		_since = 1e9
+		if on:
+			_go_on(0.0)
+		else:
+			_take(SubViewport.UPDATE_DISABLED)
+
+var _since: float = 0.0
+
+func _go_on(delta: float) -> void:
+	_since += delta
+	var wait: float = PaceManager.get_subviewport_interval()
+	if wait <= 0.0:
+		if render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+			_take(SubViewport.UPDATE_ALWAYS)
+	elif _since >= wait:
+		shoot()
+
+
+## a single picture, now
+func shoot() -> void:
+	_since = 0.0
+	_take(SubViewport.UPDATE_ONCE)
+	if not RenderingServer.frame_post_draw.is_connected(_taken):
+		RenderingServer.frame_post_draw.connect(_taken, CONNECT_ONE_SHOT)
+
+
+## (the engine stops by itself after a single picture, but it does not say so)
+func _taken() -> void:
+	if render_target_update_mode == SubViewport.UPDATE_ONCE:
+		_take(SubViewport.UPDATE_DISABLED)
+
+
+## (the picture of the shadows is taken together with the picture itself)
+func _take(how: SubViewport.UpdateMode) -> void:
+	render_target_update_mode = how
+	_lamp.render_target_update_mode = how if shadows else SubViewport.UPDATE_DISABLED
+
+
 ## is a picture being taken now?
 func painting() -> bool:
 	return render_target_update_mode != SubViewport.UPDATE_DISABLED
@@ -162,10 +204,11 @@ func _give(d: Dictionary) -> void:
 			(_mats[way] as ShaderMaterial).set_shader_parameter(k, d[k])
 
 
-func _process(_delta: float) -> void:
-	# the picture of the shadows is taken together with the picture itself
-	if _lamp.render_target_update_mode != SubViewport.UPDATE_DISABLED or render_target_update_mode != SubViewport.UPDATE_DISABLED:
-		_lamp.render_target_update_mode = render_target_update_mode if shadows else SubViewport.UPDATE_DISABLED
+func _process(delta: float) -> void:
+	if live:
+		_go_on(delta)
+	elif render_target_update_mode == SubViewport.UPDATE_ALWAYS and _lamp.render_target_update_mode != render_target_update_mode:
+		_take(render_target_update_mode)
 
 
 ## where the shadows are taken: the middle and half the width of what throws them
@@ -196,7 +239,7 @@ func open(dots: Vector2i) -> void:
 
 
 func close() -> void:
-	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	live = false
 	clear()
 	open(Vector2i.ZERO)
 

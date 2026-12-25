@@ -59,6 +59,8 @@ var _air_t: float = 0.0
 var _time: float = 0.0
 var _still_t: float = 0.0                    ## how long nothing was touched
 var _hint_t: float = 0.0
+var _near_t: float = 0.0
+var _sky_over: Vector3 = Vector3.INF         ## what part of the sky was last shown (2), and in what shape
 var _gust_t: float = 0.0
 var _held_by_gust: bool = false
 var _near: Dictionary = {}                 ## what the main key would use now (only for those who play with keys)
@@ -1028,8 +1030,11 @@ func _process(delta: float) -> void:
 	_air(delta)
 	_lamps()
 	_sky.set_shader_parameter("now", ArtStage.now)
-	_sky.set_shader_parameter("aspect", camera_rig._screen.x / maxf(1.0, camera_rig._screen.y))
-	_sky.set_shader_parameter("pan", Vector2((camera_rig.target_pos.x - camera_rig.target_pos.z) * 0.035, -(camera_rig.target_pos.x + camera_rig.target_pos.z) * 0.03))
+	var over: Vector3 = Vector3((camera_rig.target_pos.x - camera_rig.target_pos.z) * 0.035, -(camera_rig.target_pos.x + camera_rig.target_pos.z) * 0.03, camera_rig._screen.x / maxf(1.0, camera_rig._screen.y))
+	if over != _sky_over:
+		_sky_over = over
+		_sky.set_shader_parameter("aspect", over.z)
+		_sky.set_shader_parameter("pan", Vector2(over.x, over.y))
 	if preview_mode or hud == null or story == null:
 		return
 	cast.story_on = _is_story_busy() or minigames.is_open() or _transitioning
@@ -1301,7 +1306,10 @@ func _gusts(delta: float) -> void:
 
 # ---------- when nothing is touched for a while, what can be used gives a small, quiet glint ----------
 func _hints(delta: float) -> void:
-	_nearby()
+	_near_t -= delta
+	if _near_t <= 0.0:
+		_near_t = 0.1
+		_nearby()
 	if marina.is_moving or not _touches.is_empty():
 		_still_t = 0.0
 		return
@@ -1332,7 +1340,7 @@ func _hints(delta: float) -> void:
 
 ## the two or three nearest things to do pull the picture gently towards them
 func _nearby() -> void:
-	var L: Array = []
+	var L: PackedVector3Array = PackedVector3Array()
 	var m: Vector3 = marina.position
 	for id: String in npcs:
 		var v: VinylCharacter = npcs[id] as VinylCharacter
@@ -1344,10 +1352,17 @@ func _nearby() -> void:
 	for ex in _exits:
 		L.append(ex["pos"])
 	var near: PackedVector3Array = PackedVector3Array()
-	L = L.filter(func(p: Vector3) -> bool:
-		var d: float = Vector2(p.x - m.x, p.z - m.z).length()
-		return d < 5.2 and d > 0.4)
-	L.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x - m.x, a.z - m.z).length_squared() < Vector2(b.x - m.x, b.z - m.z).length_squared())
-	for k in mini(3, L.size()):
-		near.append(L[k])
+	var least: float = 0.16                          # (squares of how far: from 0.4 to 5.2)
+	while near.size() < 3:
+		var best: float = 27.04
+		var at: Vector3 = Vector3.INF
+		for p in L:
+			var d: float = Vector2(p.x - m.x, p.z - m.z).length_squared()
+			if d < best and d > least:
+				best = d
+				at = p
+		if at == Vector3.INF:
+			break
+		near.append(at)
+		least = best
 	camera_rig.interest = near

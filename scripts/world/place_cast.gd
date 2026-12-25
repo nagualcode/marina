@@ -31,6 +31,7 @@ class Soul:
 	var held: bool = false
 	var y0: float = 0.0
 	var up: float = 0.0
+	var late: float = 0.0        ## since when nobody has asked them what they want to do
 
 
 var marina: VinylCharacter
@@ -681,12 +682,23 @@ func _adrift(id: String, look: String, x: float, y: float, z: float) -> void:
 
 
 # ---------- what they do ----------
-func _process(delta: float) -> void:
+const PATIENT: PackedStringArray = ["person", "walker", "wander", "cat"]     ## who, while going nowhere, is asked only now and then
+var _round: int = 0
+
+func _process(frame: float) -> void:
 	var t: float = ArtStage.now
 	var her: Vector3 = marina.global_position if is_instance_valid(marina) else Vector3.INF
-	for s in souls:
-		if not is_instance_valid(s.body) or s.held or s.body.get_parent() != self:
+	_round += 1
+	for i in souls.size():
+		var s: Soul = souls[i]
+		s.late += frame
+		if (i + _round) % 4 != 0 and s.path.is_empty() and PATIENT.has(s.kind):
 			continue
+		if not is_instance_valid(s.body) or s.held or s.body.get_parent() != self:
+			s.late = 0.0
+			continue
+		var delta: float = s.late
+		s.late = 0.0
 		var d: float = Vector2(her.x - s.body.position.x, her.z - s.body.position.z).length()
 		match s.kind:
 			"person":
@@ -740,16 +752,16 @@ func _process(delta: float) -> void:
 		_gulls[k].position = Vector3(_over.x + cos(a) * (7.0 + q.y), 3.3 + q.y + sin(a * 2.0) * 0.3, _over.y + sin(a) * (5.4 + q.y))
 		_gulls[k].rotation.y = -atan2(cos(a) * 5.4, -sin(a) * 7.0)
 		if k == 0 and _dive_t >= 0.0:
-			_dive_t += delta / 2.2
+			_dive_t += frame / 2.2
 			var w: float = smoothstep(0.0, 1.0, sin(clampf(_dive_t, 0.0, 1.0) * PI))
 			var way: Vector3 = (_dive_to - _gulls[k].position) * (1.0 if _dive_t < 0.5 else -1.0)
 			_gulls[k].rotation.y = lerp_angle(_gulls[k].rotation.y, -atan2(way.z, way.x), minf(1.0, sin(clampf(_dive_t, 0.0, 1.0) * PI) * 2.0))
 			_gulls[k].position = _gulls[k].position.lerp(_dive_to, w)
 			if _dive_t >= 1.0:
 				_dive_t = -1.0
-	_sing(delta)
+	_sing(frame)
 	if not _cars.is_empty():
-		_drive(delta)
+		_drive(frame)
 	_raise_signs()
 	if dark_feet or _feet != null:
 		_shade_feet()
@@ -778,12 +790,16 @@ func _sing(delta: float) -> void:
 					fx.note(at, Color("#e0a020")))
 
 
+## the little stars turn and breathe over the heads of those who have something to say, all in a single drawing
 func _raise_signs() -> void:
 	var n: int = 0
+	var t: float = ArtStage.now
 	for s in souls:
-		if is_instance_valid(s.body) and s.body._indicator_node != null and n < 24 and s.body._indicator_node.is_visible_in_tree():
-			_signs.multimesh.set_instance_transform(n, s.body._indicator_node.global_transform)
-			n += 1
+		var b: VinylCharacter = s.body
+		if not is_instance_valid(b) or b._indicator_node == null or n >= 24 or not b._indicator_node.is_visible_in_tree():
+			continue
+		_signs.multimesh.set_instance_transform(n, Transform3D(Basis(Vector3.UP, fmod(t * 1.8 + b.seed_v, TAU)), b.global_position + Vector3(0.0, b._indicator_y + sin(t * 3.2 + b.seed_v) * 0.05, 0.0)))
+		n += 1
 	if _signs.multimesh.visible_instance_count != n:
 		_signs.multimesh.visible_instance_count = n
 

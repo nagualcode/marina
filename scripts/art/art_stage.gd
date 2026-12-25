@@ -34,6 +34,7 @@ var still_size: int = 1536
 var move_size: int = 768         ## the longer side of the picture of what moves
 var every: int = 1               ## the moving shadows are painted once for this many pictures
 var _turn: int = -1
+var _moon: Array = []            ## from where the moving shadows were last looked at
 var _told_gust: float = -1.0
 var _shape: Vector2 = Vector2.ONE
 var _told: Dictionary = {}       ## what the globals were told last
@@ -265,6 +266,7 @@ func set_light(l: Dictionary) -> void:
 	Easel.light_lamps(not lamps.is_empty() or not (l.get("film", []) as Array).is_empty())
 	Easel.shine(d)
 	_told_gust = -1.0
+	_lit_by = []
 
 
 ## the light of a place, or of a studio, the way the shaders take it (k_* in shaders/toy/light): what comes from everywhere, how
@@ -289,7 +291,39 @@ static func lamp_look(L: Array, most: int = MAX_LAMPS) -> Dictionary:
 		var q: Array = L[k] if k < L.size() else [0.0, 0.0, -99.0, 0.001, 0.0, 0.0, 0.0]
 		at.append(Vector4(q[0], q[1], q[2], q[3]))
 		glow.append(Vector4(q[4], q[5], q[6], 0.0))
-	return {"k_lamps": mini(most, L.size()), "k_lamp": at, "k_glow": glow}
+	var near: PackedVector4Array = PackedVector4Array()
+	for g in MAX_LAMPS / 4:
+		var x: Array = [Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO]
+		for k in 4:
+			var q: Vector4 = at[g * 4 + k]
+			for c in 4:
+				x[c][k] = q[c] if c < 3 else q.w * q.w
+		near.append_array(PackedVector4Array(x))
+	return {"k_lamps": mini(most, L.size()), "k_lamp": at, "k_glow": glow, "k_near": near}
+
+
+var _lit_by: Array = []          ## from where, and with which lamps in hand, the lamps were last chosen
+
+## Every lamp costs a little in every dot, near it or not: only those that reach what the camera sees are lit, and of these
+## the eight nearest to what she looks at. (A step of the camera is a quarter of a tile: nobody sees them being chosen)
+func _choose_lamps(dancing: bool) -> void:
+	var here: Array = [(focus * 4.0).round(), sees, extra_lamps]
+	if here == _lit_by and not dancing:
+		return
+	_lit_by = here.duplicate(true)
+	var L: Array = lamps + extra_lamps
+	if is_instance_valid(_camera):
+		var walls: Array[Plane] = _camera.get_frustum()
+		L = L.filter(func(q: Array) -> bool:
+			var c: Vector3 = Vector3(q[0], q[2], q[1])
+			for w in walls:
+				if w.distance_to(c) > float(q[3]) + 0.45:
+					return false
+			return true)
+	if L.size() > MAX_LAMPS:
+		var c: Vector2 = Vector2(focus.x, focus.z)
+		L.sort_custom(func(p: Array, q: Array) -> bool: return Vector2(p[0], p[1]).distance_squared_to(c) < Vector2(q[0], q[1]).distance_squared_to(c))
+	Easel.shine(lamp_look(L))
 
 
 static func sun_axes(sun: Vector3) -> Basis:
@@ -364,11 +398,7 @@ func _process(delta: float) -> void:
 			for c in 7:
 				lamps[k][c] = lerpf(a[k][c], b[k][c], fposmod(u, 1.0))
 	if Easel.lamps:
-		var L: Array = lamps + extra_lamps
-		if L.size() > MAX_LAMPS:
-			var c: Vector2 = Vector2(focus.x, focus.z)
-			L.sort_custom(func(p: Array, q: Array) -> bool: return Vector2(p[0], p[1]).distance_squared_to(c) < Vector2(q[0], q[1]).distance_squared_to(c))
-		Easel.shine(lamp_look(L))
+		_choose_lamps(not reel.is_empty())
 	_tell("r3_env", Vector4(5.6 * reach + _begin, 0.0, time, 0.0))
 	if gust != _told_gust and Easel.hand != null:
 		_told_gust = gust
@@ -380,7 +410,8 @@ func _process(delta: float) -> void:
 	var paint: bool = moving and _turn == 0
 	_move_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint else SubViewport.UPDATE_DISABLED
 	_soft_vp.render_target_update_mode = _move_vp.render_target_update_mode
-	if paint:
+	var aimed: Array = [focus, sees, light["sun"], _m0, _move_vp.size]
+	if paint and aimed != _moon:
 		var s: Array = light["sun"]
 		var b: Basis = sun_axes(Vector3(s[0], s[1], s[2]).normalized())
 		if absf(sees.x / sees.y - _shape.x / _shape.y) > 0.02 * sees.x / sees.y:       # the phone was turned
@@ -417,11 +448,17 @@ func _process(delta: float) -> void:
 		var sm: ShaderMaterial = _soft_rect.material as ShaderMaterial
 		sm.set_shader_parameter("sun", m1)
 		sm.set_shader_parameter("ground", soft)
+		_moon = [focus, sees, light["sun"], _m0, _move_vp.size]
 
 
 ## the camera of the web version: straight across the tiles, gentle perspective whatever the zoom.
 ## px: how many screen dots a tile takes (S3 at scale one); size: the screen, in the same dots
 func aim(cam: Camera3D, target: Vector3, px: float, size: Vector2) -> void:
+	var is_there: Array = [cam, target, px, size, get_viewport().get("size") if is_inside_tree() else null]
+	if is_there == _aimed:
+		return
+	_aimed = is_there
+	_camera = cam
 	focus = target
 	sees = size * 0.5 / px
 	var hold: Vector3 = ground_seen(sees)
@@ -437,6 +474,10 @@ func aim(cam: Camera3D, target: Vector3, px: float, size: Vector2) -> void:
 	# how sharp the grain of the ground is read: its dots against the screen's
 	var dots: float = px * 0.625 * _screen_scale(size.y)
 	_tell("r3_lod", Vector4(log(256.0 / dots) / log(2.0), 0, 0, 0))
+
+
+var _camera: Camera3D = null     ## the one that looks at the place
+var _aimed: Array = []           ## where it was left (somebody who stands still sees the same)
 
 
 ## real dots for each of the dots the camera counts in

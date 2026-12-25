@@ -11,7 +11,7 @@
 #endif
 global uniform highp sampler2D r3_rows : filter_nearest, repeat_disable;
 
-instance uniform int first = 0;       // where their lines begin
+instance uniform int first = -1;      // where their lines begin; before they have any, all of them read the first, which is nothing at all
 
 varying flat mediump vec4 v_c;       // colour, light of its own
 varying flat highp float v_shadow;   // are we taking the picture of the shadows?
@@ -28,7 +28,7 @@ varying flat mediump vec4 v_g;       // gloss()
 #endif
 
 void vertex() {
-	int q = int(CUSTOM0.x + 0.5), k = q & 7, s = first + (q >> 4);
+	int q = int(CUSTOM0.x + 0.5), k = q & 7, s = first < 0 ? 0 : first + (q >> 4);
 	ivec2 at = ivec2((s & 63) * 5, s >> 6);
 	highp vec4 r0 = texelFetch(r3_rows, at, 0), r1 = texelFetch(r3_rows, at + ivec2(1, 0), 0), r2 = texelFetch(r3_rows, at + ivec2(2, 0), 0);
 	highp vec4 what = texelFetch(r3_rows, at + ivec2(3, 0), 0), S = texelFetch(r3_rows, at + ivec2(4, 0), 0);

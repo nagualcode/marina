@@ -150,7 +150,13 @@ static func glows(numbers: PackedFloat32Array) -> MultiMeshInstance3D:
 	return n
 
 
-## draws everybody who can be seen, as they are now
+## Draws everybody who can be seen. While the engine paints one picture, another thread already draws the next: so what is
+## seen of a gesture is as old as the last picture, but where each one stands is always of now. Whoever has just come, and
+## is not among those already drawn, waits for one picture; not in a studio, though, which may be taking a single one.
+var at_once: bool = false                   ## nobody waits for anybody (for photographs that have to come out the same)
+var _turn: int = 0                          ## how many times everybody has been drawn
+var _begun: bool = false                    ## is the other thread at it?
+
 func paint() -> void:
 	if hand == null:
 		return
@@ -161,25 +167,54 @@ func paint() -> void:
 
 func _paint() -> void:
 	var ids: PackedInt32Array = PackedInt32Array()
+	var steps: PackedFloat32Array = PackedFloat32Array()
+	var here: Array[LiveBody] = []
+	var hurry: bool = at_once
 	for b in _bodies:
 		if b.id >= 0 and b.wanted():
 			b.follow()
 			ids.append(b.id)
+			steps.append(b.since)
+			steps.append(b.speed)
+			b.since = 0.0
+			here.append(b)
+			hurry = hurry or b.studio != null and b.turn != _turn
 	var now: float = ArtStage.now
 	if ids.is_empty():
 		_was = now
 		return
 	var dt: float = clampf(now - _was, 0.0, 0.1) if _was >= 0.0 else 0.0
 	_was = now
-	var news: int = hand.paint(now, dt, ids, eye)
+	if hurry:
+		_begun = false
+		_turn += 1
+		for b in here:
+			b.turn = _turn
+		_show(hand.paint(now, dt, ids, eye, steps), here)
+		return
+	if _begun:
+		_show(hand.news(), here)
+	_turn += 1
+	for b in here:
+		b.turn = _turn
+	_begun = true
+	hand.begin(now, dt, ids, eye, steps)
+
+
+## what has been drawn goes to the graphics card
+func _show(news: int, here: Array[LiveBody]) -> void:
 	if news % 1000000 > 0:
 		for c: Dictionary in hand.changes():
 			var b: LiveBody = _who(int(c["id"]))
 			if b != null:
 				b.take_shape(c)
+	for b in here:
+		b.show_up(b.turn == _turn)
 	_teach(hand.unknown())
 	var high: int = hand.high()
-	_picture.set_data(320, high, false, Image.FORMAT_RGBAF, hand.table())
+	if _picture.get_height() != high:
+		_picture.set_data(320, high, false, Image.FORMAT_RGBAF, _nothing(high))
+	hand.table(_picture)
 	if _table.get_height() != high:
 		_table.set_image(_picture)
 	else:

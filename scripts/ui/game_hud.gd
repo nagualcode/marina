@@ -89,7 +89,6 @@ var _toast_timer: float = 0.0
 var _toast_fall: Tween
 var _bag_open: bool = false          ## the arrows are choosing a thing in the bag
 var _got_timer: float = 0.0
-var _sv_accum: float = 0.0
 var _t: float = 0.0
 var _bag_seen: Dictionary = {}
 
@@ -820,7 +819,7 @@ func _open_story(page: String) -> void:
 		_story_still.take(Color(0.14, 0.09, 0.2, 0.42))
 		_story_backdrop.visible = true
 	_place_story()
-	_story_studio.render_target_update_mode = (SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS) if a != null else SubViewport.UPDATE_DISABLED
+	_story_studio.live = a != null
 	UiTheme.pop_in(_story_card, 0.9, 0.32)
 
 
@@ -1002,7 +1001,7 @@ func ask(speaker_id: String, text_key: String, options: Array[String]) -> int:
 func _set_dialogue_portrait(speaker_id: String) -> void:
 	if speaker_id == "narr" or speaker_id.is_empty():
 		_dlg_frame.visible = false
-		_dlg_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_dlg_studio.live = false
 		return
 	var look: String = VinylCharacter.marina_look() if speaker_id == "marina" else speaker_id
 	if _dlg_who != speaker_id or not is_instance_valid(_dlg_person) or _dlg_person.char_id != look:
@@ -1025,7 +1024,7 @@ func _set_dialogue_portrait(speaker_id: String) -> void:
 		_dlg_person.is_talking = true
 		_dlg_person.mood = line_mood if line_mood != "normal" or speaker_id != "marina" else "happy"
 	_dlg_frame.visible = true
-	_dlg_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+	_dlg_studio.live = true
 
 
 func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]) -> int:
@@ -1090,7 +1089,7 @@ func _close_dialogue() -> void:
 	_dlg_catcher.visible = false
 	_dlg_choices.visible = false
 	_dlg_next.visible = false
-	_dlg_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_dlg_studio.live = false
 	if is_instance_valid(_dlg_person):
 		_dlg_person.is_talking = false
 	closed.emit()
@@ -1165,12 +1164,3 @@ func _process(delta: float) -> void:
 		if _got_timer <= 0.0:
 			_got_panel.visible = false
 			_got_panel.modulate.a = 1.0
-	var sv_iv: float = PaceManager.get_subviewport_interval()
-	if sv_iv > 0.0:
-		_sv_accum += delta
-		if _sv_accum >= sv_iv:
-			_sv_accum = 0.0
-			if _dlg_active and _dlg_frame.visible:
-				_dlg_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
-			if _story_backdrop.visible and _story_art.visible:
-				_story_studio.render_target_update_mode = SubViewport.UPDATE_ONCE

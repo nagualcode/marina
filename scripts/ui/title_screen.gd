@@ -1121,24 +1121,20 @@ func _studio_for(name_: String, dots: Vector2) -> ViewportTexture:
 	best["dots"] = d
 	s.open(Vector2i(d))
 	s.show_page(_art(name_), d)
-	s.render_target_update_mode = _live()
+	s.live = true
 	return s.get_texture()
-
-
-func _live() -> SubViewport.UpdateMode:
-	return SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
 
 
 ## only the picture one is looking at is alive
 func _rest_studios() -> void:
 	for q in _pool:
-		(q["studio"] as PhotoStudio).render_target_update_mode = _live() if q["art"] == _art_of(_at) else SubViewport.UPDATE_DISABLED
+		(q["studio"] as PhotoStudio).live = q["art"] == _art_of(_at)
 
 
 func _wake_studios() -> void:
 	for q in _pool:
 		if q["art"] in [_art_of(int(_turn["from"])), _art_of(int(_turn["to"]))]:
-			(q["studio"] as PhotoStudio).render_target_update_mode = _live()
+			(q["studio"] as PhotoStudio).live = true
 
 
 ## the pages beside this one, and the place where this chapter goes on, are read before anybody asks for them

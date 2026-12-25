@@ -273,7 +273,7 @@ var _body: LiveBody
 var _wears: String = ""
 var _poses: Variant = null           ## what it knows how to do; null for people
 var _pose: String = ""
-var _face_key: String = ""
+var _was: Array = ["", false, "", false, false]      ## mode, is_moving, mood, is_talking and lantern, as its drawing knows them
 var _lift_item_node: Node3D
 var _indicator_node: Node3D
 var _indicator_y: float = 1.35
@@ -347,8 +347,7 @@ func setup(look_id: String, custom_seed: float = 0.0, col_override: String = "")
 	_indicator_y = height + 0.3
 	_rider_mount.position = Vector3(0.0, 1.0 if _wears == "tortoise" else 0.22, 0.0)
 	_pose = "idle"
-	_play(_pose_wanted(), false)
-	_show_face(true)
+	_look_alive(false)
 
 
 ## another set of clothes for the same person (Marina between chapters)
@@ -392,7 +391,7 @@ func hold_still(on: bool) -> void:
 
 
 # ---------- the face ----------
-func _show_face(force: bool = false) -> void:
+func _show_face() -> void:
 	var m: String = mood
 	if mode == "sleep":
 		m = "sleep"
@@ -400,13 +399,16 @@ func _show_face(force: bool = false) -> void:
 		m = "scared"
 	elif (mode == "dance" or mode == "wave" or mode == "lift" or mode == "hug") and m == "normal":
 		m = "happy2" if mode != "wave" else "happy"
-	var k: String = "%s|%s|%s" % [m, is_talking, lantern]
-	if k == _face_key and not force:
-		return
-	_face_key = k
 	_body.tell("mood", null if m == "normal" else m)
 	_body.tell("talk", 1 if is_talking else 0)
 	_body.tell("lamp", 5 if lantern else 0)
+
+
+## the drawing is told only what has changed
+func _look_alive(melt: bool = true) -> void:
+	_was = [mode, is_moving, mood, is_talking, lantern]
+	_play(_pose_wanted(), melt)
+	_show_face()
 
 
 # ---------- things around them ----------
@@ -468,19 +470,23 @@ func face_toward(world_pos: Vector3) -> void:
 func _process(delta: float) -> void:
 	if _body == null:
 		return
-	if _last_pos != Vector3.INF and delta > 0.0:
-		var v: float = Vector2(global_position.x - _last_pos.x, global_position.z - _last_pos.z).length() / delta
-		_speed = lerpf(_speed, minf(v, 8.0), minf(1.0, delta * 9.0))
-	_last_pos = global_position
-	rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, delta * (14.0 if is_moving else 10.0)))
+	# (somebody who stands still is not moved, not even to the same place: that costs as much as moving them)
+	var turn: float = angle_difference(rotation.y, target_yaw)
+	if absf(turn) > 0.0005:
+		rotation.y += turn * minf(1.0, delta * (14.0 if is_moving else 10.0))
+	if is_moving:
+		var at: Vector3 = global_position
+		if _last_pos != Vector3.INF and delta > 0.0:
+			_speed = lerpf(_speed, minf(Vector2(at.x - _last_pos.x, at.z - _last_pos.z).length() / delta, 8.0), minf(1.0, delta * 9.0))
+		_last_pos = at
+	else:
+		_speed = 0.0
+		_last_pos = Vector3.INF
 	if statue:
 		return
-	_play(_pose_wanted())
-	_show_face()
+	if mode != _was[0] or is_moving != _was[1] or mood != _was[2] or is_talking != _was[3] or lantern != _was[4]:
+		_look_alive()
 	_body.step(delta, maxf(0.06, _speed) if is_moving else 0.0)
-	if _indicator_node != null and _indicator_node.visible:
-		_indicator_node.rotation.y += delta * 1.8
-		_indicator_node.position.y = _indicator_y + sin(ArtStage.now * 3.2 + seed_v) * 0.05
 	if _lift_item_node != null:
 		_spin_t += delta
 		var u: float = _spin_t
