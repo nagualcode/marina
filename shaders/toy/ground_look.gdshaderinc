@@ -1,12 +1,11 @@
-// The ground as it lies on its sheet (ground_sheet, scripts/art/carpet.gd), already lit; what is missing is what moves: the
-// shadows of whoever walks, the clouds, and the haze that gathers far from the camera.
+// The ground as it lies on its sheet (ground_sheet, scripts/art/carpet.gd), just as the eye sees it; what is missing is what
+// moves: the shadows of whoever walks, the clouds, and the haze that gathers far from the camera.
 #define SOFT
 #define GRAIN
 #include "res://shaders/toy/light.gdshaderinc"
-uniform mediump sampler2D sheet : filter_linear, repeat_enable;
+uniform mediump sampler2D sheet : filter_linear, repeat_enable;     // its colour; how much sun gets there
 uniform highp vec2 roll = vec2(0.1);     // how many sheets to a tile, across and towards the camera
-uniform mediump vec3 dusk;               // how much of its light the ground loses where no sun gets,
-uniform mediump vec3 warm;               // and how much less the lighter grounds do
+uniform mediump vec3 dim[6];             // how much a colour loses in the shade: by how light it is (0, 1, 2), and more when there is more of it (3, 4, 5)
 varying highp vec4 v_a;                  // where it lies in the sheet, and in the picture of the soft shadows
 varying highp vec3 v_c;                  // in the clouds; how far into the haze
 #ifdef CUT
@@ -31,10 +30,9 @@ void fragment() {
 	if (f.r < 0.6 || f.b > 0.42) discard;
 #endif
 	mediump vec4 c = textureLod(sheet, v_a.xy, 0.0);
-	mediump vec3 q = c.rgb * c.rgb * BRIGHTEST;
-	mediump float s = c.a;
-	if (s > 0.004) s = min(s, soft_at(v_a.zw));
-	s = clouds(s, v_c.xy);
-	q -= q * (dusk - warm * q) * (c.a - s);
-	ALBEDO = film(mix(q, k_haze.rgb, clamp(v_c.z, 0.0, k_haze.w)));
+	mediump vec3 y = c.rgb;
+	mediump float d = c.a - clouds(min(c.a, soft_at(v_a.zw)), v_c.xy);
+	if (d > 0.002) y -= y * (((dim[2] + dim[5] * d) * y + dim[1] + dim[4] * d) * y + dim[0] + dim[3] * d) * d;
+	if (v_c.z > 0.0) y = film(mix(unfilm(y), k_haze.rgb, min(v_c.z, k_haze.w)));
+	ALBEDO = y;
 }

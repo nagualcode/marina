@@ -34,10 +34,12 @@ const MUNDO=(()=>{
   // what moves: mark tells where each one begins
   function moving(p,mark){ G.props.forEach((o,i)=>{ if(!o.D) return; if(mark) mark('prop',i); p.reset(); const q=MEXE[o.id||o.t]; if(!q){ o.D(p,G); return; } const t=G.t; G.t=t+(q.t||0); if(q.a||q.b) p.at(o.x||0,o.y||0,0).rx(q.a||0).ry(q.b||0).at(-(o.x||0),-(o.y||0),0); o.D(p,G); G.t=t; }); }
   const prop=n=>G.props.find(o=>(o.id||o.t)===n);
-  // the light of the hour, the haze, the wind and every lamp that is on
+  // the light of the hour, the haze, the wind and every lamp that is on (chapter 5: she goes to school in the afternoon, and the sun knows it).
+  // solta: some of the lamps go about, or dance
   function lampadas(){ const s=G.S, L=[]; if(STORY.tod(G.key).night||s.cave||s.space) for(const o of G.props){ const Ls=o.lampsNow?o.lampsNow(G):(o.lamps||[]).concat(o.lampsIf?o.lampsIf():[]); for(const z of Ls){ const c=R3.col(z[3]), m=z[5]||1; L.push([z[0],z[1],z[2],z[4],c[0]*m,c[1]*m,c[2]*m]); } } return L; }
-  function luz(){ const s=G.S, tod=STORY.tod(G.key), k=tod.lux?tod.lux:tod.night?(LUX[G.key+'_n']?G.key+'_n':'noite'):LUX[G.key]?G.key:'day', q=LUX[k];
-    return {name:k,night:!!tod.night,sun:q.sun,sunC:q.sunC,sky:q.sky,gnd:q.gnd,fogC:q.fogC,fog:q.fog,cloud:q.cloud,bloom:q.bloom,vig:q.vig,tint:q.tint||[1,1,1,0],wind:[s.wind?s.wind.low[0]:1,s.wind?s.wind.low[1]:0,s.cave?0:.62,s.cave?0:1.1],lamps:lampadas(),dance:G.props.some(o=>!!o.lampsNow)}; }
+  function luz(){ const s=G.S, tod=STORY.tod(G.key), k=tod.lux?tod.lux:tod.night?(LUX[G.key+'_n']?G.key+'_n':'noite'):LUX[G.key]?G.key:'day', q=LUX[k],
+      tarde=!!s.city&&!!A.F.uniforme5&&!A.F.cap5, v=(a,x,y,z)=>tarde?[a[0]*x,a[1]*y,a[2]*z]:a, danca=G.props.some(o=>!!o.lampsNow);
+    return {name:k,night:!!tod.night,solta:!!s.cave||danca,sun:v(q.sun,1.25,.9,.74),sunC:v(q.sunC,1.06,.84,.62),sky:v(q.sky,.96,.86,.96),gnd:q.gnd,fogC:q.fogC,fog:q.fog,cloud:q.cloud,bloom:q.bloom,vig:q.vig,tint:q.tint||[1,1,1,0],wind:[s.wind?s.wind.low[0]:1,s.wind?s.wind.low[1]:0,s.cave?0:.62,s.cave?0:1.1],lamps:lampadas(),dance:danca}; }
   // where she can walk, in half tiles, as the story stands now (people are not counted here)
   function grade(){ const s=G.S, R=2, W=s.W*R, H=s.H*R, ok=new Uint8Array(W*H), I=TERR.grid(s.L);
     for(let j=0;j<H;j++) for(let i=0;i<W;i++){ const ch=I.at(Math.floor((i+.5)/R),Math.floor((j+.5)/R)); ok[j*W+i]=ch!=='.'&&!MAP.isWater(ch)?1:0; }

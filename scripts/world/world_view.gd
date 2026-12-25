@@ -8,6 +8,7 @@ extends Node
 ## pictures inside pictures from the innermost outwards, and that is why they are nested like this.
 
 const LINES: float = 280.0          ## the lens looks around in steps of so many to the height of the screen
+const FEW: float = 200.0            ## and in wider ones where every dot counts: nobody can tell, for what comes of it is a blur
 const MOST: float = 72000.0         ## and the tiny picture has no more dots than this: lying down, its lines are fewer
 
 static var here: WorldView = null   ## the one on the screen
@@ -117,7 +118,7 @@ func _fit() -> void:
 	world.size_2d_override = Vector2i(get_viewport().get_visible_rect().size.round())
 	world.msaa_3d = PaceManager.world_msaa()
 	world.mesh_lod_threshold = [1.0, 1.0, 1.0, 1.0, 1.4, 1.8][PaceManager.tier]        # where there are few dots, lighter cuts do
-	var lines: float = minf(LINES, sqrt(MOST * win.y / win.x))
+	var lines: float = minf(FEW if PaceManager.tier > 2 else LINES, sqrt(MOST * win.y / win.x))
 	var tiny: Vector2i = Vector2i(maxi(2, roundi(lines * win.x / win.y)), roundi(lines))
 	for v: SubViewport in [_small, _melt, _blur]:
 		v.size = tiny

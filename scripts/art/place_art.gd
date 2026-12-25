@@ -9,7 +9,8 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last. (All that is painted the same way goes
 ## together: changing paints takes the processor longer than a drawing.)
-const TURN: Dictionary = {"block": 1, "block_skin": 2, "block_walls": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
+const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_walls": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
+const UNDER: int = 6                       ## and after all that, what lies under the ground
 
 var key: String = ""
 var size: Vector2 = Vector2.ZERO
@@ -116,13 +117,14 @@ static var _mats: Dictionary = {}
 
 static func _material(n: String) -> ShaderMaterial:
 	if not _mats.has(n):
-		_mats[n] = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + n)
-		(_mats[n] as ShaderMaterial).render_priority = TURN[n]
+		var way: String = n.trim_suffix("_under")
+		_mats[n] = Easel.in_the_sun(ShaderMaterial.new(), "toy/" + way)
+		(_mats[n] as ShaderMaterial).render_priority = TURN[way] if way == n else UNDER
 	return _mats[n] as ShaderMaterial
 
 
 static func _block_material(kind: String) -> ShaderMaterial:
-	return _material("block" if kind == "plain" else "block_" + kind)
+	return _material("block" + kind.trim_prefix("plain") if kind.begins_with("plain") else "block_" + kind)
 
 
 ## What the camera sees of it comes in cells, each about as wide as the screen: only those that the screen touches are drawn.
@@ -132,10 +134,17 @@ class Shelf extends Node3D:
 	var _reaches: PackedFloat32Array = PackedFloat32Array()      ## six numbers for each cell: how far it goes on the camera's axes
 	var _seen: PackedInt32Array = PackedInt32Array()
 
-	func put(list: Array, flags: Dictionary) -> void:
-		for q: Dictionary in list:
+	var _chart: ImageTexture = null                             ## how each paint of the plain things looks (nativo/src/tintas.cpp)
+	var _paints: Dictionary = {}
+
+	## d: cells, and the chart they look their colours up on
+	func put(d: Dictionary, flags: Dictionary) -> void:
+		if d.has("chart"):
+			var c: Dictionary = d["chart"]
+			_chart = ImageTexture.create_from_image(Image.create_from_data(int(c["w"]), int(c["h"]), false, Image.FORMAT_RGBA8, c["dots"]))
+		for q: Dictionary in d["cells"]:
 			var n: MeshInstance3D = MeshInstance3D.new()
-			n.mesh = Easel.mesh_of([q], PlaceArt._block_material)
+			n.mesh = Easel.mesh_of([q], _material_of)
 			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			n.custom_aabb = (q["surface"]["aabb"] as AABB).grow(0.25)
 			n.layers = 0
@@ -147,6 +156,37 @@ class Shelf extends Node3D:
 			_seen.append(0)
 		tell(flags)
 
+	func _material_of(kind: String) -> ShaderMaterial:
+		if not kind.begins_with("paint"):
+			return PlaceArt._block_material(kind)
+		if not _paints.has(kind):
+			var m: ShaderMaterial = Easel.in_the_sun(ShaderMaterial.new(), "toy/block_paint", "LAMPS" if kind.contains("lamps") else "")
+			m.set_shader_parameter("paints", _chart)
+			m.render_priority = PlaceArt.UNDER if kind.ends_with("_under") else int(PlaceArt.TURN["block_paint"])
+			_paints[kind] = m
+		return _paints[kind] as ShaderMaterial
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			_forget()
+
+	func _forget() -> void:
+		for k: String in _paints:
+			Easel.out_of_the_sun(_paints[k])
+		_paints.clear()
+		_chart = null
+
+	## the same things under another light
+	func renew(d: Dictionary, flags: Dictionary) -> void:
+		for n in cells:
+			remove_child(n)
+			n.queue_free()
+		cells.clear()
+		_reaches.clear()
+		_seen.clear()
+		_forget()
+		put(d, flags)
+
 	func clear() -> void:
 		for n in get_children():
 			remove_child(n)
@@ -154,6 +194,7 @@ class Shelf extends Node3D:
 		cells.clear()
 		_reaches.clear()
 		_seen.clear()
+		_forget()
 
 	## how the story stands
 	func tell(flags: Dictionary) -> void:
@@ -178,7 +219,7 @@ var _view: PackedFloat32Array = PackedFloat32Array()         ## what the camera 
 var _flags: Dictionary = {}
 
 func _stand(where: Shelf, d: Dictionary) -> void:
-	where.put(d["cells"], _flags)
+	where.put(d, _flags)
 	where.look(_view)
 	for q: Dictionary in d["blocks"]:
 		var b: MeshInstance3D = MeshInstance3D.new()
@@ -482,23 +523,17 @@ func apply_flags(flags: Dictionary) -> void:
 	var d: Dictionary = Easel.hand.flags(flags)
 	light = d["light"]
 	grid = d["grid"]
+	if d.has("cells"):                     # the light is another one, and what stands still was lit beforehand
+		_still.renew(d, flags)
+		_still.look(_view)
+		if is_inside_tree():
+			_write_words()
 	_lay_calm(d["calm"])
 
 
 ## where one can walk while the story stands like this
 func grid_for(flags: Dictionary) -> PackedByteArray:
 	return Easel.hand.grid(flags)
-
-
-func light_for(flags: Dictionary) -> Dictionary:
-	var l: Dictionary = light
-	# chapter 5: she goes to school in the afternoon, and the sun knows it
-	if city and Ch5Story.all_gone(flags):
-		l = l.duplicate(true)
-		l["sunC"] = [float(l["sunC"][0]) * 1.06, float(l["sunC"][1]) * 0.84, float(l["sunC"][2]) * 0.62]
-		l["sky"] = [float(l["sky"][0]) * 0.96, float(l["sky"][1]) * 0.86, float(l["sky"][2]) * 0.96]
-		l["sun"] = [float(l["sun"][0]) * 1.25, float(l["sun"][1]) * 0.9, float(l["sun"][2]) * 0.74]
-	return l
 
 
 func ground_materials() -> Array[ShaderMaterial]:

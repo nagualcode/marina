@@ -196,22 +196,43 @@ func _reached(r: Rect2i) -> Array:
 		return c.distance_to(c.clamp(box.position, box.end)) < float(q[3]))
 
 
-## how dark the ground gets where no sun comes, for light grounds and for dark ones: the same sums as lit() in shaders/toy/light
+## How much a colour loses where less sun gets, straight on what the eye sees, so that no dot has to go back to light and
+## come again: three grounds, from dark to pale, each a little and wholly in the shade, and what goes through all of them.
 func _see_dusk() -> void:
 	if not Easel.look.has("k_day"):
 		return
-	var dark: Vector3 = _dusk(0.12)
-	var pale: Vector3 = _dusk(0.7)
-	var l: Vector3 = _light(0.7, 1.0)
-	var m: Vector3 = _light(0.12, 1.0)
-	var slope: Vector3 = (dark - pale) / (l - m)
+	var by: Array[Array] = []
+	for t: float in [0.3, 1.0]:
+		var sun: Array[Vector3] = []
+		var lost: Array[Vector3] = []
+		for a: float in [0.1, 0.35, 0.9]:
+			var y: Vector3 = _film(_light(a, 1.0))
+			sun.append(y)
+			lost.append((Vector3.ONE - _film(_light(a, 1.0 - t)) / y) / t)
+		var k: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+		for c in 3:
+			var x: Vector3 = Vector3(sun[0][c], sun[1][c], sun[2][c])
+			var q: Vector3 = Basis(Vector3.ONE, x, x * x).inverse() * Vector3(lost[0][c], lost[1][c], lost[2][c])
+			for n in 3:
+				k[n][c] = q[n]
+		by.append(k)
+	var dim: Array[Vector3] = []
+	for n in 3:
+		dim.append(by[0][n] - (by[1][n] - by[0][n]) * (0.3 / 0.7))
+	for n in 3:
+		dim.append((by[1][n] - by[0][n]) / 0.7)
 	for k: int in _look:
-		(_look[k] as ShaderMaterial).set_shader_parameter("dusk", dark + slope * m)
-		(_look[k] as ShaderMaterial).set_shader_parameter("warm", slope)
+		(_look[k] as ShaderMaterial).set_shader_parameter("dim", dim)
 
 
-static func _dusk(a: float) -> Vector3:
-	return Vector3.ONE - _light(a, 0.0) / _light(a, 1.0)
+## film() and lit() of shaders/toy/light, for a ground of grey
+static func _film(c: Vector3) -> Vector3:
+	c = c * 1.08 - Vector3.ONE * c.dot(Vector3(0.02, 0.048, 0.012))
+	var y: Vector3 = Vector3.ZERO
+	for n in 3:
+		var x: float = maxf(c[n], 0.0)
+		y[n] = sqrt(x * (x + 0.01376) / (x * (0.967 * x + 0.23557) + 0.04177)) if Easel.raw else sqrt(x * (x + 0.0076) / (x * (1.02539 * x + 0.23685) + 0.04865)) + 0.0271
+	return y
 
 
 static func _light(a: float, sun: float) -> Vector3:

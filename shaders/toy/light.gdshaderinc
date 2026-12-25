@@ -61,7 +61,6 @@ global uniform mediump sampler2D r3_cel : filter_linear_mipmap, repeat_enable;
 #endif
 
 const mediump vec3 TO_EYE = vec3(0.55198, 0.55198, 0.625);         // from the ground, whatever the zoom
-const mediump float BRIGHTEST = 1.6;                                // the most light the sheet of the ground keeps (scripts/art/carpet.gd)
 const mediump vec3 CEILING = vec3(-0.2774, 0.3566, 0.8916);        // where the bright ceiling is
 
 // ---------- shadows ----------
@@ -227,6 +226,16 @@ mediump vec3 film(mediump vec3 c) {
 #else
 	return sqrt(c * (c + 0.0076) / (c * (1.02539 * c + 0.23685) + 0.04865)) + 0.0271;
 #endif
+}
+// and back, from what the eye sees to the light it was
+mediump vec3 unfilm(highp vec3 y) {
+#ifdef RAW
+	highp vec3 z = y * y, a = 1.0 - 0.967 * z, b = 0.01376 - 0.23557 * z, c = 0.04177 * z;
+#else
+	highp vec3 z = (y - 0.0271) * (y - 0.0271), a = 1.0 - 1.02539 * z, b = 0.0076 - 0.23685 * z, c = 0.04865 * z;
+#endif
+	mediump vec3 q = (sqrt(b * b + 4.0 * a * c) - b) / (2.0 * a);
+	return (q + dot(q, vec3(0.02, 0.048, 0.012))) * 0.925926;
 }
 // the same in two steps, for what lets see through it
 mediump vec3 film_eye(mediump vec3 c) {

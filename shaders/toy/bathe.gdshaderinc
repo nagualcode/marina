@@ -1,6 +1,7 @@
 // What changes slowly over a surface, worked out at its corners and carried to the dots.
 varying highp vec4 v_a;         // where it lies in the picture of the still shadows (a step out along the way it faces); in the clouds, across
 varying highp vec4 v_b;         // in the picture of the soft ones (2); in the clouds, down; how far into the haze
+#ifndef LIT                     // (what was lit beforehand only asks how much sun gets here)
 varying mediump vec4 v_v;       // towards the eye; how much of the bright ceiling is behind it
 varying mediump vec4 v_h;       // halfway between the eye and the sun; how high above the ground
 varying mediump vec4 v_n;       // which way it faces; what comes from below is a little darker
@@ -50,10 +51,10 @@ mediump float v_low() {
 	mediump float t = clamp(v_h.w * 2.272727 + 0.045455, 0.0, 1.0);
 	return v_n.w * (0.66 + 0.34 * (t * t * (3.0 - 2.0 * t)));
 }
+#endif
 
 // how much sun gets here
-mediump float v_sunny(mediump vec3 N) {
-	if (dot(N, k_sun) < -0.12) return 0.0;
+mediump float v_sunlight() {
 #ifdef STUDIO
 	return studio_sun(v_a.xyz);
 #else
@@ -83,6 +84,9 @@ mediump float v_sunny(mediump vec3 N) {
 #endif
 }
 
+#ifndef LIT
+mediump float v_sunny(mediump vec3 N) { return dot(N, k_sun) < -0.12 ? 0.0 : v_sunlight(); }
+
 // the whole of it: a: its colour, G: gloss(), em: a light of its own, ao: what the shapes around it take, sh: how much sun gets here
 mediump vec3 v_lit(mediump vec3 a, mediump vec3 N, mediump vec4 G, mediump float em, mediump float ao, mediump float sh) {
 	mediump vec3 c = lit(a, N, v_v, v_h.xyz, G, em, ao, sh);
@@ -94,3 +98,4 @@ mediump vec3 v_lit(mediump vec3 a, mediump vec3 N, mediump vec4 G, mediump float
 #endif
 	return c;
 }
+#endif

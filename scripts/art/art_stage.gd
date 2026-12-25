@@ -288,7 +288,7 @@ func apply_flags(flags: Dictionary) -> void:
 	if place == null:
 		return
 	place.apply_flags(flags)
-	set_light(place.light_for(flags))
+	set_light(place.light)
 	if place.carpet != null:
 		place.carpet.spoil()
 	take_still()

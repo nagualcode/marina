@@ -3,8 +3,10 @@
 // coloured. Only the cells that the screen touches are drawn (olha), and seen from afar each one is painted with lighter cuts.
 #pragma once
 #include "bandeja.hpp"
-struct Cela : Pedaco { std::string quando; float vento = 0, de[3] = {1e9f, 1e9f, 1e9f}, ate[3] = {-1e9f, -1e9f, -1e9f}; };      // material: 0 plain, 1 skin, 2 walls, 3 glass; at which moments of the story it is there; how much the wind moves it; how far it goes to the right, up and towards the eye
-void celas(const Linha* L, size_t n, const std::string& quando, bool paredes, double ponto, std::vector<Cela>& out);     // ponto: how many tiles a dot of the screen takes at the usual distance
+#include "tintas.hpp"
+struct Cela : Pedaco { std::string quando; bool pintada = false, acesa = false, funda = false; float vento = 0, de[3] = {1e9f, 1e9f, 1e9f}, ate[3] = {-1e9f, -1e9f, -1e9f}; };      // material: 0 plain, 1 skin, 2 walls, 3 glass; at which moments of the story it is there; whether its dots look their colour up on the chart, and whether some lamp reaches it as well; whether all of it is lower than the ground; how much the wind moves it; how far it goes to the right, up and towards the eye
+void celas(const Linha* L, size_t n, const std::string& quando, bool paredes, double ponto, std::vector<Cela>& out, const Cartela* cartela = nullptr);     // ponto: how many tiles a dot of the screen takes at the usual distance; cartela: where the plain ones find their paints (anota_tintas first)
+void anota_tintas(const Linha* L, size_t n, Cartela& cartela);
 extern int celas_maos;                   // how many work at it (0: as many as the device can spare)
 void celas_esquece(size_t desde);        // the moulds from this one on are no longer what they were
 // look: what the camera looks at (x, y), half of what it sees (across, up), how far it stands. limites: de, ate of each cell. True when the ones to be drawn are not the same any more

@@ -69,12 +69,13 @@ func _painted(m: ShaderMaterial) -> Shader:
 ## how it is painted where there are lamps
 func by_night(m: ShaderMaterial) -> Shader:
 	var q: Array = _sunny[m]
-	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/ground_look", "toy/ground_look_edge"] else "LAMPS"))
+	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/ground_look", "toy/ground_look_edge", "toy/block_paint"] else "LAMPS"))
 
 
 func _init() -> void:
 	if ClassDB.class_exists("DrawingHand"):
 		hand = ClassDB.instantiate("DrawingHand")
+		hand.raw(raw)
 	else:
 		push_error("The drawing library is missing (nativo/bin): build it with nativo/compila.sh")
 
@@ -310,7 +311,7 @@ func shader(n: String, extra: String = "") -> Shader:
 	var k: String = n + " " + extra if extra != "" else n
 	if not _shaders.has(k):
 		var s: Shader = load("res://shaders/%s.gdshader" % n)
-		var as_it_is: bool = raw and s.code.begins_with("shader_type spatial") and s.code.contains("render_mode unshaded")
+		var as_it_is: bool = raw and (s.code.contains("render_mode unshaded") and s.code.begins_with("shader_type spatial") or s.code.begins_with("shader_type texture_blit"))
 		if extra != "" or as_it_is:
 			var v: Shader = Shader.new()
 			var at: int = s.code.find(";", s.code.find("render_mode")) + 1

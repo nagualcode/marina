@@ -381,7 +381,7 @@ void fragment() {
 #endif
 #endif
 #ifdef SHEET
-	COLOR0 = vec4(sqrt(clamp(c / BRIGHTEST, 0.0, 1.0)) + (fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0, sh);
+	COLOR0 = vec4(film(c) + (fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0, sh);
 #else
 	ALBEDO = film(mix(c, k_haze.rgb, clamp(v_h.w, 0.0, k_haze.w)));
 #endif
