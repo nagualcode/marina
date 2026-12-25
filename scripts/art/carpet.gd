@@ -94,13 +94,14 @@ func _lay(px: float, size: Vector2) -> void:
 	_see_dusk()
 
 
-## what the camera sees of the ground, in tiles: from where, and how much, across and towards the camera
-static func _span(px: float, size: Vector2, at: Vector3) -> Vector4:
+## what the camera sees of the ground, in tiles: from where, and how much, across and towards the camera (below: of something flat
+## that lies so much lower)
+static func _span(px: float, size: Vector2, at: Vector3, below: float = 0.0) -> Vector4:
 	var sees: Vector2 = size * 0.5 / px
 	var far: float = 5.6 * maxf(sees.x, sees.y)
 	var t: Vector2 = sees / far
 	var eye: Vector2 = Vector2(0.0, ArtStage.EYE.x * ArtStage.SQRT2) * far
-	var up: float = ArtStage.EYE.y * far
+	var up: float = ArtStage.EYE.y * far + below
 	var top: float = up / (ArtStage.EYE.y - t.y * ArtStage.EYE.x * ArtStage.SQRT2)
 	var low: float = up / (ArtStage.EYE.y + t.y * ArtStage.EYE.x * ArtStage.SQRT2)
 	var b0: float = eye.y - top * (ArtStage.EYE.x * ArtStage.SQRT2 + t.y * ArtStage.EYE.y)
@@ -227,12 +228,26 @@ func _see_dusk() -> void:
 
 ## film() and lit() of shaders/toy/light, for a ground of grey
 static func _film(c: Vector3) -> Vector3:
-	c = c * 1.08 - Vector3.ONE * c.dot(Vector3(0.02, 0.048, 0.012))
-	var y: Vector3 = Vector3.ZERO
-	for n in 3:
-		var x: float = maxf(c[n], 0.0)
-		y[n] = sqrt(x * (x + 0.01376) / (x * (0.967 * x + 0.23557) + 0.04177)) if Easel.raw else sqrt(x * (x + 0.0076) / (x * (1.02539 * x + 0.23685) + 0.04865)) + 0.0271
-	return y
+	c = rich(c)
+	return Vector3(eye(c.x), eye(c.y), eye(c.z))
+
+
+static func rich(c: Vector3) -> Vector3:
+	return c * 1.08 - Vector3.ONE * c.dot(Vector3(0.02, 0.048, 0.012))
+
+
+## of each colour, once its neighbours have had their say (rich)
+static func eye(r: float) -> float:
+	var x: float = maxf(r, 0.0)
+	return sqrt(x * (x + 0.01376) / (x * (0.967 * x + 0.23557) + 0.04177)) if Easel.raw else sqrt(x * (x + 0.0076) / (x * (1.02539 * x + 0.23685) + 0.04865)) + 0.0271
+
+
+## and back
+static func light_of(y: float) -> float:
+	var z: float = y * y if Easel.raw else (y - 0.0271) * (y - 0.0271)
+	var a: float = 1.0 - (0.967 if Easel.raw else 1.02539) * z
+	var b: float = 0.01376 - 0.23557 * z if Easel.raw else 0.0076 - 0.23685 * z
+	return (sqrt(b * b + 4.0 * a * (0.04177 if Easel.raw else 0.04865) * z) - b) / (2.0 * a)
 
 
 static func _light(a: float, sun: float) -> Vector3:

@@ -1,114 +1,112 @@
-// Rivers, falls and the sea (SEA): a net of light in the shallows, foam that breathes at the shore, sparks of sun.
+// Rivers, falls and the sea (SEA). How each depth of the water looks in the sun is on a picture painted beforehand (pool), and
+// what moves all over it on another, made anew every time (ripple). All that is left for a dot is to put them together: how a
+// tone y changes with the net of light, in the shade and in the haze is known for each place as a curve through three tones
+// (Water, scripts/art/water.gd). Then comes the foam, that breathes at the shore and runs down the river.
 #define SOFT
 #define GRAIN
 #include "res://shaders/toy/light.gdshaderinc"
 
-uniform mediump sampler2D f0 : filter_linear, repeat_disable;
-#ifdef SEA
-uniform mediump sampler2D f2 : filter_linear, repeat_disable;
-#endif
-uniform mediump sampler2D above : filter_linear, repeat_disable;
+uniform mediump sampler2D pool : filter_linear, repeat_disable;
+global uniform mediump sampler2D r3_ripple : filter_linear, repeat_disable;
+global uniform highp vec4 r3_pool;                                       // from the water to that picture: where it begins (2), one over how big it is (2)
 uniform highp vec4 frame;
-uniform highp vec4 frame_above;
+uniform highp vec2 part = vec2(1.0, 0.0);                                // which part of the pool, across: how much of it, from where
+uniform mediump vec3 crest[3];                                           // what the net of light adds, by how light it is (0, 1, 2)
+uniform mediump vec3 fade[3];                                            // how much of it is lost in the shade
+uniform mediump vec3 mist[3];                                            // what the haze adds, for each part of it
+uniform mediump vec3 froth;                                              // foam
+uniform mediump vec3 other[2];                                           // near a shore: the shallows, wet sand; of a fall: between its threads, and these
+#ifndef SEA
 uniform highp vec4 flow = vec4(1.0, 0.0, 1.0, 0.0);
-uniform mediump vec3 w1;
-uniform mediump vec3 w2;
-uniform mediump vec3 w3;
+#endif
+#ifdef CUT
+uniform mediump sampler2D f0 : filter_linear, repeat_disable;
+varying highp vec2 v_f;
+#endif
 
-varying highp vec4 v_u;              // where it lies in the fields, and in the picture taken from above
-varying highp vec2 v_s;              // in the picture of what moves and of the clouds
-varying highp vec4 v_e;              // towards the eye; how far into the haze
-varying highp vec4 v_net;            // the net of light: two layers that drift apart
-varying highp vec4 v_p;              // where it is (2), and what drifts along
+varying highp vec4 v_u;              // where it lies on the pool, and among the ripples
+varying highp vec3 v_s;              // in the picture of what moves and of the clouds; how far into the haze
+varying highp vec4 v_p;              // where it is (2); along the river and across
 varying flat highp vec4 v_t;         // how far everything has drifted by now
 #ifndef SEA
 varying highp vec4 v_d;
-varying mediump vec3 v_n;
 #endif
 
 void vertex() {
-	highp vec3 w = VERTEX.xzy, e = CAMERA_POSITION_WORLD.xzy - w;
-	highp vec4 q = r3_env;
-	highp float t = q.z;
-	v_u = vec4((w.xy - frame.xy) * frame.zw, (w.xy - frame_above.xy) * frame_above.zw);
-	v_s = at_soft(w);
-	v_e = vec4(e, (dot(e, TO_EYE) - q.x) * k_far);
-	v_net = vec4(w.xy * 0.062 + fract(t * vec2(0.0085, 0.005)), w.xy * 0.071 + fract(t * vec2(-0.006, 0.0095)) + 0.43);
+	highp vec3 w = VERTEX.xzy;
+	highp float t = r3_env.z;
+	highp vec2 u = (w.xy - frame.xy) * frame.zw;
+	v_u = vec4(clamp(u.x, -9.0, 9.0) * part.x + part.y, u.y, (vec2(w.x - w.y, w.x + w.y) - r3_pool.xy) * r3_pool.zw);
+	v_s = vec3(at_soft(w), (dot(CAMERA_POSITION_WORLD.xzy - w, TO_EYE) - r3_env.x) * k_far);
 #ifdef SEA
-	v_p = vec4(w.xy, w.xy * 0.05 + fract(t * vec2(0.004, -0.003)));
-	v_t = vec4(fract(t * 0.01), mod(t * 1.3, TAU), fract(t * 0.13), fract(t * 0.006));
+	v_p = vec4(w.xy, 0.0, 0.0);
+	v_t = vec4(mod(t * 1.3, TAU), fract(t * 0.13), fract(t * 0.006), 0.0);
 #else
 	v_d = CUSTOM0;
-	v_n = NORMAL.xzy;
 	highp vec2 fl = normalize(flow.xy);
 	v_p = vec4(w.xy, dot(w.xy, fl), dot(w.xy, vec2(-fl.y, fl.x)));
 	v_t = vec4(fract(t * 0.055), fract(t * 0.08), mod(t * 0.8, TAU), fract(t * 0.55));
 	if (CUSTOM0.x > 5.5) v_p.z = w.z;
 #endif
-	if (PROJECTION_MATRIX[3][3] > 0.5) VERTEX = vec3(0.0, -99.0, 0.0);
+#ifdef CUT
+	v_f = u;
+#endif
 }
 
 void fragment() {
-	mediump vec4 f = texture(f0, v_u.xy);
-#ifndef SEA
-	int k = int(v_d.x + 0.5);
 #ifdef CUT
+	mediump vec4 f = textureLod(f0, v_f, 0.0);
 	if (f.b < 0.4 || f.r < 0.5) discard;
 #endif
-#endif
-	mediump vec3 c;
-	mediump float foam = 0.0;
-	mediump float a1 = texture(r3_det, v_net.xy).a, a2 = texture(r3_det, v_net.zw).a, net = (1.0 - smoothstep(0.0, 0.13, a1)) * 0.55 + (1.0 - smoothstep(0.0, 0.1, a2)) * 0.45;
+	mediump vec4 r = textureLod(r3_ripple, v_u.zw, 0.0);
+	mediump vec2 v = textureLod(r3_shadow2, v_s.xy, 0.0).rg;
+	mediump float foam = 0.0, d = 1.0 - (1.0 - v.x) * (1.0 - v.y);          // (d: how much of the sun is lost on its way)
 #ifdef SEA
-	mediump float br = texture(r3_det, v_p.zw).r, sw = texture(f2, v_u.xy).g, thr = mix(0.47, 0.17, smoothstep(0.4, 0.72, sw)), q = clamp((thr - f.g) / thr, 0.0, 1.0);
-	c = mix(mix(w1, w2, smoothstep(0.0, 0.55, q)), w3, smoothstep(0.5, 1.0, q) * 0.8);
-	c += net * mix(0.17, 0.05, smoothstep(0.1, 0.9, q)) * vec3(0.8, 1.0, 1.0);
-	c *= 0.95 + 0.1 * br;
+	// (beyond the pool the sea goes on as at its edge; it never looks into the other half)
+	mediump vec4 p = textureLod(pool, vec2(clamp(v_u.x, part.y + 0.001, part.y + part.x - 0.001), v_u.y), 0.0);
+	mediump float q = p.a * 1.12 - 0.12, k = r.x * (1.0 - 0.706 * smoothstep(0.1, 0.9, q));
+	mediump vec3 y = p.rgb * (0.975 + 0.05 * r.a);
+	y += ((crest[2] * y + crest[1]) * y + crest[0]) * (k * (1.25 - 0.25 * k));
 	// the foam and its rings, only near the coast
-	mediump float n = texture(r3_det, v_p.xy * 0.19 + vec2(v_t.x, 0.0)).r, e = q + (n - 0.5) * 0.16;
+	mediump float e = max(q, 0.0) + (r.z - 0.5) * 0.16;
 	if (e < 0.62) {
-		mediump float z = e + 0.018 * sin(v_t.y + n * 8.0), cove = 0.0;
+		mediump float z = e + 0.018 * sin(v_t.x + r.z * 8.0), cove = 0.0;
 		if (z < 0.075) {
-			mediump float lace = textureLod(r3_det, v_p.xy * 0.21 + vec2(v_t.w, v_t.w * -0.66667), 0.0).a, rim = 1.0 - smoothstep(0.012, 0.026, abs(z - 0.046));
-			cove = smoothstep(thr - 0.004, thr + 0.02, f.g);        // where a beach goes in, wet sand behind the foam
+			mediump float lace = textureLod(r3_det, v_p.xy * 0.21 + vec2(v_t.z, v_t.z * -0.66667), 0.0).a, rim = 1.0 - smoothstep(0.012, 0.026, abs(z - 0.046));
+			cove = smoothstep(0.0, 0.06, -q);        // where a beach goes in, wet sand behind the foam
 			foam = max(rim, (1.0 - smoothstep(0.03, 0.06, z)) * (0.2 + 0.62 * (1.0 - smoothstep(0.02, 0.2, lace)))) * (1.0 - 0.72 * cove);
-			c = mix(mix(c, vec3(0.62, 0.80, 0.72), (1.0 - smoothstep(0.0, 0.07, z)) * 0.45), vec3(0.74, 0.70, 0.47), cove * 0.86);
+			y = mix(mix(y, other[0], (1.0 - smoothstep(0.0, 0.07, z)) * 0.45), other[1], cove * 0.86);
 		}
-		mediump float bd = fract(e * 4.2 + v_t.z + (n - 0.5) * 0.5);
+		mediump float bd = fract(e * 4.2 + v_t.y + (r.z - 0.5) * 0.5);
 		if (bd > 0.9) foam = max(foam, smoothstep(0.9, 0.95, bd) * (1.0 - smoothstep(0.97, 1.0, bd)) * (1.0 - smoothstep(0.16, 0.62, e)) * step(0.42, texture(r3_det, v_p.xy * 0.13 + 3.0).r) * (0.75 - 0.6 * cove));
 	}
-	highp vec3 N = vec3(0.0, 0.0, 1.0);
-	mediump vec2 ea = abs(v_u.zw - 0.5);
-	mediump float s = max(ea.x, ea.y) < 0.5 ? textureLod(above, v_u.zw, 0.0).b : 1.0;
 #else
-	mediump float q = clamp((f.b - 0.5) * 2.0, 0.0, 1.0);
-	if (k == 6) {
+	mediump vec3 y;
+	if (v_d.x > 5.5) {
 		mediump float s = texture(r3_det, vec2(v_d.z * 0.5, v_p.z * 0.7 + v_t.w)).b;
-		c = mix(w1, vec3(1.0), 0.25 + 0.55 * smoothstep(0.45, 0.62, s));
+		y = mix(other[0], other[1], smoothstep(0.45, 0.62, s));
 		foam = smoothstep(0.62, 0.7, s) * 0.8;
 	} else {
-		c = mix(w1, w2, smoothstep(0.0, 0.8, q)) + net * 0.13;
-		highp float al = v_p.z, ac = v_p.w + 0.12 * sin(al * 1.1 - v_t.z);
-		mediump float st = texture(r3_det, vec2(al * 0.05 - v_t.x, ac * 0.72)).r, s2 = texture(r3_det, vec2(al * 0.066 - v_t.y, ac * 0.98 + 0.37)).r;
-		foam = max(smoothstep(0.686, 0.714, st) * 0.85, smoothstep(0.698, 0.726, s2) * 0.6) * flow.z * smoothstep(0.14, 0.4, q);
-		mediump float n = texture(r3_det, v_p.xy * 0.2).r;
-		foam = max(foam, 1.0 - smoothstep(0.05, 0.09, q + (n - 0.5) * 0.16));
+		mediump vec4 p = textureLod(pool, v_u.xy, 0.0);
+		mediump float k = r.x * 0.765, q = max(p.a * 1.12 - 0.12, 0.0);
+		y = p.rgb;
+		y += ((crest[2] * y + crest[1]) * y + crest[0]) * (k * (1.25 - 0.25 * k));
+		if (flow.z > 0.0) {
+			highp float al = v_p.z, ac = v_p.w + 0.12 * sin(al * 1.1 - v_t.z);
+			mediump float st = texture(r3_det, vec2(al * 0.05 - v_t.x, ac * 0.72)).r, s2 = texture(r3_det, vec2(al * 0.066 - v_t.y, ac * 0.98 + 0.37)).r;
+			foam = max(smoothstep(0.686, 0.714, st) * 0.85, smoothstep(0.698, 0.726, s2) * 0.6) * flow.z * smoothstep(0.14, 0.4, q);
+		}
+		foam = max(foam, 1.0 - smoothstep(0.05, 0.09, q + (r.z - 0.5) * 0.16));
 	}
-	highp vec3 N = normalize(v_n);
-	mediump vec2 ea = abs(v_u.zw - 0.5);
-	mediump float s = max(ea.x, ea.y) < 0.5 ? textureLod(above, v_u.zw, 0.0).a : 1.0;
 #endif
-	N += vec3(a1 - 0.5, a2 - 0.5, 0.0) * 0.16;
-	N *= inversesqrt(dot(N, N));
-	highp vec3 V = v_e.xyz * inversesqrt(dot(v_e.xyz, v_e.xyz));
-	s = veiled(s, v_s);
-	mediump float f1 = 1.0 - max(dot(N, V), 0.0), f22 = f1 * f1;
-	mediump vec3 sky = k_all.rgb + k_up.rgb;
-	mediump vec3 L = mix(c * ((k_all.rgb + k_up.rgb * 0.6) * 0.75 + k_day.rgb * (0.32 + 0.36 * s)), sky * 0.96 + k_day.rgb * (0.4 + 0.56 * s), clamp(foam, 0.0, 1.0) * 0.92);
-	if (s > 0.01) {
-		highp float nh = max(dot(N, k_sun + V), 0.0) * inversesqrt(2.0 + 2.0 * dot(k_sun, V));
-		if (nh > 0.7) { highp float x2 = nh * nh, x4 = x2 * x2, x8 = x4 * x4, x16 = x8 * x8, x32 = x16 * x16, x64 = x32 * x32, x128 = x64 * x64; L += k_day.rgb * (x128 * x128 * 2.6 * s); }
+	if (foam > 0.004) {
+		// (a little of something so bright shows more over what is dark)
+		mediump vec3 a = max(8.6 - 9.0 * y, 0.0);
+		foam = min(foam, 1.0) * 0.92;
+		y += (froth - y) * (foam * (1.0 + a) / (1.0 + a * foam));
 	}
-	L += sky * ((0.03 + 0.97 * f22 * f22 * f1) * 0.7);
-	ALBEDO = film(mix(L, k_haze.rgb, clamp(v_e.w, 0.0, k_haze.w)));
+	if (d > 0.002) y -= y * ((fade[2] * y + fade[1]) * y + fade[0]) * d;
+	y += (1.0 - y) * (r.y * (1.0 - d));
+	if (v_s.z > 0.0) y += ((mist[2] * y + mist[1]) * y + mist[0]) * min(v_s.z, k_haze.w);
+	ALBEDO = y;
 }

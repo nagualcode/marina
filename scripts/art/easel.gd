@@ -71,7 +71,7 @@ func _painted(m: ShaderMaterial) -> Shader:
 ## how it is painted where there are lamps
 func by_night(m: ShaderMaterial) -> Shader:
 	var q: Array = _sunny[m]
-	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/ground_look", "toy/ground_look_edge", "toy/block_paint", "toy/block_leaf", "toy/block_walls", "toy/block_stone"] else "LAMPS"))
+	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/pool", "toy/ground_look", "toy/ground_look_edge", "toy/block_paint", "toy/block_leaf", "toy/block_walls", "toy/block_stone"] else "LAMPS"))
 
 
 func _init() -> void:
@@ -338,7 +338,8 @@ func shader(n: String, extra: String = "") -> Shader:
 	var k: String = n + " " + extra if extra != "" else n
 	if not _shaders.has(k):
 		var s: Shader = load("res://shaders/%s.gdshader" % n)
-		var as_it_is: bool = raw and (s.code.contains("render_mode unshaded") and s.code.begins_with("shader_type spatial") or s.code.begins_with("shader_type texture_blit"))
+		var solid: bool = s.code.begins_with("shader_type spatial")
+		var as_it_is: bool = raw and (solid and s.code.contains("render_mode unshaded") or not solid and s.code.contains("light.gdshaderinc") or s.code.begins_with("shader_type texture_blit"))
 		if extra != "" or as_it_is:
 			var v: Shader = Shader.new()
 			var at: int = s.code.find(";", s.code.find("render_mode")) + 1
@@ -346,7 +347,7 @@ func shader(n: String, extra: String = "") -> Shader:
 			for w in extra.split(" ", false):
 				more += "#define %s\n" % w.replace("=", " ")
 			v.code = s.code.insert(at, more)
-			if as_it_is:
+			if as_it_is and solid:
 				v.code = v.code.replace("render_mode unshaded", "render_mode unshaded, ambient_light_disabled")
 			s = v
 		_shaders[k] = s

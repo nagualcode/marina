@@ -31,6 +31,7 @@ var levels: Vector2 = Vector2.ZERO
 var sky_colors: PackedColorArray = PackedColorArray()
 var fields_ao: Texture2D
 var fields_land: Texture2D
+var water: Water = null                    ## the sea and the rivers, if there are any
 var carpet: Carpet = null                  ## the ground, painted beforehand (none where it glows by itself, nor in a cave: she carries a lantern)
 
 var _party: bool = false             ## the school is dressed for the party (chapter 5): the blackboard says why
@@ -425,17 +426,25 @@ func _ground(d: Dictionary) -> void:
 	for q: String in ["water", "coast", "sea"]:
 		if not g.has(q):
 			continue
+		if water == null:
+			water = Water.new()
+			water.frame = _v4(ink["fr"])
+			water.fields = Vector2i(wide, high)
+			water.land = f0
+			water.wide = f2
 		var m: ShaderMaterial = _ground_material({"water": "toy/water", "coast": "toy/water_edge", "sea": "toy/sea"}[q])
 		m.render_priority = TURN["water"]
-		m.set_shader_parameter("f0", f0)
-		m.set_shader_parameter("f2", f2)
-		m.set_shader_parameter("frame", _v4(ink["fr"]))
-		m.set_shader_parameter("frame_above", _v4(ink["br"]))
-		var flow: Array = Array(g["flow"])
-		m.set_shader_parameter("flow", Vector4(flow[0], flow[1], 0.0 if float(d["still"]) > 0.0 else (0.34 if city else 1.0), 0.0))
-		m.set_shader_parameter("w1", _v3(ink["s1"] if q == "sea" else ink["w1"]))
-		m.set_shader_parameter("w2", _v3(ink["s2"] if q == "sea" else ink["w2"]))
-		m.set_shader_parameter("w3", _v3(ink["w3"]))
+		m.set_shader_parameter("frame", water.frame)
+		if q == "sea":
+			water.sea.append(m)
+			water.sea_colors = PackedVector3Array([_v3(ink["s1"]), _v3(ink["s2"]), _v3(ink["w3"])])
+		else:
+			water.river.append(m)
+			water.river_colors = PackedVector3Array([_v3(ink["w1"]), _v3(ink["w2"])])
+			var flow: Array = Array(g["flow"])
+			m.set_shader_parameter("flow", Vector4(flow[0], flow[1], 0.0 if float(d["still"]) > 0.0 else (0.34 if city else 1.0), 0.0))
+			if q == "coast":
+				m.set_shader_parameter("f0", f0)
 		var s: Dictionary = g[q]
 		s["material"] = m
 		L.append(s)

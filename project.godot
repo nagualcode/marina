@@ -196,6 +196,14 @@ r3_shadow2={
 "type": "sampler2D",
 "value": ""
 }
+r3_ripple={
+"type": "sampler2D",
+"value": ""
+}
+r3_pool={
+"type": "vec4",
+"value": Vector4(0, 0, 0.05, 1)
+}
 r3_soft={
 "type": "vec4",
 "value": Vector4(0, 0, 0.05, 1)

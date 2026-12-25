@@ -54,6 +54,10 @@ var _soft_vp: SubViewport        ## what else is on the sun's way to the ground:
 var _soft_veil: MultiMeshInstance2D
 var _soft_edge: Array[ColorRect] = []
 var _soft_clouds: MeshInstance2D
+var _pool_vp: SubViewport        ## how the water of the place looks in its sun (Water)
+var _pool_rect: ColorRect
+var _ripple_vp: SubViewport      ## what moves all over it
+var _ripples: MeshInstance2D
 var _veil: PackedFloat32Array = PackedFloat32Array()     ## where on the ground its picture begins (2), how big it is (2), its dots (2)
 var _m0: Projection
 var _white: Environment
@@ -73,7 +77,22 @@ func _ready() -> void:
 	_white.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	_above_vp = _flat_viewport("Above", preload("res://shaders/toy/above.gdshader"))
 	_above_rect = _above_vp.get_child(0) as ColorRect
-	add_child(_above_vp)
+	_pool_vp = _flat_viewport("Pool", null)
+	_pool_rect = _pool_vp.get_child(0) as ColorRect
+	Easel.in_the_sun(_pool_rect.material as ShaderMaterial, "toy/pool")
+	_pool_vp.add_child(_above_vp)
+	add_child(_pool_vp)
+	_ripple_vp = SubViewport.new()
+	_ripple_vp.name = "Ripples"
+	_ripple_vp.disable_3d = true
+	_ripple_vp.transparent_bg = true
+	_ripple_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_ripples = MeshInstance2D.new()
+	_ripples.mesh = _net(2, 2)
+	_ripples.material = ShaderMaterial.new()
+	(_ripples.material as ShaderMaterial).shader = preload("res://shaders/toy/ripple.gdshader")
+	_ripple_vp.add_child(_ripples)
+	add_child(_ripple_vp)
 	_melt_vp = _flat_viewport("Melted", preload("res://shaders/toy/melt_still.gdshader"))
 	_melt_rect = _melt_vp.get_child(0) as ColorRect
 	_melt_vp.transparent_bg = false                 # (where nothing has to be seen through, the engine keeps ten bits of each colour)
@@ -108,6 +127,7 @@ func _ready() -> void:
 	_soft_vp.add_child(_move_vp)
 	PaceManager.watch(_move_vp)
 	PaceManager.watch(_soft_vp)
+	PaceManager.watch(_ripple_vp)
 	(_soft_veil.material as ShaderMaterial).set_shader_parameter("deep", _move_vp.get_texture())
 	(_melt_rect.material as ShaderMaterial).set_shader_parameter("high", _still_vp.get_texture())
 	(_above_rect.material as ShaderMaterial).set_shader_parameter("high", _still_vp.get_texture())
@@ -119,8 +139,10 @@ func _exit_tree() -> void:
 	Easel.eye = PackedFloat32Array([0.0, 0.0, 99.0, 99.0])
 	PaceManager.unwatch(_move_vp)
 	PaceManager.unwatch(_soft_vp)
+	PaceManager.unwatch(_ripple_vp)
+	Easel.out_of_the_sun(_pool_rect.material as ShaderMaterial)
 	# nobody may go on looking at pictures that are gone
-	for n: String in ["r3_shadow0", "r3_shadow1"]:
+	for n: String in ["r3_shadow0", "r3_shadow1", "r3_ripple"]:
 		_tell(n, null)
 	_tell("r3_shadow2", nothing())
 
@@ -133,7 +155,8 @@ func _flat_viewport(n: String, sh: Shader) -> SubViewport:
 	v.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var r: ColorRect = ColorRect.new()
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = sh
+	if sh != null:
+		m.shader = sh
 	r.material = m
 	v.add_child(r)
 	return v
@@ -243,13 +266,15 @@ func _shape_moving() -> void:
 	if _move_vp.size != m or _soft_vp.size != q:
 		_move_vp.size = m
 		_soft_vp.size = q
-		for n: CanvasItem in [_soft_veil, _soft_clouds]:
+		_ripple_vp.size = q
+		for n: CanvasItem in [_soft_veil, _soft_clouds, _ripples]:
 			(n.material as ShaderMaterial).set_shader_parameter("dots", Vector2(q))
 		for k in 4:
 			_soft_edge[k].size = Vector2(q.x, 2.0) if k < 2 else Vector2(2.0, q.y)
 			_soft_edge[k].position = [Vector2.ZERO, Vector2(0.0, q.y - 2.0), Vector2.ZERO, Vector2(q.x - 2.0, 0.0)][k]
 	_soft_veil.visible = move_size > 0
 	_tell("r3_shadow1", _move_vp.get_texture() if move_size > 0 else white())
+	_tell("r3_ripple", _ripple_vp.get_texture())
 	_tell_soft()
 	_shape = sees
 
@@ -295,6 +320,10 @@ func open_place(p_key: String, flags: Dictionary = {}) -> PlaceArt:
 	var mats: Array[ShaderMaterial] = place.ground_materials()
 	for m in mats:
 		m.set_shader_parameter("above", _above_vp.get_texture())
+	if place.water != null:
+		place.water.fill(_pool_vp.get_texture())
+		(_ripples.material as ShaderMaterial).set_shader_parameter("f0", place.water.land)
+		(_ripples.material as ShaderMaterial).set_shader_parameter("frame", place.water.frame)
 	apply_flags(flags)
 	if Easel.lamps or p_key in NIGHTS:
 		var ground: Array[Shader] = []
@@ -342,6 +371,12 @@ func set_light(l: Dictionary) -> void:
 	_begin = 7.0 * float(l["fog"][0])
 	Easel.light_lamps(not lamps.is_empty() or not (l.get("film", []) as Array).is_empty())
 	Easel.shine(d)
+	if place != null and place.water != null:
+		place.water.see()
+		var h: Vector3 = ((d["k_sun"] as Vector3) + Vector3(0.55198, 0.55198, 0.625)).normalized()
+		var day: Vector4 = d["k_day"]
+		(_ripples.material as ShaderMaterial).set_shader_parameter("halfway", h)
+		(_ripples.material as ShaderMaterial).set_shader_parameter("glint", 6.76 * (day.x * 0.3 + day.y * 0.59 + day.z * 0.11))
 	_told_gust = -1.0
 	_lit_by = []
 	if Easel.hand != null:
@@ -478,6 +513,10 @@ func take_still() -> void:
 	_still_vp.size = Vector2i(still_size, still_size)
 	for v: SubViewport in [_still_vp, _melt_vp, _above_vp]:
 		v.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if place.water != null:
+		_pool_vp.size = place.water.dip(_pool_rect.material as ShaderMaterial, _above_vp.get_texture(), g[0].get_shader_parameter("frame_above"))
+		_pool_rect.size = Vector2(_pool_vp.size)
+		_pool_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	place.throw_shade(true)
 	_still_age = 0
 
@@ -515,8 +554,10 @@ func _process(delta: float) -> void:
 		_tell("r3_wind", Vector4(w[0], w[1], float(w[2]) * gust, float(w[3]) * gust))
 	_roll_carpet(not reel.is_empty())
 	_turn = (_turn + 1) % every
-	var paint: bool = (move_size > 0 or _soft_clouds.visible) and not resting and _turn == 0
+	var wet: bool = place != null and place.water != null
+	var paint: bool = (move_size > 0 or _soft_clouds.visible or wet) and not resting and _turn == 0
 	_soft_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint else SubViewport.UPDATE_DISABLED
+	_ripple_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint and wet else SubViewport.UPDATE_DISABLED
 	_move_vp.render_target_update_mode = SubViewport.UPDATE_ONCE if paint and move_size > 0 else SubViewport.UPDATE_DISABLED
 	var aimed: Array = [focus, sees, light["sun"], _m0, _soft_vp.size]
 	if paint and aimed != _moon:
@@ -552,6 +593,16 @@ func _process(delta: float) -> void:
 		c2 = c2.snapped(s2) - q
 		var soft: Vector4 = Vector4(c2.x, c2.y, 0.5 / q.x, 0.5 / q.y)
 		_tell("r3_soft", soft)
+		if wet:
+			# all the water that the screen shows, whatever the zoom; the sea lies lower than a river
+			var up: Vector4 = Carpet._span(1.0, sees * 2.0, focus)
+			var low: Vector4 = Carpet._span(1.0, sees * 2.0, focus, maxf(0.0, -minf(place.levels.x, place.levels.y)))
+			var from: Vector2 = Vector2(minf(up.x, low.x), minf(up.y, low.y)) - Vector2(0.2, 0.2)
+			var much: Vector2 = (Vector2(maxf(up.x + up.z, low.x + low.z), maxf(up.y + up.w, low.y + low.w)) + Vector2(0.2, 0.2) - from) * SQRT2
+			from = (from * SQRT2).snapped(much / Vector2(_ripple_vp.size))
+			var pool: Vector4 = Vector4(from.x, from.y, 1.0 / much.x, 1.0 / much.y)
+			_tell("r3_pool", pool)
+			(_ripples.material as ShaderMaterial).set_shader_parameter("ground", pool)
 		var sm: ShaderMaterial = _soft_veil.material as ShaderMaterial
 		sm.set_shader_parameter("sun", m1)
 		sm.set_shader_parameter("ground", soft)
