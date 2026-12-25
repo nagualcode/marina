@@ -28,14 +28,16 @@ faz() { # nome, saida, compilador, opções para compilar… -- opções para ju
   done > "$pasta/falta"
   export CXX_="$cxx" OPC_="$(printf '%q ' "${comuns[@]}" ${antes[@]+"${antes[@]}"})"
   if [ -s "$pasta/falta" ]; then xargs -0 -P "$nucleos" -n 2 bash -c 'eval "$CXX_ $OPC_ -c \"\$1\" -o \"\$2.tmp\"" && mv "$2.tmp" "$2"' _ < "$pasta/falta"; fi
-  "$cxx" "${lista[@]}" ${antes[@]+"${antes[@]}"} -shared -o "$saida" ${depois[@]+"${depois[@]}"}
+  # troca o arquivo de uma vez: quem está com a biblioteca aberta (o editor, um jogo rodando) continua com a antiga
+  "$cxx" "${lista[@]}" ${antes[@]+"${antes[@]}"} -shared -o "$pasta/pronta" ${depois[@]+"${depois[@]}"}
+  mv -f "$pasta/pronta" "$saida"
   ls -l "$saida" | awk '{printf "%s  %.1f MB\n", $NF, $5 / 1048576}'
 }
 
 case "$alvo" in
   linux) faz linux "$aqui/bin/libmarina.linux.x86_64.so" "${CXX:-clang++}" -- -static-libstdc++ -static-libgcc -Wl,--gc-sections -Wl,-s ;;
   macos) for a in arm64 x86_64; do faz "macos-$a" "$obras/libmarina.$a.dylib" "${CXX:-clang++}" -arch "$a" -mmacosx-version-min=11.0 -- -Wl,-dead_strip -Wl,-x -install_name @rpath/libmarina.macos.dylib; done
-    lipo -create "$obras/libmarina.arm64.dylib" "$obras/libmarina.x86_64.dylib" -output "$aqui/bin/libmarina.macos.dylib"; codesign --force -s - "$aqui/bin/libmarina.macos.dylib"; ls -l "$aqui/bin/libmarina.macos.dylib" ;;
+    lipo -create "$obras/libmarina.arm64.dylib" "$obras/libmarina.x86_64.dylib" -output "$obras/libmarina.macos.dylib"; codesign --force -s - "$obras/libmarina.macos.dylib"; mv -f "$obras/libmarina.macos.dylib" "$aqui/bin/"; ls -l "$aqui/bin/libmarina.macos.dylib" ;;
   android | emulador)
     ndk="${ANDROID_NDK_HOME:-}"; [ -n "$ndk" ] || ndk="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/ndk/* 2>/dev/null | sort -V | tail -1)"
     [ -d "$ndk" ] || { echo "Não achei o NDK do Android (ANDROID_NDK_HOME)" >&2; exit 1; }
