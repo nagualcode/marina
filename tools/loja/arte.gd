@@ -34,7 +34,7 @@ func _run() -> void:
 		s.msaa_3d = Viewport.MSAA_4X
 		s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(s)
-		var art: StageArt = load("res://art/pages/capa.res") as StageArt
+		var art: StageArt = Easel.page("capa")
 		s.show_page(art, dots)
 		s._aim_lamp(Vector3(0.0, 0.62, 0.0), 2.6)
 		s.frame(dots, float(q[2]) * TWICE, dots.x * float(q[3]), dots.y * float(q[4]), art.eye, 11.0)

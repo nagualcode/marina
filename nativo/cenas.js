@@ -55,6 +55,8 @@ const CENAS=(()=>{
     volto5:p=>{ p.pat(2).c('#b5733f',.45); for(const s of [-1,1]) p.cap(.0,s*.2,0,.02,s*.17,.62,.022).cap(-.2,s*.2,0,-.0,s*.17,.6,.018); p.push().at(.012,0,.34).ry(.03).c('#c98a55',.5).box(0,0,-.24,.045,.42,.5,.02).pat(0).c('#fffaf0',.4).box(.02,0,-.21,.02,.35,.43,.012); p.push().at(.034,0,.075).ry(PI/2).c('#ff8fa8',.5).tor(0,0,0,.1,.018).c('#5a3a4a',.5).cap(0,0,.005,-.066,0,.005,.011).cap(0,0,.005,0,.045,.005,.012).pop(); p.c('#ff5f7e',.7,.08).push().at(.03,0,-.12).basis(0,-1,0,0,0,1,1,0,0).geo('heart',0,0,-.008,.055,.055,.02).pop().pop(); p.c('#ff5f7e',.5).tor(.0,0,.62,.03,.01); },
     carro5a:(p,t)=>URB.auto(p,'#4f9fe0','carro',t), carro5b:(p,t)=>URB.auto(p,'#ff7a5a','carro',t), carro5c:(p,t)=>URB.auto(p,'#fff0c8','carro',t), van5:(p,t)=>URB.auto(p,'#b98bdc','van',t), taxi5:(p,t)=>URB.auto(p,'#ffcf3a','taxi',t), onibus5:(p,t)=>URB.auto(p,'#ffb52a','onibus',t),
     item_br_urso:p=>URB.TOY.urso(p), item_br_bola:p=>URB.TOY.bola(p), item_br_livro:p=>URB.TOY.livro(p), item_br_boneca:p=>URB.TOY.boneca(p), item_br_dino:p=>URB.TOY.dino(p), item_br_meia:p=>URB.TOY.meia(p), item_br_carro:p=>URB.TOY.carro(p), item_br_pandeiro:p=>URB.TOY.pandeiro(p) };
+  // the little models of the map
+  for(const k of Object.keys(MAQUETES)) COISAS['mini_'+k]=p=>MAQUETES[k](p);
   // k: where in the bag it is, when it is something of the bag
   function coisa(p,nome,item,t){ const f=COISAS[nome]; if(f) f(p,t); else if(item) ITEM.draw(p,item,t); }
   const tem=(nome,item)=>!!COISAS[nome]||!!item&&!!ITEM.D[item];

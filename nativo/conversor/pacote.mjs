@@ -63,5 +63,6 @@ export function pack(proof) { return MODULES.map(m => ({ name: m, src: m === 'r3
   { name: 'ch2minis3', src: lean('ch2minis3.js', 'MINI2', ['dance']) }, { name: 'ch3minis3', src: lean('ch3minis3.js', 'MINI3', ['OB', 'dial', 'PD', 'fig', 'EN', 'bells']) },
   { name: 'art3d', src: read(FONTE + 'art3d.js') }, { name: 'cartas3', src: cards3() }, { name: 'cartas4', src: 'const CARTAS4=' + read(BAKER + 'cards.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'cartas5', src: 'const CARTAS5=' + read(BAKER + 'cards5.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'jogos', src: 'const JOGOS=' + read(BAKER + 'sets.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') },
   { name: 'sacola4', src: sacola('ch4story.js', 'SACOLA4') }, { name: 'sacola5', src: sacola('ch5story.js', 'SACOLA5') },
+  { name: 'maquetes', src: "const MAQUETES=(()=>{\n" + between(read(FONTE + 'ui.js'), '  const SET={ vila(p)', '\n  // ---------- per frame') + '\n  return Object.assign(SET,ALIEN.SET,ALIEN3.SET);\n})();' },
   { name: 'mundo', src: mundo() }, { name: 'cenas', src: own('cenas.js') }]).concat(process.env.PROVA ? [{ name: 'provacenas', src: own('conversor/prova.js') }] : []); }
 function mundo() { return own('mundo.js').replace('/*GAME*/', take('game.js', ['LUX', 'trailFor', 'ent', 'G.wind'])); }

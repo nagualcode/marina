@@ -101,7 +101,7 @@ struct oas { Val t; Val operator()(std::initializer_list<Val> L) const { for (Va
 #define NUMLIST(name, T) static inline double name(Val a, int32_t i) { TArr* q = a.tarr(); return LIKELY(uint32_t(i) < q->n) ? double(((T*)q->d)[i]) : UN; } static inline double name(Val a, double i) { TArr* q = a.tarr(); int32_t k = int32_t(i); return LIKELY(uint32_t(k) < q->n && double(k) == i) ? double(((T*)q->d)[k]) : UN; } \
   static inline double name##put(Val a, int32_t i, double v) { TArr* q = a.tarr(); if (LIKELY(uint32_t(i) < q->n)) ((T*)q->d)[i] = T(v); return v; } static inline double name##put(Val a, double i, double v) { return name##put(a, int32_t(i), v); }
 NUMLIST(f32, float) NUMLIST(f64, double) NUMLIST(u8, uint8_t)
-Val tarr(uint8_t t, double n); Val j_borra(Val a, double nx, double ny, double r, Val tmp); Val tarrof(uint8_t t, Val from); Val newmap(); Val newset();
+Val tarr(uint8_t t, double n); Val j_borra(Val a, double nx, double ny, double r, Val tmp); Val j_quarto(Val d, Val a, double c); Val j_borroes(Val L, double nx, double ny, Val tmp); Val j_lajes(Val O, Val J, Val C, Val what, Val kd, Val TR, Val Q); Val j_desembaraca(Val V, double o, double m, Val P, Val closed); Val j_cobre(Val O, Val A, double q, Val Q); Val tarrof(uint8_t t, Val from); Val newmap(); Val newset();
 
 // ---------- functions as values ----------
 static inline Val fnv(const Fn* f) { return tagged(TFN, f); }

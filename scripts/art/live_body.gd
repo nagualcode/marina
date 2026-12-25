@@ -36,7 +36,7 @@ func material(kind: String) -> ShaderMaterial:
 	var sh: String = str((Easel.STUDIO if studio != null else Easel.WORLD)[kind])
 	if not mats.has(sh):
 		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = load("res://shaders/toy/%s.gdshader" % sh) as Shader
+		m.shader = Easel.shader("toy/" + sh)
 		if kind == "glass":
 			m.render_priority = 1
 		elif ghost:
@@ -106,5 +106,5 @@ func follow() -> void:
 
 
 func step(delta: float, speed: float) -> void:
-	if id >= 0 and not Easel.busy:
+	if id >= 0:
 		Easel.hand.step(id, delta, speed, global_transform)

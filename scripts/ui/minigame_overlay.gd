@@ -785,7 +785,8 @@ func _draw_over() -> void:
 		for k in 6:
 			var a: float = float(k) / 6.0 * TAU + float(b[1])
 			var s: float = 8.0 * (1.0 - u)
-			_over.draw_colored_polygon(UiIcon.star(c + Vector2(cos(a), sin(a)) * r * (0.9 + u * 0.9), s, s * 0.45, a), Color(1.0, 0.95, 0.7, 1.0 - u))
+			if s > 0.4:                       # smaller than that it has no inside left to paint
+				_over.draw_colored_polygon(UiIcon.star(c + Vector2(cos(a), sin(a)) * r * (0.9 + u * 0.9), s, s * 0.45, a), Color(1.0, 0.95, 0.7, 1.0 - u))
 	# forgotten? the next one glows by itself
 	if _input_enabled and _kind != "luminhos" and (_misses >= 2 and _idle > 1.4 or _idle > 9.0):
 		var k: int = int((_rounds[_round_idx] as Array)[_step])

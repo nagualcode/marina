@@ -9,7 +9,7 @@ alvo="${1:-}"
 [ -n "$alvo" ] || case "$(uname -s)" in Darwin) alvo=macos ;; *) alvo=linux ;; esac
 obras="${OBRAS:-$aqui/build}"
 nucleos="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
-comuns=(-std=c++17 -O2 -DNDEBUG -fPIC -fno-exceptions -fno-rtti -fvisibility=hidden -fvisibility-inlines-hidden -ffunction-sections -fdata-sections -w "-I$aqui/gerado" "-I$aqui/src")
+comuns=(-std=c++17 -O2 -DNDEBUG -ffp-contract=off -fsigned-char -fPIC -fno-exceptions -fno-rtti -fvisibility=hidden -fvisibility-inlines-hidden -ffunction-sections -fdata-sections -w "-I$aqui/gerado" "-I$aqui/src")
 mkdir -p "$aqui/bin"
 
 # compila tudo que mudou com o compilador e as opções dadas, e junta em "saida"
@@ -20,7 +20,7 @@ faz() { # nome, saida, compilador, opções para compilar… -- opções para ju
   local pasta="$obras/$nome" f o
   mkdir -p "$pasta"
   local lista=()
-  for f in "$aqui"/gerado/*.cpp "$aqui"/src/{base,caneta,formas,bandeja,parado,chao,gd,mao,godot}.cpp; do
+  for f in "$aqui"/gerado/*.cpp "$aqui"/src/{base,terra,caneta,formas,bandeja,parado,chao,gd,mao,godot}.cpp; do
     o="$pasta/$(basename "$f" .cpp).o"
     lista+=("$o")
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find "$aqui/src" "$aqui/gerado" -name '*.hpp' -newer "$o" -print -quit)" ]; then printf '%s\0%s\0' "$f" "$o"; fi

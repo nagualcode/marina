@@ -747,7 +747,6 @@ func _process(delta: float) -> void:
 			_gulls[k].position = _gulls[k].position.lerp(_dive_to, w)
 			if _dive_t >= 1.0:
 				_dive_t = -1.0
-		((_gulls[k] as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial).set_shader_parameter("shift", 0.0)
 	_sing(delta)
 	if not _cars.is_empty():
 		_drive(delta)

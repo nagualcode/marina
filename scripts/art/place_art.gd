@@ -199,7 +199,7 @@ func _ground(d: Dictionary) -> void:
 		if not g.has(q[0]):
 			continue
 		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = load("res://shaders/toy/%s.gdshader" % q[1]) as Shader
+		m.shader = Easel.shader("toy/" + str(q[1]))
 		m.render_priority = TURN[q[1]]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f1", f1)
@@ -230,7 +230,7 @@ func _ground(d: Dictionary) -> void:
 		if not g.has(q):
 			continue
 		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = load("res://shaders/toy/water.gdshader") as Shader
+		m.shader = Easel.shader("toy/water")
 		m.render_priority = TURN["water"]
 		m.set_shader_parameter("f0", f0)
 		m.set_shader_parameter("f2", f2)

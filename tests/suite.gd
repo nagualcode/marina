@@ -288,7 +288,7 @@ func _bahia(w: WorldScene, gs: Node) -> void:
 	for who: String in ["otto", "dani", "nono", "zefa", "bento", "valdir", "juca", "jacira", "tiao", "nina", "dudu", "caco", "andorinha", "grilo", "pitanga", "nara", "iara", "kaue", "bia", "raul", "rosa4", "mico", "caramelo", "pingo", "bemtevi", "golfinho", "marina5", "marina6", "marina7"]:
 		var v: VinylCharacter = VinylCharacter.new()
 		v.setup(who, 1.0)
-		_assert(v.get_child_count() > 0 and ResourceLoader.exists("res://art/actors/%s.res" % who), "Ch4 VinylCharacter '%s' has a drawing of its own" % who)
+		_assert(v.get_child_count() > 0 and VinylCharacter.is_drawn(who), "Ch4 VinylCharacter '%s' has a drawing of its own" % who)
 		v.free()
 	# a hint for every step of the way, and never the same one for ever
 	gs.call("reset_chapter", 4)
@@ -348,7 +348,7 @@ func _bairro(w: WorldScene, gs: Node) -> void:
 	for who: String in ["dade", "lise", "tereza", "basilio", "cida", "nestor", "lola", "dodo", "nico", "milton", "luisa", "bel", "alice", "cecilia", "yumi", "dora", "pombo5", "marina8", "marina9", "marina10"]:
 		var v: VinylCharacter = VinylCharacter.new()
 		v.setup(who, 1.0)
-		_assert(v.get_child_count() > 0 and ResourceLoader.exists("res://art/actors/%s.res" % who), "Ch5 VinylCharacter '%s' has a drawing of its own" % who)
+		_assert(v.get_child_count() > 0 and VinylCharacter.is_drawn(who), "Ch5 VinylCharacter '%s' has a drawing of its own" % who)
 		v.free()
 	gs.call("reset_chapter", 5)
 	var hints: Dictionary = {}

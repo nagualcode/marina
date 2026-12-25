@@ -195,7 +195,7 @@ func _page(art_id: String, scale: float, at: Vector2, eye_foot: bool = true) -> 
 	s.msaa_3d = Viewport.MSAA_4X
 	s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(s)
-	var art: StageArt = load("res://art/pages/%s.res" % art_id) as StageArt
+	var art: StageArt = Easel.page(art_id)
 	s.show_page(art, dots)
 	if scale > 0.0:
 		s._aim_lamp(Vector3(0.0, 0.62, 0.0), 2.6)

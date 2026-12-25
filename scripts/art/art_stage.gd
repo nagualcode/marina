@@ -315,7 +315,7 @@ func _process(delta: float) -> void:
 		_tell("r3_l%d" % k, Vector4(q[0], q[1], q[2], q[3]))
 		_tell("r3_c%d" % k, Vector4(q[4], q[5], q[6], 0.0))
 	_tell("r3_env", Vector4(light["cloud"], 1.0 if shadows else 0.0, time, n))
-	if gust != _told_gust and Easel.hand != null and not Easel.busy:
+	if gust != _told_gust and Easel.hand != null:
 		_told_gust = gust
 		Easel.hand.world("gust", gust)
 	var w: Array = light["wind"]

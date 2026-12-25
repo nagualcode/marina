@@ -10,7 +10,6 @@ const TOY: Dictionary = {"plain": "mover", "skin": "mover_skin", "walls": "mover
 
 var hand: Object = null                      ## the one that draws (nativo/src/mao.cpp)
 var eye: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 99.0, 99.0])      ## the ground the camera looks at, half of what it sees across and away
-var busy: bool = false                       ## a place is being opened in another thread: nobody else may ask for anything
 
 var _bodies: Array[LiveBody] = []
 var _table: ImageTexture = ImageTexture.new()
@@ -103,7 +102,7 @@ static func glows(numbers: PackedFloat32Array) -> MultiMeshInstance3D:
 
 ## draws everybody who can be seen, as they are now
 func paint() -> void:
-	if hand == null or busy:
+	if hand == null:
 		return
 	var ids: PackedInt32Array = PackedInt32Array()
 	for b in _bodies:
@@ -177,6 +176,15 @@ func _teach(words: Array) -> void:
 
 
 # ---------- meshes ----------
+var _shaders: Dictionary = {}
+
+## each way of painting is read once and kept: a graphics card takes its time to get one ready
+func shader(n: String) -> Shader:
+	if not _shaders.has(n):
+		_shaders[n] = load("res://shaders/%s.gdshader" % n)
+	return _shaders[n] as Shader
+
+
 ## surfaces come from the hand already packed the way the engine keeps them
 static func mesh_of(surfaces: Array, materials: Callable) -> ArrayMesh:
 	var m: ArrayMesh = ArrayMesh.new()
@@ -207,7 +215,7 @@ func mould(k: int) -> ArrayMesh:
 func toy_material(kind: String) -> ShaderMaterial:
 	if not _dress.has(kind):
 		var m: ShaderMaterial = ShaderMaterial.new()
-		m.shader = load("res://shaders/toy/%s.gdshader" % TOY[kind]) as Shader
+		m.shader = shader("toy/" + str(TOY[kind]))
 		if kind == "glass":
 			m.render_priority = 1
 		_dress[kind] = m

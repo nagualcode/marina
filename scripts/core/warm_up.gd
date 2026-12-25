@@ -57,7 +57,7 @@ func step() -> bool:
 		done = true
 		return true
 	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = load("res://shaders/%s.gdshader" % _all[_k][0]) as Shader
+	m.shader = Easel.shader(str(_all[_k][0]))
 	match int(_all[_k][1]):
 		0, 1:
 			var q: QuadMesh = QuadMesh.new()
