@@ -1,0 +1,85 @@
+diff --git a/core/os/os.cpp b/core/os/os.cpp
+index fabf934..b34eb27 100644
+--- a/core/os/os.cpp
++++ b/core/os/os.cpp
+@@ -472,6 +472,10 @@ bool OS::has_feature(const String &p_feature) {
+ 		return true;
+ 	}
+ 
++	if (p_feature == "marina") { // this engine was built for the game (see nativo/motor)
++		return true;
++	}
++
+ 	if (p_feature == "movie") {
+ 		return _writing_movie;
+ 	}
+diff --git a/drivers/gles3/rasterizer_scene_gles3.cpp b/drivers/gles3/rasterizer_scene_gles3.cpp
+index 1f6c574..ff6874d 100644
+--- a/drivers/gles3/rasterizer_scene_gles3.cpp
++++ b/drivers/gles3/rasterizer_scene_gles3.cpp
+@@ -3013,6 +3013,14 @@ void RasterizerSceneGLES3::render_scene(const Ref<RenderSceneBuffers> &p_render_
+ 		}
+ 	}
+ 
++#if defined(ANDROID_ENABLED) || defined(IOS_ENABLED)
++	// Nobody looks at the depth again: it does not have to leave the tiles.
++	if (!is_reflection_probe && rb.is_valid() && rb->get_internal_fbo() == 0 && !rb->get_msaa_needs_resolve() && !scene_state.used_depth_texture) {
++		const GLenum gone = GL_DEPTH_STENCIL_ATTACHMENT;
++		glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &gone);
++	}
++#endif
++
+ 	// Reset stuff that may trip up the next process.
+ 	scene_state.reset_gl_state();
+ 	glUseProgram(0);
+diff --git a/drivers/gles3/shaders/scene.glsl b/drivers/gles3/shaders/scene.glsl
+index d47da57..6d29f8b 100644
+--- a/drivers/gles3/shaders/scene.glsl
++++ b/drivers/gles3/shaders/scene.glsl
+@@ -1017,6 +1017,11 @@ void main() {
+ /* clang-format off */
+ #[fragment]
+ 
++// An unshaded material that also says ambient_light_disabled hands over the colour of the screen itself: nothing is converted.
++#if defined(MODE_UNSHADED) && defined(AMBIENT_LIGHT_DISABLED)
++#define MARINA_RAW
++#endif
++
+ // Default to SPECULAR_SCHLICK_GGX.
+ #if !defined(SPECULAR_DISABLED) && !defined(SPECULAR_SCHLICK_GGX) && !defined(SPECULAR_TOON)
+ #define SPECULAR_SCHLICK_GGX
+@@ -2463,8 +2468,10 @@ void main() {
+ #endif // !FOG_DISABLED
+ 
+ 	// Convert colors to linear
++#ifndef MARINA_RAW
+ 	albedo = srgb_to_linear(albedo);
+ 	emission = srgb_to_linear(emission);
++#endif
+ 
+ #ifdef USE_DECALS
+ 
+@@ -2996,12 +3003,14 @@ void main() {
+ 	frag_color.rgb = mix(frag_color.rgb, fog.rgb, fog.a);
+ #endif // !FOG_DISABLED
+ 
++#ifndef MARINA_RAW
+ 	// Tonemap before writing as we are writing to an sRGB framebuffer
+ 	frag_color.rgb *= exposure;
+ #ifdef APPLY_TONEMAPPING
+ 	frag_color.rgb = apply_tonemapping(frag_color.rgb);
+ #endif
+ 	frag_color.rgb = linear_to_srgb(frag_color.rgb);
++#endif // !MARINA_RAW
+ 
+ #else // !BASE_PASS
+ 	frag_color = vec4(0.0, 0.0, 0.0, alpha);
+@@ -3279,7 +3288,7 @@ void main() {
+ 	frag_color.rgb += additive_light_color;
+ #endif // USE_ADDITIVE_LIGHTING
+ 
+-#ifndef BLEND_MUL
++#if !defined(BLEND_MUL) && !defined(MARINA_RAW)
+ 	// Multiply blending reads a destination that is already scaled by luminance_multiplier
+ 	frag_color.rgb *= scene_data_block.data.luminance_multiplier;
+ #endif // !BLEND_MUL

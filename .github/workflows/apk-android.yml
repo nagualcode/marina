@@ -28,7 +28,47 @@ env:
   GODOT: "4.8"
 
 jobs:
+  # O motor do jogo (nativo/motor): compilado uma vez (uns 30 minutos) e guardado até que algo dele mude.
+  # Se falhar, o APK sai com o motor oficial, e o jogo é o mesmo.
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        arq: [arm64, arm32, x86_64, x86_32]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Motor guardado de uma compilação para outra
+        id: guardado
+        uses: actions/cache@v4
+        with:
+          path: motor
+          key: motor-1-${{ matrix.arq }}-${{ hashFiles('nativo/motor/**') }}
+      - uses: actions/setup-java@v5
+        if: steps.guardado.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-python@v6
+        if: steps.guardado.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.12"
+      - name: Compila
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          pip install -q scons zstandard
+          nativo/motor/compila.sh ${{ matrix.arq }} motor
+      - uses: actions/upload-artifact@v7
+        with:
+          name: motor-${{ matrix.arq }}
+          path: motor
+          retention-days: 3
+
   apk:
+    needs: motor
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -129,6 +169,14 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-godot-${{ env.GODOT }}-1
 
+      - name: Motor do jogo
+        continue-on-error: true
+        uses: actions/download-artifact@v5
+        with:
+          pattern: motor-*
+          path: ${{ runner.temp }}/motor
+          merge-multiple: true
+
       - name: Compila o APK de release
         run: |
           mkdir -p builds
@@ -136,6 +184,7 @@ jobs:
           apk="builds/marina-v${versao}-release.apk"
           # um só APK para celular, tablet e televisão (a TV pede a compilação com Gradle)
           tools/ci/android_tv.sh
+          tools/ci/motor.sh "$RUNNER_TEMP/motor" | tee -a "$GITHUB_STEP_SUMMARY" || true
           ~/godot/godot --headless --path . --export-release "Android (celular e TV)" "$apk" || true
           if [ ! -s "$apk" ]; then
             echo "::warning::A compilação com Gradle falhou: este APK não aparece na tela inicial do Android TV"

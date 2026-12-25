@@ -116,6 +116,7 @@ func _fit() -> void:
 		world.size = dots
 	world.size_2d_override = Vector2i(get_viewport().get_visible_rect().size.round())
 	world.msaa_3d = PaceManager.world_msaa()
+	world.mesh_lod_threshold = [1.0, 1.0, 1.0, 1.0, 1.4, 1.8][PaceManager.tier]        # where there are few dots, lighter cuts do
 	var lines: float = minf(LINES, sqrt(MOST * win.y / win.x))
 	var tiny: Vector2i = Vector2i(maxi(2, roundi(lines * win.x / win.y)), roundi(lines))
 	for v: SubViewport in [_small, _melt, _blur]:

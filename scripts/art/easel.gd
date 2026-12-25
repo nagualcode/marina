@@ -271,19 +271,25 @@ func _teach(words: Array) -> void:
 # ---------- meshes ----------
 var _shaders: Dictionary = {}
 
+## an engine made for the game (nativo/motor) takes the colours as they are, instead of to linear and back
+static var raw: bool = OS.has_feature("marina")
+
 ## each way of painting is read once and kept: a graphics card takes its time to get one ready.
 ## extra: words that change it ("LAMPS", "K1 K2 KINDS=2")
 func shader(n: String, extra: String = "") -> Shader:
 	var k: String = n + " " + extra if extra != "" else n
 	if not _shaders.has(k):
 		var s: Shader = load("res://shaders/%s.gdshader" % n)
-		if extra != "":
+		var as_it_is: bool = raw and s.code.begins_with("shader_type spatial") and s.code.contains("render_mode unshaded")
+		if extra != "" or as_it_is:
 			var v: Shader = Shader.new()
 			var at: int = s.code.find(";", s.code.find("render_mode")) + 1
-			var more: String = "\n"
+			var more: String = "\n#define RAW\n" if as_it_is else "\n"
 			for w in extra.split(" ", false):
 				more += "#define %s\n" % w.replace("=", " ")
 			v.code = s.code.insert(at, more)
+			if as_it_is:
+				v.code = v.code.replace("render_mode unshaded", "render_mode unshaded, ambient_light_disabled")
 			s = v
 		_shaders[k] = s
 	return _shaders[k] as Shader

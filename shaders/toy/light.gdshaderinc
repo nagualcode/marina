@@ -218,10 +218,14 @@ mediump vec3 grade(mediump vec3 c) {
 }
 // The Compatibility renderer takes a picture's colours to linear and back with a quick formula that swallows the
 // darkest tones. This is grade, the eye's curve and what those tones are about to lose, all in one quotient (within a
-// fifth of a step of 255).
+// fifth of a step of 255). RAW: an engine built for the game (nativo/motor) that leaves the colours as they are.
 mediump vec3 film(mediump vec3 c) {
 	c = rich(c);
+#ifdef RAW
+	return sqrt(c * (c + 0.01376) / (c * (0.967 * c + 0.23557) + 0.04177));
+#else
 	return sqrt(c * (c + 0.0076) / (c * (1.02539 * c + 0.23685) + 0.04865)) + 0.0271;
+#endif
 }
 // the same in two steps, for what lets see through it
 mediump vec3 film_eye(mediump vec3 c) {
@@ -229,6 +233,10 @@ mediump vec3 film_eye(mediump vec3 c) {
 	mediump vec3 s = sqrt(c);
 	return s * (1.2053 - 0.3524 * s + 0.1471 * c);
 }
+#ifdef RAW
+mediump vec3 to_screen(mediump vec3 c) { return c; }
+highp vec3 to_bytes(highp vec3 y) { return y; }
+#else
 mediump vec3 to_screen(mediump vec3 c) {
 	mediump vec3 t = max(1.0 - 3.5533 * c, 0.0);
 	return c + 0.02516 * t * t;
@@ -239,6 +247,7 @@ highp vec3 to_bytes(highp vec3 y) {
 	for (int i = 0; i < 3; i++) x -= (x * (x * (x * 0.305306011 + 0.682171111) + 0.012522878) - L) / (x * (x * 0.915918033 + 1.364342222) + 0.012522878);
 	return x;
 }
+#endif
 
 // ---------- only at the corners ----------
 // a steady breeze with gusts rolling across the place
