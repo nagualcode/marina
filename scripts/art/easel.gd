@@ -278,7 +278,6 @@ func _add_glows(m: ArrayMesh, q: PackedFloat32Array) -> void:
 	var n: PackedVector3Array = PackedVector3Array()
 	var c: PackedColorArray = PackedColorArray()
 	var u: PackedVector2Array = PackedVector2Array()
-	var none: PackedVector2Array = PackedVector2Array()
 	var k0: PackedFloat32Array = PackedFloat32Array()
 	var k1: PackedFloat32Array = PackedFloat32Array()
 	var idx: PackedInt32Array = PackedInt32Array()
@@ -289,7 +288,6 @@ func _add_glows(m: ArrayMesh, q: PackedFloat32Array) -> void:
 			n.append(Vector3.UP)
 			c.append(Color(q[o + 12], q[o + 13], q[o + 14], clampf(q[o + 15], 0.0, 1.0)))
 			u.append(e)
-			none.append(Vector2.ZERO)
 			k0.append_array(PackedFloat32Array([q[o + 16], q[o], q[o + 5], q[o + 17]]))
 			k1.append_array(PackedFloat32Array([q[o + 18], 0.0, 0.0, 0.0]))
 		for e: int in [0, 1, 2, 0, 2, 3]:
@@ -299,8 +297,7 @@ func _add_glows(m: ArrayMesh, q: PackedFloat32Array) -> void:
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_NORMAL] = n
 	a[Mesh.ARRAY_COLOR] = c
-	a[Mesh.ARRAY_TEX_UV] = none
-	a[Mesh.ARRAY_TEX_UV2] = u
+	a[Mesh.ARRAY_TEX_UV] = u
 	a[Mesh.ARRAY_CUSTOM0] = k0
 	a[Mesh.ARRAY_CUSTOM1] = k1
 	a[Mesh.ARRAY_INDEX] = idx

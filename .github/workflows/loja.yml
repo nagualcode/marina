@@ -123,11 +123,11 @@ jobs:
       - name: Arte larga, ícone e molduras
         run: |
           tela() { xvfb-run -a -s "-screen 0 2560x2560x24 +extension GLX +render" env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --audio-driver Dummy --path . "$@" 2>&1 | grep -iE "foto|photo|SCRIPT ERROR" || true; }
-          tela --resolution 640x360 res://tools/art_import/mesa.tscn
-          tela --resolution 1280x720 res://tools/art_import/icons.tscn
+          tela --resolution 640x360 res://tools/photos/mesa.tscn
+          tela --resolution 1280x720 res://tools/photos/icons.tscn
           tela --resolution 640x360 --fixed-fps 30 res://tools/loja/arte.tscn -- out=/tmp/loja/arte langs=pt,en,fr,ja
-          cp /tmp/loja/arte/tv_pt.png tools/art_baker/out/icons/
-          python3 tools/art_baker/icons.py
+          cp /tmp/loja/arte/tv_pt.png tools/photos/out/icons/
+          python3 tools/photos/icons.py
           python3 tools/loja/moldura.py /tmp/loja tools/loja/pronto
       - name: Vídeos
         run: python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto

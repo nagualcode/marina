@@ -2,6 +2,7 @@
 # Compila a mão que desenha (a biblioteca que o jogo usa para desenhar no próprio aparelho).
 #   nativo/compila.sh              para este computador (Mac ou Linux)
 #   nativo/compila.sh android      para celulares, tablets e televisões (precisa do NDK: ANDROID_NDK_HOME ou ANDROID_HOME)
+#   nativo/compila.sh emulador     para o emulador de Android em computadores Intel (o de Mac com chip da Apple usa a de cima)
 # O que sai vai para nativo/bin. Só é preciso compilar de novo quando nativo/src ou nativo/gerado mudam.
 set -euo pipefail
 aqui="$(cd "$(dirname "$0")" && pwd)"
@@ -35,11 +36,12 @@ case "$alvo" in
   linux) faz linux "$aqui/bin/libmarina.linux.x86_64.so" "${CXX:-clang++}" -- -static-libstdc++ -static-libgcc -Wl,--gc-sections -Wl,-s ;;
   macos) for a in arm64 x86_64; do faz "macos-$a" "$obras/libmarina.$a.dylib" "${CXX:-clang++}" -arch "$a" -mmacosx-version-min=11.0 -- -Wl,-dead_strip -Wl,-x -install_name @rpath/libmarina.macos.dylib; done
     lipo -create "$obras/libmarina.arm64.dylib" "$obras/libmarina.x86_64.dylib" -output "$aqui/bin/libmarina.macos.dylib"; codesign --force -s - "$aqui/bin/libmarina.macos.dylib"; ls -l "$aqui/bin/libmarina.macos.dylib" ;;
-  android)
+  android | emulador)
     ndk="${ANDROID_NDK_HOME:-}"; [ -n "$ndk" ] || ndk="$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/ndk/* 2>/dev/null | sort -V | tail -1)"
     [ -d "$ndk" ] || { echo "Não achei o NDK do Android (ANDROID_NDK_HOME)" >&2; exit 1; }
     caixa="$(ls -d "$ndk"/toolchains/llvm/prebuilt/*/bin | head -1)"
-    for q in "arm64 aarch64-linux-android24" "arm32 armv7a-linux-androideabi24"; do set -- $q
+    if [ "$alvo" = android ]; then quais=("arm64 aarch64-linux-android24" "arm32 armv7a-linux-androideabi24"); else quais=("x86_64 x86_64-linux-android24" "x86_32 i686-linux-android24"); fi
+    for q in "${quais[@]}"; do set -- $q
       faz "android-$1" "$aqui/bin/libmarina.android.$1.so" "$caixa/clang++" "--target=$2" -- -static-libstdc++ -Wl,--gc-sections -Wl,-s -Wl,-z,max-page-size=16384 -llog; done ;;
   *) echo "Não conheço o alvo $alvo" >&2; exit 1 ;;
 esac

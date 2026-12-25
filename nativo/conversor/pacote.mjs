@@ -2,7 +2,7 @@
 // What is only for the browser is cut out here, by name; everything that draws stays exactly as it is, so that the page and the app
 // go on being drawn by the same hand. Used by converter.mjs (which turns it into C++) and by prova.mjs (which runs it as it is, to compare).
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { createRequire } from 'node:module';
-export const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../../'), FONTE = ROOT + 'html/fonte/', BAKER = ROOT + 'tools/art_baker/';
+export const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../../'), FONTE = ROOT + 'html/fonte/';
 const need = createRequire(process.env.ACORN ? process.env.ACORN + '/' : HERE + '/');
 export const acorn = need('acorn');
 const read = f => fs.readFileSync(f, 'utf8'), parse = s => acorn.parse(s, { ecmaVersion: 2022 });
@@ -50,7 +50,7 @@ function r3(proof) { const s = read(FONTE + 'r3.js'), first = between(s, 'const 
 function land() { let s = read(FONTE + 'land3.js'); s = cut(s, '  function upload(){', '  R3.lathe(\'blade\''); s = swap(s, '    upload(); return F; }', '    return F; }'); s = swap(s, 'return {build,shadow,scatter,get F(){ return F; }', 'return {build,scatter,get F(){ return F; },get U(){ return U; },get cnt(){ return {nFull,nTop,nW,nSea}; }'); return s; }
 function items() { const s = read(FONTE + 'items3.js'); const a = s.indexOf('  const PIC=new Map();'), b = s.indexOf('\n', a); return swap(s.slice(0, a) + '  const pic=()=>null;' + s.slice(b), '  R3.onRestore.push(()=>PIC.clear());\n', ''); }
 
-export const MODULES = ['core', 'r3', 'mould3', 'land3', 'items3', 'world', 'ch2world', 'ch3world', 'ch4world', 'ch5world', 'prop3', 'ch2props3', 'city3', 'monum3', 'ch3props3', 'bahia3', 'ch4props3', 'urb3', 'ch5props3', 'people3', 'fauna3', 'ch2people3', 'ch3people3', 'ch4people3', 'ch5people3', 'amb3'];
+export const MODULES = ['core', 'r3', 'mould3', 'land3', 'items3', 'world', 'ch2world', 'ch3world', 'ch4world', 'ch5world', 'prop3', 'ch2props3', 'city3', 'monum3', 'ch3props3', 'bahia3', 'ch4props3', 'urb3', 'ch5props3', 'people3', 'fauna3', 'ch2people3', 'ch3people3', 'ch4people3', 'ch5people3', 'trecos', 'amb3'];
 // the pages of chapter 3 live among its rides: only they are brought, with what they need
 function cards3() { const t = take('ch3sky3.js', ['crew', 'XF', 'st3', 'window.CARDS3']).replace(/MINI3\.crew\(/g, 'crew('); return "const CARDS3=(()=>{ const sin=Math.sin, cos=Math.cos, PI=Math.PI, max=Math.max, min=Math.min, GOLD='#ffcb4a', {shot,sky,cloud,mar,cat}=ART3;\n" + t.replace('window.CARDS3=', 'const CARTAS=') + '\n  return CARTAS;\n})();'; }
 const own = f => read(HERE + '/../' + f), sound = () => "const AUDIO={LUL:" + /const LUL=(\{[^}]*\})/.exec(read(FONTE + 'audio.js'))[1] + "};\n";
@@ -61,7 +61,7 @@ const sacola = (f, name) => `const ${name}=(()=>{\n${between(read(FONTE + f), ' 
 export function pack(proof) { return MODULES.map(m => ({ name: m, src: m === 'r3' ? r3(proof) : m === 'land3' ? land() : m === 'items3' ? items() : m === 'ch5props3' ? rua() : read(FONTE + m + '.js') })).concat([
   { name: 'minis3', src: sound() + lean('minis3.js', 'MINI', ['chimes', 'front', 'sign', 'CH', 'CHC', 'SYM', 'SEQ', 'cartDraw', 'chimesPlay', 'musicbox', 'cook', 'frogs', 'boxSet']) + '\nconst BOX3=(p,g,st)=>MINI.boxSet(p,g,st);' },
   { name: 'ch2minis3', src: lean('ch2minis3.js', 'MINI2', ['dance']) }, { name: 'ch3minis3', src: lean('ch3minis3.js', 'MINI3', ['OB', 'dial', 'PD', 'fig', 'EN', 'bells']) },
-  { name: 'art3d', src: read(FONTE + 'art3d.js') }, { name: 'cartas3', src: cards3() }, { name: 'cartas4', src: 'const CARTAS4=' + read(BAKER + 'cards.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'cartas5', src: 'const CARTAS5=' + read(BAKER + 'cards5.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'jogos', src: 'const JOGOS=' + read(BAKER + 'sets.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') },
+  { name: 'art3d', src: read(FONTE + 'art3d.js') }, { name: 'cartas3', src: cards3() }, { name: 'cartas4', src: 'const CARTAS4=' + read(FONTE + 'cartas4.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'cartas5', src: 'const CARTAS5=' + read(FONTE + 'cartas5.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') }, { name: 'jogos', src: 'const JOGOS=' + read(FONTE + 'desafios.js').replace(/^(\/\/.*\n)+/, '').trim().replace(/;?$/, ';') },
   { name: 'sacola4', src: sacola('ch4story.js', 'SACOLA4') }, { name: 'sacola5', src: sacola('ch5story.js', 'SACOLA5') },
   { name: 'maquetes', src: "const MAQUETES=(()=>{\n" + between(read(FONTE + 'ui.js'), '  const SET={ vila(p)', '\n  // ---------- per frame') + '\n  return Object.assign(SET,ALIEN.SET,ALIEN3.SET);\n})();' },
   { name: 'mundo', src: mundo() }, { name: 'cenas', src: own('cenas.js') }]).concat(process.env.PROVA ? [{ name: 'provacenas', src: own('conversor/prova.js') }] : []); }

@@ -13,7 +13,6 @@ S = os.path.join(R, 'scripts')
 FOUR = ['barra', 'mercado', 'pelourinho', 'porto', 'raia', 'dunas', 'aeroporto']
 FIVE = ['casa', 'quarto', 'rua', 'farmacia', 'praca', 'escola']
 GAMES = ['cocos', 'frutas', 'capoeira', 'tambores', 'movel5', 'jam', 'ervas', 'blocos']
-THINGS = ['sinal', 'fitas3', 'fitas1', 'torto', 'reto', 'rede', 'estrela', 'corrente', 'agua_viva', 'tronco', 'castelo5', 'tombado5', 'bolo5a', 'bolo5b', 'bateria5', 'volto5', 'carro5a', 'carro5b', 'carro5c', 'van5', 'taxi5', 'onibus5'] + ['item_br_' + k for k in ('urso', 'bola', 'livro', 'boneca', 'dino', 'meia', 'carro', 'pandeiro')]
 J = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':'))
 
 
@@ -66,22 +65,16 @@ def texto():
     O = Script(S + '/ui/minigame_overlay.gd', [])
     g, v = O.value('GAMES'), O.value('VOICES')
     out.append('const JOGOS=%s,VOZES=%s,GROOVE=%s,EIGHTH=%s;' % (J({k: g[k] for k in GAMES}), J({k: v[k] for k in GAMES}), J(O.value('GROOVE')), O.value('EIGHTH')))
-    # the little things: the same lines that draw them for the other version
-    sys.path.insert(0, os.path.join(R, 'tools', 'art_baker'))
-    src = open(os.path.join(R, 'tools', 'art_baker', 'toys.py'), encoding='utf8').read()
-    box = {}
-    exec(src[src.index('TOYS = {'):src.index('FIVE = [')], box)
-    out.append('const TRECO={%s};' % ',\n'.join('%s:(p,t,G)=>{ %s }' % (k, box['TOYS'][k].replace('w.', '')) for k in THINGS))
     # the sets of the challenges, without the ones of the other chapters
-    s = open(os.path.join(R, 'tools', 'art_baker', 'sets.js'), encoding='utf8').read()
+    s = open(os.path.join(HERE, 'desafios.js'), encoding='utf8').read()
     head, tail = s[:s.index('  // ---------- the trunk of')], s[s.index('  // ====================== chapter 4'):]
     out.append('const CENAS5=%s;' % lines(head + tail).strip())
     # the pages of the story and of the book
-    a = open(os.path.join(R, 'tools', 'art_baker', 'cards.js'), encoding='utf8').read()
+    a = open(os.path.join(HERE, 'cartas4.js'), encoding='utf8').read()
     i, j = a.index('    // up the wooden stairs to the attic'), a.index('    // chapter 4. The letter')
     a = re.sub(r'(for\(let k=0;k<12;k\+\+\) )?c\.arc\(\w,0,1\); ?', '', a[:i] + a[j:])       # a real canvas wants the angles too
     out.append('const CARDS4=%s;' % lines(a).strip())
-    out.append('const CARDS5=%s;' % lines(open(os.path.join(R, 'tools', 'art_baker', 'cards5.js'), encoding='utf8').read()).strip())
+    out.append('const CARDS5=%s;' % lines(open(os.path.join(HERE, 'cartas5.js'), encoding='utf8').read()).strip())
     return '\n'.join(out)
 
 

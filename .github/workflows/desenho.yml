@@ -1,0 +1,70 @@
+# Compila a biblioteca de desenho (nativo/) para tudo que o projeto precisa: o editor no Mac e no Linux, e os aparelhos Android.
+# Rode em Actions > Biblioteca de desenho > Run workflow depois de mudar nativo/src ou nativo/gerado, e ponha em nativo/bin o que
+# sai em Artifacts > bibliotecas. No seu Mac dá no mesmo rodar nativo/compila.sh e nativo/compila.sh android.
+name: Biblioteca de desenho
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [cpp]
+    paths: ["nativo/src/**", "nativo/gerado/**", "nativo/compila.sh", ".github/workflows/desenho.yml"]
+
+concurrency:
+  group: desenho-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GODOT: "4.8"
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila para o Mac (Intel e Apple)
+        run: nativo/compila.sh macos
+      - uses: actions/upload-artifact@v7
+        with:
+          name: biblioteca-macos
+          path: nativo/bin/libmarina.macos.dylib
+      # num processador ARM de verdade, como o dos celulares
+      - name: Testes no Mac
+        run: |
+          curl -fsSL --retry 4 -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT}-stable/Godot_v${GODOT}-stable_macos.universal.zip"
+          unzip -q /tmp/godot.zip -d /tmp
+          godot=/tmp/Godot.app/Contents/MacOS/Godot
+          "$godot" --headless --path . --import
+          "$godot" --headless --path . --script res://tests/run_tests.gd
+
+  outros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compila para Linux e Android
+        run: |
+          nativo/compila.sh linux
+          nativo/compila.sh android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: biblioteca-linux-android
+          path: nativo/bin/*.so
+
+  juntas:
+    needs: [mac, outros]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: biblioteca-*
+          path: bin
+          merge-multiple: true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bibliotecas
+          path: bin
