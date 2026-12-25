@@ -1,5 +1,6 @@
-// Leaves, wood, stone, brick, slate, zinc and the windows of Paris, worked out on the spot.
+// Leaves, wood, stone, brick, slate, zinc and the windows of Paris, worked out on the spot. (Without CELLS: only the houses)
 
+#ifdef CELLS
 mediump vec4 leaf(highp vec3 q, mediump vec3 w) {
 	// the height and its slope along the three axes, mixed by the way the surface faces
 	mediump vec3 a = texture(r3_cel, q.xy + 0.1).xyz, b = texture(r3_cel, q.yz + 0.3).xyz, c = texture(r3_cel, q.xz + 0.7).xyz;
@@ -7,6 +8,7 @@ mediump vec4 leaf(highp vec3 q, mediump vec3 w) {
 	a = a * w.z - 0.5 * w.z; b = b * w.x - 0.5 * w.x; c = c * w.y - 0.5 * w.y;
 	return vec4(vec3(a.y + c.y, a.z + b.y, b.z + c.z) * (6.0 * t * (1.0 - t) * 2.381), t * t * (3.0 - 2.0 * t));
 }
+#endif
 mediump float rock(highp vec3 q) { return texture(r3_det, q.xy * 0.45 + q.z * 0.6).r; }
 mediump vec3 bump_n(highp vec3 W, mediump vec3 N, mediump float hx, mediump float hy, mediump float k) {
 	highp vec3 sx = dFdx(W), sy = dFdy(W), a = cross(sy, N), b = cross(N, sx);
@@ -17,14 +19,19 @@ mediump vec3 bump_n(highp vec3 W, mediump vec3 N, mediump float hx, mediump floa
 #ifdef WALLS
 #define IN(d, w) smoothstep(-(w), (w), (d))
 highp float hsh(highp vec3 q) { return fract(sin(dot(q, vec3(12.71, 78.23, 37.72))) * 437.585); }
-// 10 cut stone with tall windows, 11 brick tied with stone, 12 slates, 13 zinc, 14 blocks of stone.
-// A box knows its size, so its windows always come out even
-mediump vec3 wall(mediump vec3 a, int p, mediump vec3 N, highp vec3 W0, highp vec3 L, highp vec4 S, mediump vec2 R, inout mediump float g, inout mediump float em, inout mediump float cv) {
+// Which side of the box a point is on, from which way it faces and how the box is turned: one of the two that look across it or not;
+// how much it is a side at all; the same on all of a side. And whether the courses of a roof run along the other axis
+mediump vec3 side_of(mediump vec3 N, mediump vec2 R) {
 	mediump vec2 ax = R / max(length(R), 1e-4), an = abs(vec2(dot(N.xy, ax), dot(N.xy, vec2(-ax.y, ax.x))));
-	bool sd = an.x > an.y;
+	return vec3(an.x > an.y ? 1.0 : 0.0, smoothstep(0.95, 0.99, max(an.x, an.y)), (an.x > an.y) == (abs(ax.x) > 0.7) ? 1.0 : 0.0);
+}
+// 10 cut stone with tall windows, 11 brick tied with stone, 12 slates, 13 zinc, 14 blocks of stone.
+// A box knows its size, so its windows always come out even. F: side_of; nz: how much it faces up
+mediump vec3 wall(mediump vec3 a, int p, mediump vec3 F, mediump float nz, highp vec3 W0, highp vec3 L, highp vec4 S, inout mediump float g, inout mediump float em) {
+	bool sd = F.x > 0.5;
 	if (p < 12) {
 		mediump float lt = em; em = 0.0;
-		mediump float fl = smoothstep(0.95, 0.99, max(an.x, an.y));
+		mediump float fl = F.y;
 		highp vec3 fw = fwidth(L);
 		if (fl <= 0.0) return p == 11 ? mix(a, vec3(0.80, 0.68, 0.50), 0.75) : a;
 		highp float u = sd ? L.y + S.y : L.x + S.x, W = 2.0 * (sd ? S.y : S.x), v = L.z + S.z, H = 2.0 * S.z;
@@ -75,10 +82,10 @@ mediump vec3 wall(mediump vec3 a, int p, mediump vec3 N, highp vec3 W0, highp ve
 		}
 		return a;
 	}
-	highp float al = sd == (abs(ax.x) > 0.7) ? W0.y : W0.x;
+	highp float al = F.z > 0.5 ? W0.y : W0.x;
 	if (p == 12) {
 		highp float r = W0.z * 8.0;
-		mediump float st = 1.0 - smoothstep(0.6, 0.92, N.z), f = st * (1.0 - smoothstep(0.25, 0.7, fwidth(r)));
+		mediump float st = 1.0 - smoothstep(0.6, 0.92, nz), f = st * (1.0 - smoothstep(0.25, 0.7, fwidth(r)));
 		highp float s = al * 4.6 + 0.5 * mod(floor(r), 2.0);
 		a *= mix(1.0, (0.86 + 0.26 * hsh(vec3(floor(r), floor(s), 1.0))) * (1.0 - 0.34 * IN(0.13 - fract(r), 0.06)) * (1.0 - 0.2 * IN(0.06 - abs(fract(s) - 0.5), 0.04)), f);
 		g = 0.55;
@@ -93,7 +100,7 @@ mediump vec3 wall(mediump vec3 a, int p, mediump vec3 N, highp vec3 W0, highp ve
 	}
 	if (p == 14) {
 		highp float r = W0.z / 0.2, s = al / 0.38 + 0.5 * mod(floor(r), 2.0);
-		mediump float wr = fwidth(r), f = 1.0 - smoothstep(0.2, 0.6, wr), u = 1.0 - smoothstep(0.7, 0.95, N.z), k = rock(W0);
+		mediump float wr = fwidth(r), f = 1.0 - smoothstep(0.2, 0.6, wr), u = 1.0 - smoothstep(0.7, 0.95, nz), k = rock(W0);
 		mediump float jr = abs(fract(r) - 0.5), js = abs(fract(s) - 0.5);
 		a *= (0.9 + 0.2 * k) * mix(1.0, (0.93 + 0.14 * hsh(vec3(floor(r), floor(s), 2.0))) * (1.0 - 0.2 * max(IN(jr - 0.455, wr * 0.6), IN(js - 0.475, wr * 0.35))), f * u);
 	}
@@ -101,6 +108,7 @@ mediump vec3 wall(mediump vec3 a, int p, mediump vec3 N, highp vec3 W0, highp ve
 }
 #endif
 
+#ifdef CELLS
 // the skin of a shape: changes its colour, which way it faces, its shine
 void skin(int p, inout mediump vec3 a, inout mediump vec3 N, inout mediump float g, inout mediump float em, out mediump float cv, highp vec3 W, highp vec3 L, highp vec4 S, mediump vec2 R, mediump vec3 V) {
 	cv = 1.0;
@@ -130,6 +138,7 @@ void skin(int p, inout mediump vec3 a, inout mediump vec3 N, inout mediump float
 		a *= 0.94 + 0.12 * step(0.5, fract(L.z * 4.0));
 	}
 #ifdef WALLS
-	else if (p > 9) a = wall(a, p, N, W, L, S, R, g, em, cv);
+	else if (p > 9) a = wall(a, p, side_of(N, R), N.z, W, L, S, g, em);
 #endif
 }
+#endif

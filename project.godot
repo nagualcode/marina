@@ -212,3 +212,7 @@ r3_cel={
 "type": "sampler2D",
 "value": "res://art/tex/cel.res"
 }
+r3_wall={
+"type": "sampler2D",
+"value": "res://art/tex/wall.res"
+}

@@ -71,7 +71,7 @@ func _painted(m: ShaderMaterial) -> Shader:
 ## how it is painted where there are lamps
 func by_night(m: ShaderMaterial) -> Shader:
 	var q: Array = _sunny[m]
-	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/ground_look", "toy/ground_look_edge", "toy/block_paint"] else "LAMPS"))
+	return shader(q[0], str(q[1]) + ("" if str(q[0]).begins_with("toy/shade") or q[0] in ["toy/water", "toy/water_edge", "toy/sea", "toy/ground_look", "toy/ground_look_edge", "toy/block_paint", "toy/block_walls", "toy/block_stone"] else "LAMPS"))
 
 
 func _init() -> void:

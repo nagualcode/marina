@@ -9,7 +9,7 @@ const PLACES: Dictionary = {1: ["vila", "bosque", "praia", "tunel", "colina"], 2
 ## Solid things are drawn from the nearest kind to the farthest, so that nobody paints what will be covered: whoever walks
 ## about first (0), then what stands there, then the ground, and the water last. (All that is painted the same way goes
 ## together: changing paints takes the processor longer than a drawing.)
-const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_walls": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
+const TURN: Dictionary = {"block": 1, "block_paint": 1, "block_skin": 2, "block_walls": 2, "block_stone": 2, "block_glass": 1, "ground_side": 3, "ground_deep": 3, "ground_plain": 4, "ground_path": 4, "ground": 4, "ground_edge": 4, "water": 5}
 const UNDER: int = 6                       ## and after all that, what lies under the ground
 
 var key: String = ""
