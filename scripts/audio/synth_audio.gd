@@ -61,13 +61,7 @@ func _ready() -> void:
 	_stage_bus = _bus("Stage", 0.0)
 	var sfx: int = _bus("SFX", -5.0)
 	_solo_bus = _bus("Solo", -4.0)
-	var room: AudioEffectReverb = AudioEffectReverb.new()
-	room.room_size = 0.55
-	room.damping = 0.6
-	room.wet = 0.24
-	room.dry = 1.0
-	AudioServer.add_bus_effect(_solo_bus, room)
-	AudioServer.set_bus_effect_enabled(_solo_bus, 0, false)      # it costs something even when nobody plays: only during the challenges
+	AudioServer.add_bus_effect(_solo_bus, _room())
 	for b: int in [_music_bus, _stage_bus, sfx, _solo_bus]:
 		AudioServer.set_bus_mute(b, not enabled)
 	for k in 2:
@@ -83,6 +77,18 @@ func _ready() -> void:
 	set_process(false)
 	if not _headless:
 		_bank_asked = ResourceLoader.load_threaded_request(BANK_PATH) == OK
+
+
+## the room where the notes of the challenges sound: our own (nativo/src/sala.hpp), made of prime numbers and very light; the one of
+## the engine where the library is missing. Neither costs anything while nobody plays there
+func _room() -> AudioEffect:
+	if ClassDB.class_exists(&"VelvetRoom"):
+		return ClassDB.instantiate(&"VelvetRoom") as AudioEffect
+	var r: AudioEffectReverb = AudioEffectReverb.new()
+	r.room_size = 0.55
+	r.damping = 0.6
+	r.wet = 0.24
+	return r
 
 
 func _bus(bus_name: String, db: float) -> int:
@@ -215,7 +221,6 @@ func _leave(k: int, sec: float) -> void:
 ## the one who plays: what was already mixed ahead has to fall silent too)
 func hush(duck: bool) -> void:
 	ducked = duck
-	AudioServer.set_bus_effect_enabled(_solo_bus, 0, duck)
 	if _headless:
 		return
 	if duck:

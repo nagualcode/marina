@@ -97,10 +97,10 @@ index 68521fa..be8f90d 100644
      "thread_jandroid.cpp",
 diff --git a/platform/android/audio_driver_track.cpp b/platform/android/audio_driver_track.cpp
 new file mode 100644
-index 0000000..6e05396
+index 0000000..14a16d6
 --- /dev/null
 +++ b/platform/android/audio_driver_track.cpp
-@@ -0,0 +1,383 @@
+@@ -0,0 +1,384 @@
 +/**************************************************************************/
 +/*  audio_driver_track.cpp                                                */
 +/**************************************************************************/
@@ -135,6 +135,7 @@ index 0000000..6e05396
 +
 +#include "thread_jandroid.h"
 +
++#include "core/math/math_funcs.h"
 +#include "core/os/os.h"
 +#include "core/string/print_string.h"
 +
@@ -285,7 +286,7 @@ index 0000000..6e05396
 +			return ERR_UNAVAILABLE;
 +		}
 +	}
-+	latency.set(float(rest.depth) / RATE);
++	latency.set(float(rest.depth) / float(RATE));
 +	return OK;
 +}
 +
@@ -382,7 +383,7 @@ index 0000000..6e05396
 +		int64_t when = p_env->GetLongField(stamp, f_nano);
 +		double since = double(int64_t(p_mixed_at) - when) / 1e9;
 +		if (frame > 0 && since > -1.0 && since < 5.0) {
-+			sec = double(p_mixed - frame) / RATE - since;
++			sec = double(p_mixed - frame) / double(RATE) - since;
 +		}
 +	}
 +	if (sec < 0.0) { // The system does not say: what is in the well, and as much again as a mixer usually keeps.
@@ -390,11 +391,11 @@ index 0000000..6e05396
 +		if (failed(p_env)) {
 +			return;
 +		}
-+		sec = double(uint32_t(uint32_t(p_mixed) - head)) / RATE + 0.04;
++		sec = double(uint32_t(uint32_t(p_mixed) - head)) / double(RATE) + 0.04;
 +	}
 +	if (sec > 0.0 && sec < 1.5) {
 +		float was = latency.get();
-+		latency.set(ABS(was - sec) > 0.08 ? float(sec) : was + (float(sec) - was) * 0.2f);
++		latency.set(Math::abs(was - sec) > 0.08 ? float(sec) : was + (float(sec) - was) * 0.2f);
 +	}
 +}
 +
