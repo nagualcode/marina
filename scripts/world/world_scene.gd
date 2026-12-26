@@ -178,9 +178,10 @@ func _light_up() -> void:
 			env.background_color = Color(sqrt(f[0]), sqrt(f[1]), sqrt(f[2])) if art.city else Color("#6fc3e6")
 
 
-func _on_quality_changed(tier: int, cfg: Dictionary) -> void:
+func _on_quality_changed(_tier: int, cfg: Dictionary) -> void:
 	if stage != null:
-		stage.set_quality(1536 if tier <= 3 else 1024, int(cfg["moving"]), int(cfg["every"]))
+		# (the still shadows are taken once for each place, and taking them again would be felt: another size waits for the next one)
+		stage.set_quality(int(cfg["still"]) if stage.place == null else stage.still_size, int(cfg["moving"]), int(cfg["every"]))
 	if cast != null:
 		cast.dark_feet = int(cfg["moving"]) == 0
 
@@ -433,7 +434,10 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 		GameState.flags["trol_fim"] = (spawn.x > 15.5 and spawn.z > 8.0)
 
 	fx.clear_all()
-	Easel.hand.sharp(camera_rig.dots_to_tile())
+	var cfg: Dictionary = PaceManager.get_tier_settings()
+	stage.close_place()
+	stage.set_quality(int(cfg["still"]), int(cfg["moving"]), int(cfg["every"]))
+	Easel.hand.sharp(camera_rig.dots_to_tile() * (1.7 if PaceManager.finish > 0 else 1.0))        # (rounder than anybody could tell: until they come close)
 	props.build_place(place_key, terrain, GameState.flags)
 	_read_exits(entries, stage.place.words)
 	_light_up()

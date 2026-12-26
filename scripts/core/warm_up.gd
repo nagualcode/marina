@@ -9,7 +9,7 @@ extends Node
 ## falls between two places (ArtStage.open_place).
 
 ## the ones that paint things alone, those that paint crowds of them, and the flat ones
-const ALONE: PackedStringArray = ["toy/block_paint", "toy/block_paint FAR", "toy/block_leaf", "toy/block_leaf FAR", "toy/block_walls", "toy/block_stone", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_live", "toy/shade_ground", "toy/ground_look", "toy/ground_look_edge"]
+const ALONE: PackedStringArray = ["toy/block_paint", "toy/block_paint FAR", "toy/block_leaf", "toy/block_leaf FAR", "toy/block_walls", "toy/block_stone", "toy/block_glass", "toy/water", "toy/water_edge", "toy/sea", "toy/live", "toy/live_skin", "toy/live_glass", "toy/live_ghost", "toy/live_studio", "toy/live_skin_studio", "toy/live_walls_studio", "toy/live_glass_studio", "toy/mover", "toy/mover_skin", "toy/mover_glass", "toy/sprite", "toy/backdrop", "toy/shade_block", "toy/shade_live", "toy/shade_ground", "toy/ground_look", "toy/ground_look_edge", "lens/contact"]
 const CROWDS: PackedStringArray = ["toy/mover", "toy/mover_skin", "toy/sprite", "toy/spark", "toy/feet", "toy/shade_crowd"]
 const FLAT: PackedStringArray = ["lens/lens", "lens/lens PLAIN", "lens/small", "lens/melt", "lens/blur", "toy/soft", "toy/clouds", "toy/ripple", "ui/still_world", "ui/picture", "ui/map_paper", "ui/leaf", "ui/table"]
 const SKY: String = "toy/sky"
@@ -50,7 +50,8 @@ func _ready() -> void:
 	if done:
 		return
 	for q: String in ALONE:
-		_all.append([q, 0])
+		if q != "lens/contact" or OS.get_processor_count() > 4:          # (the shade where things touch is only for who may have strength to spare)
+			_all.append([q, 0])
 	for q: String in CROWDS:
 		_all.append([q, 1])
 	for q: String in FLAT:

@@ -197,7 +197,7 @@ vec3 lit(vec3 a,vec3 n,vec4 G,float em,float ao,float sh){ float nl=dot(n,uSun),
   vec3 c=a*(((uL0+uL1*n.z+uL2*(fl*fl))*ao+uSunC*d)*(1.-m+m*a)+uSunC*a*(smoothstep(-.7,.1,nl)*e*ao*.16))+uSunC*(exp2(-G.y*x*(1.+.5*x))*G.z*sh)+uE1*(((.035+.965*f3*f2)*(.35+.9*up)*G.w+G.x*up+uKz.w*f3*(n.z*.4+.6))*ao);
 #ifdef CARE
   // the toy as it stands on a shelf under a wide lamp: it mirrors the sky above, the table below and, softly, the edge of that lamp; and light that goes in at a thin rim comes out warm
-  { vec3 r=2.*nw*n-vV.xyz; float hz=smoothstep(-.35,.75,r.z), k=G.w*ao; vec3 rm=mix(uL0-uL1,uL0+uL1*1.25,hz); vec2 l=vec2(dot(r,vec3(.8442,-.5361,0.)),dot(r,vec3(-.3,-.44,.846))); float pane=smoothstep(.62,.2,abs(l.x-.18))*smoothstep(.28,.62,l.y)*smoothstep(1.02,.8,l.y);
+  { vec3 r=2.*nw*n-vV.xyz; float hz=smoothstep(-.35,.75,r.z), k=(G.w-.25)*2.1333*ao; vec3 rm=mix(uL0-uL1,uL0+uL1*1.25,hz); vec2 l=vec2(dot(r,vec3(.8442,-.5361,0.)),dot(r,vec3(-.3,-.44,.846))); float pane=smoothstep(.62,.2,abs(l.x-.18))*smoothstep(.28,.62,l.y)*smoothstep(1.02,.8,l.y);
     c+=rm*((.024+.36*f3*f2)*k)+uSunC*(pane*(.075+.20*f2)*k*(.35+.65*sh))+a*uSunC*(.10*f2*e*max(nl+.55,0.)*ao); }
 #endif
   // lamps add up like light on film: many of them together glow, they never burn

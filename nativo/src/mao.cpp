@@ -197,7 +197,7 @@ static gd::V f_glows(Args a, int) { auto it = luzes.find(int(gd::num(a[0]))); re
 
 // ---------- small things, pages, sets ----------
 // how many dots of the screen a tile takes, as sharp as this device can paint it: nothing is cut finer than one can see
-static gd::V f_sharp(Args a, int) { double q = gd::num(a[0]) / 238; q = q < .45 ? .45 : q > 1.6 ? 1.6 : q; if (std::fabs(q - nitido) < .04) return gd::V(); nitido = q; for (Ser* s : seres) if (!s->livre && !s->fora) s->b = Bandeja(); return gd::V(); }
+static gd::V f_sharp(Args a, int) { double q = gd::num(a[0]) / 238; q = q < .45 ? .45 : q > 3 ? 3 : q; if (std::fabs(q - nitido) < .04) return gd::V(); nitido = q; for (Ser* s : seres) if (!s->livre && !s->fora) s->b = Bandeja(); return gd::V(); }
 static gd::V f_has(Args a, int n) { return gd::de(tru(p_tem({strv(gd::texto(a[0]).c_str()), n > 1 && !gd::texto(a[1]).empty() ? strv(gd::texto(a[1]).c_str()) : U}))); }
 static gd::V f_poses(Args a, int) { gd::V d = gd::de(p_pode({strv(gd::texto(a[0]).c_str())})); memory_frame(); return d; }
 // something small: null when it moves by itself (it has to be raised), or its mesh when it does not

@@ -24,6 +24,8 @@ var _blur: SubViewport             ## all of it out of focus: only made when som
 var _blur_rect: ColorRect
 var _screen: Glass
 var _lens: ShaderMaterial
+var _contact: MeshInstance3D         ## the shade where two things touch: a sheet of glass before the camera, for those who can afford it
+var _contact_tw: Tween = null
 
 
 func _init() -> void:
@@ -119,7 +121,7 @@ func _fit() -> void:
 	world.size_2d_override = Vector2i(get_viewport().get_visible_rect().size.round())
 	world.msaa_3d = PaceManager.world_msaa()
 	_lens.shader = Easel.shader("lens/lens", "PLAIN" if PaceManager.tier > 2 else "")
-	world.mesh_lod_threshold = [1.0, 1.0, 1.0, 1.0, 1.4, 1.8][PaceManager.tier]        # where there are few dots, lighter cuts do
+	world.mesh_lod_threshold = 0.6 if PaceManager.finish > 0 else [1.0, 1.0, 1.0, 1.0, 1.4, 1.8][PaceManager.tier]        # where there are few dots, lighter cuts do
 	var lines: float = minf(FEW if PaceManager.tier > 2 else LINES, sqrt(MOST * win.y / win.x))
 	var tiny: Vector2i = Vector2i(maxi(2, roundi(lines * win.x / win.y)), roundi(lines))
 	for v: SubViewport in [_small, _melt, _blur]:
@@ -129,10 +131,39 @@ func _fit() -> void:
 		(r.material as ShaderMaterial).set_shader_parameter("dots", Vector2(tiny))
 	for m: ShaderMaterial in [_melt_rect.material, _blur_rect.material]:
 		m.set_shader_parameter("wide", lines / LINES)
+	_touch(PaceManager.finish > 0)
 	(_small_rect.material as ShaderMaterial).set_shader_parameter("looks", clampi(ceili(float(dots.y) / lines * 0.5), 1, 4))
 	for m: ShaderMaterial in [_melt_rect.material, _lens]:
 		m.set_shader_parameter("screen", win)
 	_screen.fit(win, tiny)
+
+
+## the contact shade comes and goes little by little: nobody sees a level change
+func _touch(on: bool) -> void:
+	if on and _contact == null:
+		var q: QuadMesh = QuadMesh.new()
+		q.size = Vector2.ONE
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = Easel.shader("lens/contact")
+		m.render_priority = -100               # before everything that lets see through it
+		m.set_shader_parameter("much", 0.0)
+		_contact = MeshInstance3D.new()
+		_contact.name = "Contact"
+		_contact.mesh = q
+		_contact.material_override = m
+		_contact.extra_cull_margin = 16384.0
+		_contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_contact.visible = false
+		world.add_child(_contact)
+	if _contact == null or on == bool(_contact.get_meta("on", false)):
+		return
+	_contact.set_meta("on", on)
+	if _contact_tw != null:
+		_contact_tw.kill()
+	_contact.visible = true
+	_contact_tw = create_tween()
+	_contact_tw.tween_property(_contact.material_override, "shader_parameter/much", 1.0 if on else 0.0, 0.5)
+	_contact_tw.tween_callback(func() -> void: _contact.visible = on)
 
 
 ## the mood comes with the light of the place (PlaceArt.lights)

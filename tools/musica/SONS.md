@@ -1,27 +1,28 @@
 # Os sons da Marina
 
-Tudo o que se ouve no jogo é tocado com `nostalgia.sf2` (4,2 MB, 114 sons e 2 baterias, de jardimsonoro). O arquivo inteiro fica nesta pasta, para as próximas músicas e fases. Ele não vai dentro do aplicativo: as músicas são gravadas antes, com eco, sala e fita, e o jogo só toca o arquivo pronto.
+Tudo o que se ouve no jogo é tocado com `nostalgia.sf2` (4,2 MB, 114 sons e 2 baterias, de jardimsonoro). O arquivo inteiro fica nesta pasta, para as próximas músicas e fases. Ele não vai dentro do aplicativo: vão só os sons que as músicas usam, espremidos, e as partituras, que uma banda toca ao vivo.
 
 | O que o jogo usa | Onde está | Formato |
 |---|---|---|
-| 44 músicas em volta contínua (70 min, 38 MB) | `audio/musicas/*.ogg` | Ogg Vorbis estéreo, 44,1 kHz, −18 LUFS |
-| 181 notas soltas para a interface e os desafios (2 MB) | `audio/notas.res` | QOA mono, 32 kHz (a taxa do próprio soundfont) |
+| 44 músicas em volta contínua (70 min) | `audio/banda.bin` (1,4 MB) | partituras, tabelas e 51 sons em QOA, 32 kHz |
+| 181 notas soltas para a interface e os desafios | `audio/notas.res` (2 MB) | QOA mono, 32 kHz |
 
-Por que gravar antes: um sintetizador de soundfont calcula dezenas de vozes durante o jogo. A gravação pronta gasta só a leitura do arquivo, cabe reverb e coro sem custo, e a música nunca tropeça quando a imagem fica lenta.
+Quem toca é `nativo/src/banda.cpp` no aplicativo e `html/fonte/audio.js` na página: a mesma banda, escrita duas vezes. O estúdio é leve e se adapta ao aparelho: nada, a sala de ecos, ou a sala com o eco cruzado e os colchões abertos.
 
 ## Fazer uma música nova
 
 1. Escreva a partitura em `partituras/` (acordes e melodias por extenso; copie uma parecida e mude).
 2. Se quiser outro músico numa das partes, escolha em `SONGS`, no `banda.py`.
-3. Grave: `./gravar.sh nome` (precisa de `node`, `ffmpeg` e Python 3 com `numpy` e `scipy`).
-4. Em `scripts/audio/synth_audio.gd`, acrescente o nome em `SONGS`, com o tom (0 = dó) e se é menor. Os efeitos da interface passam a tocar nesse tom.
-5. Diga onde ela toca em `get_music_for_place`, no `scripts/core/game_state.gd`.
+3. Grave uma vez no estúdio grande, que é a referência de volume e de cor: `./gravar.sh nome` (precisa de `node`, `ffmpeg` e Python 3 com `numpy` e `scipy`), e anote como ela soa: `python3 volume.py --referencia ../../audio/musicas`. A gravação não vai para o repositório.
+4. `python3 pagina.py`, `node embalar.mjs`, `python3 volume.py nome`, `node embalar.mjs` outra vez.
+5. Em `scripts/audio/synth_audio.gd`, acrescente o nome em `SONGS`, com o tom (0 = dó) e se é menor. Os efeitos da interface passam a tocar nesse tom.
+6. Diga onde ela toca em `get_music_for_place`, no `scripts/core/game_state.gd`.
 
-O gravador deixa todas as músicas com o mesmo volume e a volta sem emenda (o tamanho exato fica escrito no arquivo, em `LOOPLENGTH`).
+Para ouvir ou medir sem abrir o jogo: `g++ -std=c++17 -O3 -ffast-math nativo/src/prova_banda.cpp nativo/src/banda.cpp -o prova && ./prova audio/banda.bin vila 60 vila.f32 2`.
 
 ## A mesa de som
 
-Cada música passa por três etapas dentro do `gravar.py`, para que nenhuma soe mais alta, mais escura ou mais magra do que a outra:
+A referência de cada música passa por três etapas dentro do `gravar.py`, para que nenhuma soe mais alta, mais escura ou mais magra do que a outra:
 
 1. **Mesa** (`desk()`): cada músico tem uma janela de volume em relação ao conjunto (melodia, harmonia, baixo, bateria, brilho). Quem está fora da janela sobe ou desce até entrar nela. A bateria de vassourinha do jazz, por exemplo, sumia; o baixo de algumas músicas tapava o piano.
 2. **Cor** (`same_colour()`): o equilíbrio entre graves, médios e agudos é medido em 25 faixas e levado para perto de uma mesma curva. `LEAN` diz quanto cada estilo pode se afastar dela: a pista de dança tem mais grave, o impressionismo menos.
