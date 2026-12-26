@@ -1,6 +1,6 @@
 # Marina — puts the modules, the letters, the band and the book of translations into one page: ../index.html
 # python3 build.py      (needs Python 3 with fonttools and brotli, and npm the first time)
-import base64, re, io, os, sys, json
+import base64, glob, re, io, os, sys, json
 import gerar
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -59,5 +59,5 @@ if chars:
     f=Merger().merge(tmp) if len(tmp)>1 else TTFont(tmp[0]); f.flavor='woff2'; bio=io.BytesIO(); f.save(bio)
     faces.append('@font-face{font-family:"M PLUS Rounded 1c";font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,%s) format("woff2");unicode-range:U+3000-9FFF,U+FF00-FFEF}'%b64(bio.getvalue())); print('cjk',len(chars),'glyphs',len(bio.getvalue())//1024,'KB')
 scores='\n'.join(open('../../tools/musica/partituras/%s.js'%f,encoding='utf8').read() for f in ('capitulos_1_e_2','capitulo_3','capitulo_4','capitulo_5')); assert '</script' not in scores
-html=shell.replace('<!--PARTITURAS-->',scores).replace('<!--SONS-->',b64(open('banda.bin','rb').read())).replace('/*MARCA*/',b64(open('marca.webp','rb').read())).replace('/*FONTS*/','\n'.join(faces)).replace('<!--DICT-->',dic).replace('<!--SCRIPTS-->','<script>\n"use strict";\n{\n'+js+'\n}\n</script>')
+html=shell.replace('<!--PARTITURAS-->',scores).replace('<!--SONS-->',b64(open('banda.bin','rb').read())).replace('/*LOGO*/',b64(open('fotos/logo.webp','rb').read())).replace('<!--FOTOS-->',''.join('<img id="foto_%s" src="data:image/webp;base64,%s" alt="">'%(os.path.basename(f)[:-5],b64(open(f,'rb').read())) for f in sorted(glob.glob('fotos/*.webp')) if 'logo' not in f)).replace('/*FONTS*/','\n'.join(faces)).replace('<!--DICT-->',dic).replace('<!--SCRIPTS-->','<script>\n"use strict";\n{\n'+js+'\n}\n</script>')
 open('../index.html','w',encoding='utf8').write(html); print('bytes',len(html.encode('utf8')),'texts',len(D))

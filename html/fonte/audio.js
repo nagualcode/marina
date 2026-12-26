@@ -165,7 +165,7 @@ const AUDIO=(()=>{
   // the needle is put back where it was: at is the moment of the song when it was lifted
   function back(D,at){ if(!D||D.start<0) return; const now=ctx.currentTime; D.start=now+.02-at; D.next=Math.max(0,Math.floor(at/PIECE)); D.wait=1; feed(D); }
   // ---------- the house ----------
-  function init(){ if(S.ctx) return; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; try{ ctx=S.ctx=new AC({latencyHint:'balanced'}); }catch(e){ try{ ctx=S.ctx=new AC(); }catch(e2){ return; } }
+  function init(){ if(S.ctx) return; const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; try{ ctx=S.ctx=new AC({latencyHint:TV?'playback':'balanced'}); }catch(e){ try{ ctx=S.ctx=new AC(); }catch(e2){ return; } }
     const lim=ctx.createWaveShaper(), half=GN(.5), n=1025, c=new Float32Array(n); for(let i=0;i<n;i++){ const x=(i/(n-1)*2-1)*2, a=Math.abs(x); c[i]=a<.75?x:Math.sign(x)*(.75+.24*Math.tanh((a-.75)/.24)); } lim.curve=c; half.connect(lim); lim.connect(ctx.destination); mbus=GN(S.on?1:0); mbus.connect(half); sbus=GN(S.on?SFX:0); sbus.connect(half);
     // the soloist: what is played in the challenges has a clear line and a room of its own
     solo=GN(S.on?SOLO:0); solo.connect(half); soloR=GN(.75); solo.connect(soloR); warm(); ask(['hall',ctx.sampleRate,1.4,4200]).then(r=>{ const h=ctx.createConvolver(), g=GN(.5), b=ctx.createBuffer(2,r[0].length,ctx.sampleRate); r.forEach((d,k)=>b.getChannelData(k).set(d)); h.normalize=false; h.buffer=b; soloR.connect(h); h.connect(g); g.connect(half); });

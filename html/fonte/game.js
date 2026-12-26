@@ -23,15 +23,15 @@ function screenSize(){ const vv=window.visualViewport, de=document.documentEleme
 const SIZES=R3.MOB?[[2.25,2.6e6,4],[2,1.9e6,4],[1.75,1.2e6,2],[1.55,.95e6,2],[1.35,.75e6,2],[1.15,.55e6,2],[1,.42e6,2],[.85,.3e6,2]]:[[2,4.2e6,4],[2,3.3e6,4],[2,2.6e6,4],[1.6,2e6,4],[1.3,1.45e6,4],[1.1,1.05e6,2],[.95,.75e6,2],[.8,.5e6,2]];
 function sizes(sw,sh,raw){ const out=[]; let start=0; SIZES.forEach(([d,mp,ms],i)=>{ const k=Math.min(raw,d,Math.sqrt(mp/(sw*sh))), w=Math.max(1,Math.round(sw*k)), h=Math.max(1,Math.round(sh*k)), p=out[out.length-1]; if(!p||p.w-w>p.w*.05||p.ms!==ms) out.push({w,h,ms,fancy:i<(R3.MOB?2:5)?1:0,k:k*k,i}); if(i===2) start=out.length-1; }); return [out,start]; }
 // the picture in its present size
-function dress(){ const l=PACE.at; if(!l) return; const k=Math.min(window.devicePixelRatio||1,R3.MOB?[3,3,2,2,2,1.6,1.4,1.2][l.i]:2,Math.sqrt((R3.MOB?(l.i<2?2.9e6:1.6e6):4.4e6)/(VP.w*VP.h))); l.up=Math.max(1,VP.w*k/l.w); R3.size(l.w,l.h,l.w,l.h,l); if(G.S&&R3.coarse()) G.stillDirty=1; AMB.quality(l.i>5?2:l.i>3?1:0); }
-function layout(){ if(!ok3) return; const [sw,sh]=screenSize(), raw=window.devicePixelRatio||1, fresh=sw!==VP.w||sh!==VP.h||raw!==VP.raw; VP.w=sw; VP.h=sh; VP.raw=raw; VP.I=rawInsets(); G.lay.inset=VP.I; const st=stage.style; st.width=sw+'px'; st.height=sh+'px'; for(const k of ['l','t','r','b']) st.setProperty('--i'+k,VP.I[k]+'px');
+function dress(){ const l=PACE.at; if(!l||!ok3) return; const k=Math.min(window.devicePixelRatio||1,R3.MOB?[3,3,2,2,2,1.6,1.4,1.2][l.i]:2,Math.sqrt((R3.MOB?(l.i<2?2.9e6:1.6e6):4.4e6)/(VP.w*VP.h))); l.up=Math.max(1,VP.w*k/l.w); R3.size(l.w,l.h,l.w,l.h,l); if(G.S&&R3.coarse()) G.stillDirty=1; AMB.quality(l.i>5?2:l.i>3?1:0); }
+function layout(){ if(!up) return; const [sw,sh]=screenSize(), raw=window.devicePixelRatio||1, fresh=sw!==VP.w||sh!==VP.h||raw!==VP.raw; VP.w=sw; VP.h=sh; VP.raw=raw; VP.I=rawInsets(); G.lay.inset=VP.I; const st=stage.style; st.width=sw+'px'; st.height=sh+'px'; for(const k of ['l','t','r','b']) st.setProperty('--i'+k,VP.I[k]+'px');
   const cl=stage.classList; cl.toggle('small',sh<=420); cl.toggle('lying',sh<=520&&sw>sh*1.25); cl.toggle('tiny',sh<=340); cl.toggle('narrow',sw<=(sw>sh*1.25?720:640)); cl.toggle('tall',sh>sw*1.05); G.lay.u=clamp(Math.min(sh/760,sw/(sh>sw?640:1180)),1,1.8); st.setProperty('--u',G.lay.u.toFixed(3));
   const uiDpr=Math.min(raw,2), pw=Math.round(sw*uiDpr), ph=Math.round(sh*uiDpr); if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; cvDirty=true; ICE=0; }
   if(fresh||!PACE.at){ const [list,start]=sizes(sw,sh,raw), was=PACE.at; let from=start; if(!was&&!window.__noq){ const g=store.get('marina_gfx',null); if(g&&g.k>0) list.forEach((l,i)=>{ if(Math.abs(l.k-g.k)<Math.abs(list[from].k-g.k)) from=i; }); } PACE.levels(list,from,!!was); } dress();
   Object.assign(G.lay,{vw:sw,vh:sh,dpr:uiDpr}); if(G.S){ limits(); if(!G.uz||G.uz===1) G.cam.s=clamp(G.cam.s,G.smin,G.smax); clampCam(); applyCam(); } UI.fit(); }
 let layT=0; const relayout=()=>{ layout(); clearTimeout(layT); layT=setTimeout(layout,350); };
 addEventListener('resize',relayout); addEventListener('orientationchange',relayout); if(window.visualViewport) visualViewport.addEventListener('resize',relayout);
-setInterval(()=>{ if(!ok3||document.hidden) return; const [w,h]=screenSize(); if(w!==VP.w||h!==VP.h||Math.abs(stage.getBoundingClientRect().width-w)>1) layout(); },1000);
+setInterval(()=>{ if(!up||document.hidden) return; const [w,h]=screenSize(); if(w!==VP.w||h!==VP.h||Math.abs(stage.getBoundingClientRect().width-w)>1) layout(); },1000);
 if(window.ResizeObserver) new ResizeObserver(relayout).observe(document.documentElement);
 for(const ev of ['gesturestart','gesturechange','gestureend']) document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{ if(e.cancelable&&!e.target.closest('.scroll')) e.preventDefault(); },{passive:false});
@@ -334,26 +334,30 @@ function drawWipe(now){ if(!WP) return; const d=Math.min(2,G.lay.dpr), W=VP.w, H
 A.wipe=(fn,col)=>new Promise(res=>wipe(fn,col||'#232a5c',null,null,res));
 
 // ---------- starting, continuing ----------
-G.newGame=(n)=>{ useChapter(n||CH); if(STORY.begin) STORY.begin(); SAVE=fresh(); SAVE.seen[STORY.START]=1; persist(); G.screen='play'; enter(STORY.START,'start'); run(STORY.opening); };
-G.cont=(n)=>{ useChapter(n||CH); if(!SAVE) return G.newGame(CH); if(STORY.begin) STORY.begin(); G.screen='play'; const ok=!!WORLD.S[SAVE.sec]; enter(ok?SAVE.sec:STORY.START,ok?null:'start',ok?{pos:SAVE.pos}:null); run(()=>STORY.resume()); };
+G.newGame=(n)=>{ if(!ready3()) return; useChapter(n||CH); if(STORY.begin) STORY.begin(); SAVE=fresh(); SAVE.seen[STORY.START]=1; persist(); G.screen='play'; enter(STORY.START,'start'); run(STORY.opening); };
+G.cont=(n)=>{ if(!ready3()) return; useChapter(n||CH); if(!SAVE) return G.newGame(CH); if(STORY.begin) STORY.begin(); G.screen='play'; const ok=!!WORLD.S[SAVE.sec]; enter(ok?SAVE.sec:STORY.START,ok?null:'start',ok?{pos:SAVE.pos}:null); run(()=>STORY.resume()); };
 G.hasSave=(n)=>{ const s=(!n||n===CH)?SAVE:store.get(CHS[n].key,null); return !!(s&&s.F&&Object.keys(s.F).length); };
 G.toTitle=()=>{ persist(); const n=G.ch; G.screen='title'; G.busy=0; G.pending=null; UI.hud(false); if(G.M) G.M.path=null; LIVRO.open(n); };
 G.goto=(key)=>wipe(()=>{ enter(key,'mapa'); },STORY.wipeCol(key),null,null,()=>run(()=>STORY.arrive(key,'mapa')));
 G.SAVE=()=>SAVE; G.wipeBusy=()=>!!WP; document.addEventListener('visibilitychange',()=>{ if(document.hidden&&G.screen==='play') persist(); });
-// starting: three little balls bounce while the toys are being moulded
-let ok3=false; const splash=$('boot'), clearSplash=()=>{ if(!splash) return; splash.classList.add('off'); setTimeout(()=>splash.remove(),600); };
-const boot=()=>{ useChapter(1); LIVRO.open(0); LIVRO.frame(.016); const t=Math.max(60,1500-performance.now()); setTimeout(()=>requestAnimationFrame(clearSplash),window.__noq?60:t); };
+// starting: the name of the game and the marks of the paws, only until the book of photographs is on the table; the toys and the
+// graphics card get ready afterwards, while one looks at it (and whoever goes into a chapter before that waits with the kitten)
+let ok3=false, up=false, no3=false; const splash=$('boot'), clearSplash=()=>{ if(!splash) return; splash.classList.add('off'); setTimeout(()=>splash.remove(),350); };
+const boot=()=>{ useChapter(1); layout(); LIVRO.open(0); LIVRO.frame(.016); requestAnimationFrame(()=>{ clearSplash(); setTimeout(ready3,window.__noq?0:120); }); };
+function ready3(){ if(ok3||no3) return ok3; ok3=R3.init(glc); if(!ok3){ no3=true; clearSplash(); UI.no3d(); return false; }
+  PACE.init({mob:R3.MOB,on:()=>{ dress(); store.set('marina_gfx',{k:PACE.at.k}); }}); layout();
+  R3.onRestore.push(()=>{ LIVRO.restore(); if(!G.S) return; ICE=0; layout(); LAND.build(G.S,G.trails,G.props); G.stillDirty=1; UI.repaint&&UI.repaint(); });
+  // a phone may take the graphics away while the page sleeps; if it never gives them back, open the page again (the game is saved)
+  glc.addEventListener('webglcontextlost',()=>{ persist(true); let n=0; const iv=setInterval(()=>{ if(document.hidden) return; if(!R3.gl||!R3.gl.isContextLost()) clearInterval(iv); else if(++n>7){ clearInterval(iv); location.reload(); } },1000); });
+  return true; }
 for(const ev of ['pointerdown','keydown']) document.addEventListener(ev,()=>{ AUDIO.resume(); LIVRO.wake(); },{capture:true,once:true});
 // some telephones only let a page sing when the finger leaves the glass, and take its voice away after a call
 for(const ev of ['pointerup','touchend','click','keydown']) document.addEventListener(ev,()=>AUDIO.resume(),{capture:true,passive:true});
-const start=()=>{ I18N.mark(); R3.tr=T_; R3.onSheet=()=>{ G.stillDirty=1; }; ok3=R3.init(glc); if(!ok3){ clearSplash(); UI.no3d(); return; }
-  PACE.init({mob:R3.MOB,on:()=>{ dress(); store.set('marina_gfx',{k:PACE.at.k}); }}); layout();
-  R3.onRestore.push(()=>{ LIVRO.restore(); if(!G.S) return; ICE=0; layout(); LAND.build(G.S,G.trails,G.props); G.stillDirty=1; UI.repaint&&UI.repaint(); }); requestAnimationFrame(t=>{ G.last=t; frame(t); });
+const start=()=>{ I18N.mark(); R3.tr=T_; R3.onSheet=()=>{ G.stillDirty=1; }; up=true; requestAnimationFrame(t=>{ G.last=t; frame(t); });
   // another language: the signs of the place are painted again, and so is whatever is open
-  I18N.after.push(()=>{ R3.relabel(); G.stillDirty=1; ICE=0; UI.relang(); });
-  // a phone may take the graphics away while the page sleeps; if it never gives them back, open the page again (the game is saved)
-  glc.addEventListener('webglcontextlost',()=>{ persist(true); let n=0; const iv=setInterval(()=>{ if(document.hidden) return; if(!R3.gl||!R3.gl.isContextLost()) clearInterval(iv); else if(++n>7){ clearInterval(iv); location.reload(); } },1000); });
-  let went=0; const go=()=>{ if(!went++) boot(); }; I18N.fonts().then(go); setTimeout(go,1800); };
+  I18N.after.push(()=>{ if(ok3) R3.relabel(); G.stillDirty=1; ICE=0; UI.relang(); });
+  // the letters, and the photographs that are seen first
+  let went=0; const go=()=>{ if(!went++) boot(); }, wide=innerWidth>innerHeight, look=k=>{ const im=$('foto_'+k); return im&&im.decode?im.decode().catch(()=>{}):null; }; Promise.all([I18N.fonts(),look('capa'),look(wide?'mesa_l':'mesa_p')]).then(go); setTimeout(go,1800); };
 requestAnimationFrame(()=>setTimeout(start,0));
-window.__G={peek,outOf,nearestOk,zoomKeys,G,A,STORY,WORLD,UI,FX,LAND,PROP,PPL,FAUNA,MINI,MINI2,MINI3,ALIEN,ALIEN3,CITY,MONUM,PROP3,interact,get SAVE(){ return SAVE; },get WP(){ return WP; },enter,toScr,toWorld,findPath,walkable,tap,run,hits,persist,AUDIO,ART3,PROP2:(typeof PROP2!=="undefined"?PROP2:null),R3,BAHIA,PROP4,ALIEN4,URB:(typeof URB!=='undefined'?URB:null),PROP5:(typeof PROP5!=='undefined'?PROP5:null),ALIEN5:(typeof ALIEN5!=='undefined'?ALIEN5:null),ITEM_:ITEM,restill,sPlay,roadAt,hitR,PACE,layout,get ICE(){ return ICE; }};
+window.__G={get ready3(){ return ok3; },prepare:ready3,peek,outOf,nearestOk,zoomKeys,G,A,STORY,WORLD,UI,FX,LAND,PROP,PPL,FAUNA,MINI,MINI2,MINI3,ALIEN,ALIEN3,CITY,MONUM,PROP3,interact,get SAVE(){ return SAVE; },get WP(){ return WP; },enter,toScr,toWorld,findPath,walkable,tap,run,hits,persist,AUDIO,ART3,PROP2:(typeof PROP2!=="undefined"?PROP2:null),R3,BAHIA,PROP4,ALIEN4,URB:(typeof URB!=='undefined'?URB:null),PROP5:(typeof PROP5!=='undefined'?PROP5:null),ALIEN5:(typeof ALIEN5!=='undefined'?ALIEN5:null),ITEM_:ITEM,restill,sPlay,roadAt,hitR,PACE,layout,get ICE(){ return ICE; }};
 })();

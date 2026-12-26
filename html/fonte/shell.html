@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#010311">
+<meta name="theme-color" content="#79c4ee">
 <title>Marina Está de Férias</title>
 <meta name="apple-mobile-web-app-title" content="Marina">
 <meta name="description" content="Marina Está de Férias: um jogo de aventura e quebra-cabeça com visual de brinquedo, para celular e computador, em português, inglês, francês e japonês. Cinco capítulos: a vila e a gatinha Safira, um sonho num planeta estranho, a Paris de Santos Dumont, um campeonato de natação em Salvador e uma surpresa em casa.">
@@ -14,17 +14,21 @@
 /*FONTS*/
 :root{--ink:#5b3b44;--paper:#fffdf8;--pink:#ff5f7e;--deep:#c93a58;--navy:#232a5c;--cream:#fff3dc;--gold:#ffc53a;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#010311;font-family:"M PLUS Rounded 1c",ui-rounded,"Hiragino Maru Gothic ProN",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+html,body{position:fixed;left:0;top:0;right:0;bottom:0;margin:0;overflow:hidden;overscroll-behavior:none;background:#79c4ee;font-family:"M PLUS Rounded 1c",ui-rounded,"Hiragino Maru Gothic ProN",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding:var(--st) var(--sr) var(--sb) var(--sl)}
 #stage{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;touch-action:none;--il:0px;--it:0px;--ir:0px;--ib:0px}
-#boot{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;gap:12px;background:#010311;transition:opacity .45s;pointer-events:none}
+/* the page opens on the name of the game, and a kitten goes round leaving the marks of her paws (only opacity moves: the browser does it by itself, even while the toys are being made) */
+#boot{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(7vh,46px);background:#79c4ee;transition:opacity .25s;pointer-events:none}
 #boot.off{opacity:0}
-#boot{flex-direction:column;gap:0;background:#010311}
-#boot img{width:min(74vw,58vh,430px);height:auto;margin-top:-4vh}
-#boot p{display:flex;gap:12px;margin:-2vh 0 0}
-#boot i{width:16px;height:16px;border-radius:50%;background:var(--pink);box-shadow:inset -3px -4px 0 rgba(91,59,68,.14);animation:hop .7s ease-in-out infinite alternate}
-#boot i:nth-child(2){background:var(--gold);animation-delay:.14s}#boot i:nth-child(3){background:#5cc552;animation-delay:.28s}
-@keyframes hop{from{transform:translateY(7px) scale(1.08,.92)}to{transform:translateY(-13px)}}
+#boot img{width:min(74vw,62vh,520px);height:auto}
+#boot b{display:none;font:800 min(19vw,17vh)/1.1 "M PLUS Rounded 1c",ui-rounded,"Hiragino Maru Gothic ProN",sans-serif;color:#f4574a;-webkit-text-stroke:.2em #fff;paint-order:stroke fill;text-shadow:0 .07em 0 #b9323c}
+#boot:lang(ja) img{display:none}#boot:lang(ja) b{display:block}
+.patas{position:relative;width:84px;height:84px;color:#fff;margin:0}
+.patas i{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;background:currentColor;-webkit-mask:var(--pata) center/contain no-repeat;mask:var(--pata) center/contain no-repeat;transform:rotate(calc(var(--k)*40deg)) translateY(var(--far)) rotate(90deg);opacity:.2;animation:pata 1.5s linear infinite;animation-delay:calc(var(--k)*.1667s - 1.5s)}
+.patas i:nth-child(odd){--far:-34px}.patas i:nth-child(even){--far:-26px}
+@keyframes pata{0%{opacity:1}83%{opacity:.2}100%{opacity:.2}}
+:root{--pata:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 3 3'%3E%3Ccircle cy='.45' r='.82'/%3E%3Ccircle cx='-1.02' cy='-.32' r='.36'/%3E%3Ccircle cx='-.38' cy='-.98' r='.36'/%3E%3Ccircle cx='.38' cy='-.98' r='.36'/%3E%3Ccircle cx='1.02' cy='-.32' r='.36'/%3E%3C/svg%3E")}
+#fotos{display:none}
 #veil{position:absolute;inset:0;z-index:4;background:#fff3dc;opacity:0;pointer-events:none}
 /* ---- without a finger: the golden ring and the golden hand ---- */
 #ring{position:absolute;left:0;top:0;z-index:40;display:none;pointer-events:none;border:4px solid #ffc62e;box-shadow:0 0 0 4px rgba(255,255,255,.96),inset 0 0 0 1.5px rgba(255,255,255,.95),0 4px 10px 2px rgba(64,26,30,.34);will-change:transform}
@@ -106,7 +110,7 @@ svg{display:block}
 #mesa,#livro{width:100%;height:100%}
 #folhas{width:min(120vw,120vh);height:min(120vw,120vh);transform-origin:0 0;animation:folhas 9s ease-in-out infinite alternate;pointer-events:none}
 @keyframes folhas{from{transform:translate(-3%,-2%) rotate(-1.2deg)}50%{transform:translate(0,-1%) rotate(1deg)}to{transform:translate(-2%,1%) rotate(-.4deg) scale(1.02)}}
-#cortina{position:absolute;inset:0;z-index:21;background:#fff4dc;opacity:0;pointer-events:none}#cortina.on{opacity:1;pointer-events:auto}
+#cortina{position:absolute;inset:0;z-index:21;display:flex;align-items:center;justify-content:center;background:#fff4dc;opacity:0;pointer-events:none}#cortina .patas{color:#e8a55c;opacity:0;transition:opacity .2s}#cortina.on .patas{opacity:1;transition-delay:.35s}#cortina.on{opacity:1;pointer-events:auto}
 /* big screens: everything that is read or touched grows with the screen */
 #dlg,.round,#inv,#toast,#got{zoom:var(--u,1)}
 /* ---- cards ---- */
@@ -152,8 +156,8 @@ svg{display:block}
 </head>
 <body>
 <div id="safe"></div>
-<div id="boot"><img src="data:image/webp;base64,/*MARCA*/" width="560" height="560" alt="jardimsonoro.com"><p><i></i><i></i><i></i></p></div>
-<script>(()=>{let l=null;try{l=localStorage.getItem('marina.lang')}catch(e){}const T={pt:['Marina','Está de Férias'],en:['Marina','on Vacation'],fr:['Marina','en vacances'],ja:['マリーナ','のなつやすみ']};if(!T[l])l=(navigator.languages||[navigator.language||'']).map(x=>String(x).slice(0,2).toLowerCase()).find(x=>T[x])||'en';const b=document.getElementById('boot'),t=T[l];b.lang=l;b.children[0].textContent=t[0];b.children[1].textContent=t[1]})()</script>
+<div id="boot"><img src="data:image/webp;base64,/*LOGO*/" width="640" height="198" alt="Marina"><b>マリーナ</b><p class="patas"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i><i style="--k:8"></i></p></div>
+<script>(()=>{let l=null;try{l=localStorage.getItem('marina.lang')}catch(e){}const T={pt:1,en:1,fr:1,ja:1};if(!T[l])l=(navigator.languages||[navigator.language||'']).map(x=>String(x).slice(0,2).toLowerCase()).find(x=>T[x])||'en';document.getElementById('boot').lang=l})()</script>
 <div id="stage">
   <canvas id="gl"></canvas>
   <canvas id="cv"></canvas>
@@ -169,13 +173,14 @@ svg{display:block}
   <div id="catch"></div>
   <div id="dlg"><canvas id="dport"></canvas><div class="dbody"><div id="dname"></div><div id="dtext"></div><div id="dopts"></div></div><div id="dnext"></div></div>
   <div id="title"><canvas id="mesa"></canvas><canvas id="folhas"></canvas><canvas id="livro"></canvas></div>
-  <div id="cortina"></div>
+  <div id="cortina"><p class="patas"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i><i style="--k:3"></i><i style="--k:4"></i><i style="--k:5"></i><i style="--k:6"></i><i style="--k:7"></i><i style="--k:8"></i></p></div>
   <canvas id="mapc"></canvas>
   <div id="ov"><div id="card" class="card"></div></div>
   <canvas id="wipe"></canvas>
   <div id="hand"></div>
   <div id="ring"><svg viewBox="-16 -16 32 32" width="32" height="32"><path d="M0-14 4.1-5 13.7-4.3 6.4 2.1 8.6 11.6 0 6.5-8.6 11.6-6.4 2.1-13.7-4.3-4.1-5Z" fill="#ffc62e" stroke="#fff" stroke-width="3.6" stroke-linejoin="round" paint-order="stroke"/></svg></div>
 </div>
+<div id="fotos"><!--FOTOS--></div>
 <script type="application/json" id="dict"><!--DICT--></script>
 <script type="text/plain" id="sons"><!--SONS--></script>
 <script type="text/plain" id="partituras"><!--PARTITURAS--></script>

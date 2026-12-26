@@ -47,7 +47,7 @@ def texto():
     out.append('const COISAS=%s;' % J({k: [items[k]['name'], items[k]['desc']] for k in of45}))
     G.name = 'Estado'
     G.vars = {'flags', 'place', 'chapter'}
-    out.append(G.js(only=['ch4_stamps', '_get_hint_ch4', '_get_hint_ch5', 'get_music_for_place'], base='EstadoBase', vars_=False))
+    out.append(G.js(only=['all_gone', 'ch4_stamps', '_get_hint_ch4', '_get_hint_ch5', 'get_music_for_place'], base='EstadoBase', vars_=False))
     out.append('const CONHECIDOS=%s;' % J(Script(S + '/world/world_scene.gd', []).value('KNOWN')))
     M = Script(S + '/data/moods.gd')
     M.c['consts'] = {}
