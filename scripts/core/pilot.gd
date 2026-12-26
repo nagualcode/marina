@@ -28,6 +28,7 @@ const WAYS: Dictionary = {"go_left": Vector2i.LEFT, "go_right": Vector2i.RIGHT, 
 const SOON: float = 0.5              ## seconds: an arrow that comes this soon after the last one belongs to the same walk
 const FIRST_WAIT: float = 0.42       ## an arrow held down starts to repeat after this
 const NEXT_WAIT: float = 0.14
+const BREATH: float = 0.05
 const GOLD: Color = Color("#ffc62e")
 
 ## what the game says to a finger, and what it says to the keys instead
@@ -70,6 +71,7 @@ var _t: float = 0.0
 var _pop: float = 0.0
 var _hit: float = 0.0
 var _nudge: Vector2 = Vector2.ZERO
+var _drawn: float = 0.0
 var _held: Vector2i = Vector2i.ZERO
 var _wait: float = 0.0
 var _stick: Vector2i = Vector2i.ZERO
@@ -398,7 +400,10 @@ func _process(delta: float) -> void:
 	_pop = maxf(0.0, _pop - delta * 5.0)
 	_hit = maxf(0.0, _hit - delta * 6.0)
 	_nudge = _nudge.lerp(Vector2.ZERO, 1.0 - exp(-delta * 16.0))
-	_ring.queue_redraw()
+	# on a screen that rests the ring only breathes, and for that a picture now and then is enough
+	if not OS.low_processor_usage_mode or _pop > 0.0 or _hit > 0.0 or _nudge.length_squared() > 0.01 or not _shown.is_equal_approx(to) or _t - _drawn >= BREATH:
+		_drawn = _t
+		_ring.queue_redraw()
 
 
 func _draw_ring() -> void:

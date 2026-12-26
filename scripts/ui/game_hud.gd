@@ -893,7 +893,7 @@ func open_menu() -> void:
 	_bag_open = false
 	SynthAudio.play_sfx("tap")
 	_refresh_labels()
-	_menu_still.take(Color(0.16, 0.1, 0.22, 0.46))
+	_menu_still.take(Color(0.16, 0.1, 0.22, 0.46), true)
 	_menu_backdrop.visible = true
 	_place_menu()
 	UiTheme.pop_in(_menu_card, 0.9, 0.24)

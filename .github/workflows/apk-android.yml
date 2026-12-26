@@ -40,12 +40,17 @@ jobs:
         arq: [arm64, arm32, x86_64, x86_32]
     steps:
       - uses: actions/checkout@v4
+      # As classes que o jogo usa hoje: se um script passar a usar outra, o motor é compilado de novo com ela
+      - name: O que o jogo usa do motor
+        run: |
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q zstandard
+          /tmp/py/bin/python nativo/motor/perfil.py . nativo/motor/perfil.json
       - name: Motor guardado de uma compilação para outra
         id: guardado
         uses: actions/cache@v4
         with:
           path: motor
-          key: motor-1-${{ matrix.arq }}-${{ hashFiles('nativo/motor/**') }}
+          key: motor-2-${{ matrix.arq }}-${{ hashFiles('nativo/motor/**') }}
       - uses: actions/setup-java@v5
         if: steps.guardado.outputs.cache-hit != 'true'
         with:

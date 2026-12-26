@@ -107,6 +107,7 @@ func _ready() -> void:
 	cast.fx = fx
 	add_child(cast)
 	npcs = cast.npcs
+	view.dwellers = [marina, cast, fx, props]
 
 	camera_rig = DioramaCamera.new()
 	camera_rig.name = "CameraRig"
@@ -1057,8 +1058,9 @@ func _stop_walking() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_exit_cooldown = maxf(0.0, _exit_cooldown - delta)
-	_air(delta)
-	_lamps()
+	if not view.asleep:
+		_air(delta)
+		_lamps()
 	var over: Vector3 = Vector3((camera_rig.target_pos.x - camera_rig.target_pos.z) * 0.035, -(camera_rig.target_pos.x + camera_rig.target_pos.z) * 0.03, camera_rig._screen.x / maxf(1.0, camera_rig._screen.y))
 	if over != _sky_over:
 		_sky_over = over
@@ -1068,11 +1070,12 @@ func _process(delta: float) -> void:
 	if preview_mode or hud == null or story == null:
 		return
 	cast.story_on = _is_story_busy() or minigames.is_open() or _transitioning
-	_faces()
-	if current_place == "colina":
-		_gusts(delta)
-	elif current_place == "rua":
-		_green_man(delta)
+	if not view.asleep:               # (the pause card or the map is open)
+		_faces()
+		if current_place == "colina":
+			_gusts(delta)
+		elif current_place == "rua":
+			_green_man(delta)
 	var walking_out: bool = _transitioning and not _walk_path.is_empty()
 	if not walking_out and (_transitioning or _held_by_gust or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy()):
 		if marina.is_moving and not _is_story_busy():

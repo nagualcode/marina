@@ -111,7 +111,7 @@ func open(current_place: String) -> void:
 	if is_open():
 		return
 	_current = current_place
-	_still.take(Color(0.11, 0.12, 0.28, 0.58))
+	_still.take(Color(0.11, 0.12, 0.28, 0.58), true)
 	_backdrop.visible = true
 	_on_layout_changed(PaceManager.layout_info)
 	_refresh()

@@ -61,3 +61,6 @@ html/fonte/__pycache__/
 # The drawing library (nativo): what is left of building it, and the versions that only the emulator of the CI uses
 nativo/build/
 nativo/bin/libmarina.android.x86_*.so
+
+# feito a cada compilação do motor (nativo/motor/perfil.py)
+nativo/motor/perfil.json

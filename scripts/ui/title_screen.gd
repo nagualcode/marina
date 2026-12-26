@@ -98,6 +98,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	PaceManager.calm(self, false)
 	for q: Array in [[PaceManager.layout_changed, _on_layout_changed], [PaceManager.quality_changed, _on_quality_changed], [I18n.language_changed, _on_language_changed], [SynthAudio.sound_toggled, _on_sound_toggled]]:
 		if (q[0] as Signal).is_connected(q[1]):
 			(q[0] as Signal).disconnect(q[1])
@@ -659,7 +660,7 @@ func _make_cover(c: Control) -> void:
 		lines.draw_rect(Rect2(10.0, r.position.y + 5.0, 2.4, r.size.y - 10.0), Color(CLOTH.darkened(0.34), 0.7))
 		lines.draw_style_box(_frame(Color("#ffd873"), 12.0, 2), inner.grow(-6.0)))
 	var logo: LogoText = LogoText.new()
-	logo.set_process(PaceManager.can_play())
+	logo.hops = PaceManager.can_play()
 	logo.text = I18n.t("Marina")
 	var w: float = UiTheme.get_font().get_string_size(logo.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x + 24.0
 	logo.px = int(minf(inner.size.y * (0.27 if _lying else 0.17), (inner.size.x - 34.0) / w * 100.0))
@@ -933,6 +934,7 @@ func _process(delta: float) -> void:
 	_hand_out()
 	_unveil()
 	_get_ready(delta)
+	PaceManager.calm(self, _turn.is_empty() and not PaceManager.can_play())      # a book of photographs: nothing moves by itself
 	if _alive != "":
 		Easel.now = _t                    # what moves in the pictures reads the time here
 		RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, _t, 0.0))

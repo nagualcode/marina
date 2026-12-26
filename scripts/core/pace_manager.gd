@@ -181,6 +181,19 @@ func rest(seconds: float = 0.8) -> void:
 	_forget()
 
 
+var _calm: Array[Node] = []
+
+## nothing on this screen moves by itself (the pause card, the map): until everybody lets go, it is painted again only when
+## something on it changes, and the device rests
+func calm(who: Node, on: bool) -> void:
+	_calm.erase(who)
+	if on:
+		_calm.append(who)
+	if OS.low_processor_usage_mode == _calm.is_empty():
+		OS.low_processor_usage_mode = not _calm.is_empty()
+		rest(0.6)
+
+
 func _forget() -> void:
 	_sum = 0.0
 	_asked = 0.0
@@ -213,7 +226,7 @@ func _least() -> int:
 
 
 func _process(delta: float) -> void:
-	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless:
+	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless or OS.low_processor_usage_mode:
 		return
 	if _quiet > 0.0:
 		_quiet -= delta
