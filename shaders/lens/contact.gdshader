@@ -39,5 +39,9 @@ void fragment() {
 	s -= (mine.x - 0.5) * dFdx(s);
 	s -= (mine.y - 0.5) * dFdy(s);
 	s = clamp(s, 0.0, 1.0);
-	ALBEDO = vec3(1.0 - s * (0.35 + 0.65 * s) * 0.38 * much);        // (a blade of grass alone hardly counts; the foot of a wall does)
+	s = 1.0 - s * (0.35 + 0.65 * s) * 0.66 * much;        // (a blade of grass alone hardly counts; the foot of a wall does)
+#ifdef RAW
+	s = pow(s, 0.4545);
+#endif
+	ALBEDO = vec3(s);
 }
