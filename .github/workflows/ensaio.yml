@@ -41,7 +41,7 @@ jobs:
           name: motor-x86_64
           path: motor
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
