@@ -141,11 +141,6 @@ static func with_papai(f: Dictionary) -> bool:
 	return bool(f.get("lista5", false)) and not bool(f.get("cha5", false)) or bool(f.get("uniforme5", false)) and not bool(f.get("surpresa5", false))
 
 
-## the hour when everybody has gone somewhere and nobody says where
-static func all_gone(f: Dictionary) -> bool:
-	return bool(f.get("uniforme5", false)) and not bool(f.get("cap5", false))
-
-
 # ---------- the beginning ----------
 func play_opening() -> void:
 	if _f("intro5"):
@@ -229,12 +224,12 @@ func _dress() -> void:
 					if not _f("t_" + k):
 						_drop_toy(k)
 		"rua":
-			if all_gone(GameState.flags):
+			if GameState.all_gone(GameState.flags):
 				for p: Vector3 in [Vector3(4.2, 0.0, 3.2), Vector3(7.6, 0.0, 3.4), Vector3(16.9, 0.0, 3.4), Vector3(22.0, 0.0, 14.7)]:
 					cast.put_toy("volto%d" % int(p.x), "volto5", p, PI * 0.25, 1.0, 0.25)
 		"praca":
 			cast.put_toy("bateria", "bateria5", Vector3(8.35, 0.17, 7.35), 0.9, 0.92, 0.0)
-			if all_gone(GameState.flags):
+			if GameState.all_gone(GameState.flags):
 				for p: Vector3 in [Vector3(18.0, 0.0, 7.9), Vector3(10.6, 0.17, 9.3)]:
 					cast.put_toy("volto%d" % int(p.x), "volto5", p, PI * 0.25, 1.0, 0.25)
 		"escola":
@@ -268,7 +263,7 @@ func leave_by(ex: Dictionary) -> bool:
 	if to == "farmacia" and not _f("volta5"):
 		_closed_door()
 		return true
-	if to == "farmacia" and all_gone(GameState.flags):
+	if to == "farmacia" and GameState.all_gone(GameState.flags):
 		_line("marina", "\"Volto já.\" Até o Seu Basílio...")
 		return true
 	if to == "escola" and not _f("uniforme5"):

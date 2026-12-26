@@ -52,7 +52,8 @@ var _got_photo: Control
 var _got_small: Label
 var _got_name: Label
 
-var _menu_backdrop: ColorRect
+var _menu_backdrop: Control
+var _menu_still: StillWorld       ## the world rests behind the card: nobody paints it
 var _menu_card: PanelContainer
 var _menu_title: Label
 var _menu_resume: Button
@@ -394,8 +395,7 @@ func _wide_button(kind: String, bg: Color, ink: Color, high: float = 46.0) -> Bu
 
 
 func _build_menu_modal() -> void:
-	_menu_backdrop = ColorRect.new()
-	_menu_backdrop.color = Color(0.16, 0.1, 0.22, 0.52)
+	_menu_backdrop = Control.new()
 	_full(_menu_backdrop)
 	_menu_backdrop.visible = false
 	_menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -404,6 +404,8 @@ func _build_menu_modal() -> void:
 			close_menu()
 	)
 	_root.add_child(_menu_backdrop)
+	_menu_still = StillWorld.new()
+	_menu_backdrop.add_child(_menu_still)
 
 	_menu_card = PanelContainer.new()
 	_menu_card.add_theme_stylebox_override("panel", UiTheme.paper(28, 20, 16, 7))
@@ -891,6 +893,7 @@ func open_menu() -> void:
 	_bag_open = false
 	SynthAudio.play_sfx("tap")
 	_refresh_labels()
+	_menu_still.take(Color(0.16, 0.1, 0.22, 0.46), true)
 	_menu_backdrop.visible = true
 	_place_menu()
 	UiTheme.pop_in(_menu_card, 0.9, 0.24)
@@ -899,6 +902,7 @@ func open_menu() -> void:
 func close_menu() -> void:
 	SynthAudio.play_sfx("tap")
 	_menu_backdrop.visible = false
+	_menu_still.wake()
 	closed.emit()
 
 

@@ -1,3 +1,210 @@
+diff --git a/core/object/gdtype.cpp b/core/object/gdtype.cpp
+index 3e4c9cb..b7261cc 100644
+--- a/core/object/gdtype.cpp
++++ b/core/object/gdtype.cpp
+@@ -32,6 +32,7 @@
+ 
+ #include "core/object/method_bind.h"
+ #include "core/os/memory.h"
++#include "core/os/mutex.h"
+ #include "core/os/thread.h"
+ 
+ static_assert(std::is_same_v<Thread::ID, uint64_t>);
+@@ -83,13 +84,26 @@ void GDType::initialize() {
+ 			// parts in _bind_methods, which is called on registration.
+ 			super_type->init_state = InitState::FINALIZED;
+ 		}
+-
+-		_members = super_type->_members;
+ 	}
+ 
+ 	init_state = InitState::MUTABLE;
+ }
+ 
++void GDType::_gather_members() const {
++	static Mutex gather_mutex; // (recursive: the parents come first)
++	MutexLock lock(gather_mutex);
++	if (_members_gathered.is_set()) {
++		return;
++	}
++	if (super_type) {
++		_members = super_type->members();
++	}
++	for (const KeyValue<StringName, Member> &kv : _self_members) {
++		_members.insert(kv.key, kv.value);
++	}
++	_members_gathered.set();
++}
++
+ void GDType::clear_held_objects() {
+ 	for (const KeyValue<StringName, Member> &kv : _self_members) {
+ 		if (kv.value.type == Member::Type::METHOD) {
+@@ -106,7 +120,7 @@ void GDType::clear_held_objects() {
+ void GDType::bind_integer_constant(const StringName &p_enum, const StringName &p_name, int64_t p_constant, bool p_is_bitfield) {
+ 	ERR_FAIL_COND(Thread::get_caller_id() != owning_thread_id);
+ 	ERR_FAIL_COND(init_state != InitState::MUTABLE);
+-	ERR_FAIL_COND_MSG(_members.has(p_name), vformat("Object '%s' already has member '%s'.", get_name(), p_name));
++	ERR_FAIL_COND_MSG(_find_member(p_name), vformat("Object '%s' already has member '%s'.", get_name(), p_name));
+ 
+ 	EnumInfo *enum_info = nullptr;
+ 
+@@ -117,7 +131,7 @@ void GDType::bind_integer_constant(const StringName &p_enum, const StringName &p
+ 		}
+ 
+ 		const Member *enum_member = _self_members.getptr(enum_name);
+-		ERR_FAIL_COND_MSG(!enum_member && _members.has(enum_name), vformat("Cannot bind integer constant '%s' to enum '%s' from class '%s' because the enum belongs to a parent class.", p_name, enum_name, get_name()));
++		ERR_FAIL_COND_MSG(!enum_member && _find_member(enum_name), vformat("Cannot bind integer constant '%s' to enum '%s' from class '%s' because the enum belongs to a parent class.", p_name, enum_name, get_name()));
+ 		ERR_FAIL_COND_MSG(enum_member && enum_member->type != Member::Type::ENUM, vformat("Object '%s' already has member '%s'.", get_name(), enum_name));
+ 
+ 		if (enum_member) {
+@@ -129,14 +143,12 @@ void GDType::bind_integer_constant(const StringName &p_enum, const StringName &p
+ 			enum_info->name = enum_name;
+ 			enum_info->is_bitfield = p_is_bitfield;
+ 			enum_info->values.insert(p_name, p_constant);
+-			_self_members.insert(enum_name, Member::create_enum(enum_info));
+-			_members.insert(enum_name, Member::create_enum(enum_info));
++			_add_member(enum_name, Member::create_enum(enum_info));
+ 		}
+ 	}
+ 
+ 	Member::IntegerConstant entry{ p_constant, enum_info };
+-	_members.insert(p_name, Member::create_integer_constant(entry));
+-	_self_members.insert(p_name, Member::create_integer_constant(entry));
++	_add_member(p_name, Member::create_integer_constant(entry));
+ }
+ 
+ void GDType::bind_integer_constant_raw(const char *p_enum_qualified_name, const char *p_name, int64_t p_constant, bool p_is_bitfield) {
+@@ -158,19 +170,18 @@ void GDType::add_signal(MethodInfo p_signal) {
+ 	ERR_FAIL_COND(init_state != InitState::MUTABLE);
+ 
+ 	const StringName signal_name(p_signal.name);
+-	ERR_FAIL_COND_MSG(_members.has(signal_name), vformat("Object '%s' already has member '%s'.", get_name(), signal_name));
++	ERR_FAIL_COND_MSG(_find_member(signal_name), vformat("Object '%s' already has member '%s'.", get_name(), signal_name));
+ 
+ 	const MethodInfo *ptr = memnew(MethodInfo(std::move(p_signal)));
+ 
+-	_members.insert(ptr->name, Member::create_signal(ptr));
+-	_self_members.insert(ptr->name, Member::create_signal(ptr));
++	_add_member(ptr->name, Member::create_signal(ptr));
+ }
+ 
+ bool GDType::bind_method(MethodBind *p_method, bool p_take_ownership) {
+ 	ERR_FAIL_COND_V(Thread::get_caller_id() != owning_thread_id, false);
+ 	ERR_FAIL_COND_V(init_state != InitState::MUTABLE, false);
+ 
+-	if (_members.has(p_method->get_name())) {
++	if (_find_member(p_method->get_name())) {
+ 		ERR_PRINT(vformat("Object '%s' already has member '%s'.", get_name(), p_method->get_name()));
+ 		if (p_take_ownership) {
+ 			memdelete(p_method);
+@@ -181,8 +192,7 @@ bool GDType::bind_method(MethodBind *p_method, bool p_take_ownership) {
+ 	if (p_take_ownership) {
+ 		owned_method_map.push_back(p_method);
+ 	}
+-	_members.insert(p_method->get_name(), Member::create_method(p_method));
+-	_self_members.insert(p_method->get_name(), Member::create_method(p_method));
++	_add_member(p_method->get_name(), Member::create_method(p_method));
+ 
+ 	return true;
+ }
+@@ -214,11 +224,11 @@ void GDType::add_property(const PropertyInfo &p_pinfo, const StringName &p_sette
+ 	ERR_FAIL_COND(Thread::get_caller_id() != owning_thread_id);
+ 	ERR_FAIL_COND(init_state != InitState::MUTABLE);
+ 
+-	ERR_FAIL_COND_MSG(_members.has(p_pinfo.name), vformat("Object '%s' already has member '%s'.", get_name(), p_pinfo.name));
++	ERR_FAIL_COND_MSG(_find_member(p_pinfo.name), vformat("Object '%s' already has member '%s'.", get_name(), p_pinfo.name));
+ 
+ 	const MethodBind *mb_set = nullptr;
+ 	if (p_setter) {
+-		const Member *set_member = _members.getptr(p_setter);
++		const Member *set_member = _find_member(p_setter);
+ 
+ 		ERR_FAIL_COND_MSG(!set_member || set_member->type != Member::Type::METHOD, vformat("Invalid setter '%s::%s' for property '%s'.", get_name(), p_setter, p_pinfo.name));
+ 
+@@ -230,7 +240,7 @@ void GDType::add_property(const PropertyInfo &p_pinfo, const StringName &p_sette
+ 
+ 	const MethodBind *mb_get = nullptr;
+ 	if (p_getter) {
+-		const Member *get_member = _members.getptr(p_getter);
++		const Member *get_member = _find_member(p_getter);
+ 
+ 		ERR_FAIL_COND_MSG(!get_member || get_member->type != Member::Type::METHOD, vformat("Invalid getter '%s::%s' for property '%s'.", get_name(), p_getter, p_pinfo.name));
+ 
+@@ -248,8 +258,7 @@ void GDType::add_property(const PropertyInfo &p_pinfo, const StringName &p_sette
+ 	psg.getter = mb_get;
+ 	psg.index = p_index;
+ 
+-	_members.insert(p_pinfo.name, Member::create_property(psg));
+-	_self_members.insert(p_pinfo.name, Member::create_property(psg));
++	_add_member(p_pinfo.name, Member::create_property(psg));
+ 	ordered_self_properties.push_back(info);
+ }
+ 
+diff --git a/core/object/gdtype.h b/core/object/gdtype.h
+index a35341a..635be2d 100644
+--- a/core/object/gdtype.h
++++ b/core/object/gdtype.h
+@@ -33,6 +33,7 @@
+ #include "core/object/method_info.h"
+ #include "core/string/string_name.h"
+ #include "core/templates/a_hash_map.h"
++#include "core/templates/safe_refcount.h"
+ #include "core/templates/vector.h"
+ 
+ class MethodBind;
+@@ -122,6 +123,7 @@ public:
+ protected:
+ 	const GDType *super_type;
+ 	mutable InitState init_state = InitState::UNINITIALIZED;
++	mutable SafeFlag _members_gathered;
+ 	uint64_t owning_thread_id = 0;
+ 
+ 	StringName name;
+@@ -136,8 +138,27 @@ protected:
+ 	AHashMap<StringName, LocalVector<MethodBind *>> self_compatibility_method_map;
+ 
+ 	/// Contains all members that can be obtained or set with dot notation (`object.member`).
+-	AHashMap<StringName, Member> _members;
++	/// This one also has those of every parent, and is gathered the first time somebody asks for it:
++	/// most classes of the engine are never asked, and a copy for each one takes many megabytes.
++	mutable AHashMap<StringName, Member> _members;
+ 	AHashMap<StringName, Member> _self_members;
++	void _gather_members() const;
++
++	const Member *_find_member(const StringName &p_name) const {
++		for (const GDType *type = this; type; type = type->super_type) {
++			const Member *member = type->_self_members.getptr(p_name);
++			if (member) {
++				return member;
++			}
++		}
++		return nullptr;
++	}
++	void _add_member(const StringName &p_name, const Member &p_member) {
++		_self_members.insert(p_name, p_member);
++		if (_members_gathered.is_set()) {
++			_members.insert(p_name, p_member);
++		}
++	}
+ 	LocalVector<const PropertyInfo *> ordered_self_properties;
+ 
+ public:
+@@ -179,6 +200,14 @@ public:
+ 	const LocalVector<const PropertyInfo *> &get_ordered_self_properties() const { return ordered_self_properties; }
+ 
+ 	// Access
+-	const AHashMap<StringName, Member> &members(bool p_no_inheritance = false) const { return p_no_inheritance ? _self_members : _members; }
++	const AHashMap<StringName, Member> &members(bool p_no_inheritance = false) const {
++		if (p_no_inheritance || !super_type) {
++			return _self_members;
++		}
++		if (unlikely(!_members_gathered.is_set())) {
++			_gather_members();
++		}
++		return _members;
++	}
+ 	const EnumInfo *get_integer_constant_enum(const StringName &p_name, bool p_no_inheritance = false) const;
+ };
 diff --git a/core/os/os.cpp b/core/os/os.cpp
 index fabf934..b34eb27 100644
 --- a/core/os/os.cpp
@@ -13,6 +220,18 @@ index fabf934..b34eb27 100644
  	if (p_feature == "movie") {
  		return _writing_movie;
  	}
+diff --git a/drivers/gles3/rasterizer_gles3.cpp b/drivers/gles3/rasterizer_gles3.cpp
+index 7f3650b..4467378 100644
+--- a/drivers/gles3/rasterizer_gles3.cpp
++++ b/drivers/gles3/rasterizer_gles3.cpp
+@@ -120,6 +120,7 @@ void RasterizerGLES3::begin_frame(double frame_step) {
+ void RasterizerGLES3::end_frame(bool p_swap_buffers) {
+ 	GLES3::Utilities *utils = GLES3::Utilities::get_singleton();
+ 	utils->capture_timestamps_end();
++	ShaderGLES3::save_new_programs();
+ }
+ 
+ void RasterizerGLES3::gl_end_frame(bool p_swap_buffers) {
 diff --git a/drivers/gles3/rasterizer_scene_gles3.cpp b/drivers/gles3/rasterizer_scene_gles3.cpp
 index 1f6c574..ff6874d 100644
 --- a/drivers/gles3/rasterizer_scene_gles3.cpp
@@ -32,6 +251,308 @@ index 1f6c574..ff6874d 100644
  	// Reset stuff that may trip up the next process.
  	scene_state.reset_gl_state();
  	glUseProgram(0);
+diff --git a/drivers/gles3/shader_gles3.cpp b/drivers/gles3/shader_gles3.cpp
+index 968cd15..036c287 100644
+--- a/drivers/gles3/shader_gles3.cpp
++++ b/drivers/gles3/shader_gles3.cpp
+@@ -322,105 +322,25 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
+ 	spec.ok = false;
+ 	GLint status;
+ 
+-	//vertex stage
+-	{
++	// Both stages are handed over before asking how they went, so that the driver may work on them at the same time.
++	const GLenum stage_enums[STAGE_TYPE_MAX] = { GL_VERTEX_SHADER, GL_FRAGMENT_SHADER };
++	const char *stage_names[STAGE_TYPE_MAX] = { "Vertex", "Fragment" };
++	GLuint *stage_ids[STAGE_TYPE_MAX] = { &spec.vert_id, &spec.frag_id };
++	String stage_codes[STAGE_TYPE_MAX];
++	for (int i = 0; i < STAGE_TYPE_MAX; i++) {
+ 		StringBuilder builder;
+-		_build_variant_code(builder, p_variant, p_version, STAGE_TYPE_VERTEX, p_specialization);
++		_build_variant_code(builder, p_variant, p_version, StageType(i), p_specialization);
++		stage_codes[i] = builder.as_string();
+ 
+-		spec.vert_id = glCreateShader(GL_VERTEX_SHADER);
+-		String builder_string = builder.as_string();
+-		CharString cs = builder_string.utf8();
++		CharString cs = stage_codes[i].utf8();
+ 		const char *cstr = cs.ptr();
+ 		GLint cstr_len = cs.length();
+-		glShaderSource(spec.vert_id, 1, &cstr, &cstr_len);
+-		glCompileShader(spec.vert_id);
+-
+-		glGetShaderiv(spec.vert_id, GL_COMPILE_STATUS, &status);
+-		if (status == GL_FALSE) {
+-			GLsizei iloglen;
+-			glGetShaderiv(spec.vert_id, GL_INFO_LOG_LENGTH, &iloglen);
+-
+-			if (iloglen < 0) {
+-				glDeleteShader(spec.vert_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-
+-				ERR_PRINT("No OpenGL vertex shader compiler log.");
+-			} else {
+-				if (iloglen == 0) {
+-					iloglen = 4096; // buggy driver (Adreno 220+)
+-				}
+-
+-				char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
+-				glGetShaderInfoLog(spec.vert_id, iloglen, &iloglen, ilogmem);
+-
+-				String err_string = name + ": Vertex shader compilation failed:\n";
+-
+-				err_string += ilogmem;
+-
+-				_display_error_with_code(err_string, builder_string);
+-
+-				Memory::free_static(ilogmem);
+-				glDeleteShader(spec.vert_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-			}
+-
+-			ERR_FAIL();
+-		}
++		*stage_ids[i] = glCreateShader(stage_enums[i]);
++		glShaderSource(*stage_ids[i], 1, &cstr, &cstr_len);
++		glCompileShader(*stage_ids[i]);
++		glAttachShader(spec.id, *stage_ids[i]);
+ 	}
+ 
+-	//fragment stage
+-	{
+-		StringBuilder builder;
+-		_build_variant_code(builder, p_variant, p_version, STAGE_TYPE_FRAGMENT, p_specialization);
+-
+-		spec.frag_id = glCreateShader(GL_FRAGMENT_SHADER);
+-		String builder_string = builder.as_string();
+-		CharString cs = builder_string.utf8();
+-		const char *cstr = cs.ptr();
+-		GLint cstr_len = cs.length();
+-		glShaderSource(spec.frag_id, 1, &cstr, &cstr_len);
+-		glCompileShader(spec.frag_id);
+-
+-		glGetShaderiv(spec.frag_id, GL_COMPILE_STATUS, &status);
+-		if (status == GL_FALSE) {
+-			GLsizei iloglen;
+-			glGetShaderiv(spec.frag_id, GL_INFO_LOG_LENGTH, &iloglen);
+-
+-			if (iloglen < 0) {
+-				glDeleteShader(spec.frag_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-
+-				ERR_PRINT("No OpenGL fragment shader compiler log.");
+-			} else {
+-				if (iloglen == 0) {
+-					iloglen = 4096; // buggy driver (Adreno 220+)
+-				}
+-
+-				char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
+-				glGetShaderInfoLog(spec.frag_id, iloglen, &iloglen, ilogmem);
+-
+-				String err_string = name + ": Fragment shader compilation failed:\n";
+-
+-				err_string += ilogmem;
+-
+-				_display_error_with_code(err_string, builder_string);
+-
+-				Memory::free_static(ilogmem);
+-				glDeleteShader(spec.frag_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-			}
+-
+-			ERR_FAIL();
+-		}
+-	}
+-
+-	glAttachShader(spec.id, spec.frag_id);
+-	glAttachShader(spec.id, spec.vert_id);
+-
+ 	// If feedback exists, set it up.
+ 
+ 	if (feedback_count) {
+@@ -441,42 +361,52 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
+ 
+ 	glGetProgramiv(spec.id, GL_LINK_STATUS, &status);
+ 	if (status == GL_FALSE) {
+-		GLsizei iloglen;
+-		glGetProgramiv(spec.id, GL_INFO_LOG_LENGTH, &iloglen);
+-
+-		if (iloglen < 0) {
+-			glDeleteShader(spec.frag_id);
+-			glDeleteShader(spec.vert_id);
+-			glDeleteProgram(spec.id);
+-			spec.id = 0;
+-
+-			ERR_PRINT("No OpenGL program link log. Something is wrong.");
+-			ERR_FAIL();
++		bool compiled = true;
++		for (int i = 0; i < STAGE_TYPE_MAX; i++) {
++			glGetShaderiv(*stage_ids[i], GL_COMPILE_STATUS, &status);
++			if (status != GL_FALSE) {
++				continue;
++			}
++			compiled = false;
++			GLsizei iloglen = 0;
++			glGetShaderiv(*stage_ids[i], GL_INFO_LOG_LENGTH, &iloglen);
++			if (iloglen <= 0) {
++				iloglen = 4096; // buggy driver (Adreno 220+)
++			}
++			char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
++			glGetShaderInfoLog(*stage_ids[i], iloglen, &iloglen, ilogmem);
++			_display_error_with_code(name + ": " + stage_names[i] + " shader compilation failed:\n" + ilogmem, stage_codes[i]);
++			Memory::free_static(ilogmem);
+ 		}
+-
+-		if (iloglen == 0) {
+-			iloglen = 4096; // buggy driver (Adreno 220+)
++		if (compiled) {
++			GLsizei iloglen = 0;
++			glGetProgramiv(spec.id, GL_INFO_LOG_LENGTH, &iloglen);
++			if (iloglen <= 0) {
++				iloglen = 4096; // buggy driver (Adreno 220+)
++			}
++			char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
++			glGetProgramInfoLog(spec.id, iloglen, &iloglen, ilogmem);
++			_display_error_with_code(name + ": Program linking failed:\n" + ilogmem, String());
++			Memory::free_static(ilogmem);
+ 		}
+ 
+-		char *ilogmem = (char *)Memory::alloc_static(iloglen + 1);
+-		ilogmem[iloglen] = '\0';
+-		glGetProgramInfoLog(spec.id, iloglen, &iloglen, ilogmem);
+-
+-		String err_string = name + ": Program linking failed:\n";
+-
+-		err_string += ilogmem;
+-
+-		_display_error_with_code(err_string, String());
+-
+-		Memory::free_static(ilogmem);
+ 		glDeleteShader(spec.frag_id);
+ 		glDeleteShader(spec.vert_id);
+ 		glDeleteProgram(spec.id);
++		spec.vert_id = 0;
++		spec.frag_id = 0;
+ 		spec.id = 0;
+ 
+ 		ERR_FAIL();
+ 	}
+ 
++	// The program is ready: the texts it came from, and what the driver made of them on the way, may leave the memory.
++	for (int i = 0; i < STAGE_TYPE_MAX; i++) {
++		glDetachShader(spec.id, *stage_ids[i]);
++		glDeleteShader(*stage_ids[i]);
++		*stage_ids[i] = 0;
++	}
++
+ 	_get_uniform_locations(spec, p_version);
+ 
+ 	spec.ok = true;
+@@ -554,7 +484,7 @@ String ShaderGLES3::_version_get_sha1(Version *p_version) const {
+ 
+ #ifndef WEB_ENABLED // not supported in webgl
+ static const char *shader_file_header = "GLSC";
+-static const uint32_t cache_file_version = 3;
++static const uint32_t cache_file_version = 103; // (only the programs that are used)
+ #endif
+ 
+ bool ShaderGLES3::_load_from_cache(Version *p_version) {
+@@ -719,16 +649,35 @@ void ShaderGLES3::_initialize_version(Version *p_version) {
+ 	if (use_cache && _load_from_cache(p_version)) {
+ 		return;
+ 	}
++	// Each program is compiled when something is painted with it (_version_bind_shader). Most variants never are,
++	// and those that are almost always need another specialization.
+ 	p_version->variants.reserve(variant_count);
+ 	for (int i = 0; i < variant_count; i++) {
+ 		p_version->variants.push_back(AHashMap<uint64_t, Version::Specialization>());
+-		Version::Specialization spec;
+-		_compile_specialization(spec, i, p_version, specialization_default_mask);
+-		p_version->variants[i].insert(specialization_default_mask, spec);
+ 	}
+-	if (use_cache) {
+-		_save_to_cache(p_version);
++}
++
++LocalVector<Pair<ShaderGLES3 *, RID>> ShaderGLES3::versions_to_save;
++
++void ShaderGLES3::_save_later(RID p_version) {
++	if (!shader_cache_dir_valid || (feedback_count > 0 && GLES3::Config::get_singleton()->disable_transform_feedback_shader_cache)) {
++		return;
++	}
++	const Pair<ShaderGLES3 *, RID> which(this, p_version);
++	if (!versions_to_save.has(which)) {
++		versions_to_save.push_back(which);
++	}
++}
++
++// Once for each version, after the picture where its new programs were made.
++void ShaderGLES3::save_new_programs() {
++	for (const Pair<ShaderGLES3 *, RID> &E : versions_to_save) {
++		Version *version = E.first->version_owner.get_or_null(E.second);
++		if (version && !version->variants.is_empty()) {
++			E.first->_save_to_cache(version);
++		}
+ 	}
++	versions_to_save.clear();
+ }
+ 
+ void ShaderGLES3::version_set_code(RID p_version, const HashMap<String, String> &p_code, const String &p_uniforms, const String &p_vertex_globals, const String &p_fragment_globals, const Vector<String> &p_custom_defines, const LocalVector<ShaderGLES3::TextureUniformData> &p_texture_uniforms, bool p_initialize) {
+diff --git a/drivers/gles3/shader_gles3.h b/drivers/gles3/shader_gles3.h
+index d7155a7..d31df04 100644
+--- a/drivers/gles3/shader_gles3.h
++++ b/drivers/gles3/shader_gles3.h
+@@ -35,6 +35,7 @@
+ #include "core/templates/a_hash_map.h"
+ #include "core/templates/hash_map.h"
+ #include "core/templates/local_vector.h"
++#include "core/templates/pair.h"
+ #include "core/templates/rid_owner.h"
+ #include "servers/rendering/rendering_server_types.h"
+ 
+@@ -76,7 +77,7 @@ private:
+ 
+ 	// A version is a high-level construct which is a combination of built-in and user-defined shader code, Each user-created Shader makes one version
+ 	// Variants use #ifdefs to toggle behavior on and off to change behavior of the shader
+-	// All variants are compiled each time a new version is created
++	// A variant is compiled the first time it is used
+ 	// Specializations use #ifdefs to toggle behavior on and off for performance, on supporting hardware, they will compile a version with everything enabled, and then compile more copies to improve performance
+ 	// Use specializations to enable and disabled advanced features, use variants to toggle behavior when different data may be used (e.g. using a samplerArray vs a sampler, or doing a depth prepass vs a color pass)
+ 	struct Version {
+@@ -159,6 +160,9 @@ private:
+ 	bool _load_from_cache(Version *p_version);
+ 	void _save_to_cache(Version *p_version);
+ 
++	static LocalVector<Pair<ShaderGLES3 *, RID>> versions_to_save;
++	void _save_later(RID p_version);
++
+ 	const char **uniform_names = nullptr;
+ 	int uniform_count = 0;
+ 	const UBOPair *ubo_pairs = nullptr;
+@@ -204,9 +208,7 @@ protected:
+ 				_compile_specialization(s, p_variant, version, p_specialization);
+ 				version->variants[p_variant].insert(p_specialization, s);
+ 				spec = version->variants[p_variant].getptr(p_specialization);
+-				if (shader_cache_dir_valid) {
+-					_save_to_cache(version);
+-				}
++				_save_later(p_version);
+ 			}
+ 		} else if (spec->build_queued) {
+ 			// Still queued, wait
+@@ -245,6 +247,8 @@ public:
+ 
+ 	bool version_free(RID p_version);
+ 
++	static void save_new_programs();
++
+ 	static void set_shader_cache_dir(const String &p_dir);
+ 	static void set_shader_cache_save_compressed(bool p_enable);
+ 	static void set_shader_cache_save_compressed_zstd(bool p_enable);
 diff --git a/drivers/gles3/shaders/scene.glsl b/drivers/gles3/shaders/scene.glsl
 index d47da57..6d29f8b 100644
 --- a/drivers/gles3/shaders/scene.glsl
@@ -893,4 +1414,264 @@ index cf91e61..52f3ca0 100644
 +	float _get_song_volume() const;
  
  	LocalVector<Ref<AudioSamplePlayback>> sample_playback_list;
+ 
+diff --git a/servers/rendering/renderer_canvas_cull.cpp b/servers/rendering/renderer_canvas_cull.cpp
+index 9a0c442..eacf36c 100644
+--- a/servers/rendering/renderer_canvas_cull.cpp
++++ b/servers/rendering/renderer_canvas_cull.cpp
+@@ -76,9 +76,6 @@ void RendererCanvasCull::_render_canvas_item_tree(RID p_to_render_target, Canvas
+ 	// transform is normally concatenated with the item global transform.
+ 	_current_camera_transform = p_transform;
+ 
+-	memset(z_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
+-	memset(z_last_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
+-
+ 	for (int i = 0; i < p_child_item_count; i++) {
+ 		_cull_canvas_item(p_child_items[i].item, p_transform, p_clip_rect, Color(1, 1, 1, 1), 0, z_list, z_last_list, nullptr, nullptr, false, p_canvas_cull_mask, Point2(), 1, nullptr);
+ 	}
+@@ -86,16 +83,20 @@ void RendererCanvasCull::_render_canvas_item_tree(RID p_to_render_target, Canvas
+ 	RendererCanvasRender::Item *list = nullptr;
+ 	RendererCanvasRender::Item *list_end = nullptr;
+ 
+-	for (int i = 0; i < z_range; i++) {
+-		if (!z_list[i]) {
+-			continue;
+-		}
+-		if (!list) {
+-			list = z_list[i];
+-			list_end = z_last_list[i];
+-		} else {
+-			list_end->next = z_list[i];
++	for (int w = 0; w < (z_range + 63) / 64; w++) {
++		uint64_t bits = z_used[w];
++		z_used[w] = 0;
++		while (bits) {
++			const int i = w * 64 + __builtin_ctzll(bits);
++			bits &= bits - 1;
++			if (!list) {
++				list = z_list[i];
++			} else {
++				list_end->next = z_list[i];
++			}
+ 			list_end = z_last_list[i];
++			z_list[i] = nullptr;
++			z_last_list[i] = nullptr;
+ 		}
+ 	}
+ 
+@@ -280,6 +281,7 @@ void RendererCanvasCull::_attach_canvas_item_for_draw(RendererCanvasCull::Item *
+ 			} else {
+ 				r_z_list[zidx] = ci;
+ 				r_z_last_list[zidx] = ci;
++				z_used[zidx >> 6] |= uint64_t(1) << (zidx & 63);
+ 			}
+ 
+ 			ci->z_final = p_z;
+@@ -2828,6 +2830,8 @@ RendererCanvasCull::RendererCanvasCull() {
+ 
+ 	z_list = (RendererCanvasRender::Item **)memalloc(z_range * sizeof(RendererCanvasRender::Item *));
+ 	z_last_list = (RendererCanvasRender::Item **)memalloc(z_range * sizeof(RendererCanvasRender::Item *));
++	memset(z_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
++	memset(z_last_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
+ 
+ 	disable_scale = false;
+ 
+diff --git a/servers/rendering/renderer_canvas_cull.h b/servers/rendering/renderer_canvas_cull.h
+index de9b929..c763304 100644
+--- a/servers/rendering/renderer_canvas_cull.h
++++ b/servers/rendering/renderer_canvas_cull.h
+@@ -217,6 +217,7 @@ private:
+ 
+ 	RendererCanvasRender::Item **z_list;
+ 	RendererCanvasRender::Item **z_last_list;
++	uint64_t z_used[(z_range + 63) / 64] = {}; // One bit for each z that has something in it: the lists are empty everywhere else.
+ 
+ 	Transform2D _current_camera_transform;
+ 
+diff --git a/servers/rendering/shader_language.cpp b/servers/rendering/shader_language.cpp
+index d7dd127..c563ba4 100644
+--- a/servers/rendering/shader_language.cpp
++++ b/servers/rendering/shader_language.cpp
+@@ -920,25 +920,30 @@ ShaderLanguage::Token ShaderLanguage::_get_token() {
+ 
+ 				if (is_ascii_identifier_char(GETCHAR(0))) {
+ 					// parse identifier
+-					String str;
+-
++					const int word_start = char_idx;
+ 					while (is_ascii_identifier_char(GETCHAR(0))) {
+-						str += char32_t(GETCHAR(0));
+ 						char_idx++;
+ 					}
++					String str = code.substr(word_start, char_idx - word_start);
+ 
+ 					//see if keyword
+-					//should be converted to a static map
+-					int idx = 0;
+-
+-					while (keyword_list[idx].text) {
+-						if (str == keyword_list[idx].text) {
+-							return _make_token(keyword_list[idx].token);
++					static const HashMap<String, TokenType> keywords = []() {
++						HashMap<String, TokenType> map;
++						for (int i = 0; keyword_list[i].text; i++) {
++							if (!map.has(keyword_list[i].text)) {
++								map.insert(keyword_list[i].text, keyword_list[i].token);
++							}
+ 						}
+-						idx++;
++						return map;
++					}();
++					const TokenType *keyword = keywords.getptr(str);
++					if (keyword) {
++						return _make_token(*keyword);
+ 					}
+ 
+-					str = str.replace("dus_", "_");
++					if (str.length() > 3) {
++						str = str.replace("dus_", "_");
++					}
+ 
+ 					return _make_token(TK_IDENTIFIER, str);
+ 				}
+@@ -3697,11 +3702,25 @@ bool ShaderLanguage::_validate_function_call(BlockNode *p_block, const FunctionI
+ 	int builtin_idx = 0;
+ 
+ 	if (argcount <= 4) {
+-		// Test builtins.
+-		int idx = 0;
+-		int full_match_index = 0;
++		// Test builtins: only between the first and the last function of that name.
++		static const HashMap<String, Vector2i> builtin_ranges = []() {
++			HashMap<String, Vector2i> map;
++			for (int i = 0; builtin_func_defs[i].name; i++) {
++				Vector2i *range = map.getptr(builtin_func_defs[i].name);
++				if (range) {
++					range->y = i;
++				} else {
++					map.insert(builtin_func_defs[i].name, Vector2i(i, i));
++				}
++			}
++			return map;
++		}();
++		const Vector2i *builtin_range = builtin_ranges.getptr(String(name));
++		int idx = builtin_range ? builtin_range->x : 0;
++		const int last_idx = builtin_range ? builtin_range->y : -1;
++		int full_match_index = idx;
+ 
+-		while (builtin_func_defs[idx].name) {
++		while (idx <= last_idx) {
+ 			if (completion_class != builtin_func_defs[idx].tag) {
+ 				idx++;
+ 				continue;
+@@ -3728,7 +3747,7 @@ bool ShaderLanguage::_validate_function_call(BlockNode *p_block, const FunctionI
+ 		}
+ 		idx = full_match_index;
+ 
+-		while (builtin_func_defs[idx].name) {
++		while (idx <= last_idx) {
+ 			if (completion_class != builtin_func_defs[idx].tag) {
+ 				idx++;
+ 				continue;
+diff --git a/servers/rendering/shader_preprocessor.cpp b/servers/rendering/shader_preprocessor.cpp
+index dea7950..9e49b01 100644
+--- a/servers/rendering/shader_preprocessor.cpp
++++ b/servers/rendering/shader_preprocessor.cpp
+@@ -358,10 +358,11 @@ String ShaderPreprocessor::vector_to_string(const LocalVector<char32_t> &p_v, in
+ 
+ 	String result;
+ 	result.resize_uninitialized(count + 1);
+-	for (int i = 0; i < count; i++) {
+-		result[i] = p_v[p_start + i];
++	char32_t *w = result.ptrw();
++	if (count > 0) {
++		memcpy(w, p_v.ptr() + p_start, count * sizeof(char32_t));
+ 	}
+-	result[count] = 0; // Ensure string is null terminated for length() to work.
++	w[count] = 0; // Ensure string is null terminated for length() to work.
+ 	return result;
+ }
+ 
+@@ -461,6 +462,7 @@ void ShaderPreprocessor::process_define(Tokenizer *p_tokenizer) {
+ 	}
+ 	define->body = body;
+ 	state->defines[label] = define;
++	state->define_hashes.insert(label.hash());
+ }
+ 
+ void ShaderPreprocessor::process_elif(Tokenizer *p_tokenizer) {
+@@ -999,7 +1001,32 @@ Error ShaderPreprocessor::expand_condition(const String &p_string, int p_line, S
+ 	return OK;
+ }
+ 
++bool ShaderPreprocessor::might_expand(const String &p_string) const {
++	const char32_t *c = p_string.ptr();
++	const int count = p_string.length();
++	int i = 0;
++	while (i < count) {
++		if (!is_char_word(c[i])) {
++			i++;
++			continue;
++		}
++		const int from = i;
++		while (i < count && is_char_word(c[i])) {
++			i++;
++		}
++		if (state->define_hashes.has(String::hash(c + from, i - from))) {
++			return true;
++		}
++	}
++	return false;
++}
++
+ Error ShaderPreprocessor::expand_macros(const String &p_string, int p_line, String &r_expanded) {
++	if (!might_expand(p_string)) {
++		r_expanded = p_string;
++		return state->error.is_empty() ? OK : FAILED;
++	}
++
+ 	String iterative = p_string;
+ 	int pass_count = 0;
+ 	bool expanded = true;
+@@ -1222,8 +1249,11 @@ String ShaderPreprocessor::next_directive(Tokenizer *p_tokenizer, const Vector<S
+ }
+ 
+ void ShaderPreprocessor::add_to_output(const String &p_str) {
+-	for (int i = 0; i < p_str.length(); i++) {
+-		output.push_back(p_str[i]);
++	const int count = p_str.length();
++	if (count > 0) {
++		const uint32_t from = output.size();
++		output.resize_uninitialized(from + count);
++		memcpy(output.ptr() + from, p_str.ptr(), count * sizeof(char32_t));
+ 	}
+ }
+ 
+@@ -1248,6 +1278,7 @@ void ShaderPreprocessor::insert_builtin_define(String p_name, String p_value, St
+ 	define->is_builtin = true;
+ 	define->body = p_value;
+ 	p_state.defines[p_name] = define;
++	p_state.define_hashes.insert(p_name.hash());
+ }
+ 
+ void ShaderPreprocessor::clear_state() {
+diff --git a/servers/rendering/shader_preprocessor.h b/servers/rendering/shader_preprocessor.h
+index 851d4fc..8bd5fd7 100644
+--- a/servers/rendering/shader_preprocessor.h
++++ b/servers/rendering/shader_preprocessor.h
+@@ -147,6 +147,7 @@ private:
+ 
+ 	struct State {
+ 		RBMap<String, Define *> defines;
++		HashSet<uint32_t> define_hashes; // Of every name ever defined: a line without any of these words has nothing to expand.
+ 		List<Branch> branches;
+ 		Branch *current_branch = nullptr;
+ 		int condition_depth = 0;
+@@ -205,6 +206,7 @@ private:
+ 	void expand_output_macros(int p_start, int p_line);
+ 	Error expand_macros(const String &p_string, int p_line, String &r_result);
+ 	bool expand_macros_once(const String &p_line, int p_line_number, const RBMap<String, Define *>::Element *p_define_pair, String &r_expanded);
++	bool might_expand(const String &p_string) const;
+ 	bool find_match(const String &p_string, const String &p_value, int &r_index, int &r_index_start);
+ 	void concatenate_macro_body(String &r_body);
  

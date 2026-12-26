@@ -2,7 +2,9 @@ class_name WarmUp
 extends Node
 ## A graphics card gets each way of painting ready the first time it meets it, and that takes long enough to make a stroll
 ## stumble: the first word of a talk, the first puff of dust... So all of them are met here, one for each picture, in a
-## corner nobody sees, while the mark of the studio is on the screen. What was made is kept by the device for the next time.
+## corner nobody sees, while one looks at the book of the title screen and nothing moves; whoever goes into a chapter before
+## that is over finds the rest being done behind the marks of the paws (Veil). What was made is kept by the device for the
+## next time. The scene of the world, with all its stories, is read here too, by another thread.
 ## The ground is painted differently in each place, and lamps change everything: those are met under the curtain that
 ## falls between two places (ArtStage.open_place).
 
@@ -19,18 +21,33 @@ const GROUND: PackedStringArray = ["toy/ground_plain", "toy/ground_path", "toy/g
 const LAMP_ALONE: PackedStringArray = ["toy/block_paint", "toy/block_leaf", "toy/block_glass", "toy/live", "toy/live_skin", "toy/live_glass", "toy/mover", "toy/mover_skin", "toy/mover_glass"]
 const LAMP_CROWDS: PackedStringArray = ["toy/mover", "toy/mover_skin"]
 
+static var here: WarmUp = null
 static var _lamps_met: bool = false
 
 var done: bool = false
+var asked: String = ""                ## the scene that is being read
+var _scene: PackedScene = null
+var _rest: float = 0.0
 var _k: int = 0
 var _all: Array[Array] = []
 var _corner: SubViewport
 var _last: Node = null
 
 
+static func of(tree: SceneTree) -> WarmUp:
+	if not is_instance_valid(here):
+		here = WarmUp.new()
+		here.name = "WarmUp"
+		tree.root.add_child.call_deferred(here)
+	return here
+
+
+func _init() -> void:
+	done = DisplayServer.get_name() == "headless"
+
+
 func _ready() -> void:
-	if DisplayServer.get_name() == "headless":
-		done = true
+	if done:
 		return
 	for q: String in ALONE:
 		_all.append([q, 0])
@@ -48,10 +65,42 @@ static func way(q: String) -> Shader:
 	return Easel.shader(q.get_slice(" ", 0), q.substr(q.find(" ") + 1) if q.contains(" ") else "")
 
 
+## the next scene, with everything it needs
+func read(path: String) -> void:
+	if asked != path:
+		asked = path
+		_scene = null
+		ResourceLoader.load_threaded_request(path, "", true)
+
+
+func ready_for(path: String) -> bool:
+	return done and asked == path and (_scene != null or ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+
+
+## (it stays at hand: who goes back to the book and into a chapter again does not wait)
+func what_was_read(path: String) -> PackedScene:
+	if _scene == null:
+		_scene = ResourceLoader.load_threaded_get(path) as PackedScene
+	return _scene
+
+
+## one more of them if the last one is over, and then a rest as long as half the time it took: fingers and keys are heard in between
+func breathe(delta: float) -> void:
+	if done:
+		return
+	if _last != null and _rest <= 0.0:
+		_rest = minf(delta * 0.5, 0.2)
+	_rest -= delta
+	if _last == null or _rest <= 0.0:
+		step()
+
+
 ## one more of them; true when there are none left
 func step() -> bool:
 	if done:
 		return true
+	if _corner == null:
+		return false
 	if _last != null:
 		_last.queue_free()
 		_last = null
@@ -96,7 +145,7 @@ static func brush(s: Shader) -> void:
 	m.shader = s
 	var t: DrawableTexture2D = DrawableTexture2D.new()
 	t.setup(4, 4, DrawableTexture2D.DRAWABLE_FORMAT_RGBA8, Color.BLACK, false)
-	t.blit_rect(Rect2i(0, 0, 4, 4), ArtStage.white(), Color.WHITE, 0, m)
+	t.blit_rect(Rect2i(0, 0, 4, 4), Easel.white(), Color.WHITE, 0, m)
 
 
 static func _make_corner() -> SubViewport:

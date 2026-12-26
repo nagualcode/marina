@@ -12,12 +12,17 @@ var px: int = 90:
 		_measure()
 var face: Color = Color("#f4574a")
 var deep: Color = Color("#b9323c")
+var hops: bool = true                 ## on a device that can afford it
 var _t: float = 0.0
 var _w: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _ready() -> void:
+	set_process(hops)
 
 
 func _measure() -> void:

@@ -47,7 +47,7 @@ var _per: float = 1.92                       ## canvas dots to a point
 func _ready() -> void:
 	process_priority = 80          # once everybody has moved, and just before the stage is lit
 	camera.current = true
-	camera.cull_mask &= ~(ArtStage.STILL | ArtStage.MOVES)      # what only throws a shadow is there for the sun
+	camera.cull_mask &= ~(Easel.STILL | Easel.MOVES)      # what only throws a shadow is there for the sun
 	add_child(camera)
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	_on_layout_changed(PaceManager.layout_info)

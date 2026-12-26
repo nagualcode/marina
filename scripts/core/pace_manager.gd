@@ -150,6 +150,11 @@ func is_low_power() -> bool:
 	return tier >= 4
 
 
+## can this device afford what only pleases: the pictures of the book alive, letters that hop, the wind in a tree?
+func can_play() -> bool:
+	return tier <= 2 and spare == 0 and not on_tv() and not _is_soft_phone
+
+
 # ---------- giving up and getting back ----------
 func set_tier(new_tier: int) -> void:
 	_change(clampi(new_tier, 0, TIERS.size() - 1), spare)
@@ -174,6 +179,19 @@ func _change(t: int, s: int) -> void:
 func rest(seconds: float = 0.8) -> void:
 	_quiet = maxf(_quiet, seconds)
 	_forget()
+
+
+var _calm: Array[Node] = []
+
+## nothing on this screen moves by itself (the pause card, the map): until everybody lets go, it is painted again only when
+## something on it changes, and the device rests
+func calm(who: Node, on: bool) -> void:
+	_calm.erase(who)
+	if on:
+		_calm.append(who)
+	if OS.low_processor_usage_mode == _calm.is_empty():
+		OS.low_processor_usage_mode = not _calm.is_empty()
+		rest(0.6)
 
 
 func _forget() -> void:
@@ -208,7 +226,7 @@ func _least() -> int:
 
 
 func _process(delta: float) -> void:
-	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless:
+	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless or OS.low_processor_usage_mode:
 		return
 	if _quiet > 0.0:
 		_quiet -= delta

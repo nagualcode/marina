@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://esqmcgugic5n"
-path="res://.godot/imported/jardimsonoro.png-1f7c00de245fc81a35f295a1e3ecb90c.ctex"
+uid="uid://d2jqlmo87irlj"
+path="res://.godot/imported/logo.png-97d232f673c9b8c5600d4199544e95c2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/splash/jardimsonoro.png"
-dest_files=["res://.godot/imported/jardimsonoro.png-1f7c00de245fc81a35f295a1e3ecb90c.ctex"]
+source_file="res://assets/abertura/logo.png"
+dest_files=["res://.godot/imported/logo.png-97d232f673c9b8c5600d4199544e95c2.ctex"]
 
 [params]
 

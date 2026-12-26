@@ -594,7 +594,7 @@ func populate(key: String, f: Dictionary) -> void:
 func _whispers(key: String, f: Dictionary) -> void:
 	var on: Callable = func(k: String) -> bool: return bool(f.get(k, false))
 	var done: bool = on.call("cap5")
-	var gone: bool = Ch5Story.all_gone(f)
+	var gone: bool = GameState.all_gone(f)
 	var papai: bool = Ch5Story.with_papai(f)
 	match key:
 		"casa":
@@ -686,7 +686,7 @@ const PATIENT: PackedStringArray = ["person", "walker", "wander", "cat"]     ## 
 var _round: int = 0
 
 func _process(frame: float) -> void:
-	var t: float = ArtStage.now
+	var t: float = Easel.now
 	var her: Vector3 = marina.global_position if is_instance_valid(marina) else Vector3.INF
 	_round += 1
 	for i in souls.size():
@@ -793,7 +793,7 @@ func _sing(delta: float) -> void:
 ## the little stars turn and breathe over the heads of those who have something to say, all in a single drawing
 func _raise_signs() -> void:
 	var n: int = 0
-	var t: float = ArtStage.now
+	var t: float = Easel.now
 	for s in souls:
 		var b: VinylCharacter = s.body
 		if not is_instance_valid(b) or b._indicator_node == null or n >= 24 or not b._indicator_node.is_visible_in_tree():
@@ -922,7 +922,7 @@ func _wander(s: Soul, delta: float, d: float, her: Vector3) -> void:
 		if terrain.is_walkable(p) and _in(s, p):
 			s.path = PackedVector3Array([p])
 			s.spd = s.fast
-			s.flee = ArtStage.now
+			s.flee = Easel.now
 			s.body.mode = "flee"
 			if fx != null and s.kind == "wander" and s.id.begins_with("hen"):
 				fx.puff(b + Vector3(0, 0.15, 0), 2, Color("#fffaf0"), 0.4, 0.5, 2.6, 0.5)

@@ -12,7 +12,7 @@ func _ready() -> void:
 	add_child(stage)
 	stage.frozen = true
 	stage.time = float(o.get("t", 3.0))
-	ArtStage.now = stage.time
+	Easel.now = stage.time
 	var place: PlaceArt = stage.open_place(str(o.get("place", "feira")))
 	for n in place.get_children():
 		if not str(n.name) in ["Ground", "Water"]:

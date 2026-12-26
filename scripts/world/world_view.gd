@@ -88,9 +88,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_go_straight(false)
+	PaceManager.calm(self, false)
 	if here == self:
 		here = null
-		ArtStage.resting = false
+		Easel.resting = false
 	for v: Viewport in [get_viewport(), world, _small, _melt]:
 		PaceManager.unwatch(v)
 	get_viewport().disable_3d = false
@@ -172,19 +173,30 @@ func _upside_down() -> void:
 
 
 var _over: Array[Node] = []        ## what covers the whole screen now
+var _deep: Array[Node] = []        ## and which of them let nobody move
+var dwellers: Array[Node] = []     ## who lives here besides what is in the picture itself: Marina, the others, the little stars
+var asleep: bool = false
 
 ## while something covers the whole screen (a page, the map, a challenge) the place keeps its last picture, and nobody
 ## paints anything of it
-func rest(who: Node, on: bool) -> void:
+func rest(who: Node, on: bool, deep: bool = false) -> void:
 	_over.erase(who)
+	_deep.erase(who)
+	if on and deep:
+		_deep.append(who)
 	if on:
 		_over.append(who)
 		_blur.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var still: bool = not _over.is_empty()
-	ArtStage.resting = still
+	Easel.resting = still
 	for v: SubViewport in [world, _small, _melt]:
 		v.render_target_update_mode = SubViewport.UPDATE_DISABLED if still else SubViewport.UPDATE_ALWAYS
 	_screen.visible = not still
+	if asleep == _deep.is_empty():
+		asleep = not asleep
+		for n: Node in [world as Node] + dwellers:
+			n.process_mode = Node.PROCESS_MODE_DISABLED if asleep else Node.PROCESS_MODE_INHERIT
+		PaceManager.calm(self, asleep)
 
 
 ## the place out of focus, for what is written over it

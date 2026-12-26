@@ -199,7 +199,7 @@ func _stroke(r: Rect2i) -> void:
 			var w: int = mini(r.end.x - i, _cells.x - u)
 			var from: Vector2 = Vector2(i, j) * CELL / _dense
 			var much: Vector2 = Vector2(w, h) * CELL / _dense
-			_sheet.blit_rect(Rect2i(u * CELL, v * CELL, w * CELL, h * CELL), ArtStage.white(), Color(from.x, from.y, much.x, much.y), 0, brush)
+			_sheet.blit_rect(Rect2i(u * CELL, v * CELL, w * CELL, h * CELL), Easel.white(), Color(from.x, from.y, much.x, much.y), 0, brush)
 			i += w
 		j += h
 

@@ -22,7 +22,7 @@ var _astar: AStarGrid2D = AStarGrid2D.new()
 
 ## the grid of a place on its own, without opening its art (the test suite walks on it)
 func build_place(key: String, flags: Dictionary = {}) -> void:
-	if PlaceArt.chapter_of(key) == 0:
+	if Easel.chapter_of(key) == 0:
 		push_error("No place called '%s'" % key)
 		return
 	var d: Dictionary = Easel.look_at(key, flags)
