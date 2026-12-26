@@ -6,6 +6,15 @@ extends Node
 ## A picture may take long for two reasons, and what helps in one case is useless in the other: too many dots to paint
 ## (the graphics card), or too many things to ask for (the processor and its driver, as in an emulator). So there are two
 ## things to give up, `tier` (dots) and `spare` (work), and it looks at how long the asking takes to know which.
+##
+## On the other side there is `finish`, for a device with time left over: the shade where two things touch, rounder moulds and
+## finer shadows (1), and then smoother edges still, with more dots than the screen has where the card is a big one (2).
+## Everything stands on one ladder, in the order in which each thing was worth what it costs (tools/html/multiplicadores.py
+## measures it): what gives the least for its time is the first to go and the last to come back.
+##
+## And it knows its own device: a step that has held for a good while is what this one can do (`_held`). Below it, a passing
+## effort is waited for instead of obeyed, and the way back is quick; above it, each no makes the next try wait longer. Only
+## what has held is remembered for the next game, never a bad moment.
 
 signal quality_changed(tier: int, settings: Dictionary)
 signal layout_changed(info: Dictionary)
@@ -29,13 +38,16 @@ const WORK: Array[Dictionary] = [
 	{"moving": 0, "every": 2, "particles": 0.4, "studio": 20},
 ]
 
-const PREFS_PATH: String = "user://gfx_pace.cfg"
+## where on the ladder a device stops giving up its finish: from the finest to the lightest, [tier, finish]
+const LADDER: Array[Vector2i] = [Vector2i(0, 2), Vector2i(0, 1), Vector2i(1, 2), Vector2i(1, 1), Vector2i(2, 1), Vector2i(2, 0), Vector2i(3, 0), Vector2i(4, 0), Vector2i(5, 0)]
+const PREFS_PATH: String = "user://gfx_pace2.cfg"
 const WINDOW: int = 30             ## pictures that are weighed together
 const FULL: float = 60.0           ## pictures a second
 const HALF: float = 30.0           ## when nothing helps: thirty even ones are better than forty uneven ones
 
 var tier: int = 1
 var spare: int = 0
+var finish: int = 0
 var half_pace: bool = false
 var enabled_adaptive: bool = true
 var persistence_enabled: bool = true
@@ -47,7 +59,13 @@ var _seen: int = 0
 var _slow: int = 0                              ## how many far too long ones, lately
 var _quiet: float = 1.0
 var _good: float = 0.0                          ## seconds in which every picture was on time
-var _failed: Dictionary = {}                    ## "tier1": how many times that much turned out to be too much
+var _failed: Dictionary = {}                    ## "step1": how many times that much turned out to be too much
+var _step: int = 5                              ## where on the ladder
+var _held: int = 99                             ## the finest step that has held here for a good while
+var _still: float = 0.0                         ## seconds on this step without a complaint
+var _bad: int = 0                               ## how many bad windows in a row
+var _trying: int = 0                            ## windows left of a step just climbed: there, one complaint is enough
+var _calm_for: float = 0.0                      ## seconds since the last one, whatever the step
 var _watched: Array[Viewport] = []              ## the views whose asking is timed
 var _asked: float = 0.0                         ## milliseconds of asking, all these pictures together
 var _is_software_or_headless: bool = false      ## a computer without graphics card: previews and tests, never slowed down
@@ -72,7 +90,7 @@ func _ready() -> void:
 	if not _remember():
 		_first_guess()
 	_apply()
-	print("Marina: %s, qualidade %s%s" % [RenderingServer.get_video_adapter_name(), TIERS[tier]["name"], ", televisão" if on_tv() else ""])
+	print("Marina: %s, qualidade %s%s%s" % [RenderingServer.get_video_adapter_name(), TIERS[tier]["name"], ["", " com capricho", " com todo o capricho"][finish], ", televisão" if on_tv() else ""])
 	var vp: Viewport = get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_on_viewport_resized):
 		vp.size_changed.connect(_on_viewport_resized)
@@ -84,15 +102,17 @@ const OLD_CARDS: PackedStringArray = ["mali-400", "mali-450", "mali-t", "mali-g3
 func _first_guess() -> void:
 	var adapter: String = RenderingServer.get_video_adapter_name().to_lower()
 	spare = 0
-	if _is_software_or_headless or not _is_phone():
-		tier = 1
+	if _is_software_or_headless:
+		_stand(Vector2i(1, 0))
+	elif not _is_phone():
+		_stand(Vector2i(1, 1))
 	elif _is_soft_phone:
-		tier = 4
+		_stand(Vector2i(4, 0))
 	else:
-		tier = 2 if OS.get_processor_count() > 4 else 3
+		_stand(Vector2i(2 if OS.get_processor_count() > 4 else 3, 0))
 		for c: String in OLD_CARDS:
 			if adapter.contains(c):
-				tier = 3
+				_stand(Vector2i(3, 0))
 
 
 static func _is_phone() -> bool:
@@ -114,17 +134,20 @@ func unwatch(v: Viewport) -> void:
 func get_tier_settings() -> Dictionary:
 	var d: Dictionary = TIERS[tier].duplicate()
 	d.merge(WORK[spare], true)
-	d["moving"] = mini(int(TIERS[tier]["moving"]), int(WORK[spare]["moving"]))
+	d["moving"] = 1024 if finish > 0 and spare == 0 else mini(int(TIERS[tier]["moving"]), int(WORK[spare]["moving"]))
+	d["still"] = 2048 if finish > 0 else 1536 if tier <= 3 else 1024
+	d["finish"] = finish
 	return d
 
 
 ## how much smaller than the window the picture of the place is
 func world_scale(win: Vector2) -> float:
-	return clampf(sqrt(float(TIERS[tier]["dots"]) * 1000000.0 / maxf(1.0, win.x * win.y)), 0.36, 1.0)
+	var most: float = float(TIERS[tier]["dots"]) * (1.35 if finish > 0 and tier == 1 else 1.0)
+	return clampf(sqrt(most * 1000000.0 / maxf(1.0, win.x * win.y)), 0.36, 1.25 if finish > 1 and not _is_phone() else 1.0)
 
 
 func world_msaa() -> Viewport.MSAA:
-	return _smooth(int(TIERS[tier]["msaa"]))
+	return _smooth(Viewport.MSAA_4X if finish > 0 and tier < 2 or finish > 1 else int(TIERS[tier]["msaa"]))
 
 
 func get_subviewport_msaa() -> Viewport.MSAA:
@@ -155,24 +178,49 @@ func can_play() -> bool:
 	return tier <= 2 and spare == 0 and not on_tv() and not _is_soft_phone
 
 
+## nothing is missing and nothing is late: there may be room for something more (SynthAudio asks, for the studio of the songs)
+func at_ease() -> bool:
+	return spare == 0 and not half_pace and _bad == 0 and tier <= 2
+
+
 # ---------- giving up and getting back ----------
+## (the tools and the tests ask for one level or another; a level asked for like this comes without the extra finish)
 func set_tier(new_tier: int) -> void:
-	_change(clampi(new_tier, 0, TIERS.size() - 1), spare)
+	set_look(new_tier, 0)
+
+
+func set_look(new_tier: int, new_finish: int) -> void:
+	_go(Vector2i(clampi(new_tier, 0, TIERS.size() - 1), clampi(new_finish, 0, 2)), spare)
 
 
 func set_spare(new_spare: int) -> void:
-	_change(tier, clampi(new_spare, 0, WORK.size() - 1))
+	_go(Vector2i(tier, finish), clampi(new_spare, 0, WORK.size() - 1))
 
 
-func _change(t: int, s: int) -> void:
-	if t == tier and s == spare:
+## the step of the ladder that is nearest to a look
+func _stand(q: Vector2i) -> void:
+	tier = q.x
+	finish = q.y
+	var best: int = 0
+	for k in LADDER.size():
+		if absi(LADDER[k].x - q.x) * 4 + absi(LADDER[k].y - q.y) < absi(LADDER[best].x - q.x) * 4 + absi(LADDER[best].y - q.y):
+			best = k
+	_step = best
+
+
+func _climb(to: int, s: int = -1) -> void:
+	_go(LADDER[clampi(to, 0, LADDER.size() - 1)], spare if s < 0 else s)
+
+
+func _go(q: Vector2i, s: int) -> void:
+	if q.x == tier and q.y == finish and s == spare:
 		return
-	tier = t
+	_stand(q)
 	spare = s
 	_good = 0.0
+	_still = 0.0
 	rest(0.55)
 	_apply()
-	_keep()
 
 
 ## nobody looks at the clock for a while: a new place, a new level
@@ -229,13 +277,13 @@ func _cap(fps: int) -> int:
 	return 0 if fps >= 60 and DisplayServer.screen_get_refresh_rate() < 62.0 else fps
 
 
-## as much, and as little, as it may choose by itself
+## as much, and as little, as it may choose by itself (steps of the ladder)
 func _best() -> int:
-	return 1 if _is_phone() else 0
+	return 6 if _is_soft_phone else 2 if _is_phone() else 0
 
 
 func _least() -> int:
-	return 4 if _is_soft_phone else TIERS.size() - 1
+	return 7 if _is_soft_phone else LADDER.size() - 1
 
 
 func _process(delta: float) -> void:
@@ -272,12 +320,30 @@ func _look(ms: float, asked: float) -> void:
 	var asking: float = _asked / float(_seen)
 	var bad: bool = _slow >= 10 or (float(_late) > 0.12 * float(_seen) and mean > goal * 1.08)
 	var fine: bool = _lost <= 1 and mean < goal * 1.05
+	var span: float = _sum / 1000.0
 	_forget()
 	if bad:
 		_good = 0.0
+		_still = 0.0
+		_calm_for = 0.0
+		_bad += 1
+		# this step, or a finer one, has held before: something is passing by, and gets a moment (a second and a half)
+		if _trying <= 0 and _bad < (4 if _step >= _held else 2) and mean < goal * (2.6 if _step >= _held else 1.9):
+			return
 		_give_up(mean, asking, goal)
 	elif fine:
-		_good += mean * WINDOW / 1000.0
+		_bad = 0
+		_trying -= 1
+		_good += span
+		_still += span
+		_calm_for += span
+		if _still > 10.0 and _step < _held:
+			_held = _step
+			_keep()
+		if _calm_for > 90.0:                   # what went wrong long ago is forgiven, one time at a time
+			_calm_for = 0.0
+			for k: String in _failed:
+				_failed[k] = maxi(0, int(_failed[k]) - 1)
 		_get_back(asking, goal)
 	else:
 		_good = 0.0
@@ -289,11 +355,11 @@ func _too_much(what: String) -> void:
 
 ## the longer a level was too much, the longer it takes to try it again
 func _wait(what: String) -> float:
-	return minf(150.0, 5.0 * pow(3.0, float(_failed.get(what, 0))))
+	return minf(300.0, 5.0 * pow(3.0, float(_failed.get(what, 0))))
 
 
 func _give_up(mean: float, asking: float, goal: float) -> void:
-	var by_dots: bool = tier < _least()
+	var by_dots: bool = _step < _least()
 	var by_work: bool = spare < WORK.size() - 1
 	if not by_dots and not by_work:
 		if not half_pace and mean > goal * 1.25:
@@ -301,25 +367,29 @@ func _give_up(mean: float, asking: float, goal: float) -> void:
 			_pace(true)
 		return
 	# whichever is in the way; the shadows of those who walk are the last to go
-	var step: int = 2 if mean > goal * 2.0 else 1
 	if by_work and (asking > goal * 0.5 and (spare == 0 or asking > goal * 0.8) or not by_dots):
 		_too_much("spare%d" % spare)
-		_change(tier, spare + 1)
+		_climb(_step, spare + 1)
 	else:
-		_too_much("tier%d" % tier)
-		_change(mini(tier + step, _least()), spare)
+		_too_much("step%d" % _step)
+		# (from far too slow there is no need to go through every step)
+		_climb(mini(_step + (3 if mean > goal * 2.0 else 1), _least()))
 
 
 func _get_back(asking: float, goal: float) -> void:
 	if half_pace:
 		if _good >= 6.0 * _wait("pace"):
 			_pace(false)
+			_trying = 3
 	elif spare > 0 and asking < goal * 0.62:
 		if _good >= _wait("spare%d" % (spare - 1)):
-			_change(tier, spare - 1)
-	elif tier > _best():
-		if _good >= _wait("tier%d" % (tier - 1)):
-			_change(tier - 1, spare)
+			_climb(_step, spare - 1)
+			_trying = 3
+	elif _step > _best():
+		var known: bool = _step > _held and int(_failed.get("step%d" % (_step - 1), 0)) < 3
+		if _good >= (1.2 if known else _wait("step%d" % (_step - 1))):
+			_climb(_step - 1)
+			_trying = 3
 
 
 func _pace(half: bool) -> void:
@@ -327,7 +397,8 @@ func _pace(half: bool) -> void:
 	_good = 0.0
 	rest(0.55)
 	_apply()
-	_keep()
+	if half:
+		_keep()
 
 
 # ---------- the screen ----------
@@ -441,7 +512,7 @@ func _keep() -> void:
 		return
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("pace", "device", _device())
-	cfg.set_value("pace", "tier", tier)
+	cfg.set_value("pace", "step", mini(_held, LADDER.size() - 1))
 	cfg.set_value("pace", "spare", spare)
 	cfg.set_value("pace", "half", half_pace)
 	cfg.set_value("pace", "failed", _failed)
@@ -454,7 +525,8 @@ func _remember() -> bool:
 	var cfg: ConfigFile = ConfigFile.new()
 	if _is_software_or_headless or cfg.load(PREFS_PATH) != OK or str(cfg.get_value("pace", "device", "")) != _device():
 		return false
-	tier = clampi(int(cfg.get_value("pace", "tier", tier)), 0, _least())
+	_held = clampi(int(cfg.get_value("pace", "step", 5)), _best(), _least())
+	_stand(LADDER[_held])
 	spare = clampi(int(cfg.get_value("pace", "spare", 0)), 0, WORK.size() - 1)
 	half_pace = bool(cfg.get_value("pace", "half", false))
 	var f: Variant = cfg.get_value("pace", "failed", {})

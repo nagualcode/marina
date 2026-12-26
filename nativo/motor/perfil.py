@@ -15,7 +15,7 @@ SEMPRE_COM_FILHAS = ["Font", "InputEvent", "ShaderInclude", "StyleBox", "Window"
 SEMPRE = """SceneTree Node Viewport SubViewport World2D World3D Environment Sky Theme PackedScene Resource Script GDScript GDExtension
 Texture Texture2D ImageTexture CompressedTexture2D PlaceholderTexture2D PortableCompressedTexture2D ViewportTexture AtlasTexture DrawableTexture2D Image
 Mesh ArrayMesh PlaceholderMesh MultiMesh Material ShaderMaterial StandardMaterial3D BaseMaterial3D PlaceholderMaterial CanvasItemMaterial Shader
-AudioBusLayout AudioStream AudioStreamPlayback AudioStreamWAV AudioStreamOggVorbis OggPacketSequence AudioStreamPolyphonic
+AudioBusLayout AudioStream AudioStreamPlayback AudioStreamWAV AudioStreamPolyphonic
 Animation AnimationLibrary JSON Translation Shortcut InputEventShortcut LabelSettings Curve Gradient
 CanvasLayer CanvasItem Control Label Button BaseButton Timer HTTPRequest MissingNode MissingResource InstancePlaceholder""".split()
 OPCOES = {  # o que se desliga inteiro quando nenhuma destas é usada

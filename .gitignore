@@ -64,3 +64,6 @@ nativo/bin/libmarina.android.x86_*.so
 
 # feito a cada compilação do motor (nativo/motor/perfil.py)
 nativo/motor/perfil.json
+
+# as gravações do estúdio grande são só a referência de quem faz uma música nova
+audio/musicas/

@@ -234,7 +234,11 @@ void main(){ vec2 q=vec2(v.x*uSk.y,v.y); float y=1.-v.y; vec3 c=mix(mix(uC0,uC1,
   { const P=[0,0,1,0],N=[0,0,1],I=[]; for(let k=0;k<8;k++){ const a=k*TAU/8; P.push(Math.cos(a),Math.sin(a),0,0); N.push(Math.cos(a)*.85,Math.sin(a)*.85,.53); I.push(0,k+1,(k+1)%8+1); } R3.raw('petala',P,N,I); R3.lathe('talo',[[.024,0],[0,.2]],3); }
   R3.weld('tuft-',[[0,0,1,0,0],[.045,.01,.78,.5,.3],[-.04,.02,.84,-.5,.35],[.01,-.045,.72,.1,-.5]].map(([x,y,k,ry,rx])=>({g:'talo',s:[1.5,1.5,k],t:[x,y,0],ry,rx,w:k>.8?1:0,up:.5})));
   R3.weld('flower-',[{g:'talo',s:[.7,.7,.8]},...[0,1,2,3,4].map(k=>({g:'petala',s:[.052,.036,.018],rz:k*TAU/5,t:[Math.cos(k*TAU/5)*.05,Math.sin(k*TAU/5)*.05,.155]})),{g:'petala',s:[.028,.028,.02],t:[0,0,.17],w:1}]);
-  R3.vary('flower',[[8.7,.052,'flower-'],[Infinity,1,'flower']]); R3.vary('tuft',[[90,1,'tuft-'],[Infinity,1,'tuft']]); R3.lower('flower','flower-'); R3.lower('tuft','tuft-');
+  // from very close, for whoever has strength to spare: petals as round as a button, blades that bend
+  R3.ball('dot+',18,10); R3.lathe('blade+',[[.025,0],[.0245,.04],[.021,.1],[.013,.16],[.005,.192],[0,.2]],9);
+  R3.weld('flower+',[{g:'blade+',s:[.6,.6,.8]},...[0,1,2,3,4].map(k=>({g:'dot+',s:[.051,.037,.02],rz:k*TAU/5,t:[Math.cos(k*TAU/5)*.05,Math.sin(k*TAU/5)*.05,.155]})),{g:'dot+',s:[.028,.028,.02],t:[0,0,.17],w:1}]);
+  R3.weld('tuft+',[[0,0,1,0,0],[.045,.01,.78,.5,.3],[-.04,.02,.84,-.5,.35],[.01,-.045,.72,.1,-.5]].map(([x,y,k,ry,rx])=>({g:'blade+',s:[1.35,1.35,k],t:[x,y,0],ry,rx,w:k>.8?1:0,up:.5})));
+  R3.vary('flower',[[8.7,.052,'flower-'],[26,.052,'flower'],[Infinity,1,'flower+']]); R3.vary('tuft',[[90,1,'tuft-'],[420,1,'tuft'],[Infinity,1,'tuft+']]); R3.lower('flower','flower-'); R3.lower('tuft','tuft-'); R3.lower('flower+','flower-'); R3.lower('tuft+','tuft-');
   R3.weld('sprig',[{g:'blade',s:[.7,.7,1.1],ry:.25},{g:'dot',s:[.034,.034,.034],t:[.05,0,.2],w:1}]);
   function scatter(pen,s){ if(s.fly) return; const L=s.L, I=TERR.grid(L), r=seeded(L.id*97+13), f=F, Gc=Object.assign({},GROUND,B.ground||{}), free=(x,y)=>f.at4(f.u0,3,x,y)<.2&&f.at4(f.u0,0,x,y)>.72&&f.at4(f.u0,2,x,y)<.2; pen.push();
     for(let j=0;j<I.H;j++) for(let i=0;i<I.W;i++){ const ch=I.at(i,j); if(ch==='.'||ch==='w'||ch==='o') continue; const t=ch==='f'||ch==='G'?'g':ch, n=ch==='f'?6:t==='g'||t==='m'?3:2;

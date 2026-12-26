@@ -14,17 +14,27 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell wm size "${TELA:-540x1200}"
 adb shell wm density "${DENSIDADE:-210}"
 adb logcat -c
-adb shell monkey -p "$pacote" -c "${CATEGORIA:-android.intent.category.LAUNCHER}" 1 > /dev/null
+abre() { adb shell monkey -p "$pacote" -c "${CATEGORIA:-android.intent.category.LAUNCHER}" 1 > /dev/null; sleep 4; }
+abre
 foto() { adb exec-out screencap -p > "$pasta/$1.png"; }
 tecla() { for k in "$@"; do adb shell input keyevent "$k"; sleep "${PAUSA:-2}"; done; }
 # a seta fica apertada um instante, várias vezes: a Marina anda
 anda() { for _ in $(seq "$2"); do adb shell input keyevent --longpress "$1"; done; }
 disse() { adb logcat -d -s godot:V | grep -q "$1"; }
 # até a marca da abertura sair da frente (ou dois minutos): sem placa de vídeo, preparar os shaders demora
-for _ in $(seq 60); do
-  disse "abertura acabou" && break
-  sleep 2
-done
+# (num emulador que acabou de ligar, o Android ainda arruma o tema da casa, e fecha quem estiver abrindo: então é abrir de novo)
+espera_o_livro() {
+  for _ in $(seq 60); do
+    disse "abertura acabou" && return
+    if [ -z "$(adb shell pidof "$pacote")" ]; then
+      echo "O Android fechou o jogo enquanto ele abria; abrindo de novo."
+      adb logcat -d -s ActivityTaskManager:I ActivityManager:I | grep "$pacote" | tail -8
+      abre
+    fi
+    sleep 2
+  done
+}
+espera_o_livro
 sleep 2
 foto 1-abertura
 # 20 baixo, 19 cima, 21 esquerda, 22 direita, 23 OK, 4 voltar
@@ -69,11 +79,8 @@ fi
 adb logcat -d -s godot:V AndroidRuntime:E DEBUG:F > "$pasta/godot.log"
 adb shell am force-stop "$pacote"
 adb logcat -c
-adb shell monkey -p "$pacote" -c "${CATEGORIA:-android.intent.category.LAUNCHER}" 1 > /dev/null
-for _ in $(seq 60); do
-  disse "abertura acabou" && break
-  sleep 2
-done
+abre
+espera_o_livro
 sleep 2
 [ -n "$TV" ] || tecla 20
 # o livro abre onde se jogou por último, no botão Continuar: a primeira seta vai ao botão de recomeçar, as outras viram as páginas
