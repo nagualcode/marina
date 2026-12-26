@@ -155,6 +155,11 @@ func can_play() -> bool:
 	return tier <= 2 and spare == 0 and not on_tv() and not _is_soft_phone
 
 
+## nothing is missing and nothing is late: there may be room for something more (SynthAudio asks, for the studio of the songs)
+func at_ease() -> bool:
+	return spare == 0 and not half_pace and tier <= (2 if _is_phone() else 1)
+
+
 # ---------- giving up and getting back ----------
 func set_tier(new_tier: int) -> void:
 	_change(clampi(new_tier, 0, TIERS.size() - 1), spare)

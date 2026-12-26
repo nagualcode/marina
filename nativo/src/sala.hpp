@@ -12,13 +12,17 @@ struct Sala {
 	static constexpr int LONG[ECHOES] = {1009, 1259, 1531, 1823, 2141, 2477, 2857, 3271};         // 46 to 148 thousandths of a second, at 22050 a second
 	static constexpr int SOFT[SOFTS] = {67, 109, 167, 233};                                       // small ones that blur what comes in, one after the other
 	static constexpr int WALL[ECHOES] = {131, 251, 397, 563, 751, 967, 1213, 1481};               // the first walls: 6 to 67 thousandths
+	// the same echoes for a room that works at 16000 a second: the one of the songs
+	static constexpr int LONG16[ECHOES] = {733, 911, 1109, 1321, 1553, 1801, 2069, 2377}, SOFT16[SOFTS] = {67, 79, 127, 167}, WALL16[ECHOES] = {97, 181, 293, 409, 547, 701, 881, 1069};
+	const int *lon = LONG, *sof = SOFT, *wal = WALL; float rate = 22050.0f;
 	float wet = 1.0f, sec = 1.9f, dark = 0.16f, near = 0.5f;
 	float echo[ECHOES][ROUND], blur[SOFTS][ROUND], door[ROUND], keep[ECHOES], air[ECHOES];
 	float last[2] = {0, 0}, low = 0; int quiet = 1 << 20; uint32_t at = 0;                        // quiet: for how long nothing has come in and nothing has come back
 	Sala() { open(); }
+	Sala(float seconds, float darkness) { lon = LONG16; sof = SOFT16; wal = WALL16; rate = 16000.0f; sec = seconds; dark = darkness; open(); }
 	void open() {
 		memset(echo, 0, sizeof echo); memset(blur, 0, sizeof blur); memset(door, 0, sizeof door); at = 0; low = last[0] = last[1] = 0; quiet = 1 << 20;
-		for (int i = 0; i < ECHOES; i++) { keep[i] = powf(10.0f, -3.0f * float(LONG[i]) / (22050.0f * sec)) * 0.35355339f; air[i] = dark * float(LONG[i]) / 2046.0f; }
+		for (int i = 0; i < ECHOES; i++) { keep[i] = powf(10.0f, -3.0f * float(lon[i]) / (rate * sec)) * 0.35355339f; air[i] = fminf(0.32f, dark * float(lon[i]) / (rate == 22050.0f ? 2046.0f : 1500.0f)); }
 	}
 	static void take(const float* ring, uint32_t from, float* to, int n) { from &= ROUND - 1; int a = n < int(ROUND - from) ? n : int(ROUND - from); memcpy(to, ring + from, size_t(a) * 4); if (a < n) memcpy(to + a, ring, size_t(n - a) * 4); }
 	static void put(float* ring, uint32_t to, const float* from, int n) { to &= ROUND - 1; int a = n < int(ROUND - to) ? n : int(ROUND - to); memcpy(ring + to, from, size_t(a) * 4); if (a < n) memcpy(ring, from + a, size_t(n - a) * 4); }
@@ -29,16 +33,16 @@ struct Sala {
 		alignas(16) float v[ECHOES][RUN], m[ECHOES][RUN], t[RUN + 2], b[RUN / 2];
 		for (int h = 0; h < 2; h++) for (int k = 0; k < SOFTS; k++) {
 			float* x = in + h * RUN / 2; const uint32_t now = at + uint32_t(h * RUN / 2);
-			take(blur[k], now - SOFT[k], b, RUN / 2);
+			take(blur[k], now - sof[k], b, RUN / 2);
 			for (int j = 0; j < RUN / 2; j++) { float w = x[j] + 0.62f * b[j]; x[j] = b[j] - 0.62f * w; b[j] = w; }
 			put(blur[k], now, b, RUN / 2);
 		}
 		put(door, at, in, RUN);
 		float strong = 0.25f;
-		for (int i = 0; i < ECHOES; i++, strong *= 0.93f) { take(door, at - WALL[i], m[i], RUN); for (int j = 0; j < RUN; j++) m[i][j] *= strong; }
+		for (int i = 0; i < ECHOES; i++, strong *= 0.93f) { take(door, at - wal[i], m[i], RUN); for (int j = 0; j < RUN; j++) m[i][j] *= strong; }
 		cross(m);
 		for (int i = 0; i < ECHOES; i++) {
-			take(echo[i], at - LONG[i] - 1, t, RUN + 2);
+			take(echo[i], at - lon[i] - 1, t, RUN + 2);
 			const float side = air[i] * keep[i], mid = (1.0f - 2.0f * air[i]) * keep[i];
 			for (int j = 0; j < RUN; j++) v[i][j] = mid * t[j + 1] + side * (t[j] + t[j + 2]);
 		}

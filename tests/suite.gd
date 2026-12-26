@@ -204,17 +204,29 @@ func _pace(pace: Node) -> void:
 func _sound(audio: Node, gs: Node) -> void:
 	var songs: Dictionary = audio.get("SONGS")
 	var short: Array[String] = []
+	var band: AudioStream = ClassDB.instantiate(&"VelvetSong") as AudioStream
+	_assert(bool(band.call("open_band", FileAccess.get_file_as_bytes("res://audio/banda.bin"))), "The band is in its place")
 	for id: String in songs:
-		var ogg: AudioStreamOggVorbis = load("res://audio/musicas/%s.ogg" % id) as AudioStreamOggVorbis
-		if ogg == null or ogg.get_length() < 9.0:
+		var song: AudioStream = ClassDB.instantiate(&"VelvetSong") as AudioStream
+		if not bool(song.call("tune", id, 44100)) or song.get_length() < 9.0:
 			short.append(id)
 			continue
-		audio.call("prepare", ogg)
-		var loop: float = 60.0 * ogg.beat_count / ogg.bpm
-		if not ogg.loop or absf(ogg.get_length() - loop - 8192.0 / 44100.0) > 0.03 or not ogg.tags.has("looplength"):
+		var who: AudioStreamPlayback = song.instantiate_playback()
+		who.start()
+		var heard: float = 0.0
+		for v: Vector2 in who.mix_audio(1.0, 44100 * 3):
+			heard = maxf(heard, v.length())
+		if heard < 0.05 or heard > 1.6 or absf(who.get_playback_position() - 3.0) > 0.01:
 			short.append(id)
+		who.stop()
 	_only_the_game()
-	_assert(songs.size() == 44 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
+	_assert(songs.size() == 44 and short.is_empty(), "Every song is played live by the band, neither silent nor too loud %s" % str(short))
+	var level: int = int(audio.get("music_level"))
+	audio.call("set_music_level", 9)
+	_assert(int(audio.get("music_level")) == 5, "The songs have five marks of loudness")
+	audio.call("set_music_level", 0)
+	_assert(bool(audio.call("_silent")), "At the first mark nobody plays")
+	audio.call("set_music_level", level)
 	var mute: Array[String] = []
 	gs.call("reset_chapter", 1)
 	for flags: Array in [[], ["final", "final_pico", "groove", "festa", "cap2", "envernizado", "jam5"], ["cap3", "uniforme5"], ["surpresa5"]]:

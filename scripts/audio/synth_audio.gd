@@ -1,13 +1,14 @@
 extends Node
 ## Everything one hears, played by the band of the soundfont nostalgia.sf2 (tools/musica).
-## The songs are recorded whole, one seamless loop each: the processor only unpacks a file, and no slow picture can make
-## them stumble. The little sounds of the interface and the notes of the challenges are single notes of the same band, always
+## The songs are played live, from their scores, by the band of nativo/src/banda.cpp: it costs a processor about as much as unpacking
+## a recording did, and a song fits in a hundredth of the room. How much of a studio it plays in (a room, an echo) goes by what
+## the device can spare. The little sounds of the interface and the notes of the challenges are single notes of the same band, always
 ## on the five notes of the song that is on, so that nothing is ever out of tune.
 
 signal sound_toggled(enabled: bool)
 
 const SETTINGS_PATH: String = "user://settings.cfg"
-const SONG_PATH: String = "res://audio/musicas/%s.ogg"
+const BAND_PATH: String = "res://audio/banda.bin"
 const BANK_PATH: String = "res://audio/notas.res"
 
 ## the key of each song (0: C) and whether it is a sad one
@@ -27,9 +28,11 @@ const VOICES: int = 14
 ## than half a second ahead, so that no picture that takes too long can leave them without what to play.
 const CLOSE: Array[String] = ["prova", "surpresa"]
 const QUIET: float = -60.0
-const UPBEAT: float = 6144.0 / 44100.0       ## every song is recorded from a little before its first note (EARLY, in gravar.py)
+const STEPS_OF_MUSIC: Array[float] = [0.0, 0.14, 0.3, 0.5, 0.72, 1.0]     ## how loud the songs are at each mark of the menu
+const CHEAP: float = 0.035                   ## the room and the echo are for whoever plays the song with less of a processor than this
 
 var enabled: bool = true
+var music_level: int = 4                         ## which mark of the menu the songs are at (a little under the others, to begin with)
 var ducked: bool = false
 var current_song: String = ""
 var persistence_enabled: bool = true
@@ -42,7 +45,13 @@ var _fades: Array = [null, null]
 var _dimmer: Tween = null
 var _light: float = 1.0                          ## how much of the song is let through: all of it, or nothing during the challenges
 var _deck: int = 0
-var _asked: String = ""                          ## the file that is still being read
+var _song: AudioStream = null                    ## the one that is getting ready (VelvetSong, nativo/src/banda_godot.cpp)
+var _task: int = -1                              ## the thread where it does
+var _put_off: String = ""                        ## another one was asked for meanwhile
+var _band: AudioStream = null                    ## the band itself: what is common to all songs
+var _band_task: int = -1
+var _studio: int = 0
+var _weighed: float = 0.0
 var _pool: Array[AudioStreamPlayer] = []
 var _cursor: int = 0
 var _bank: NoteBank = null
@@ -77,6 +86,13 @@ func _ready() -> void:
 	set_process(false)
 	if not _headless:
 		_bank_asked = ResourceLoader.load_threaded_request(BANK_PATH) == OK
+		_seat_band()
+		_let_through(1.0)
+		var clock: Timer = Timer.new()
+		clock.wait_time = 1.0
+		clock.timeout.connect(_weigh)
+		add_child(clock)
+		clock.start()
 
 
 ## the room where the notes of the challenges sound: our own (nativo/src/sala.hpp), made of prime numbers and very light; the one of
@@ -105,21 +121,15 @@ func _load_prefs() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
 		enabled = bool(cfg.get_value("audio", "enabled", true))
+		music_level = clampi(int(cfg.get_value("audio", "music", music_level)), 0, STEPS_OF_MUSIC.size() - 1)
 
 
 func set_enabled(on: bool) -> void:
 	enabled = on
 	for b: String in ["Music", "Stage", "SFX", "Solo"]:
 		AudioServer.set_bus_mute(AudioServer.get_bus_index(b), not enabled)
-	_decks[_deck].stream_paused = not enabled or ducked       # a song nobody hears is not worth unpacking
-	if persistence_enabled:
-		var cfg: ConfigFile = ConfigFile.new()
-		var load_err: int = cfg.load(SETTINGS_PATH)
-		if load_err == OK or load_err == ERR_FILE_NOT_FOUND:
-			cfg.set_value("audio", "enabled", enabled)
-			var save_err: int = cfg.save(SETTINGS_PATH)
-			if save_err != OK:
-				push_warning("SynthAudio failed to save settings: %d" % save_err)
+	_decks[_deck].stream_paused = _silent() or ducked       # a song nobody hears is not worth playing
+	_save("enabled", enabled)
 	sound_toggled.emit(enabled)
 
 
@@ -129,7 +139,7 @@ func toggle() -> void:
 
 # ---------- the songs ----------
 func has_song(song_name: String) -> bool:
-	return SONGS.has(song_name) and ResourceLoader.exists(SONG_PATH % song_name)
+	return SONGS.has(song_name)
 
 
 func play_song(song_name: String) -> void:
@@ -143,15 +153,13 @@ func play_song(song_name: String) -> void:
 		return
 	_leave(_deck, 0.5)
 	_deck = 1 - _deck
-	_asked = SONG_PATH % song_name
-	ResourceLoader.load_threaded_request(_asked)
+	_put_off = song_name
 	set_process(true)
 
 
 func stop_song() -> void:
 	current_song = ""
-	_asked = ""
-	set_process(false)
+	_put_off = ""
 	for k in 2:
 		_leave(k, 0.3)
 
@@ -159,37 +167,108 @@ func stop_song() -> void:
 ## how many seconds into the song the ears are (counted from its first beat); -1 while there is nothing to hear
 func song_clock() -> float:
 	var d: AudioStreamPlayer = _decks[_deck] if not _headless else null
-	if d == null or _asked != "" or not d.playing or d.stream_paused or AudioServer.get_driver_name() == "Dummy":
+	if d == null or _waiting() or not d.playing or d.stream_paused or AudioServer.get_driver_name() == "Dummy":
 		return -1.0
-	return d.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency() - UPBEAT
+	return d.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
 
 
-## Round and round without a seam: the file goes on for a moment after its last bar and begins out of nothing, and the engine
-## crosses one into the other after exactly so many samples (tools/musica/gravar.py writes them in the file)
-func prepare(s: AudioStreamOggVorbis) -> void:
-	s.loop = true
-	s.beat_count = 1
-	s.bpm = 60.0 * 44100.0 / (float(s.tags.get("looplength", s.get_length() * 44100.0)) + 0.5)
+func _waiting() -> bool:
+	return _put_off != "" or _task >= 0
 
 
-## the file has been read somewhere else, the picture never waited for it
+## the band sits down once, for all songs: the samples and the scores are a megabyte and a half, read away from the picture
+func _seat_band() -> void:
+	if ClassDB.class_exists(&"VelvetSong"):
+		_band = ClassDB.instantiate(&"VelvetSong") as AudioStream
+		_band_task = WorkerThreadPool.add_task(func() -> void: _band.call("open_band", FileAccess.get_file_as_bytes(BAND_PATH)))
+
+
+## a song gets ready in a thread of its own (what it needs is unpacked and carved): the picture never waits for it
 func _process(_delta: float) -> void:
-	match ResourceLoader.load_threaded_get_status(_asked):
-		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	if _band_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_band_task):
 			return
-		ResourceLoader.THREAD_LOAD_LOADED:
-			var s: AudioStreamOggVorbis = ResourceLoader.load_threaded_get(_asked) as AudioStreamOggVorbis
-			prepare(s)
-			var d: AudioStreamPlayer = _decks[_deck]
-			_still(_deck)
-			d.stream = s
-			d.bus = &"Stage" if current_song in CLOSE else &"Music"
-			d.volume_db = QUIET
-			d.play()
-			d.stream_paused = not enabled or ducked
-			_fade(_deck, 0.0, 0.3)
-	_asked = ""
-	set_process(false)
+		WorkerThreadPool.wait_for_task_completion(_band_task)
+		_band_task = -1
+	if _task >= 0:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		if _put_off == "" and current_song != "" and _song.get_length() > 0.0:
+			_begin(_song)
+		_song = null
+	if _put_off != "" and _band != null:
+		var who: AudioStream = ClassDB.instantiate(&"VelvetSong") as AudioStream
+		var what: String = _put_off
+		var rate: int = int(AudioServer.get_mix_rate())
+		_song = who
+		_task = WorkerThreadPool.add_task(func() -> void: who.call("tune", what, rate))
+	_put_off = ""
+	if _task < 0:
+		set_process(false)
+
+
+func _begin(s: AudioStream) -> void:
+	var d: AudioStreamPlayer = _decks[_deck]
+	_still(_deck)
+	d.stream = s
+	d.bus = &"Stage" if current_song in CLOSE else &"Music"
+	d.volume_db = QUIET
+	d.play()
+	d.stream_paused = _silent() or ducked
+	_fade(_deck, 0.0, 0.3)
+
+
+func _silent() -> bool:
+	return not enabled or music_level == 0
+
+
+## How much of a studio there is. The picture comes first: the room and the echo are for a device that draws all it wants with
+## ease and plays the song with next to nothing of a processor; at the first sign of effort the band plays alone, and nobody
+## notices when it changes (the room opens and closes little by little).
+func _weigh() -> void:
+	if _band == null or _band_task >= 0:
+		return
+	var cost: float = _band.call("cost")
+	var want: int = 0
+	if cost > 0.0 and PaceManager.at_ease():
+		want = 2 if cost < CHEAP * 0.6 else 1 if cost < CHEAP else 0
+	if want > _studio and Time.get_ticks_msec() - _weighed < 8000.0:
+		return
+	if want != _studio:
+		_studio = want
+		_weighed = Time.get_ticks_msec()
+		_band.call("studio", want)
+
+
+# ---------- how loud ----------
+## the marks of the menu, from 0 (nothing) to 5
+func set_music_level(level: int) -> void:
+	level = clampi(level, 0, STEPS_OF_MUSIC.size() - 1)
+	if level == music_level:
+		return
+	music_level = level
+	if not enabled and level > 0:
+		set_enabled(true)
+	if not _headless:
+		if not ducked:
+			_decks[_deck].stream_paused = _silent()       # a song nobody hears is not worth playing
+		_let_through(_light)
+	_save("music", music_level)
+	sound_toggled.emit(enabled)
+
+
+func _save(key: String, value: Variant) -> void:
+	if not persistence_enabled:
+		return
+	var cfg: ConfigFile = ConfigFile.new()
+	var load_err: int = cfg.load(SETTINGS_PATH)
+	if load_err == OK or load_err == ERR_FILE_NOT_FOUND:
+		cfg.set_value("audio", key, value)
+		var save_err: int = cfg.save(SETTINGS_PATH)
+		if save_err != OK:
+			push_warning("SynthAudio failed to save settings: %d" % save_err)
 
 
 func _still(k: int) -> void:
@@ -211,10 +290,13 @@ func _leave(k: int, sec: float) -> void:
 	var d: AudioStreamPlayer = _decks[k]
 	if not d.playing:
 		return
-	if d.stream_paused:
+	var end: Callable = func() -> void:
 		d.stop()
+		d.stream = null                  # its sounds leave the memory with it
+	if d.stream_paused:
+		end.call()
 		return
-	_fade(k, QUIET, sec).tween_callback(d.stop)
+	_fade(k, QUIET, sec).tween_callback(end)
 
 
 ## silence for the ears: the song fades out, waits, and later goes on from the very same bar. (It is the bus that fades, and not
@@ -226,7 +308,7 @@ func hush(duck: bool) -> void:
 	if duck:
 		_dim(0.0, 0.45).tween_callback(func() -> void: _decks[_deck].stream_paused = true)
 	else:
-		_decks[_deck].stream_paused = not enabled
+		_decks[_deck].stream_paused = _silent()
 		_dim(1.0, 1.6)
 
 
@@ -241,18 +323,18 @@ func _dim(to: float, sec: float) -> Tween:
 func _let_through(v: float) -> void:
 	_light = v
 	for b: int in [_music_bus, _stage_bus]:
-		AudioServer.set_bus_volume_db(b, linear_to_db(maxf(v, 0.001)))
+		AudioServer.set_bus_volume_db(b, linear_to_db(maxf(v * STEPS_OF_MUSIC[music_level], 0.001)))
 
 
 ## the needle lifted from the record, and put back in the same groove (the dance of the statues)
 func freeze_song(on: bool) -> void:
-	if _headless or _asked != "":
+	if _headless or _waiting():
 		return
 	var d: AudioStreamPlayer = _decks[_deck]
 	if on:
 		_fade(_deck, QUIET, 0.07).tween_callback(func() -> void: d.stream_paused = true)
 	else:
-		d.stream_paused = not enabled
+		d.stream_paused = _silent()
 		_fade(_deck, 0.0, 0.12)
 
 
