@@ -97,7 +97,7 @@ jobs:
         run: |
           gh run download ${ANTES:-51860206234} --repo ${{ github.repository }} -n emulador-apk -D /tmp/antes || true
           ls -la /tmp/antes builds
-      - name: Mede
+      - name: Teima
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -106,20 +106,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash ensaio_abre.sh /tmp/antes/emulador.apk builds/emulador.apk som
-      - name: Grava o som
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          QEMU_AUDIO_DRV: wav
-          QEMU_WAV_PATH: ${{ github.workspace }}/som/tudo.wav
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swangle_indirect -audio wav -no-boot-anim -camera-back none
-          script: bash ensaio_som.sh builds/emulador.apk som
+          script: bash ensaio_teima.sh /tmp/antes/emulador.apk builds/emulador.apk som
       - if: always()
         uses: actions/upload-artifact@v7
         with:
