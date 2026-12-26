@@ -1,5 +1,5 @@
 # Ensaio (não vai para o main): grava o que o emulador toca, para contar os engasgos do som.
-name: Ensaio de som
+name: Ensaio
 on:
   push:
     branches: [ensaio-som]
@@ -15,11 +15,14 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q zstandard
+          /tmp/py/bin/python nativo/motor/perfil.py . nativo/motor/perfil.json
       - id: guardado
         uses: actions/cache@v4
         with:
           path: motor
-          key: motor-ensaio-x86_64-${{ hashFiles('nativo/motor/**') }}
+          key: motor-2-x86_64-${{ hashFiles('nativo/motor/**') }}
       - uses: actions/setup-java@v5
         if: steps.guardado.outputs.cache-hit != 'true'
         with:
@@ -36,6 +39,53 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: motor-x86_64
+          path: motor
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q scons zstandard
+          nativo/motor/compila.sh linux motor
+      - uses: actions/upload-artifact@v7
+        with:
+          name: motor-linux
+          path: motor
+  tamanho:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        arq: [arm64, arm32]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q zstandard
+          /tmp/py/bin/python nativo/motor/perfil.py . nativo/motor/perfil.json
+      - id: guardado
+        uses: actions/cache@v4
+        with:
+          path: motor
+          key: motor-2-${{ matrix.arq }}-${{ hashFiles('nativo/motor/**') }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          pip install -q scons zstandard
+          nativo/motor/compila.sh ${{ matrix.arq }} motor
+      - uses: actions/upload-artifact@v7
+        with:
+          name: motor-${{ matrix.arq }}
           path: motor
   som:
     needs: motor
@@ -90,21 +140,22 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           mkdir -p som
-      - name: Grava
+      - name: O APK de antes
+        run: |
+          gh run download ${ANTES:-51860206234} --repo ${{ github.repository }} -n emulador-apk -D /tmp/antes || true
+          ls -la /tmp/antes builds
+      - name: Mede
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          QEMU_AUDIO_DRV: wav
-          QEMU_WAV_PATH: ${{ github.workspace }}/som/tudo.wav
         with:
           api-level: 34
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swangle_indirect -audio wav -no-boot-anim -camera-back none
-          script: bash ensaio_som.sh builds/emulador.apk som
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash ensaio_abre.sh /tmp/antes/emulador.apk builds/emulador.apk som
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: som
+          name: medidas
           path: som
