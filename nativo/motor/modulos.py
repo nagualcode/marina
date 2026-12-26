@@ -49,4 +49,8 @@ module_webxr_enabled = "no"
 module_xatlas_unwrap_enabled = "no"
 module_zip_enabled = "no"
 module_text_server_fb_enabled = "no"
+# o jogo pinta com OpenGL ES 3: os outros dois pintores do Godot (Vulkan) não vêm
+rendering_device = "no"
+forward_plus_renderer = "no"
+forward_mobile_renderer = "no"
 vulkan = "no"

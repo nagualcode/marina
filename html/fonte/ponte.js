@@ -84,7 +84,8 @@ const PONTE=(()=>{
   /*GERADO*/
 
   // ---------- the story that is on, and the stage it asks for ----------
-  const GameState=new Estado(); let H=null, elenco=null; const agora=()=>H;
+  const GameState=new Estado(); for(const k of Object.getOwnPropertyNames(Estado)) if(typeof Estado[k]==='function') GameState[k]=Estado[k];     // (what the class knows by itself, asked of the one there is)
+  let H=null, elenco=null; const agora=()=>H;
   // a line may carry the face that goes with it, as in the other chapters: (happy) ...
   const cara=(w,t)=>{ const m=Moods.of(t); return m==='normal'?t:'('+m+') '+t; };
   const PAG={4:['convite','chegada4','noite4','podio4','festa4','mapa4','fita4','voo4'],5:['casa5','choro5','cha5','torre5','caminho5','surpresa5','bolo5','foto5']}, arte=n=>CARDS4[n]||CARDS5[n];

@@ -5,7 +5,7 @@
 // Units: one tile = 1. The game counts heights in its own unit; ZK turns them into tiles.
 const S3=HW*Math.SQRT2, SE=HH/HW, CE=Math.sqrt(1-SE*SE), ZK=ZH/(S3*CE);
 const R3=(()=>{
-  const MOB=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<=900);
+  const MOB=TV||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<=900);
   let gl=null, cv=null, ready=false, lost=false, W=0, H=0;
   const R2=Math.SQRT1_2, FL=24, sup={}, Z3=[0,0,0], LA0=new Float32Array(40), LA1=new Float32Array(40);
   // ---------- colours ----------
