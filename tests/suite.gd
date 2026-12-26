@@ -173,8 +173,10 @@ func _pace(pace: Node) -> void:
 		before = now
 	pace.set("_is_software_or_headless", false)
 	# how long a picture takes there: milliseconds for each million dots, for the asking, and how much of it can be spared
-	for d: Array in [["a slow graphics card", 13.0, 3.0, 0.0], ["a slow driver", 1.0, 21.0, 9.0], ["a good telephone", 3.0, 3.0, 1.0], ["a poor thing", 30.0, 30.0, 4.0]]:
+	for d: Array in [["a slow graphics card", 13.0, 3.0, 0.0], ["a slow driver", 1.0, 21.0, 9.0], ["a good telephone", 3.0, 3.0, 1.0], ["a poor thing", 30.0, 30.0, 4.0], ["a good telephone with a bad moment", 3.0, 3.0, 1.0]]:
 		pace.set("_failed", {})
+		pace.set("_held", 99)
+		pace.set("_calm_for", 0.0)
 		pace.set("half_pace", false)
 		pace.call("set_tier", 1)
 		pace.call("set_spare", 0)
@@ -182,19 +184,23 @@ func _pace(pace: Node) -> void:
 		for k in 7200:                      # two minutes
 			var asked: float = float(d[2]) - float(d[3]) * minf(1.0, float(pace.get("spare")))
 			var dots: float = 2.6 * pow(float(pace.call("world_scale", Vector2(1080, 2400))), 2.0)
-			var ms: float = maxf(1000.0 / (30.0 if pace.get("half_pace") else 60.0), maxf(asked, dots * float(d[1])))
+			var ms: float = maxf(1000.0 / (30.0 if pace.get("half_pace") else 60.0), maxf(asked, dots * float(d[1]) * (1.2 if int(pace.get("finish")) > 0 else 1.0)))
+			if str(d[0]).ends_with("moment") and k >= 1500 and k < 1800:           # somebody else needs the device for seven seconds
+				ms = 24.0
 			pace.call("_look", ms, asked)
 			if k >= 1800 and ms > 1000.0 / (30.0 if pace.get("half_pace") else 60.0) * 1.1:
 				late += 1
 		var t: int = int(pace.get("tier"))
 		var w: int = int(pace.get("spare"))
-		var how: String = "%s: level %d, spare %d%s, %d late pictures" % [d[0], t, w, ", half pace" if pace.get("half_pace") else "", late]
+		var how: String = "%s: level %d, spare %d%s, %d late pictures" % [d[0], int(pace.get("_step")), w, ", half pace" if pace.get("half_pace") else "", late]
 		match str(d[0]):
 			"a slow graphics card": _assert(t in [3, 4] and w == 0 and not pace.get("half_pace") and late < 200, "Fewer dots for " + how)
 			"a slow driver": _assert(t <= 2 and w == 1 and not pace.get("half_pace") and late < 200, "Less work for " + how)
-			"a good telephone": _assert(t <= 1 and w == 0 and late == 0, "Everything for " + how)
+			"a good telephone": _assert(t <= 1 and w == 0 and late == 0 and int(pace.get("finish")) == 2, "Everything for " + how)
+			"a good telephone with a bad moment": _assert(t <= 1 and w == 0 and late == 0 and int(pace.get("finish")) == 2 and int(pace.get("_held")) <= 1, "It passes, and everything comes back for " + how)
 			_: _assert(bool(pace.get("half_pace")) and late < 200, "An even pace for " + how)
 	pace.set("_failed", {})
+	pace.set("_held", 99)
 	pace.set("half_pace", false)
 	pace.set("_is_software_or_headless", real)
 	pace.call("set_tier", 1)
@@ -204,17 +210,29 @@ func _pace(pace: Node) -> void:
 func _sound(audio: Node, gs: Node) -> void:
 	var songs: Dictionary = audio.get("SONGS")
 	var short: Array[String] = []
+	var band: AudioStream = ClassDB.instantiate(&"VelvetSong") as AudioStream
+	_assert(bool(band.call("open_band", FileAccess.get_file_as_bytes("res://audio/banda.bin"))), "The band is in its place")
 	for id: String in songs:
-		var ogg: AudioStreamOggVorbis = load("res://audio/musicas/%s.ogg" % id) as AudioStreamOggVorbis
-		if ogg == null or ogg.get_length() < 9.0:
+		var song: AudioStream = ClassDB.instantiate(&"VelvetSong") as AudioStream
+		if not bool(song.call("tune", id, 44100)) or song.get_length() < 9.0:
 			short.append(id)
 			continue
-		audio.call("prepare", ogg)
-		var loop: float = 60.0 * ogg.beat_count / ogg.bpm
-		if not ogg.loop or absf(ogg.get_length() - loop - 8192.0 / 44100.0) > 0.03 or not ogg.tags.has("looplength"):
+		var who: AudioStreamPlayback = song.instantiate_playback()
+		who.start()
+		var heard: float = 0.0
+		for v: Vector2 in who.mix_audio(1.0, 44100 * 3):
+			heard = maxf(heard, v.length())
+		if heard < 0.05 or heard > 1.6 or absf(who.get_playback_position() - 3.0) > 0.01:
 			short.append(id)
+		who.stop()
 	_only_the_game()
-	_assert(songs.size() == 44 and short.is_empty(), "Every song is recorded and goes round without a seam %s" % str(short))
+	_assert(songs.size() == 44 and short.is_empty(), "Every song is played live by the band, neither silent nor too loud %s" % str(short))
+	var level: int = int(audio.get("music_level"))
+	audio.call("set_music_level", 9)
+	_assert(int(audio.get("music_level")) == 5, "The songs have five marks of loudness")
+	audio.call("set_music_level", 0)
+	_assert(bool(audio.call("_silent")), "At the first mark nobody plays")
+	audio.call("set_music_level", level)
 	var mute: Array[String] = []
 	gs.call("reset_chapter", 1)
 	for flags: Array in [[], ["final", "final_pico", "groove", "festa", "cap2", "envernizado", "jam5"], ["cap3", "uniforme5"], ["surpresa5"]]:

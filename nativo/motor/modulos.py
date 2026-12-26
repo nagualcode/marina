@@ -1,5 +1,5 @@
 # O que o jogo não usa fica de fora do motor: menos para baixar, menos para carregar na memória.
-# (ficam: GDScript, fontes com o japonês, Ogg Vorbis, WebP e PNG, os cortes mais leves dos moldes)
+# (ficam: GDScript, fontes com o japonês, WebP e PNG, os cortes mais leves dos moldes)
 module_astcenc_enabled = "no"
 module_basis_universal_enabled = "no"
 module_bcdec_enabled = "no"
@@ -33,6 +33,7 @@ module_navigation_2d_enabled = "no"
 module_navigation_3d_enabled = "no"
 module_noise_enabled = "no"
 module_objectdb_profiler_enabled = "no"
+module_ogg_enabled = "no"
 module_openxr_enabled = "no"
 module_raycast_enabled = "no"
 module_svg_enabled = "no"
@@ -43,6 +44,7 @@ module_tinyexr_enabled = "no"
 module_upnp_enabled = "no"
 module_vhacd_enabled = "no"
 module_visual_shader_enabled = "no"
+module_vorbis_enabled = "no"
 module_webrtc_enabled = "no"
 module_websocket_enabled = "no"
 module_webxr_enabled = "no"

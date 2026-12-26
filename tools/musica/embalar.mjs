@@ -1,0 +1,24 @@
+// Packs the band for the app: node embalar.mjs            writes audio/banda.bin
+// The samples (html/fonte/banda.bin, from pagina.py), the tables of the band (banda.json), the levels of each song (html/fonte/volume.json) and the scores
+// (partituras/*.js), all in one file that nativo/src/banda.cpp reads from the beginning to the end. The page plays the very same things.
+import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import { fileURLToPath } from 'node:url';
+const H = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../'), read = f => fs.readFileSync(H + f, 'utf8');
+const T = JSON.parse(read('html/fonte/banda.json')), CAL = JSON.parse(read('html/fonte/volume.json')), bin = fs.readFileSync(H + 'html/fonte/banda.bin');
+const box = vm.createContext({ console, window: { __chk: 1 } }); vm.runInContext(['capitulos_1_e_2', 'capitulo_3', 'capitulo_4', 'capitulo_5'].map(f => read('tools/musica/partituras/' + f + '.js')).join('\n') + '\nglobalThis.__book=SONGBOOK;', box);
+const out = []; const u8 = v => out.push(Buffer.from([v & 255])), i32 = v => { const b = Buffer.alloc(4); b.writeInt32LE(Math.round(v)); out.push(b); }, f32 = v => { const b = Buffer.alloc(4); b.writeFloatLE(v || 0); out.push(b); }, str = s => { const b = Buffer.from(s); u8(b.length); out.push(b); }, col = (L, bytes, sig) => { const b = Buffer.alloc(L.length * bytes); L.forEach((v, i) => bytes === 1 ? b.writeUInt8(v, i) : bytes === 2 ? b.writeUInt16LE(v, i * 2) : b.writeUInt32LE(v, i * 4)); out.push(b); };
+i32(0x31444e42);
+i32(T.smp.length); let at = 0; for (const s of T.smp) { i32(s[0]); i32(s[1]); i32(s[2]); f32(s[3]); i32(at); at += Math.ceil(s[0] / 20) * 8; }
+const progs = Object.keys(T.prog); i32(progs.length); for (const p of progs) { i32(+p); i32(T.prog[p].length); for (const z of T.prog[p]) { i32(z[0]); i32(z[1]); i32(z[2]); for (let k = 3; k < 8; k++) f32(z[k]); } }
+const kit = Object.keys(T.kit), MADE = ['swish', 'scratch', 'boom', 'cow8', 'drip', 'whisper', 'tri']; i32(kit.length + MADE.length);
+for (const k of kit) { const q = T.kit[k]; str(k); f32(q.tone); f32(q.ring); f32(q.key); f32(q.tuned == null ? -1 : q.tuned); f32(q.skin); i32(q.z.length); for (const z of q.z) { i32(z[0]); f32(z[1]); f32(z[2]); f32(z[3]); } } for (const k of MADE) { str(k); for (let i = 0; i < 5; i++) f32(i === 3 ? -1 : 0); i32(0); }
+i32(T.more.scratch[0]); f32(T.more.scratch[1]); i32(T.more.wind[0]); f32(T.more.wind[1]);
+const who = Object.keys(T.who); i32(who.length);
+for (const k of who) { const w = T.who[k]; str(k); i32(w.p || 0); i32(w.key || 0); i32(w.strings ? 1 : 0); i32(w.even ? 1 : 0); i32(w.ring == null ? 1 : 0); for (const v of [...(w.tone || [0, 0, 0]), w.ring, w.damp, w.fall, w.a == null ? -1 : w.a, w.r == null ? -1 : w.r, w.pluck, w.short, w.slide, w.glide, w.breath, w.hp, ...(w.trem || [0, 0]), ...(w.vib || [0, 0, 0]), ...(w.wah || [0, 0, 0])]) f32(v); i32((w.forms || []).length); for (const f of w.forms || []) f.forEach(f32); i32((w.also || []).length); for (const f of w.also || []) f.forEach(f32); }
+const B = box.__book, drums = [...kit, ...MADE], dB = v => Math.pow(10, v / 20); let notes = 0; i32(B.ids.length);
+for (const id of B.ids) { const o = B.build(id), s = T.songs[id], names = [], P = T.place[id] || T.room, cal = CAL[id] || [1, 0, 0, 0, 0];
+  const ev = o.events.sort((a, b) => a.t - b.t).map(e => { let k = names.indexOf(e.ins); if (k < 0) k = names.push(e.ins) - 1; return [Math.round(e.t * 32000), k, e.n || 0, Math.min(65535, Math.round((e.d || 0) * 2000)), Math.min(65535, Math.round((e.v || 0) * 32768))]; });
+  str(id); i32(s[0]); i32(s[1]); i32(o.pump ? 1 : 0); f32(o.dur); f32(o.spb); f32(o.tone || 3200); f32(P[0]); f32(P[1]); cal.forEach(f32); i32(names.length);
+  for (const ins of names) { const g = T.guests[id], pn = g && T.who[g[ins]] ? g[ins] : ins, w = who.indexOf(pn), q = T.seat[ins] || [0, .2, 0, 0], L = T.gain[w >= 0 ? ins + '|' + pn : ins]; if (ins !== 'tone' && w < 0 && !drums.includes(ins)) throw new Error(id + ': who is ' + ins + '?'); str(ins); i32(ins === 'tone' ? -1 : w); i32(w >= 0 ? -1 : drums.indexOf(ins)); q.forEach(f32); f32(dB(((T.desk || {})[id] || {})[ins] || 0)); i32(L ? L[0].length : 0); if (L) { L[0].forEach(f32); L[1].forEach(f32); } }
+  // the notes, column by column (that is how they get small in the package)
+  i32(ev.length); notes += ev.length; let t = 0; col(ev.map(e => { const d = e[0] - t; t = e[0]; return Math.min(d, 0xffffffff); }), 4); col(ev.map(e => e[1]), 1); col(ev.map(e => e[2]), 2); col(ev.map(e => e[3]), 2); col(ev.map(e => e[4]), 2); }
+i32(bin.length); out.push(bin); const all = Buffer.concat(out); fs.writeFileSync(H + 'audio/banda.bin', all); console.log('audio/banda.bin', (all.length / 1024).toFixed(0) + ' KB,', B.ids.length, 'songs,', notes, 'notes');

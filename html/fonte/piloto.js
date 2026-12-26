@@ -29,7 +29,7 @@ const PILOT=(()=>{
   function setBy(v){ if(by===v) return; by=v; document.body.classList.toggle('keys',v); if(!v){ near=null; held=null; bag=false; } if(UI.rehand) UI.rehand(); }
   // ---------- who has the keys now, and what can be chosen there ----------
   const boxOf=el=>{ const r=el.getBoundingClientRect(); return [r.left,r.top,r.width,r.height]; };
-  function buttons(sel,main){ const L=[...document.querySelectorAll(sel)].filter(b=>!b.disabled&&b.offsetWidth>0), k=main?Math.max(0,L.findIndex(b=>b.matches(main))):0; return L.map((b,i)=>({id:(b.id||sel)+i,box:boxOf(b),press:()=>b.click(),main:i===k,round:parseFloat(getComputedStyle(b).borderTopLeftRadius)||12})); }
+  function buttons(sel,main){ const L=[...document.querySelectorAll(sel)].filter(b=>!b.disabled&&b.offsetWidth>0), k=main?Math.max(0,L.findIndex(b=>b.matches(main))):0; return L.map((b,i)=>({id:(b.id||sel)+i,box:boxOf(b),press:()=>b.click(),slide:b.slide,main:i===k,round:parseFloat(getComputedStyle(b).borderTopLeftRadius)||12})); }
   function screen(){ const g=G(); if(!g||!W()||W().WP) return null;
     if($('ov').classList.contains('on')) return {id:'card',n:50,list:()=>buttons('#card button,#card a.b','.main'),back:UI.cardBack};
     if(UI.map) return Object.assign({id:'map',n:60},UI.mapPilot()); if(g.screen==='title') return LIVRO.pilot();
@@ -43,7 +43,7 @@ const PILOT=(()=>{
   function settle(L){ if(!L.length){ chosen=null; return; } const want=chosen?chosen.id:marks[scr.id]; let q=L.find(c=>c.id===want); if(!q&&chosen){ const c0=mid(chosen.box); q=L.slice().sort((a,b)=>dist(mid(a.box),c0)-dist(mid(b.box),c0))[0]; } chosen=q||L.find(c=>c.main)||L[0]; }
   const mid=b=>[b[0]+b[2]/2,b[1]+b[3]/2], dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]), choices=()=>scr&&scr.list?scr.list():[];
   // the nearest thing on that side: what is straight ahead comes before what is off to a side
-  function step(way){ const L=choices(), d=WAY[way], hz=d[0]!==0; settle(L); if(!chosen){ if(scr&&scr.side) scr.side(d); return; } const a=chosen.box, ca=mid(a); let best=null, bs=1e9;
+  function step(way){ const L=choices(), d=WAY[way], hz=d[0]!==0; settle(L); if(!chosen){ if(scr&&scr.side) scr.side(d); return; } if(hz&&chosen.slide){ chosen.slide(d[0]); return; } const a=chosen.box, ca=mid(a); let best=null, bs=1e9;
     for(const c of L){ if(c.id===chosen.id||hz&&(c.row||'')!==(chosen.row||'')) continue; const b=c.box, cb=mid(b), ahead=(cb[0]-ca[0])*d[0]+(cb[1]-ca[1])*d[1]; if(ahead<5) continue; const o=hz?1:0, i=hz?0:1, s=hz?d[0]:d[1], gap=Math.max(0,s>0?b[i]-a[i]-a[i+2]:a[i]-b[i]-b[i+2]), off=Math.max(0,Math.max(a[o],b[o])-Math.min(a[o]+a[o+2],b[o]+b[o+2])), side=Math.abs((cb[0]-ca[0])*d[1]+(cb[1]-ca[1])*d[0]); if(off>gap*2.6+90) continue; const q=gap+off*2.4+side*.22+ahead*.05; if(q<bs){ bs=q; best=c; } }
     if(!best){ if(!(scr.side&&scr.side(d))){ nx=d[0]*5; ny=d[1]*5; } return; } chosen=best; AUDIO.sfx('tick'); }
   // ---------- what the hand does ----------

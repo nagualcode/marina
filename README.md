@@ -71,7 +71,7 @@ godot --rendering-driver opengl3 --path . res://tools/photos/paginas.tscn       
 ## Como ele se mantém leve
 
 - O mundo é pintado numa janela própria (`scripts/world/world_view.gd`), com tantos pontos quantos o aparelho aguenta; a interface fica sempre na resolução da tela. A lente de miniatura trabalha em duas imagens minúsculas e a tela é pintada de uma vez só (`shaders/lens/`).
-- `scripts/core/pace_manager.gd` escolhe a qualidade sozinho. Ele mede quanto cada quadro demora e quanto disso foi gasto pedindo desenhos: se a placa de vídeo é o limite, diminui os pontos (`tier`); se é o processador ou o driver, como num emulador, corta trabalho (`spare`). O que funcionou fica guardado para a próxima vez.
+- `scripts/core/pace_manager.gd` escolhe a qualidade sozinho, por uma **escada** em que cada coisa sai na ordem de quanto valia pelo que custa (medido por `tools/html/multiplicadores.py`). Quando sobra tempo, ela sobe até o capricho: sombra onde as peças se tocam, moldes mais redondos, sombras mais finas e mais pontos do que a tela tem. Quando falta, desce; se quem atrasa é o processador ou o driver, corta trabalho (`spare`) em vez de pontos. Um aperto passageiro é esperado, e só fica guardado o degrau que já se sustentou. A página faz o mesmo em `html/fonte/pace.js`.
 - **O chão é guardado** (`scripts/art/carpet.gd`): é pintado uma vez, visto de cima e já com a cor final, numa folha um pouco maior que a tela; em cada quadro ele só é consultado, e quando a câmera anda só o que entra em cena é pintado. As praias e as beiras da terra usam a mesma folha (`shaders/toy/ground_rim`).
 - **As tintas já vêm iluminadas** (`nativo/src/tintas.cpp`): cada cor de um lugar é calculada uma vez para todos os lados em que uma peça pode olhar, ao sol e à sombra. O que está parado usa a cartela do lugar; quem se move, o tinteiro. A placa de vídeo só consulta.
 - **A luz do que tem desenho é calculada nos cantos das peças**: casas, pedras, beiras, lâmpadas e névoa. Tijolos, ardósia e folhas estão prontos em figuras pequenas de `art/tex/`, feitas por `tools/paredes.gd` e `tools/folhas.gd` (rode de novo se mudar o desenho deles).
@@ -94,28 +94,32 @@ Ela nasce de `html/fonte/`:
 
 - os **desenhos** (`people3.js`, `prop3.js`, `urb3.js`…) são os mesmos que o conversor transforma na biblioteca do aplicativo;
 - as **histórias dos capítulos 4 e 5**, os mapas, os nomes e as traduções vêm direto dos scripts do Godot (`gerar.py` e `gd2js.py`): quem muda uma fala lá muda aqui também;
-- as **músicas** são tocadas ao vivo, das mesmas partituras e com os mesmos sons do `nostalgia.sf2`. Uma oficina em segundo plano (`audio.js`) toca meio segundo de cada vez, com a sala, o eco e a fita do estúdio, e `tools/html/volume.py` acerta cada música com a gravação do aplicativo.
+- as **músicas** são tocadas ao vivo, das mesmas partituras, com os mesmos sons do `nostalgia.sf2` e a mesma banda do aplicativo (`audio.js`, OFICINA, é a versão em JavaScript de `nativo/src/banda.cpp`), meio segundo de cada vez, numa linha de trabalho separada da imagem.
 
 ```bash
 python3 html/fonte/build.py            # monta a página (Python 3 com fonttools e brotli; npm na primeira vez)
 python3 html/fonte/fotos.py            # só quando uma página do livro ou a toalha mudar: as fotografias da abertura (Pillow, playwright e Chrome)
 
-# só depois de mexer nas músicas ou nos músicos:
-python3 tools/musica/pagina.py         # empacota os sons e as tabelas
-python3 tools/html/volume.py vila      # acerta volume e cor com a gravação (node e ffmpeg)
+# só depois de mexer nas músicas ou nos músicos: veja "De onde vem o som"
 ```
 
 ## De onde vem o som
 
-As músicas estão escritas como partituras em `tools/musica/partituras/` e são gravadas com os sons de `tools/musica/nostalgia.sf2`, que fica inteiro no repositório. O jogo só toca a gravação pronta (`audio/musicas/`) e notas soltas da mesma banda (`audio/notas.res`), sem gastar processador com síntese.
+As músicas estão escritas como partituras em `tools/musica/partituras/` e são **tocadas ao vivo** por uma banda pequena (`nativo/src/banda.cpp`), com os sons de `tools/musica/nostalgia.sf2`. As 44 músicas, com os sons delas, cabem em 1,4 MB (`audio/banda.bin`); gravadas, ocupavam 38 MB.
 
+- **Quase não pesa**: o que uma música precisa é aberto antes, fora da linha que toca; depois é só somar e multiplicar. Custa em média 0,7% de um núcleo de 2,1 GHz com todos os efeitos.
+- **O estúdio se adapta** (`_weigh`, em `scripts/audio/synth_audio.gd`): sem efeitos; com a sala de ecos de números primos; ou com a sala, o eco cruzado e os colchões abertos. Os efeitos só entram quando a imagem está folgada e a música custa pouco; ao primeiro sinal de esforço, saem aos poucos.
+- **Volume da música**: cinco marcas no menu de pausa; começa na quarta, um pouco abaixo dos efeitos.
 - **Duas faixas no Android** (`audio_driver_track` em `nativo/motor/marina.patch`): a música vai mais de meio segundo adiantada, e nem um aparelho engasgado consegue interrompê-la; os efeitos e as notas dos desafios saem numa faixa curta, para responder ao dedo na hora. Se a faixa curta falha, ela mesma pede um pouco mais de folga.
 - **O reverb é uma sala leve** (`nativo/src/sala.cpp`): ecos com tempos de números primos, que nunca caem juntos e por isso soam aveludados. Custa um sétimo do reverb do Godot, e nada quando está em silêncio.
 - As músicas em que o tempo precisa ser exato (a natação e a dança das estátuas) ficam em `CLOSE`, em `scripts/audio/synth_audio.gd`, e saem pela faixa curta.
 
 ```bash
-tools/musica/gravar.sh             # grava tudo de novo
-tools/musica/gravar.sh vila praia  # só estas
+# depois de mudar uma partitura ou um músico:
+python3 tools/musica/pagina.py            # escolhe e espreme os sons que a banda usa
+node tools/musica/embalar.mjs             # junta sons, tabelas e partituras em audio/banda.bin
+python3 tools/musica/volume.py vila       # acerta o volume e a cor desta música; depois, embalar.mjs outra vez
+python3 html/fonte/build.py               # e a página
 ```
 
 O guia dos sons, com o que combina com cada coisa e o passo a passo de uma música nova, está em [`tools/musica/SONS.md`](tools/musica/SONS.md).

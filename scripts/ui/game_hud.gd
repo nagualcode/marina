@@ -59,6 +59,7 @@ var _menu_title: Label
 var _menu_resume: Button
 var _menu_map: Button
 var _menu_sound: Button
+var _menu_music: Button
 var _menu_lang_btns: Array[Button] = []
 var _menu_bag: Button             ## only for those who play with keys
 var _menu_restart: Button
@@ -442,6 +443,9 @@ func _build_menu_modal() -> void:
 		_refresh_labels()
 	)
 	grid.add_child(_menu_sound)
+	_menu_music = _wide_button("", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
+	MusicMarks.on(_menu_music)
+	grid.add_child(_menu_music)
 	_menu_restart = _wide_button("restart", UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA)
 	_menu_restart.pressed.connect(func() -> void:
 		close_menu()
@@ -580,13 +584,13 @@ func _place_menu() -> void:
 	var grid: GridContainer = _menu_card.get_node("Column/Keys") as GridContainer
 	grid.columns = 2 if lying else 1
 	# side by side, the others make even rows only when this one has a row of its own
-	var alone: bool = lying and not _menu_bag.visible
+	var alone: bool = lying and _menu_bag.visible
 	var home: Node = grid.get_parent() if alone else grid
 	if _menu_resume.get_parent() != home:
 		_menu_resume.reparent(home, false)
 		home.move_child(_menu_resume, 1 if alone else 0)
 	var wide: float = minf(sz.x - 32.0, 560.0 if lying else 340.0)
-	for b: Button in [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag]:
+	for b: Button in [_menu_resume, _menu_map, _menu_sound, _menu_music, _menu_restart, _menu_home, _menu_bag]:
 		b.custom_minimum_size = Vector2(0.0, 44.0 if lying else 46.0)
 		(b.get_node("Icon") as Control).position.y = b.custom_minimum_size.y * 0.5 - 10.5
 	_menu_card.custom_minimum_size = Vector2(wide, 0.0)
@@ -653,6 +657,7 @@ func _refresh_labels() -> void:
 	_menu_resume.text = I18n.t("Continuar")
 	_menu_map.text = I18n.t("Mapa da região")
 	_menu_sound.text = I18n.t("Som: ligado" if SynthAudio.enabled else "Som: desligado")
+	_menu_music.text = I18n.t("Música")
 	_menu_restart.text = I18n.t("Reiniciar Capítulo")
 	_menu_home.text = I18n.t("Tela inicial")
 	_menu_bag.text = I18n.t("Mochila")
@@ -923,8 +928,12 @@ func pilot_level() -> int:
 
 func pilot_choices() -> Array[Dictionary]:
 	if _menu_backdrop.visible:
-		var L: Array = [_menu_resume, _menu_map, _menu_sound, _menu_restart, _menu_home, _menu_bag]
-		return Pilot.buttons(L + _menu_lang_btns, _menu_resume)
+		var L: Array = [_menu_resume, _menu_map, _menu_sound, _menu_music, _menu_restart, _menu_home, _menu_bag]
+		var out: Array[Dictionary] = Pilot.buttons(L + _menu_lang_btns, _menu_resume)
+		for c: Dictionary in out:
+			if str(c["id"]) == "b%d" % _menu_music.get_instance_id():
+				c["slide"] = (_menu_music.get_node("Marks") as MusicMarks).slide
+		return out
 	if _story_backdrop.visible:
 		return Pilot.buttons(_story_btns.get_children(), _story_btns.get_child(0) as Button if _story_btns.get_child_count() > 0 else null)
 	if _dlg_active:

@@ -1,6 +1,6 @@
 extends Node
 ## Photographs the game: every place, page, talk and challenge. See tools/capture_screenshots.sh.
-## … res://tools/capture_screenshots.tscn -- [only=lugares,fim] [out=/tmp/fotos] [size=1080x2400] [points=393] [lang=en] [tier=2]
+## … res://tools/capture_screenshots.tscn -- [only=lugares,fim] [out=/tmp/fotos] [size=1080x2400] [points=393] [lang=en] [tier=2] [finish=1]
 ## keys=remote|joystick|keyboard: as whoever plays with arrows sees it (the ring, the little star); size: the window; points: how many points its short side has (360 = a narrow phone); tier: 0 ULTRA … 5 BATTERY
 
 const DEFAULT_DIR: String = "res://screenshots"
@@ -61,7 +61,7 @@ func _run() -> void:
 	PaceManager.enabled_adaptive = false
 	I18n.set_lang(str(_o.get("lang", "pt")))
 	if _o.has("tier"):
-		PaceManager.set_tier(int(_o["tier"]))
+		PaceManager.set_look(int(_o["tier"]), int(_o.get("finish", 0)))
 	if _o.has("size"):
 		get_window().size = Vector2i(int(str(_o["size"]).get_slice("x", 0)), int(str(_o["size"]).get_slice("x", 1)))
 	Pilot.by_keys = _o.has("keys")

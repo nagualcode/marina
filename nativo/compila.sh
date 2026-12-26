@@ -21,7 +21,7 @@ faz() { # nome, saida, compilador, opções para compilar… -- opções para ju
   local pasta="$obras/$nome" f o
   mkdir -p "$pasta"
   local lista=()
-  for f in "$aqui"/gerado/*.cpp "$aqui"/src/{base,terra,caneta,formas,bandeja,parado,tintas,celas,chao,gd,mao,sala,godot}.cpp; do
+  for f in "$aqui"/gerado/*.cpp "$aqui"/src/{base,terra,caneta,formas,bandeja,parado,tintas,celas,chao,gd,mao,sala,banda,banda_godot,godot}.cpp; do
     o="$pasta/$(basename "$f" .cpp).o"
     lista+=("$o")
     if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ -n "$(find "$aqui/src" "$aqui/gerado" -name '*.hpp' -newer "$o" -print -quit)" ]; then printf '%s\0%s\0' "$f" "$o"; fi

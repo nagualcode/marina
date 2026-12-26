@@ -14,7 +14,8 @@ extends Node
 ##   pilot_level() -> int                    0 while it is closed; the highest of all gets the keys
 ##   pilot_choices() -> Array[Dictionary]    where the ring may go: id, rect (on the screen), press (Callable),
 ##                                           main (where it starts), dim (seen, but it is not the time to press it),
-##                                           row (left and right never leave it)
+##                                           row (left and right never leave it), slide (Callable: what left and
+##                                           right do there, -1 or 1, instead of going to another one)
 ##   pilot_back()                            the key that goes back
 ##   pilot_act() -> bool                     (optional) something the main key does before pressing what is in the ring
 ##   pilot_key(action)                       (optional) open_map, open_bag
@@ -318,6 +319,9 @@ func _step(way: Vector2i) -> void:
 	if _chosen.is_empty():
 		if L.is_empty() and _screen != null and _screen.has_method("pilot_side"):
 			_screen.call("pilot_side", way)          # nothing to choose for a moment (a page is in the air): the screen takes note
+		return
+	if way.x != 0 and _chosen.has("slide"):
+		(_chosen["slide"] as Callable).call(way.x)
 		return
 	var a: Rect2 = _chosen["rect"]
 	var d: Vector2 = Vector2(way)

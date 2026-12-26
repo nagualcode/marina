@@ -12,7 +12,7 @@ if not os.path.exists(FD+'700.css'):
     os.makedirs('.fontes',exist_ok=True); name=subprocess.run(['npm','pack','--silent','@fontsource/m-plus-rounded-1c@5.3.1'],cwd='.fontes',capture_output=True,text=True,check=True).stdout.split()[-1]; tarfile.open('.fontes/'+name).extractall('.fontes',filter='data')
 SRC=['aparelho.js','i18n.js','core.js','r3.js','mould3.js','land3.js','items3.js','audio.js','world.js','ch2world.js','ch3world.js','ch4world.js','ch5world.js','prop3.js','ch2props3.js','city3.js','monum3.js','ch3props3.js','bahia3.js','ch4props3.js','urb3.js','ch5props3.js','people3.js','fauna3.js','ch2people3.js','ch3people3.js','ch4people3.js','ch5people3.js','trecos.js','fx3.js','amb3.js','story.js','ch2story.js','ch3story.js','ch4story.js','ch5story.js','stage.js','minis3.js','ch2minis3.js','ch3minis3.js','art3d.js','ch3sky3.js','estatuas.js','raia.js','ponte.js','cap45.js','piloto.js','ui.js','mapa.js','livro.js','pace.js','game.js']
 b64=lambda b:base64.b64encode(b).decode()
-# the band: tables, levels measured against the recordings of the app (volume.json, from tools/html/volume.py) and samples
+# the band: tables, levels measured against the great studio (volume.json, from tools/musica/volume.py) and samples
 BD=json.load(open('banda.json')); BD['cal']=json.load(open('volume.json')) if os.path.exists('volume.json') else {}
 js='\n'.join(open(f,encoding='utf8').read() for f in SRC).replace('/*GERADO*/',gerar.texto()).replace('/*BANDA*/null',json.dumps(BD,separators=(',',':'))); shell=open('shell.html',encoding='utf8').read(); assert '</script' not in js
 # two things the sources say in the plainest way and the page does without making anything new at every turn: both sides of whatever has two, and a rod from a point to another

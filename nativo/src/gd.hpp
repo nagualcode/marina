@@ -10,7 +10,7 @@ struct V { alignas(8) unsigned char b[24]; V(); ~V(); V(const V& o); V(V&& o) no
 int tipo(const void* v);                                   // GDEXTENSION_VARIANT_TYPE_…
 double num(const void* v, double sem = 0); bool sim(const void* v); std::string texto(const void* v);
 const float* transforma(const void* v);                    // the twelve numbers of a Transform3D (three rows of the basis, the place), or null
-const float* floats(const void* v, int64_t& n); const int32_t* ints(const void* v, int64_t& n);       // lists of numbers; vectors come as one number after the other
+const float* floats(const void* v, int64_t& n); const int32_t* ints(const void* v, int64_t& n); const uint8_t* octetos(const void* v, int64_t& n);       // lists of numbers; vectors come as one number after the other
 V de(double x); V de(bool x); V inteiro(int64_t x); V de(const char* s, size_t n); static inline V de(const char* s) { return de(s, strlen(s)); } static inline V de(const std::string& s) { return de(s.data(), s.size()); }
 uint8_t* imagem(const void* v, int64_t quantos);            // the bytes of a picture of the engine's, to write on; null when it is not one, or has not so many
 V bytes(const void* p, size_t n); V floats(const float* p, size_t n); V ints(const int32_t* p, size_t n); V caixa(const float* lo, const float* hi);

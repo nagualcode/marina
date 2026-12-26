@@ -201,6 +201,14 @@ mediump vec3 lit(mediump vec3 a, mediump vec3 N, mediump vec4 V, mediump vec3 H,
 	mediump vec3 c = a * (((k_all.rgb + k_up.rgb * N.z + k_side.rgb * (fl * fl)) * ao + k_day.rgb * d) * (1.0 - m + m * a) + k_day.rgb * a * (w.z * e * ao * 0.16));
 	c += k_day.rgb * (exp2(-G.y * x * (1.0 + 0.5 * x)) * G.z * sh);
 	c += k_ceil.rgb * (((0.035 + 0.965 * f3 * f2) * (0.35 + 0.9 * w.w) * G.w + G.x * w.w + k_ceil.w * f3 * (N.z * 0.4 + 0.6)) * ao);
+	// the toy as it stands on a shelf under a wide lamp: it mirrors the sky above, the table below and, softly, the edges of that lamp; and light
+	// that goes in at a thin rim comes out warm (what stands still, and nearly all that lives, has this in its paint chart, for nothing: nativo/src/tintas.cpp)
+	mediump vec3 r = 2.0 * nw * N - V.xyz;
+	mediump float wet = (G.w - 0.25) * 2.1333;          // (what is not varnished mirrors nothing)
+	mediump vec2 l = vec2(dot(r, vec3(0.8442, -0.5361, 0.0)), dot(r, vec3(-0.3, -0.44, 0.846)));
+	mediump vec4 q = clamp(vec4((r.z + 0.35) * 0.909091, (0.62 - abs(l.x - 0.18)) * 2.380952, (l.y - 0.28) * 2.941176, (1.02 - l.y) * 4.545455), 0.0, 1.0);
+	q *= q * (3.0 - 2.0 * q);
+	c += (mix(k_all.rgb - k_up.rgb, k_all.rgb + k_up.rgb * 1.25, q.x) * ((0.024 + 0.36 * f3 * f2) * wet) + k_day.rgb * (q.y * q.z * q.w * (0.075 + 0.2 * f2) * wet * (0.35 + 0.65 * sh)) + a * k_day.rgb * (0.1 * f2 * e * max(nl + 0.55, 0.0))) * ao;
 	return em > 0.0 ? mix(c, a * ((1.15 + em * 0.8) * k_all.w), min(em, 1.0)) : c;
 }
 
