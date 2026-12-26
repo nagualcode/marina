@@ -28,7 +28,8 @@ Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimso
 | **Controle de TV** | setas | OK | Voltar ou Menu | pelo menu | pelo menu | não tem |
 
 - O zoom volta ao normal quando a Marina muda de lugar.
-
+- **Diagonais no controle de TV**, que só tem quatro setas: quem anda para a direita e aperta *baixo* desce em diagonal enquanto segura; soltou e apertou *baixo* outra vez, desce reto. A seta oposta sempre vira na hora.
+- No teclado vale a seta mais nova: apertar o lado oposto desfaz o anterior, então uma tecla que "ficou presa" (acontece em emuladores) nunca impede a Marina de virar.
 - Andando com teclas, uma **estrelinha** aparece sobre a pessoa ou a coisa que está ao alcance. Com toque ou mouse ela não aparece por aproximação.
 - Em menus, mapa, diálogos e desafios, as setas movem um **anel dourado**. O botão de voltar fecha, recusa ou abre o menu, conforme o momento.
 - Longe de qualquer estrelinha, o botão de interagir faz a Marina pensar no próximo passo.
@@ -57,13 +58,14 @@ nativo/compila.sh android                 # as dos aparelhos (arm64 e arm32)
 
 As bibliotecas prontas ficam em `nativo/bin/`, então quem só clona o projeto não precisa compilar nada. **Actions > Biblioteca de desenho** compila todas de uma vez, inclusive a do Mac.
 
-As únicas imagens guardadas são fotografias que o próprio jogo tira dos seus desenhos (`tools/photos/`): os retratos dos diálogos, os itens da mochila, as maquetes do mapa, a toalha do livro (`art/photos/`, `art/tex/`) e a folha única de onde saem os sinais, painéis e botões da interface. Para tirar de novo:
+As únicas imagens guardadas são fotografias que o próprio jogo tira dos seus desenhos (`tools/photos/`): os retratos dos diálogos, os itens da mochila, as maquetes do mapa, a toalha e as páginas do livro (`art/photos/`, `art/tex/`, `art/pages/`) e a folha única de onde saem os sinais, painéis e botões da interface. Para tirar de novo:
 
 ```bash
 # precisa de uma tela; num servidor, com xvfb-run na frente. Os .py usam numpy, OpenCV e Pillow
 godot --rendering-driver opengl3 --path . res://tools/photos/photos.tscn && python3 tools/photos/photos.py   # retratos, itens e maquetes
 godot --rendering-driver opengl3 --path . res://tools/photos/mesa.tscn && python3 tools/photos/mesa.py       # a toalha do livro
 godot --rendering-driver opengl3 --path . res://tools/photos/signs.tscn                                      # sinais, painéis e botões
+godot --rendering-driver opengl3 --path . res://tools/photos/paginas.tscn                                    # as páginas do livro e a logo da abertura
 ```
 
 ## Como ele se mantém leve
@@ -77,14 +79,16 @@ godot --rendering-driver opengl3 --path . res://tools/photos/signs.tscn         
 - **Só existe o que a câmera pode ver** (`nativo/src/celas.cpp`): como ela nunca gira, as costas das coisas paradas são descartadas quando o lugar abre. O resto vira células do tamanho da tela, e só as que a tela toca são desenhadas; vistas de longe, têm cortes mais leves.
 - As sombras do que está parado são tiradas e amaciadas uma vez por lugar. As do que se move usam malhas bem mais simples, só são amaciadas onde alguém pode mesmo fazer sombra (`Easel.hand.veil`) e vão numa figura só com as das nuvens.
 - **Quem se move é desenhado em outro núcleo do processador** (`nativo/src/mao.cpp`), enquanto o quadro anterior vai para a tela. Ninguém espera por ele: se atrasar, o gesto para por um quadro e o jogo não.
-- **O motor é compilado para o jogo** (`nativo/motor/`): o mesmo Godot, sem o que o jogo não usa e sem duas conversões de cor por ponto da tela. O GitHub compila uma vez e guarda; com o Godot oficial o jogo é igual, só um pouco mais pesado.
+- **Abre direto no livro**: a logo aparece já na tela de abertura do Android, as patinhas da gatinha mostram que algo está sendo preparado (`scripts/ui/veil.gd`, `loading_sign.gd`), e o livro abre com fotografias das páginas. O mundo, as histórias e os shaders são preparados depois, enquanto se olha o livro (`scripts/core/warm_up.gd`); num aparelho que aguenta, a página então ganha vida por cima da fotografia. Quem entra num capítulo antes disso espera com as patinhas.
+- **Atrás da pausa e do mapa ninguém se mexe** (`WorldView.rest`): o mundo vira uma fotografia desfocada, os personagens param, e a tela só é pintada de novo quando algo nela muda (`PaceManager.calm`). O livro faz o mesmo nos aparelhos em que as páginas são só fotografias.
+- **O motor é compilado para o jogo** (`nativo/motor/`): o mesmo Godot, com um remendo pequeno (`marina.patch`): sem duas conversões de cor por ponto da tela, com o som em duas faixas, cada programa da placa de vídeo compilado só quando é usado (eram 388, são uns 115), shaders lidos mais depressa e 18 MB a menos de tabelas. E só com o que o jogo usa: `perfil.py` lê os scripts, as cenas e o C++ e deixa de fora todas as outras classes. O GitHub compila uma vez e guarda; quando um script passa a usar uma classe nova, ele percebe e compila de novo. Com o Godot oficial o jogo é igual, só mais pesado.
 - Cada painel e cada botão é recortado da mesma imagem dos sinais (`scripts/ui/paper_box.gd`), e tudo fica numa folha só: uma tela cheia custa dois ou três desenhos.
 - Um shader só entra em cena depois de ter sido preparado atrás da abertura (`scripts/core/warm_up.gd`). Shader novo precisa entrar na lista de lá; a suíte de testes avisa se faltar.
 - Um shader declara só as imagens que consulta (`STILL`, `MOVES`, `SOFT`, `GRAIN`, `CELLS` em `shaders/toy/light.gdshaderinc`).
 
 ## A versão HTML
 
-[`html/index.html`](html/index.html) é o jogo inteiro numa página só (3 MB, sem nada para baixar depois): os cinco capítulos, o livro, os mapas, os desafios, as quatro línguas, toque, teclado e joystick. Basta abrir no navegador ou colocar em qualquer site.
+[`html/index.html`](html/index.html) é o jogo inteiro numa página só (3,4 MB, sem nada para baixar depois): os cinco capítulos, o livro, os mapas, os desafios, as quatro línguas, toque, teclado, joystick e **controle remoto de TV** (LG, Samsung e outras: setas, OK e Voltar, com as mesmas diagonais do aplicativo). Basta abrir no navegador ou colocar em qualquer site.
 
 Ela nasce de `html/fonte/`:
 
@@ -94,6 +98,7 @@ Ela nasce de `html/fonte/`:
 
 ```bash
 python3 html/fonte/build.py            # monta a página (Python 3 com fonttools e brotli; npm na primeira vez)
+python3 html/fonte/fotos.py            # só quando uma página do livro ou a toalha mudar: as fotografias da abertura (Pillow, playwright e Chrome)
 
 # só depois de mexer nas músicas ou nos músicos:
 python3 tools/musica/pagina.py         # empacota os sons e as tabelas
@@ -103,6 +108,10 @@ python3 tools/html/volume.py vila      # acerta volume e cor com a gravação (n
 ## De onde vem o som
 
 As músicas estão escritas como partituras em `tools/musica/partituras/` e são gravadas com os sons de `tools/musica/nostalgia.sf2`, que fica inteiro no repositório. O jogo só toca a gravação pronta (`audio/musicas/`) e notas soltas da mesma banda (`audio/notas.res`), sem gastar processador com síntese.
+
+- **Duas faixas no Android** (`audio_driver_track` em `nativo/motor/marina.patch`): a música vai mais de meio segundo adiantada, e nem um aparelho engasgado consegue interrompê-la; os efeitos e as notas dos desafios saem numa faixa curta, para responder ao dedo na hora. Se a faixa curta falha, ela mesma pede um pouco mais de folga.
+- **O reverb é uma sala leve** (`nativo/src/sala.cpp`): ecos com tempos de números primos, que nunca caem juntos e por isso soam aveludados. Custa um sétimo do reverb do Godot, e nada quando está em silêncio.
+- As músicas em que o tempo precisa ser exato (a natação e a dança das estátuas) ficam em `CLOSE`, em `scripts/audio/synth_audio.gd`, e saem pela faixa curta.
 
 ```bash
 tools/musica/gravar.sh             # grava tudo de novo

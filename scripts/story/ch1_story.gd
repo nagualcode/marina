@@ -1240,4 +1240,4 @@ func _homecoming() -> void:
 	var mins: int = maxi(1, int(roundf(GameState.play_time / 60.0)))
 	var choice: int = await hud.show_end_card(mins, GameState.egg_count(), GameState.TOTAL_EGGS)
 	if choice == 1:
-		get_tree().change_scene_to_file("res://scenes/title_screen.tscn")
+		hud.title_requested.emit()
