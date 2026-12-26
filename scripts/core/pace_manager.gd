@@ -182,6 +182,7 @@ func rest(seconds: float = 0.8) -> void:
 
 
 var _calm: Array[Node] = []
+var _again: float = 0.0                         ## seconds left of painting everything all the same
 
 ## nothing on this screen moves by itself (the pause card, the map): until everybody lets go, it is painted again only when
 ## something on it changes, and the device rests
@@ -189,9 +190,21 @@ func calm(who: Node, on: bool) -> void:
 	_calm.erase(who)
 	if on:
 		_calm.append(who)
-	if OS.low_processor_usage_mode == _calm.is_empty():
-		OS.low_processor_usage_mode = not _calm.is_empty()
+	_settle_down()
+
+
+func _settle_down() -> void:
+	var still: bool = not _calm.is_empty() and _again <= 0.0
+	if OS.low_processor_usage_mode != still:
+		OS.low_processor_usage_mode = still
 		rest(0.6)
+
+
+## back from another app: the system may have lost what was on the screen, so everything is painted again for a moment
+func _notification(what: int) -> void:
+	if not _calm.is_empty() and (what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN):
+		_again = 1.0
+		_settle_down()
 
 
 func _forget() -> void:
@@ -226,6 +239,9 @@ func _least() -> int:
 
 
 func _process(delta: float) -> void:
+	if _again > 0.0:
+		_again -= delta
+		_settle_down()
 	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless or OS.low_processor_usage_mode:
 		return
 	if _quiet > 0.0:

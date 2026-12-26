@@ -314,10 +314,12 @@ func _usability(w: WorldScene, gs: Node) -> void:
 	_assert(w._walk_path.is_empty(), "Nor does the one that comes right after it")
 	w.hud.open_menu()
 	await tree.process_frame
+	_assert(w.view.asleep and OS.low_processor_usage_mode and not w.marina.can_process() and not w.stage.can_process(), "Behind the pause card nobody moves, and the screen is only painted when it changes")
 	_touch(Vector2(6.0, 300.0), true)
 	_touch(Vector2(6.0, 300.0), false)
 	await tree.process_frame
 	_assert(not w.hud.is_modal_open() and w._walk_path.is_empty(), "A touch outside the menu closes it, and only that")
+	_assert(not w.view.asleep and not OS.low_processor_usage_mode and w.marina.can_process() and w.stage.can_process(), "Once it is closed everybody goes on")
 	await tree.create_timer(0.5).timeout
 	_touch(ground, true)
 	_touch(ground, false)
