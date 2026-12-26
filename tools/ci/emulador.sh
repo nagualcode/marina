@@ -6,6 +6,7 @@ apk="$1"
 pasta="${2:-capturas}"
 pacote=com.nagualcode.marina
 mkdir -p "$pasta"
+touch "$pasta/.gdignore"          # não são figuras do jogo
 adb install -r "$apk" || exit 1
 # sem o aviso de tela cheia do Android por cima do jogo
 adb shell settings put secure immersive_mode_confirmations confirmed

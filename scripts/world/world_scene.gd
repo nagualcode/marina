@@ -276,11 +276,13 @@ func _begin_play() -> void:
 	var start_entry: String = GameState.entry_key
 	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1") or GameState.has_flag("intro2") or GameState.has_flag("intro3") or GameState.has_flag("intro4") or GameState.has_flag("intro5")
 	var override_pos: Variant = GameState.player_pos if use_saved_pos else null
+	_transitioning = true             # nobody walks before the story begins
 	_build_place_contents(start_place, start_entry, override_pos)
 	SynthAudio.play_song(GameState.get_music_for_place(start_place))
 	await _unveil()
 	if not is_inside_tree():
 		return
+	_transitioning = false
 	if GameState.chapter == 2:
 		if not GameState.has_flag("intro2") and start_place == "cratera":
 			story2.play_opening()
