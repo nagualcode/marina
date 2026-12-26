@@ -1,7 +1,5 @@
 // ===== Marina — the basics: the grid seen at a slant, colours, small helpers, the grounds of each place =====
 const TAU=Math.PI*2, WHITE='#fffdf8', INK='#5b3b44';
-// a television: nobody touches it, its remote control has four arrows, and it has less strength than a telephone
-const TV=/\bTV\b|SmartTV|SMART-TV|HbbTV|Web0S|webOS\.TV|NetCast|VIDAA|BRAVIA|GoogleTV|AppleTV|CrKey|Viera|Roku|\bAFT[A-Z0-9]+\b/i.test(navigator.userAgent);
 const HW=32, HH=20, ZH=22, ER=HH/HW, ZK0=ZH/Math.sqrt(2048-800);   // ZK0: from the old measure of height to tiles
 const P2=(x,y,z)=>[(x-y)*HW,(x+y)*HH-(z||0)*ZH];
 const RGB=c=>{ if(Array.isArray(c)) return c; const n=parseInt(c.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; };
