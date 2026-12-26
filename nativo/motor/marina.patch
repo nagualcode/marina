@@ -1,0 +1,1677 @@
+diff --git a/core/object/gdtype.cpp b/core/object/gdtype.cpp
+index 3e4c9cb..b7261cc 100644
+--- a/core/object/gdtype.cpp
++++ b/core/object/gdtype.cpp
+@@ -32,6 +32,7 @@
+ 
+ #include "core/object/method_bind.h"
+ #include "core/os/memory.h"
++#include "core/os/mutex.h"
+ #include "core/os/thread.h"
+ 
+ static_assert(std::is_same_v<Thread::ID, uint64_t>);
+@@ -83,13 +84,26 @@ void GDType::initialize() {
+ 			// parts in _bind_methods, which is called on registration.
+ 			super_type->init_state = InitState::FINALIZED;
+ 		}
+-
+-		_members = super_type->_members;
+ 	}
+ 
+ 	init_state = InitState::MUTABLE;
+ }
+ 
++void GDType::_gather_members() const {
++	static Mutex gather_mutex; // (recursive: the parents come first)
++	MutexLock lock(gather_mutex);
++	if (_members_gathered.is_set()) {
++		return;
++	}
++	if (super_type) {
++		_members = super_type->members();
++	}
++	for (const KeyValue<StringName, Member> &kv : _self_members) {
++		_members.insert(kv.key, kv.value);
++	}
++	_members_gathered.set();
++}
++
+ void GDType::clear_held_objects() {
+ 	for (const KeyValue<StringName, Member> &kv : _self_members) {
+ 		if (kv.value.type == Member::Type::METHOD) {
+@@ -106,7 +120,7 @@ void GDType::clear_held_objects() {
+ void GDType::bind_integer_constant(const StringName &p_enum, const StringName &p_name, int64_t p_constant, bool p_is_bitfield) {
+ 	ERR_FAIL_COND(Thread::get_caller_id() != owning_thread_id);
+ 	ERR_FAIL_COND(init_state != InitState::MUTABLE);
+-	ERR_FAIL_COND_MSG(_members.has(p_name), vformat("Object '%s' already has member '%s'.", get_name(), p_name));
++	ERR_FAIL_COND_MSG(_find_member(p_name), vformat("Object '%s' already has member '%s'.", get_name(), p_name));
+ 
+ 	EnumInfo *enum_info = nullptr;
+ 
+@@ -117,7 +131,7 @@ void GDType::bind_integer_constant(const StringName &p_enum, const StringName &p
+ 		}
+ 
+ 		const Member *enum_member = _self_members.getptr(enum_name);
+-		ERR_FAIL_COND_MSG(!enum_member && _members.has(enum_name), vformat("Cannot bind integer constant '%s' to enum '%s' from class '%s' because the enum belongs to a parent class.", p_name, enum_name, get_name()));
++		ERR_FAIL_COND_MSG(!enum_member && _find_member(enum_name), vformat("Cannot bind integer constant '%s' to enum '%s' from class '%s' because the enum belongs to a parent class.", p_name, enum_name, get_name()));
+ 		ERR_FAIL_COND_MSG(enum_member && enum_member->type != Member::Type::ENUM, vformat("Object '%s' already has member '%s'.", get_name(), enum_name));
+ 
+ 		if (enum_member) {
+@@ -129,14 +143,12 @@ void GDType::bind_integer_constant(const StringName &p_enum, const StringName &p
+ 			enum_info->name = enum_name;
+ 			enum_info->is_bitfield = p_is_bitfield;
+ 			enum_info->values.insert(p_name, p_constant);
+-			_self_members.insert(enum_name, Member::create_enum(enum_info));
+-			_members.insert(enum_name, Member::create_enum(enum_info));
++			_add_member(enum_name, Member::create_enum(enum_info));
+ 		}
+ 	}
+ 
+ 	Member::IntegerConstant entry{ p_constant, enum_info };
+-	_members.insert(p_name, Member::create_integer_constant(entry));
+-	_self_members.insert(p_name, Member::create_integer_constant(entry));
++	_add_member(p_name, Member::create_integer_constant(entry));
+ }
+ 
+ void GDType::bind_integer_constant_raw(const char *p_enum_qualified_name, const char *p_name, int64_t p_constant, bool p_is_bitfield) {
+@@ -158,19 +170,18 @@ void GDType::add_signal(MethodInfo p_signal) {
+ 	ERR_FAIL_COND(init_state != InitState::MUTABLE);
+ 
+ 	const StringName signal_name(p_signal.name);
+-	ERR_FAIL_COND_MSG(_members.has(signal_name), vformat("Object '%s' already has member '%s'.", get_name(), signal_name));
++	ERR_FAIL_COND_MSG(_find_member(signal_name), vformat("Object '%s' already has member '%s'.", get_name(), signal_name));
+ 
+ 	const MethodInfo *ptr = memnew(MethodInfo(std::move(p_signal)));
+ 
+-	_members.insert(ptr->name, Member::create_signal(ptr));
+-	_self_members.insert(ptr->name, Member::create_signal(ptr));
++	_add_member(ptr->name, Member::create_signal(ptr));
+ }
+ 
+ bool GDType::bind_method(MethodBind *p_method, bool p_take_ownership) {
+ 	ERR_FAIL_COND_V(Thread::get_caller_id() != owning_thread_id, false);
+ 	ERR_FAIL_COND_V(init_state != InitState::MUTABLE, false);
+ 
+-	if (_members.has(p_method->get_name())) {
++	if (_find_member(p_method->get_name())) {
+ 		ERR_PRINT(vformat("Object '%s' already has member '%s'.", get_name(), p_method->get_name()));
+ 		if (p_take_ownership) {
+ 			memdelete(p_method);
+@@ -181,8 +192,7 @@ bool GDType::bind_method(MethodBind *p_method, bool p_take_ownership) {
+ 	if (p_take_ownership) {
+ 		owned_method_map.push_back(p_method);
+ 	}
+-	_members.insert(p_method->get_name(), Member::create_method(p_method));
+-	_self_members.insert(p_method->get_name(), Member::create_method(p_method));
++	_add_member(p_method->get_name(), Member::create_method(p_method));
+ 
+ 	return true;
+ }
+@@ -214,11 +224,11 @@ void GDType::add_property(const PropertyInfo &p_pinfo, const StringName &p_sette
+ 	ERR_FAIL_COND(Thread::get_caller_id() != owning_thread_id);
+ 	ERR_FAIL_COND(init_state != InitState::MUTABLE);
+ 
+-	ERR_FAIL_COND_MSG(_members.has(p_pinfo.name), vformat("Object '%s' already has member '%s'.", get_name(), p_pinfo.name));
++	ERR_FAIL_COND_MSG(_find_member(p_pinfo.name), vformat("Object '%s' already has member '%s'.", get_name(), p_pinfo.name));
+ 
+ 	const MethodBind *mb_set = nullptr;
+ 	if (p_setter) {
+-		const Member *set_member = _members.getptr(p_setter);
++		const Member *set_member = _find_member(p_setter);
+ 
+ 		ERR_FAIL_COND_MSG(!set_member || set_member->type != Member::Type::METHOD, vformat("Invalid setter '%s::%s' for property '%s'.", get_name(), p_setter, p_pinfo.name));
+ 
+@@ -230,7 +240,7 @@ void GDType::add_property(const PropertyInfo &p_pinfo, const StringName &p_sette
+ 
+ 	const MethodBind *mb_get = nullptr;
+ 	if (p_getter) {
+-		const Member *get_member = _members.getptr(p_getter);
++		const Member *get_member = _find_member(p_getter);
+ 
+ 		ERR_FAIL_COND_MSG(!get_member || get_member->type != Member::Type::METHOD, vformat("Invalid getter '%s::%s' for property '%s'.", get_name(), p_getter, p_pinfo.name));
+ 
+@@ -248,8 +258,7 @@ void GDType::add_property(const PropertyInfo &p_pinfo, const StringName &p_sette
+ 	psg.getter = mb_get;
+ 	psg.index = p_index;
+ 
+-	_members.insert(p_pinfo.name, Member::create_property(psg));
+-	_self_members.insert(p_pinfo.name, Member::create_property(psg));
++	_add_member(p_pinfo.name, Member::create_property(psg));
+ 	ordered_self_properties.push_back(info);
+ }
+ 
+diff --git a/core/object/gdtype.h b/core/object/gdtype.h
+index a35341a..635be2d 100644
+--- a/core/object/gdtype.h
++++ b/core/object/gdtype.h
+@@ -33,6 +33,7 @@
+ #include "core/object/method_info.h"
+ #include "core/string/string_name.h"
+ #include "core/templates/a_hash_map.h"
++#include "core/templates/safe_refcount.h"
+ #include "core/templates/vector.h"
+ 
+ class MethodBind;
+@@ -122,6 +123,7 @@ public:
+ protected:
+ 	const GDType *super_type;
+ 	mutable InitState init_state = InitState::UNINITIALIZED;
++	mutable SafeFlag _members_gathered;
+ 	uint64_t owning_thread_id = 0;
+ 
+ 	StringName name;
+@@ -136,8 +138,27 @@ protected:
+ 	AHashMap<StringName, LocalVector<MethodBind *>> self_compatibility_method_map;
+ 
+ 	/// Contains all members that can be obtained or set with dot notation (`object.member`).
+-	AHashMap<StringName, Member> _members;
++	/// This one also has those of every parent, and is gathered the first time somebody asks for it:
++	/// most classes of the engine are never asked, and a copy for each one takes many megabytes.
++	mutable AHashMap<StringName, Member> _members;
+ 	AHashMap<StringName, Member> _self_members;
++	void _gather_members() const;
++
++	const Member *_find_member(const StringName &p_name) const {
++		for (const GDType *type = this; type; type = type->super_type) {
++			const Member *member = type->_self_members.getptr(p_name);
++			if (member) {
++				return member;
++			}
++		}
++		return nullptr;
++	}
++	void _add_member(const StringName &p_name, const Member &p_member) {
++		_self_members.insert(p_name, p_member);
++		if (_members_gathered.is_set()) {
++			_members.insert(p_name, p_member);
++		}
++	}
+ 	LocalVector<const PropertyInfo *> ordered_self_properties;
+ 
+ public:
+@@ -179,6 +200,14 @@ public:
+ 	const LocalVector<const PropertyInfo *> &get_ordered_self_properties() const { return ordered_self_properties; }
+ 
+ 	// Access
+-	const AHashMap<StringName, Member> &members(bool p_no_inheritance = false) const { return p_no_inheritance ? _self_members : _members; }
++	const AHashMap<StringName, Member> &members(bool p_no_inheritance = false) const {
++		if (p_no_inheritance || !super_type) {
++			return _self_members;
++		}
++		if (unlikely(!_members_gathered.is_set())) {
++			_gather_members();
++		}
++		return _members;
++	}
+ 	const EnumInfo *get_integer_constant_enum(const StringName &p_name, bool p_no_inheritance = false) const;
+ };
+diff --git a/core/os/os.cpp b/core/os/os.cpp
+index fabf934..b34eb27 100644
+--- a/core/os/os.cpp
++++ b/core/os/os.cpp
+@@ -472,6 +472,10 @@ bool OS::has_feature(const String &p_feature) {
+ 		return true;
+ 	}
+ 
++	if (p_feature == "marina") { // this engine was built for the game (see nativo/motor)
++		return true;
++	}
++
+ 	if (p_feature == "movie") {
+ 		return _writing_movie;
+ 	}
+diff --git a/drivers/gles3/rasterizer_gles3.cpp b/drivers/gles3/rasterizer_gles3.cpp
+index 7f3650b..4467378 100644
+--- a/drivers/gles3/rasterizer_gles3.cpp
++++ b/drivers/gles3/rasterizer_gles3.cpp
+@@ -120,6 +120,7 @@ void RasterizerGLES3::begin_frame(double frame_step) {
+ void RasterizerGLES3::end_frame(bool p_swap_buffers) {
+ 	GLES3::Utilities *utils = GLES3::Utilities::get_singleton();
+ 	utils->capture_timestamps_end();
++	ShaderGLES3::save_new_programs();
+ }
+ 
+ void RasterizerGLES3::gl_end_frame(bool p_swap_buffers) {
+diff --git a/drivers/gles3/rasterizer_scene_gles3.cpp b/drivers/gles3/rasterizer_scene_gles3.cpp
+index 1f6c574..ff6874d 100644
+--- a/drivers/gles3/rasterizer_scene_gles3.cpp
++++ b/drivers/gles3/rasterizer_scene_gles3.cpp
+@@ -3013,6 +3013,14 @@ void RasterizerSceneGLES3::render_scene(const Ref<RenderSceneBuffers> &p_render_
+ 		}
+ 	}
+ 
++#if defined(ANDROID_ENABLED) || defined(IOS_ENABLED)
++	// Nobody looks at the depth again: it does not have to leave the tiles.
++	if (!is_reflection_probe && rb.is_valid() && rb->get_internal_fbo() == 0 && !rb->get_msaa_needs_resolve() && !scene_state.used_depth_texture) {
++		const GLenum gone = GL_DEPTH_STENCIL_ATTACHMENT;
++		glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &gone);
++	}
++#endif
++
+ 	// Reset stuff that may trip up the next process.
+ 	scene_state.reset_gl_state();
+ 	glUseProgram(0);
+diff --git a/drivers/gles3/shader_gles3.cpp b/drivers/gles3/shader_gles3.cpp
+index 968cd15..036c287 100644
+--- a/drivers/gles3/shader_gles3.cpp
++++ b/drivers/gles3/shader_gles3.cpp
+@@ -322,105 +322,25 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
+ 	spec.ok = false;
+ 	GLint status;
+ 
+-	//vertex stage
+-	{
++	// Both stages are handed over before asking how they went, so that the driver may work on them at the same time.
++	const GLenum stage_enums[STAGE_TYPE_MAX] = { GL_VERTEX_SHADER, GL_FRAGMENT_SHADER };
++	const char *stage_names[STAGE_TYPE_MAX] = { "Vertex", "Fragment" };
++	GLuint *stage_ids[STAGE_TYPE_MAX] = { &spec.vert_id, &spec.frag_id };
++	String stage_codes[STAGE_TYPE_MAX];
++	for (int i = 0; i < STAGE_TYPE_MAX; i++) {
+ 		StringBuilder builder;
+-		_build_variant_code(builder, p_variant, p_version, STAGE_TYPE_VERTEX, p_specialization);
++		_build_variant_code(builder, p_variant, p_version, StageType(i), p_specialization);
++		stage_codes[i] = builder.as_string();
+ 
+-		spec.vert_id = glCreateShader(GL_VERTEX_SHADER);
+-		String builder_string = builder.as_string();
+-		CharString cs = builder_string.utf8();
++		CharString cs = stage_codes[i].utf8();
+ 		const char *cstr = cs.ptr();
+ 		GLint cstr_len = cs.length();
+-		glShaderSource(spec.vert_id, 1, &cstr, &cstr_len);
+-		glCompileShader(spec.vert_id);
+-
+-		glGetShaderiv(spec.vert_id, GL_COMPILE_STATUS, &status);
+-		if (status == GL_FALSE) {
+-			GLsizei iloglen;
+-			glGetShaderiv(spec.vert_id, GL_INFO_LOG_LENGTH, &iloglen);
+-
+-			if (iloglen < 0) {
+-				glDeleteShader(spec.vert_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-
+-				ERR_PRINT("No OpenGL vertex shader compiler log.");
+-			} else {
+-				if (iloglen == 0) {
+-					iloglen = 4096; // buggy driver (Adreno 220+)
+-				}
+-
+-				char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
+-				glGetShaderInfoLog(spec.vert_id, iloglen, &iloglen, ilogmem);
+-
+-				String err_string = name + ": Vertex shader compilation failed:\n";
+-
+-				err_string += ilogmem;
+-
+-				_display_error_with_code(err_string, builder_string);
+-
+-				Memory::free_static(ilogmem);
+-				glDeleteShader(spec.vert_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-			}
+-
+-			ERR_FAIL();
+-		}
++		*stage_ids[i] = glCreateShader(stage_enums[i]);
++		glShaderSource(*stage_ids[i], 1, &cstr, &cstr_len);
++		glCompileShader(*stage_ids[i]);
++		glAttachShader(spec.id, *stage_ids[i]);
+ 	}
+ 
+-	//fragment stage
+-	{
+-		StringBuilder builder;
+-		_build_variant_code(builder, p_variant, p_version, STAGE_TYPE_FRAGMENT, p_specialization);
+-
+-		spec.frag_id = glCreateShader(GL_FRAGMENT_SHADER);
+-		String builder_string = builder.as_string();
+-		CharString cs = builder_string.utf8();
+-		const char *cstr = cs.ptr();
+-		GLint cstr_len = cs.length();
+-		glShaderSource(spec.frag_id, 1, &cstr, &cstr_len);
+-		glCompileShader(spec.frag_id);
+-
+-		glGetShaderiv(spec.frag_id, GL_COMPILE_STATUS, &status);
+-		if (status == GL_FALSE) {
+-			GLsizei iloglen;
+-			glGetShaderiv(spec.frag_id, GL_INFO_LOG_LENGTH, &iloglen);
+-
+-			if (iloglen < 0) {
+-				glDeleteShader(spec.frag_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-
+-				ERR_PRINT("No OpenGL fragment shader compiler log.");
+-			} else {
+-				if (iloglen == 0) {
+-					iloglen = 4096; // buggy driver (Adreno 220+)
+-				}
+-
+-				char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
+-				glGetShaderInfoLog(spec.frag_id, iloglen, &iloglen, ilogmem);
+-
+-				String err_string = name + ": Fragment shader compilation failed:\n";
+-
+-				err_string += ilogmem;
+-
+-				_display_error_with_code(err_string, builder_string);
+-
+-				Memory::free_static(ilogmem);
+-				glDeleteShader(spec.frag_id);
+-				glDeleteProgram(spec.id);
+-				spec.id = 0;
+-			}
+-
+-			ERR_FAIL();
+-		}
+-	}
+-
+-	glAttachShader(spec.id, spec.frag_id);
+-	glAttachShader(spec.id, spec.vert_id);
+-
+ 	// If feedback exists, set it up.
+ 
+ 	if (feedback_count) {
+@@ -441,42 +361,52 @@ void ShaderGLES3::_compile_specialization(Version::Specialization &spec, uint32_
+ 
+ 	glGetProgramiv(spec.id, GL_LINK_STATUS, &status);
+ 	if (status == GL_FALSE) {
+-		GLsizei iloglen;
+-		glGetProgramiv(spec.id, GL_INFO_LOG_LENGTH, &iloglen);
+-
+-		if (iloglen < 0) {
+-			glDeleteShader(spec.frag_id);
+-			glDeleteShader(spec.vert_id);
+-			glDeleteProgram(spec.id);
+-			spec.id = 0;
+-
+-			ERR_PRINT("No OpenGL program link log. Something is wrong.");
+-			ERR_FAIL();
++		bool compiled = true;
++		for (int i = 0; i < STAGE_TYPE_MAX; i++) {
++			glGetShaderiv(*stage_ids[i], GL_COMPILE_STATUS, &status);
++			if (status != GL_FALSE) {
++				continue;
++			}
++			compiled = false;
++			GLsizei iloglen = 0;
++			glGetShaderiv(*stage_ids[i], GL_INFO_LOG_LENGTH, &iloglen);
++			if (iloglen <= 0) {
++				iloglen = 4096; // buggy driver (Adreno 220+)
++			}
++			char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
++			glGetShaderInfoLog(*stage_ids[i], iloglen, &iloglen, ilogmem);
++			_display_error_with_code(name + ": " + stage_names[i] + " shader compilation failed:\n" + ilogmem, stage_codes[i]);
++			Memory::free_static(ilogmem);
+ 		}
+-
+-		if (iloglen == 0) {
+-			iloglen = 4096; // buggy driver (Adreno 220+)
++		if (compiled) {
++			GLsizei iloglen = 0;
++			glGetProgramiv(spec.id, GL_INFO_LOG_LENGTH, &iloglen);
++			if (iloglen <= 0) {
++				iloglen = 4096; // buggy driver (Adreno 220+)
++			}
++			char *ilogmem = (char *)Memory::alloc_static_zeroed(iloglen + 1);
++			glGetProgramInfoLog(spec.id, iloglen, &iloglen, ilogmem);
++			_display_error_with_code(name + ": Program linking failed:\n" + ilogmem, String());
++			Memory::free_static(ilogmem);
+ 		}
+ 
+-		char *ilogmem = (char *)Memory::alloc_static(iloglen + 1);
+-		ilogmem[iloglen] = '\0';
+-		glGetProgramInfoLog(spec.id, iloglen, &iloglen, ilogmem);
+-
+-		String err_string = name + ": Program linking failed:\n";
+-
+-		err_string += ilogmem;
+-
+-		_display_error_with_code(err_string, String());
+-
+-		Memory::free_static(ilogmem);
+ 		glDeleteShader(spec.frag_id);
+ 		glDeleteShader(spec.vert_id);
+ 		glDeleteProgram(spec.id);
++		spec.vert_id = 0;
++		spec.frag_id = 0;
+ 		spec.id = 0;
+ 
+ 		ERR_FAIL();
+ 	}
+ 
++	// The program is ready: the texts it came from, and what the driver made of them on the way, may leave the memory.
++	for (int i = 0; i < STAGE_TYPE_MAX; i++) {
++		glDetachShader(spec.id, *stage_ids[i]);
++		glDeleteShader(*stage_ids[i]);
++		*stage_ids[i] = 0;
++	}
++
+ 	_get_uniform_locations(spec, p_version);
+ 
+ 	spec.ok = true;
+@@ -554,7 +484,7 @@ String ShaderGLES3::_version_get_sha1(Version *p_version) const {
+ 
+ #ifndef WEB_ENABLED // not supported in webgl
+ static const char *shader_file_header = "GLSC";
+-static const uint32_t cache_file_version = 3;
++static const uint32_t cache_file_version = 103; // (only the programs that are used)
+ #endif
+ 
+ bool ShaderGLES3::_load_from_cache(Version *p_version) {
+@@ -719,16 +649,35 @@ void ShaderGLES3::_initialize_version(Version *p_version) {
+ 	if (use_cache && _load_from_cache(p_version)) {
+ 		return;
+ 	}
++	// Each program is compiled when something is painted with it (_version_bind_shader). Most variants never are,
++	// and those that are almost always need another specialization.
+ 	p_version->variants.reserve(variant_count);
+ 	for (int i = 0; i < variant_count; i++) {
+ 		p_version->variants.push_back(AHashMap<uint64_t, Version::Specialization>());
+-		Version::Specialization spec;
+-		_compile_specialization(spec, i, p_version, specialization_default_mask);
+-		p_version->variants[i].insert(specialization_default_mask, spec);
+ 	}
+-	if (use_cache) {
+-		_save_to_cache(p_version);
++}
++
++LocalVector<Pair<ShaderGLES3 *, RID>> ShaderGLES3::versions_to_save;
++
++void ShaderGLES3::_save_later(RID p_version) {
++	if (!shader_cache_dir_valid || (feedback_count > 0 && GLES3::Config::get_singleton()->disable_transform_feedback_shader_cache)) {
++		return;
++	}
++	const Pair<ShaderGLES3 *, RID> which(this, p_version);
++	if (!versions_to_save.has(which)) {
++		versions_to_save.push_back(which);
++	}
++}
++
++// Once for each version, after the picture where its new programs were made.
++void ShaderGLES3::save_new_programs() {
++	for (const Pair<ShaderGLES3 *, RID> &E : versions_to_save) {
++		Version *version = E.first->version_owner.get_or_null(E.second);
++		if (version && !version->variants.is_empty()) {
++			E.first->_save_to_cache(version);
++		}
+ 	}
++	versions_to_save.clear();
+ }
+ 
+ void ShaderGLES3::version_set_code(RID p_version, const HashMap<String, String> &p_code, const String &p_uniforms, const String &p_vertex_globals, const String &p_fragment_globals, const Vector<String> &p_custom_defines, const LocalVector<ShaderGLES3::TextureUniformData> &p_texture_uniforms, bool p_initialize) {
+diff --git a/drivers/gles3/shader_gles3.h b/drivers/gles3/shader_gles3.h
+index d7155a7..d31df04 100644
+--- a/drivers/gles3/shader_gles3.h
++++ b/drivers/gles3/shader_gles3.h
+@@ -35,6 +35,7 @@
+ #include "core/templates/a_hash_map.h"
+ #include "core/templates/hash_map.h"
+ #include "core/templates/local_vector.h"
++#include "core/templates/pair.h"
+ #include "core/templates/rid_owner.h"
+ #include "servers/rendering/rendering_server_types.h"
+ 
+@@ -76,7 +77,7 @@ private:
+ 
+ 	// A version is a high-level construct which is a combination of built-in and user-defined shader code, Each user-created Shader makes one version
+ 	// Variants use #ifdefs to toggle behavior on and off to change behavior of the shader
+-	// All variants are compiled each time a new version is created
++	// A variant is compiled the first time it is used
+ 	// Specializations use #ifdefs to toggle behavior on and off for performance, on supporting hardware, they will compile a version with everything enabled, and then compile more copies to improve performance
+ 	// Use specializations to enable and disabled advanced features, use variants to toggle behavior when different data may be used (e.g. using a samplerArray vs a sampler, or doing a depth prepass vs a color pass)
+ 	struct Version {
+@@ -159,6 +160,9 @@ private:
+ 	bool _load_from_cache(Version *p_version);
+ 	void _save_to_cache(Version *p_version);
+ 
++	static LocalVector<Pair<ShaderGLES3 *, RID>> versions_to_save;
++	void _save_later(RID p_version);
++
+ 	const char **uniform_names = nullptr;
+ 	int uniform_count = 0;
+ 	const UBOPair *ubo_pairs = nullptr;
+@@ -204,9 +208,7 @@ protected:
+ 				_compile_specialization(s, p_variant, version, p_specialization);
+ 				version->variants[p_variant].insert(p_specialization, s);
+ 				spec = version->variants[p_variant].getptr(p_specialization);
+-				if (shader_cache_dir_valid) {
+-					_save_to_cache(version);
+-				}
++				_save_later(p_version);
+ 			}
+ 		} else if (spec->build_queued) {
+ 			// Still queued, wait
+@@ -245,6 +247,8 @@ public:
+ 
+ 	bool version_free(RID p_version);
+ 
++	static void save_new_programs();
++
+ 	static void set_shader_cache_dir(const String &p_dir);
+ 	static void set_shader_cache_save_compressed(bool p_enable);
+ 	static void set_shader_cache_save_compressed_zstd(bool p_enable);
+diff --git a/drivers/gles3/shaders/scene.glsl b/drivers/gles3/shaders/scene.glsl
+index d47da57..6d29f8b 100644
+--- a/drivers/gles3/shaders/scene.glsl
++++ b/drivers/gles3/shaders/scene.glsl
+@@ -1017,6 +1017,11 @@ void main() {
+ /* clang-format off */
+ #[fragment]
+ 
++// An unshaded material that also says ambient_light_disabled hands over the colour of the screen itself: nothing is converted.
++#if defined(MODE_UNSHADED) && defined(AMBIENT_LIGHT_DISABLED)
++#define MARINA_RAW
++#endif
++
+ // Default to SPECULAR_SCHLICK_GGX.
+ #if !defined(SPECULAR_DISABLED) && !defined(SPECULAR_SCHLICK_GGX) && !defined(SPECULAR_TOON)
+ #define SPECULAR_SCHLICK_GGX
+@@ -2463,8 +2468,10 @@ void main() {
+ #endif // !FOG_DISABLED
+ 
+ 	// Convert colors to linear
++#ifndef MARINA_RAW
+ 	albedo = srgb_to_linear(albedo);
+ 	emission = srgb_to_linear(emission);
++#endif
+ 
+ #ifdef USE_DECALS
+ 
+@@ -2996,12 +3003,14 @@ void main() {
+ 	frag_color.rgb = mix(frag_color.rgb, fog.rgb, fog.a);
+ #endif // !FOG_DISABLED
+ 
++#ifndef MARINA_RAW
+ 	// Tonemap before writing as we are writing to an sRGB framebuffer
+ 	frag_color.rgb *= exposure;
+ #ifdef APPLY_TONEMAPPING
+ 	frag_color.rgb = apply_tonemapping(frag_color.rgb);
+ #endif
+ 	frag_color.rgb = linear_to_srgb(frag_color.rgb);
++#endif // !MARINA_RAW
+ 
+ #else // !BASE_PASS
+ 	frag_color = vec4(0.0, 0.0, 0.0, alpha);
+@@ -3279,7 +3288,7 @@ void main() {
+ 	frag_color.rgb += additive_light_color;
+ #endif // USE_ADDITIVE_LIGHTING
+ 
+-#ifndef BLEND_MUL
++#if !defined(BLEND_MUL) && !defined(MARINA_RAW)
+ 	// Multiply blending reads a destination that is already scaled by luminance_multiplier
+ 	frag_color.rgb *= scene_data_block.data.luminance_multiplier;
+ #endif // !BLEND_MUL
+diff --git a/platform/android/SCsub b/platform/android/SCsub
+index 68521fa..be8f90d 100644
+--- a/platform/android/SCsub
++++ b/platform/android/SCsub
+@@ -16,6 +16,7 @@ android_files = [
+     "file_access_android.cpp",
+     "file_access_filesystem_jandroid.cpp",
+     "audio_driver_opensl.cpp",
++    "audio_driver_track.cpp",
+     "dir_access_jandroid.cpp",
+     "tts_android.cpp",
+     "thread_jandroid.cpp",
+diff --git a/platform/android/audio_driver_track.cpp b/platform/android/audio_driver_track.cpp
+new file mode 100644
+index 0000000..14a16d6
+--- /dev/null
++++ b/platform/android/audio_driver_track.cpp
+@@ -0,0 +1,384 @@
++/**************************************************************************/
++/*  audio_driver_track.cpp                                                */
++/**************************************************************************/
++/*                         This file is part of:                          */
++/*                             GODOT ENGINE                               */
++/*                        https://godotengine.org                         */
++/**************************************************************************/
++/* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
++/* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
++/*                                                                        */
++/* Permission is hereby granted, free of charge, to any person obtaining  */
++/* a copy of this software and associated documentation files (the        */
++/* "Software"), to deal in the Software without restriction, including    */
++/* without limitation the rights to use, copy, modify, merge, publish,    */
++/* distribute, sublicense, and/or sell copies of the Software, and to     */
++/* permit persons to whom the Software is furnished to do so, subject to  */
++/* the following conditions:                                              */
++/*                                                                        */
++/* The above copyright notice and this permission notice shall be         */
++/* included in all copies or substantial portions of the Software.        */
++/*                                                                        */
++/* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,        */
++/* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF     */
++/* MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. */
++/* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
++/* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
++/* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
++/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
++/**************************************************************************/
++
++#include "audio_driver_track.h"
++
++#include "thread_jandroid.h"
++
++#include "core/math/math_funcs.h"
++#include "core/os/os.h"
++#include "core/string/print_string.h"
++
++#include <sys/resource.h>
++#include <time.h>
++#include <unistd.h>
++
++// android.media.AudioTrack
++static const int STREAM_MUSIC = 3;
++static const int CHANNEL_OUT_STEREO = 12;
++static const int ENCODING_PCM_16BIT = 2;
++static const int MODE_STREAM = 1;
++static const int STATE_INITIALIZED = 1;
++static const int WRITE_BLOCKING = 0;
++static const int WRITE_NON_BLOCKING = 1;
++
++static bool failed(JNIEnv *p_env) {
++	if (!p_env->ExceptionCheck()) {
++		return false;
++	}
++	p_env->ExceptionClear();
++	return true;
++}
++
++static int64_t nano() {
++	timespec t;
++	clock_gettime(CLOCK_MONOTONIC, &t);
++	return int64_t(t.tv_sec) * 1000000000 + t.tv_nsec;
++}
++
++bool AudioDriverTrack::_find(JNIEnv *p_env) {
++	jclass c = p_env->FindClass("android/media/AudioTrack");
++	if (failed(p_env) || !c) {
++		return false;
++	}
++	track_class = (jclass)p_env->NewGlobalRef(c);
++	p_env->DeleteLocalRef(c);
++
++	struct {
++		jmethodID *to;
++		const char *name;
++		const char *how;
++	} methods[] = {
++		{ &m_new, "<init>", "(IIIIII)V" },
++		{ &m_state, "getState", "()I" },
++		{ &m_play, "play", "()V" },
++		{ &m_pause, "pause", "()V" },
++		{ &m_release, "release", "()V" },
++		{ &m_write, "write", "([SIII)I" },
++		{ &m_volume, "setVolume", "(F)I" },
++		{ &m_depth, "setBufferSizeInFrames", "(I)I" },
++		{ &m_dry, "getUnderrunCount", "()I" },
++		{ &m_head, "getPlaybackHeadPosition", "()I" },
++		{ &m_stamp, "getTimestamp", "(Landroid/media/AudioTimestamp;)Z" },
++	};
++	for (auto &m : methods) {
++		*m.to = p_env->GetMethodID(track_class, m.name, m.how);
++		if (failed(p_env) || !*m.to) {
++			return false;
++		}
++	}
++	m_least = p_env->GetStaticMethodID(track_class, "getMinBufferSize", "(III)I");
++	if (failed(p_env) || !m_least) {
++		return false;
++	}
++
++	jclass s = p_env->FindClass("android/media/AudioTimestamp");
++	if (failed(p_env) || !s) {
++		return false;
++	}
++	f_frame = p_env->GetFieldID(s, "framePosition", "J");
++	f_nano = p_env->GetFieldID(s, "nanoTime", "J");
++	jmethodID s_new = p_env->GetMethodID(s, "<init>", "()V");
++	if (failed(p_env)) {
++		return false;
++	}
++	jobject one = p_env->NewObject(s, s_new);
++	if (failed(p_env) || !one) {
++		return false;
++	}
++	stamp = p_env->NewGlobalRef(one);
++	p_env->DeleteLocalRef(one);
++	p_env->DeleteLocalRef(s);
++	return true;
++}
++
++bool AudioDriverTrack::_open(JNIEnv *p_env, Lane &r_lane) {
++	jobject t = p_env->NewObject(track_class, m_new, STREAM_MUSIC, RATE, CHANNEL_OUT_STEREO, ENCODING_PCM_16BIT, r_lane.most * 4, MODE_STREAM);
++	if (failed(p_env) || !t) {
++		return false;
++	}
++	bool good = p_env->CallIntMethod(t, m_state) == STATE_INITIALIZED && !failed(p_env);
++	if (good) {
++		r_lane.track = p_env->NewGlobalRef(t);
++		r_lane.given = 0;
++		r_lane.dry = 0;
++		r_lane.volume = -1.0f;
++		p_env->CallIntMethod(r_lane.track, m_depth, r_lane.depth);
++		failed(p_env);
++	}
++	p_env->DeleteLocalRef(t);
++	return good;
++}
++
++void AudioDriverTrack::_close(JNIEnv *p_env, Lane &r_lane) {
++	if (r_lane.track) {
++		p_env->CallVoidMethod(r_lane.track, m_release);
++		failed(p_env);
++		p_env->DeleteGlobalRef(r_lane.track);
++		r_lane.track = nullptr;
++	}
++}
++
++Error AudioDriverTrack::init() {
++	JNIEnv *env = get_jni_env();
++	ERR_FAIL_NULL_V(env, ERR_UNAVAILABLE);
++	if (!_find(env)) {
++		return ERR_UNAVAILABLE; // The next driver of the list does it as always.
++	}
++	int bytes = env->CallStaticIntMethod(track_class, m_least, RATE, CHANNEL_OUT_STEREO, ENCODING_PCM_16BIT);
++	if (failed(env) || bytes <= 0) {
++		return ERR_UNAVAILABLE;
++	}
++	least = bytes / 4;
++
++	Lane &song = lanes[SONG];
++	song.song = true;
++	song.block_size = SONG_BLOCK;
++	song.most = MAX(least * 2, int(SONG_MOST));
++	song.depth = MAX(least * 2, int(SONG_DEPTH));
++	song.floor = song.depth;
++	Lane &rest = lanes[REST];
++	rest.block_size = REST_BLOCK;
++	rest.most = MAX(least * 4, int(REST_MOST));
++	rest.depth = MAX(least + REST_BLOCK, REST_BLOCK * 4);
++	rest.floor = rest.depth;
++
++	for (Lane &l : lanes) {
++		jshortArray box = env->NewShortArray(l.block_size * 2);
++		if (failed(env) || !box) {
++			return ERR_UNAVAILABLE;
++		}
++		l.box = (jshortArray)env->NewGlobalRef(box);
++		env->DeleteLocalRef(box);
++		if (!_open(env, l)) {
++			_close(env, lanes[SONG]);
++			_close(env, lanes[REST]);
++			return ERR_UNAVAILABLE;
++		}
++	}
++	latency.set(float(rest.depth) / float(RATE));
++	return OK;
++}
++
++void AudioDriverTrack::start() {
++	if (started) {
++		return;
++	}
++	started = true;
++	Thread::Settings how;
++	how.priority = Thread::PRIORITY_HIGH;
++	thread.start(_run_thread, this, how);
++}
++
++void AudioDriverTrack::_play(JNIEnv *p_env, bool p_play) {
++	for (Lane &l : lanes) {
++		if (l.track) {
++			p_env->CallVoidMethod(l.track, p_play ? m_play : m_pause);
++			failed(p_env);
++		}
++	}
++}
++
++// What there is of the block, to the system. Without waiting, it may take only a part of it: the rest goes next time.
++bool AudioDriverTrack::_hand_over(JNIEnv *p_env, Lane &r_lane, bool p_wait) {
++	int all = r_lane.block_size * 2;
++	int taken = r_lane.track ? p_env->CallIntMethod(r_lane.track, m_write, r_lane.box, all - r_lane.left, r_lane.left, p_wait ? WRITE_BLOCKING : WRITE_NON_BLOCKING) : -1;
++	if (failed(p_env) || taken < 0) { // The system lost the track (a cable pulled out, its own service starting again): a new one.
++		_close(p_env, r_lane);
++		OS::get_singleton()->delay_usec(20000);
++		if (_open(p_env, r_lane) && !paused.is_set()) {
++			p_env->CallVoidMethod(r_lane.track, m_play);
++			failed(p_env);
++		}
++		return false;
++	}
++	if (p_wait && taken == 0) { // It should have waited: a moment, not to go round and round.
++		OS::get_singleton()->delay_usec(5000);
++	}
++	r_lane.left -= taken;
++	r_lane.given += taken / 2;
++	return r_lane.left == 0;
++}
++
++void AudioDriverTrack::_deepen(JNIEnv *p_env, Lane &r_lane, int p_depth) {
++	r_lane.depth = CLAMP(p_depth, r_lane.floor, r_lane.most);
++	r_lane.calm = 0;
++	p_env->CallIntMethod(r_lane.track, m_depth, r_lane.depth);
++	failed(p_env);
++}
++
++// Did any of them run dry? Then it goes further ahead from now on; after a long calm, a little less. What a calm brought down
++// and turned out to be too little stays as the least for good.
++void AudioDriverTrack::_look(JNIEnv *p_env, bool p_settled) {
++	for (Lane &l : lanes) {
++		if (!l.track) {
++			continue;
++		}
++		int step = l.song ? 8192 : MAX(least / 2, REST_BLOCK * 2);
++		int n = p_env->CallIntMethod(l.track, m_dry);
++		if (failed(p_env)) {
++			continue;
++		}
++		if (n == l.dry) {
++			l.calm++;
++			if (l.calm > CALM && l.depth > l.floor) {
++				_deepen(p_env, l, l.depth - step);
++				l.tried = true;
++			}
++			continue;
++		}
++		l.dry = n;
++		if (!p_settled) {
++			continue;
++		}
++		if (l.tried) {
++			l.floor = MIN(l.most, l.depth + step);
++			l.tried = false;
++		}
++		_deepen(p_env, l, l.depth + step);
++		print_line(vformat("Marina: som: %s ficou sem o que tocar (%d); agora vai %d ms adiante", l.song ? "a musica" : "o resto", n, l.depth * 1000 / RATE));
++	}
++}
++
++// How long what is mixed now takes to reach the ears.
++void AudioDriverTrack::_listen(JNIEnv *p_env, uint64_t p_mixed_at, int64_t p_mixed) {
++	Lane &l = lanes[REST];
++	if (!l.track) {
++		return;
++	}
++	double sec = -1.0;
++	bool good = p_env->CallBooleanMethod(l.track, m_stamp, stamp);
++	if (!failed(p_env) && good) {
++		int64_t frame = p_env->GetLongField(stamp, f_frame);
++		int64_t when = p_env->GetLongField(stamp, f_nano);
++		double since = double(int64_t(p_mixed_at) - when) / 1e9;
++		if (frame > 0 && since > -1.0 && since < 5.0) {
++			sec = double(p_mixed - frame) / double(RATE) - since;
++		}
++	}
++	if (sec < 0.0) { // The system does not say: what is in the well, and as much again as a mixer usually keeps.
++		uint32_t head = uint32_t(p_env->CallIntMethod(l.track, m_head));
++		if (failed(p_env)) {
++			return;
++		}
++		sec = double(uint32_t(uint32_t(p_mixed) - head)) / double(RATE) + 0.04;
++	}
++	if (sec > 0.0 && sec < 1.5) {
++		float was = latency.get();
++		latency.set(Math::abs(was - sec) > 0.08 ? float(sec) : was + (float(sec) - was) * 0.2f);
++	}
++}
++
++void AudioDriverTrack::_run() {
++	JNIEnv *env = get_jni_env();
++	setpriority(PRIO_PROCESS, gettid(), -19); // As every thread that feeds a loudspeaker.
++
++	bool playing = false;
++	uint32_t rounds = 0;
++	while (!quit.is_set()) {
++		if (paused.is_set()) {
++			if (playing) {
++				_play(env, false);
++				playing = false;
++			}
++			wake.wait();
++			continue;
++		}
++		if (!playing) {
++			_play(env, true);
++			playing = true;
++			rounds = 0;
++		}
++
++		Lane &song = lanes[SONG];
++		float volume = CLAMP(audio_server_song_volume(), 0.0f, 1.0f);
++		if (volume != song.volume && song.track) {
++			env->CallIntMethod(song.track, m_volume, volume);
++			failed(env);
++			song.volume = volume;
++		}
++		// The song, as far ahead as it goes; a few blocks at a time, so that the others do not wait for it.
++		for (int k = 0; k < 4; k++) {
++			if (song.left == 0) {
++				mutex.lock();
++				audio_server_process_lane(true, SONG_BLOCK, song.block);
++				mutex.unlock();
++				env->SetShortArrayRegion(song.box, 0, SONG_BLOCK * 2, song.block);
++				song.left = SONG_BLOCK * 2;
++			}
++			if (!_hand_over(env, song, false)) {
++				break;
++			}
++		}
++
++		// The others, a block; this is where the thread waits, until there is room for it.
++		Lane &rest = lanes[REST];
++		int64_t mixed_at = nano();
++		mutex.lock();
++		audio_server_process_lane(false, REST_BLOCK, rest.block);
++		mutex.unlock();
++		env->SetShortArrayRegion(rest.box, 0, REST_BLOCK * 2, rest.block);
++		rest.left = REST_BLOCK * 2;
++		int64_t mixed = rest.given + REST_BLOCK;
++		_hand_over(env, rest, true);
++
++		rounds++;
++		if (rounds % 24 == 0) {
++			_look(env, rounds > 60);
++			_listen(env, mixed_at, mixed);
++		}
++	}
++
++	for (Lane &l : lanes) {
++		_close(env, l);
++	}
++}
++
++void AudioDriverTrack::set_pause(bool p_pause) {
++	if (!started) {
++		return;
++	}
++	if (p_pause) {
++		paused.set();
++	} else if (paused.is_set()) {
++		paused.clear();
++		wake.post();
++	}
++}
++
++void AudioDriverTrack::finish() {
++	if (!started) {
++		return;
++	}
++	quit.set();
++	wake.post();
++	thread.wait_to_finish();
++	started = false;
++}
+diff --git a/platform/android/audio_driver_track.h b/platform/android/audio_driver_track.h
+new file mode 100644
+index 0000000..587b5a7
+--- /dev/null
++++ b/platform/android/audio_driver_track.h
+@@ -0,0 +1,130 @@
++/**************************************************************************/
++/*  audio_driver_track.h                                                  */
++/**************************************************************************/
++/*                         This file is part of:                          */
++/*                             GODOT ENGINE                               */
++/*                        https://godotengine.org                         */
++/**************************************************************************/
++/* Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). */
++/* Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.                  */
++/*                                                                        */
++/* Permission is hereby granted, free of charge, to any person obtaining  */
++/* a copy of this software and associated documentation files (the        */
++/* "Software"), to deal in the Software without restriction, including    */
++/* without limitation the rights to use, copy, modify, merge, publish,    */
++/* distribute, sublicense, and/or sell copies of the Software, and to     */
++/* permit persons to whom the Software is furnished to do so, subject to  */
++/* the following conditions:                                              */
++/*                                                                        */
++/* The above copyright notice and this permission notice shall be         */
++/* included in all copies or substantial portions of the Software.        */
++/*                                                                        */
++/* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,        */
++/* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF     */
++/* MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. */
++/* IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY   */
++/* CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,   */
++/* TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE      */
++/* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
++/**************************************************************************/
++
++#pragma once
++
++#include "core/os/mutex.h"
++#include "core/os/semaphore.h"
++#include "core/os/thread.h"
++#include "core/templates/safe_refcount.h"
++#include "servers/audio/audio_driver.h"
++
++#include <jni.h>
++
++// The sound of the game, handed to the system in two tracks of its own (android.media.AudioTrack), which it mixes for free:
++//  - the song, that nobody has to answer to, goes more than half a second ahead: a picture that takes long, or a device with
++//    too much to do, never leaves it without what to play;
++//  - everything else (a touch, a step, the notes of a challenge) goes only a few hundredths of a second ahead, to be heard at once.
++// Whichever of them ever runs dry gets a deeper well from then on.
++class AudioDriverTrack : public AudioDriver {
++	enum {
++		RATE = 44100,
++		SONG = 0,
++		REST = 1,
++		LANES = 2,
++		SONG_BLOCK = 1024, // Frames; whole steps of the audio server.
++		REST_BLOCK = 512,
++		SONG_DEPTH = 26112, // How far ahead the song goes: 0.59 s.
++		SONG_MOST = 65536,
++		REST_MOST = 16384,
++		CALM = 215, // How many looks without running dry are a long calm: a minute.
++	};
++
++	struct Lane {
++		bool song = false;
++		int block_size = 0;
++		int depth = 0; // Frames in the well, when it is full.
++		int floor = 0; // Never less than this.
++		int most = 0;
++		int calm = 0; // Looks since it last ran dry, or since the well last changed.
++		bool tried = false; // A calm has just made it shallower.
++		int64_t given = 0; // Frames handed over since the track was made.
++		int dry = 0; // How many times it ran dry, as far as the system has said.
++		int left = 0; // Samples of the block that did not fit yet.
++		float volume = -1.0f;
++		int16_t block[SONG_BLOCK * 2] = {};
++		jshortArray box = nullptr;
++		jobject track = nullptr;
++	};
++
++	Lane lanes[LANES];
++	int least = 0; // The smallest well the system accepts, in frames.
++
++	jclass track_class = nullptr;
++	jmethodID m_new = nullptr;
++	jmethodID m_least = nullptr;
++	jmethodID m_state = nullptr;
++	jmethodID m_play = nullptr;
++	jmethodID m_pause = nullptr;
++	jmethodID m_release = nullptr;
++	jmethodID m_write = nullptr;
++	jmethodID m_volume = nullptr;
++	jmethodID m_depth = nullptr;
++	jmethodID m_dry = nullptr;
++	jmethodID m_head = nullptr;
++	jmethodID m_stamp = nullptr;
++	jobject stamp = nullptr;
++	jfieldID f_frame = nullptr;
++	jfieldID f_nano = nullptr;
++
++	Mutex mutex;
++	Thread thread;
++	Semaphore wake;
++	SafeFlag paused;
++	SafeFlag quit;
++	bool started = false;
++	SafeNumeric<float> latency;
++
++	bool _find(JNIEnv *p_env);
++	bool _open(JNIEnv *p_env, Lane &r_lane);
++	void _close(JNIEnv *p_env, Lane &r_lane);
++	void _play(JNIEnv *p_env, bool p_play);
++	bool _hand_over(JNIEnv *p_env, Lane &r_lane, bool p_wait);
++	void _deepen(JNIEnv *p_env, Lane &r_lane, int p_depth);
++	void _look(JNIEnv *p_env, bool p_settled);
++	void _listen(JNIEnv *p_env, uint64_t p_mixed_at, int64_t p_mixed);
++	void _run();
++	static void _run_thread(void *p_self) { static_cast<AudioDriverTrack *>(p_self)->_run(); }
++
++public:
++	virtual const char *get_name() const override { return "Track"; }
++
++	virtual Error init() override;
++	virtual void start() override;
++	virtual int get_mix_rate() const override { return RATE; }
++	virtual SpeakerMode get_speaker_mode() const override { return SPEAKER_MODE_STEREO; }
++	virtual float get_latency() override { return latency.get(); }
++
++	virtual void lock() override { mutex.lock(); }
++	virtual void unlock() override { mutex.unlock(); }
++	virtual void finish() override;
++
++	void set_pause(bool p_pause);
++};
+diff --git a/platform/android/display_server_android.cpp b/platform/android/display_server_android.cpp
+index eb35213..fc89b77 100644
+--- a/platform/android/display_server_android.cpp
++++ b/platform/android/display_server_android.cpp
+@@ -880,8 +880,10 @@ DisplayServerAndroid::~DisplayServerAndroid() {
+ #if defined(RD_ENABLED)
+ 	memdelete(rendering_device);
+ 
++#ifdef VULKAN_ENABLED
+ 	free_vulkan_global_context();
+ #endif
++#endif
+ }
+ 
+ void DisplayServerAndroid::process_accelerometer(const Vector3 &p_accelerometer) {
+diff --git a/platform/android/os_android.cpp b/platform/android/os_android.cpp
+index 833d5a5..f87b160 100644
+--- a/platform/android/os_android.cpp
++++ b/platform/android/os_android.cpp
+@@ -459,6 +459,7 @@ void OS_Android::main_loop_focusout() {
+ 	if (dsa) {
+ 		// Only pause when we are not in PiP mode.
+ 		audio_driver_android.set_pause(!dsa->is_in_pip_mode());
++		audio_driver_track.set_pause(!dsa->is_in_pip_mode());
+ 	}
+ }
+ 
+@@ -471,6 +472,7 @@ void OS_Android::main_loop_focusin() {
+ 		OS::get_singleton()->get_main_loop()->notification(MainLoop::NOTIFICATION_APPLICATION_FOCUS_IN);
+ 	}
+ 	audio_driver_android.set_pause(false);
++	audio_driver_track.set_pause(false);
+ }
+ 
+ Error OS_Android::shell_open(const String &p_uri) {
+@@ -951,6 +953,7 @@ OS_Android::OS_Android(GodotJavaWrapper *p_godot_java, GodotIOJavaWrapper *p_god
+ 	loggers.push_back(memnew(AndroidLogger));
+ 	_set_logger(memnew(CompositeLogger(loggers)));
+ 
++	AudioDriverManager::add_driver(&audio_driver_track);
+ 	AudioDriverManager::add_driver(&audio_driver_android);
+ 
+ 	DisplayServerAndroid::register_android_driver();
+diff --git a/platform/android/os_android.h b/platform/android/os_android.h
+index 7daf316..7bf243b 100644
+--- a/platform/android/os_android.h
++++ b/platform/android/os_android.h
+@@ -31,6 +31,7 @@
+ #pragma once
+ 
+ #include "audio_driver_opensl.h"
++#include "audio_driver_track.h"
+ 
+ #include "core/os/main_loop.h"
+ #include "drivers/unix/os_unix.h"
+@@ -59,6 +60,7 @@ private:
+ 	mutable String temp_dir_cache;
+ 	mutable String remote_fs_dir;
+ 
++	AudioDriverTrack audio_driver_track; // The first that works; the other one is what was always there.
+ 	AudioDriverOpenSL audio_driver_android;
+ 
+ 	MainLoop *main_loop = nullptr;
+diff --git a/servers/audio/audio_driver.cpp b/servers/audio/audio_driver.cpp
+index 760acce..501cf85 100644
+--- a/servers/audio/audio_driver.cpp
++++ b/servers/audio/audio_driver.cpp
+@@ -65,25 +65,35 @@ void AudioDriver::audio_server_process(int p_frames, int32_t *p_buffer, bool p_u
+ 	}
+ }
+ 
++void AudioDriver::audio_server_process_lane(bool p_song, int p_frames, int16_t *p_to) {
++	if (!p_song) {
++		update_mix_time(p_frames);
++	}
++
++	if (AudioServer::get_singleton()) {
++		AudioServer::get_singleton()->_driver_process_lane(p_song, p_frames, p_to);
++	}
++}
++
++float AudioDriver::audio_server_song_volume() const {
++	return AudioServer::get_singleton() ? AudioServer::get_singleton()->_get_song_volume() : 1.0f;
++}
++
+ void AudioDriver::update_mix_time(int p_frames) {
+-	_last_mix_frames = p_frames;
++	_last_mix_frames.set(p_frames);
+ 	if (OS::get_singleton()) {
+-		_last_mix_time = OS::get_singleton()->get_ticks_usec();
++		_last_mix_time.set(OS::get_singleton()->get_ticks_usec());
+ 	}
+ }
+ 
+ double AudioDriver::get_time_since_last_mix() {
+-	lock();
+-	uint64_t last_mix_time = _last_mix_time;
+-	unlock();
++	uint64_t last_mix_time = _last_mix_time.get();
+ 	return (OS::get_singleton()->get_ticks_usec() - last_mix_time) / 1000000.0;
+ }
+ 
+ double AudioDriver::get_time_to_next_mix() {
+-	lock();
+-	uint64_t last_mix_time = _last_mix_time;
+-	uint64_t last_mix_frames = _last_mix_frames;
+-	unlock();
++	uint64_t last_mix_time = _last_mix_time.get();
++	uint64_t last_mix_frames = _last_mix_frames.get();
+ 	double total = (OS::get_singleton()->get_ticks_usec() - last_mix_time) / 1000000.0;
+ 	double mix_buffer = last_mix_frames / (double)get_mix_rate();
+ 	return mix_buffer - total;
+diff --git a/servers/audio/audio_driver.h b/servers/audio/audio_driver.h
+index 9ceca29..e1edb7a 100644
+--- a/servers/audio/audio_driver.h
++++ b/servers/audio/audio_driver.h
+@@ -42,8 +42,9 @@ class AudioSamplePlayback;
+ 
+ class AudioDriver {
+ 	static AudioDriver *singleton;
+-	uint64_t _last_mix_time = 0;
+-	uint64_t _last_mix_frames = 0;
++	// Written by the audio thread and read by anybody, without waiting for a mix to end.
++	SafeNumeric<uint64_t> _last_mix_time;
++	SafeNumeric<uint64_t> _last_mix_frames;
+ 
+ #ifdef DEBUG_ENABLED
+ 	SafeNumeric<uint64_t> prof_ticks;
+@@ -56,6 +57,8 @@ protected:
+ 	unsigned int input_size = 0;
+ 
+ 	void audio_server_process(int p_frames, int32_t *p_buffer, bool p_update_mix_time = true);
++	void audio_server_process_lane(bool p_song, int p_frames, int16_t *p_to); // See AudioServer::_driver_process_lane().
++	float audio_server_song_volume() const;
+ 	void update_mix_time(int p_frames);
+ 	void input_buffer_init(int driver_buffer_frames);
+ 	void input_buffer_write(int32_t sample);
+diff --git a/servers/audio/audio_server.cpp b/servers/audio/audio_server.cpp
+index a712274..dbf2674 100644
+--- a/servers/audio/audio_server.cpp
++++ b/servers/audio/audio_server.cpp
+@@ -128,7 +128,52 @@ void AudioServer::_driver_process(int p_frames, int32_t *p_buffer) {
+ #endif
+ }
+ 
+-void AudioServer::_mix_step() {
++// Stereo, 16 bits, and always whole steps: p_frames is a multiple of thread_get_mix_buffer_size().
++void AudioServer::_driver_process_lane(bool p_song, int p_frames, int16_t *p_to) {
++	if (!p_song) {
++		mix_count++;
++	}
++
++	if (channel_count != get_channel_count()) {
++		init_channels_and_buffers();
++	}
++
++	for (int done = 0; done < p_frames; done += buffer_size) {
++		_mix_step(p_song ? LANE_SONG : LANE_REST);
++		to_mix = 0;
++
++		Bus *from = buses[0];
++		if (p_song) {
++			Bus **found = bus_map.getptr(song_bus);
++			from = found ? *found : nullptr;
++		}
++
++		int16_t *to = p_to + done * 2;
++		if (from && (p_song ? from->channels[0].used : from->channels[0].active)) {
++			const AudioFrame *buf = from->channels[0].buffer.ptr();
++			for (uint32_t j = 0; j < buffer_size; j++) {
++				to[j * 2] = int16_t(CLAMP(buf[j].left, -1.0f, 1.0f) * 32767.0f);
++				to[j * 2 + 1] = int16_t(CLAMP(buf[j].right, -1.0f, 1.0f) * 32767.0f);
++			}
++			if (p_song) { // Nothing of it is left for the other lane.
++				from->channels.write[0].used = false;
++				from->channels.write[0].active = false;
++			}
++		} else {
++			memset(to, 0, buffer_size * 2 * sizeof(int16_t));
++		}
++	}
++}
++
++float AudioServer::_get_song_volume() const {
++	Bus *const *found = bus_map.getptr(song_bus);
++	if (!found || (*found)->mute || buses[0]->mute) {
++		return 0.0f;
++	}
++	return Math::db_to_linear((*found)->volume_db + buses[0]->volume_db);
++}
++
++void AudioServer::_mix_step(Lane p_lane) {
+ 	bool solo_mode = false;
+ 
+ 	for (int i = 0; i < buses.size(); i++) {
+@@ -166,8 +211,10 @@ void AudioServer::_mix_step() {
+ 		}
+ 	}
+ 	// This is legacy code from 3.x that allows video players and other audio sources that do not implement AudioStreamPlayback to output audio.
+-	for (CallbackItem *ci : mix_callback_list) {
+-		ci->callback(ci->userdata);
++	if (p_lane != LANE_SONG) {
++		for (CallbackItem *ci : mix_callback_list) {
++			ci->callback(ci->userdata);
++		}
+ 	}
+ 
+ 	// Main mixing loop for audio streams.
+@@ -183,6 +230,13 @@ void AudioServer::_mix_step() {
+ 			continue;
+ 		}
+ 
++		if (p_lane != LANE_ALL) {
++			const AudioStreamPlaybackBusDetails *where = playback->bus_details.load();
++			if (where && (where->bus[0] == song_bus) != (p_lane == LANE_SONG)) {
++				continue;
++			}
++		}
++
+ 		// If `fading_out` is true, we're in the process of fading out the stream playback.
+ 		// TODO: Currently this sets the volume of the stream to 0 which creates a linear interpolation between its previous volume and silence.
+ 		//  A more punchy option for fading out could be to just use the lookahead buffer.
+@@ -327,6 +381,10 @@ void AudioServer::_mix_step() {
+ 		}
+ 	}
+ 
++	if (p_lane == LANE_SONG) { // It is taken from its bus just as it is.
++		return;
++	}
++
+ 	// Now that all of the buses have their audio sources mixed into them, we can process the effects and bus sends.
+ 	for (int i = buses.size() - 1; i >= 0; i--) {
+ 		Bus *bus = buses[i];
+@@ -1337,6 +1395,7 @@ void AudioServer::init() {
+ 	// TODO: Buffer size is hardcoded for now. This would be really nice to have as a project setting because currently it limits audio latency to an absolute minimum of 11ms with default mix rate, but there's some additional work required to make that happen. See TODOs in `_mix_step_for_channel`.
+ 	// When this becomes a project setting, it should be specified in milliseconds rather than raw sample count, because 512 samples at 192khz is shorter than it is at 48khz, for example.
+ 	buffer_size = 512;
++	song_bus = "Music";
+ 
+ 	init_channels_and_buffers();
+ 
+diff --git a/servers/audio/audio_server.h b/servers/audio/audio_server.h
+index cf91e61..52f3ca0 100644
+--- a/servers/audio/audio_server.h
++++ b/servers/audio/audio_server.h
+@@ -184,7 +184,17 @@ private:
+ 
+ 	void init_channels_and_buffers();
+ 
+-	void _mix_step();
++	// A driver may ask for the song apart from everything else, to mix it far ahead: nobody has to answer to a song, and
++	// however long a picture takes, it never runs dry. The song is whatever plays on the bus called "Music"; the volume of
++	// that bus is left to the driver, so that it is heard at once and not only when what was mixed ahead has gone by.
++	enum Lane {
++		LANE_ALL,
++		LANE_SONG,
++		LANE_REST,
++	};
++	StringName song_bus;
++
++	void _mix_step(Lane p_lane = LANE_ALL);
+ 	void _mix_step_for_channel(AudioFrame *p_out_buf, AudioFrame *p_source_buf, AudioFrame p_vol_start, AudioFrame p_vol_final, float p_attenuation_filter_cutoff_hz, float p_highshelf_gain, AudioFilterSW::Processor *p_processor_l, AudioFilterSW::Processor *p_processor_r);
+ 
+ 	// Should only be called on the main thread.
+@@ -202,6 +212,8 @@ private:
+ 
+ 	friend class AudioDriver;
+ 	void _driver_process(int p_frames, int32_t *p_buffer);
++	void _driver_process_lane(bool p_song, int p_frames, int16_t *p_to);
++	float _get_song_volume() const;
+ 
+ 	LocalVector<Ref<AudioSamplePlayback>> sample_playback_list;
+ 
+diff --git a/servers/rendering/renderer_canvas_cull.cpp b/servers/rendering/renderer_canvas_cull.cpp
+index 9a0c442..eacf36c 100644
+--- a/servers/rendering/renderer_canvas_cull.cpp
++++ b/servers/rendering/renderer_canvas_cull.cpp
+@@ -76,9 +76,6 @@ void RendererCanvasCull::_render_canvas_item_tree(RID p_to_render_target, Canvas
+ 	// transform is normally concatenated with the item global transform.
+ 	_current_camera_transform = p_transform;
+ 
+-	memset(z_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
+-	memset(z_last_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
+-
+ 	for (int i = 0; i < p_child_item_count; i++) {
+ 		_cull_canvas_item(p_child_items[i].item, p_transform, p_clip_rect, Color(1, 1, 1, 1), 0, z_list, z_last_list, nullptr, nullptr, false, p_canvas_cull_mask, Point2(), 1, nullptr);
+ 	}
+@@ -86,16 +83,20 @@ void RendererCanvasCull::_render_canvas_item_tree(RID p_to_render_target, Canvas
+ 	RendererCanvasRender::Item *list = nullptr;
+ 	RendererCanvasRender::Item *list_end = nullptr;
+ 
+-	for (int i = 0; i < z_range; i++) {
+-		if (!z_list[i]) {
+-			continue;
+-		}
+-		if (!list) {
+-			list = z_list[i];
+-			list_end = z_last_list[i];
+-		} else {
+-			list_end->next = z_list[i];
++	for (int w = 0; w < (z_range + 63) / 64; w++) {
++		uint64_t bits = z_used[w];
++		z_used[w] = 0;
++		while (bits) {
++			const int i = w * 64 + __builtin_ctzll(bits);
++			bits &= bits - 1;
++			if (!list) {
++				list = z_list[i];
++			} else {
++				list_end->next = z_list[i];
++			}
+ 			list_end = z_last_list[i];
++			z_list[i] = nullptr;
++			z_last_list[i] = nullptr;
+ 		}
+ 	}
+ 
+@@ -280,6 +281,7 @@ void RendererCanvasCull::_attach_canvas_item_for_draw(RendererCanvasCull::Item *
+ 			} else {
+ 				r_z_list[zidx] = ci;
+ 				r_z_last_list[zidx] = ci;
++				z_used[zidx >> 6] |= uint64_t(1) << (zidx & 63);
+ 			}
+ 
+ 			ci->z_final = p_z;
+@@ -2828,6 +2830,8 @@ RendererCanvasCull::RendererCanvasCull() {
+ 
+ 	z_list = (RendererCanvasRender::Item **)memalloc(z_range * sizeof(RendererCanvasRender::Item *));
+ 	z_last_list = (RendererCanvasRender::Item **)memalloc(z_range * sizeof(RendererCanvasRender::Item *));
++	memset(z_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
++	memset(z_last_list, 0, z_range * sizeof(RendererCanvasRender::Item *));
+ 
+ 	disable_scale = false;
+ 
+diff --git a/servers/rendering/renderer_canvas_cull.h b/servers/rendering/renderer_canvas_cull.h
+index de9b929..c763304 100644
+--- a/servers/rendering/renderer_canvas_cull.h
++++ b/servers/rendering/renderer_canvas_cull.h
+@@ -217,6 +217,7 @@ private:
+ 
+ 	RendererCanvasRender::Item **z_list;
+ 	RendererCanvasRender::Item **z_last_list;
++	uint64_t z_used[(z_range + 63) / 64] = {}; // One bit for each z that has something in it: the lists are empty everywhere else.
+ 
+ 	Transform2D _current_camera_transform;
+ 
+diff --git a/servers/rendering/shader_language.cpp b/servers/rendering/shader_language.cpp
+index d7dd127..c563ba4 100644
+--- a/servers/rendering/shader_language.cpp
++++ b/servers/rendering/shader_language.cpp
+@@ -920,25 +920,30 @@ ShaderLanguage::Token ShaderLanguage::_get_token() {
+ 
+ 				if (is_ascii_identifier_char(GETCHAR(0))) {
+ 					// parse identifier
+-					String str;
+-
++					const int word_start = char_idx;
+ 					while (is_ascii_identifier_char(GETCHAR(0))) {
+-						str += char32_t(GETCHAR(0));
+ 						char_idx++;
+ 					}
++					String str = code.substr(word_start, char_idx - word_start);
+ 
+ 					//see if keyword
+-					//should be converted to a static map
+-					int idx = 0;
+-
+-					while (keyword_list[idx].text) {
+-						if (str == keyword_list[idx].text) {
+-							return _make_token(keyword_list[idx].token);
++					static const HashMap<String, TokenType> keywords = []() {
++						HashMap<String, TokenType> map;
++						for (int i = 0; keyword_list[i].text; i++) {
++							if (!map.has(keyword_list[i].text)) {
++								map.insert(keyword_list[i].text, keyword_list[i].token);
++							}
+ 						}
+-						idx++;
++						return map;
++					}();
++					const TokenType *keyword = keywords.getptr(str);
++					if (keyword) {
++						return _make_token(*keyword);
+ 					}
+ 
+-					str = str.replace("dus_", "_");
++					if (str.length() > 3) {
++						str = str.replace("dus_", "_");
++					}
+ 
+ 					return _make_token(TK_IDENTIFIER, str);
+ 				}
+@@ -3697,11 +3702,25 @@ bool ShaderLanguage::_validate_function_call(BlockNode *p_block, const FunctionI
+ 	int builtin_idx = 0;
+ 
+ 	if (argcount <= 4) {
+-		// Test builtins.
+-		int idx = 0;
+-		int full_match_index = 0;
++		// Test builtins: only between the first and the last function of that name.
++		static const HashMap<String, Vector2i> builtin_ranges = []() {
++			HashMap<String, Vector2i> map;
++			for (int i = 0; builtin_func_defs[i].name; i++) {
++				Vector2i *range = map.getptr(builtin_func_defs[i].name);
++				if (range) {
++					range->y = i;
++				} else {
++					map.insert(builtin_func_defs[i].name, Vector2i(i, i));
++				}
++			}
++			return map;
++		}();
++		const Vector2i *builtin_range = builtin_ranges.getptr(String(name));
++		int idx = builtin_range ? builtin_range->x : 0;
++		const int last_idx = builtin_range ? builtin_range->y : -1;
++		int full_match_index = idx;
+ 
+-		while (builtin_func_defs[idx].name) {
++		while (idx <= last_idx) {
+ 			if (completion_class != builtin_func_defs[idx].tag) {
+ 				idx++;
+ 				continue;
+@@ -3728,7 +3747,7 @@ bool ShaderLanguage::_validate_function_call(BlockNode *p_block, const FunctionI
+ 		}
+ 		idx = full_match_index;
+ 
+-		while (builtin_func_defs[idx].name) {
++		while (idx <= last_idx) {
+ 			if (completion_class != builtin_func_defs[idx].tag) {
+ 				idx++;
+ 				continue;
+diff --git a/servers/rendering/shader_preprocessor.cpp b/servers/rendering/shader_preprocessor.cpp
+index dea7950..9e49b01 100644
+--- a/servers/rendering/shader_preprocessor.cpp
++++ b/servers/rendering/shader_preprocessor.cpp
+@@ -358,10 +358,11 @@ String ShaderPreprocessor::vector_to_string(const LocalVector<char32_t> &p_v, in
+ 
+ 	String result;
+ 	result.resize_uninitialized(count + 1);
+-	for (int i = 0; i < count; i++) {
+-		result[i] = p_v[p_start + i];
++	char32_t *w = result.ptrw();
++	if (count > 0) {
++		memcpy(w, p_v.ptr() + p_start, count * sizeof(char32_t));
+ 	}
+-	result[count] = 0; // Ensure string is null terminated for length() to work.
++	w[count] = 0; // Ensure string is null terminated for length() to work.
+ 	return result;
+ }
+ 
+@@ -461,6 +462,7 @@ void ShaderPreprocessor::process_define(Tokenizer *p_tokenizer) {
+ 	}
+ 	define->body = body;
+ 	state->defines[label] = define;
++	state->define_hashes.insert(label.hash());
+ }
+ 
+ void ShaderPreprocessor::process_elif(Tokenizer *p_tokenizer) {
+@@ -999,7 +1001,32 @@ Error ShaderPreprocessor::expand_condition(const String &p_string, int p_line, S
+ 	return OK;
+ }
+ 
++bool ShaderPreprocessor::might_expand(const String &p_string) const {
++	const char32_t *c = p_string.ptr();
++	const int count = p_string.length();
++	int i = 0;
++	while (i < count) {
++		if (!is_char_word(c[i])) {
++			i++;
++			continue;
++		}
++		const int from = i;
++		while (i < count && is_char_word(c[i])) {
++			i++;
++		}
++		if (state->define_hashes.has(String::hash(c + from, i - from))) {
++			return true;
++		}
++	}
++	return false;
++}
++
+ Error ShaderPreprocessor::expand_macros(const String &p_string, int p_line, String &r_expanded) {
++	if (!might_expand(p_string)) {
++		r_expanded = p_string;
++		return state->error.is_empty() ? OK : FAILED;
++	}
++
+ 	String iterative = p_string;
+ 	int pass_count = 0;
+ 	bool expanded = true;
+@@ -1222,8 +1249,11 @@ String ShaderPreprocessor::next_directive(Tokenizer *p_tokenizer, const Vector<S
+ }
+ 
+ void ShaderPreprocessor::add_to_output(const String &p_str) {
+-	for (int i = 0; i < p_str.length(); i++) {
+-		output.push_back(p_str[i]);
++	const int count = p_str.length();
++	if (count > 0) {
++		const uint32_t from = output.size();
++		output.resize_uninitialized(from + count);
++		memcpy(output.ptr() + from, p_str.ptr(), count * sizeof(char32_t));
+ 	}
+ }
+ 
+@@ -1248,6 +1278,7 @@ void ShaderPreprocessor::insert_builtin_define(String p_name, String p_value, St
+ 	define->is_builtin = true;
+ 	define->body = p_value;
+ 	p_state.defines[p_name] = define;
++	p_state.define_hashes.insert(p_name.hash());
+ }
+ 
+ void ShaderPreprocessor::clear_state() {
+diff --git a/servers/rendering/shader_preprocessor.h b/servers/rendering/shader_preprocessor.h
+index 851d4fc..8bd5fd7 100644
+--- a/servers/rendering/shader_preprocessor.h
++++ b/servers/rendering/shader_preprocessor.h
+@@ -147,6 +147,7 @@ private:
+ 
+ 	struct State {
+ 		RBMap<String, Define *> defines;
++		HashSet<uint32_t> define_hashes; // Of every name ever defined: a line without any of these words has nothing to expand.
+ 		List<Branch> branches;
+ 		Branch *current_branch = nullptr;
+ 		int condition_depth = 0;
+@@ -205,6 +206,7 @@ private:
+ 	void expand_output_macros(int p_start, int p_line);
+ 	Error expand_macros(const String &p_string, int p_line, String &r_result);
+ 	bool expand_macros_once(const String &p_line, int p_line_number, const RBMap<String, Define *>::Element *p_define_pair, String &r_expanded);
++	bool might_expand(const String &p_string) const;
+ 	bool find_match(const String &p_string, const String &p_value, int &r_index, int &r_index_start);
+ 	void concatenate_macro_body(String &r_body);
+ 

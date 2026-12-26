@@ -52,6 +52,55 @@ func _press(key: int) -> void:
 	await tree.process_frame
 
 
+func _key(code: Key, down: bool) -> void:
+	var e: InputEventKey = InputEventKey.new()
+	e.keycode = code
+	e.pressed = down
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+	await tree.process_frame
+
+
+## where the arrows lead: with keys that can be held together, with one that nobody says was let go, and with the four of a
+## remote control, which are pressed one at a time
+func _arrows(pilot: Node, who: Node) -> void:
+	var pace: GDScript = root.get_node("PaceManager").get_script() as GDScript
+	var goes: Callable = func() -> String:
+		var v: Vector2 = pilot.call("heading", who)
+		return ("down" if v.y > 0.3 else ("up" if v.y < -0.3 else "")) + ("right" if v.x > 0.3 else ("left" if v.x < -0.3 else ""))
+	var said: PackedStringArray = PackedStringArray()
+	var play: Callable = func(L: Array) -> void:
+		said.clear()
+		for q: Array in L:
+			await _key(q[0], q[1])
+			said.append(goes.call())
+	await play.call([[KEY_RIGHT, true], [KEY_DOWN, true], [KEY_RIGHT, false], [KEY_DOWN, false]])
+	_assert(",".join(said) == "right,downright,down,", "Two arrows of a keyboard lead between the two, and each by itself")
+	await play.call([[KEY_RIGHT, true], [KEY_LEFT, true], [KEY_LEFT, false]])
+	_assert(",".join(said) == "right,left,", "An arrow that nobody said was let go never holds the opposite one back, nor goes on by itself")
+	await _key(KEY_RIGHT, false)
+	await _key(KEY_UP, true)
+	pilot.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_assert(goes.call() == "", "When the game loses the keyboard she stops")
+	await _key(KEY_UP, false)
+	pace.set("_tv", 1)
+	await play.call([[KEY_RIGHT, true], [KEY_RIGHT, false], [KEY_DOWN, true], [KEY_DOWN, false], [KEY_DOWN, true], [KEY_DOWN, false]])
+	_assert(",".join(said) == "right,,downright,,down,", "A remote control: right and then down goes between the two, and down again goes straight down")
+	pilot.set("_let_go", -9.0)
+	await play.call([[KEY_LEFT, true], [KEY_LEFT, false], [KEY_RIGHT, true], [KEY_RIGHT, false]])
+	_assert(said[2] == "right", "A remote control: the opposite arrow turns her round at once")
+	pilot.set("_let_go", -9.0)
+	await play.call([[KEY_UP, true], [KEY_LEFT, true], [KEY_LEFT, false]])
+	_assert(",".join(said) == "up,upleft,", "A remote control: an arrow pressed over another one counts as the next, and when it is let go she stops")
+	pilot.set("_let_go", -9.0)
+	await _key(KEY_DOWN, true)
+	_assert(goes.call() == "down", "After a rest every arrow is straight")
+	await _key(KEY_DOWN, false)
+	pace.set("_tv", 0)
+	for k: Key in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		await _key(k, false)
+
+
 ## the game without a finger
 func _controls(gs: Node, i18n: Node) -> void:
 	var pilot: Node = root.get_node_or_null("Pilot")
@@ -87,6 +136,8 @@ func _controls(gs: Node, i18n: Node) -> void:
 	await _press(KEY_SPACE)
 	_assert(",".join(under.pressed) == "a" and m.pressed.size() == 1, "The screen on top gets the keys")
 	under.queue_free()
+	await tree.process_frame
+	await _arrows(pilot, m)
 	m.queue_free()
 	await tree.process_frame
 
@@ -263,10 +314,12 @@ func _usability(w: WorldScene, gs: Node) -> void:
 	_assert(w._walk_path.is_empty(), "Nor does the one that comes right after it")
 	w.hud.open_menu()
 	await tree.process_frame
+	_assert(w.view.asleep and OS.low_processor_usage_mode and not w.marina.can_process() and not w.stage.can_process(), "Behind the pause card nobody moves, and the screen is only painted when it changes")
 	_touch(Vector2(6.0, 300.0), true)
 	_touch(Vector2(6.0, 300.0), false)
 	await tree.process_frame
 	_assert(not w.hud.is_modal_open() and w._walk_path.is_empty(), "A touch outside the menu closes it, and only that")
+	_assert(not w.view.asleep and not OS.low_processor_usage_mode and w.marina.can_process() and w.stage.can_process(), "Once it is closed everybody goes on")
 	await tree.create_timer(0.5).timeout
 	_touch(ground, true)
 	_touch(ground, false)
@@ -288,7 +341,7 @@ func _bahia(w: WorldScene, gs: Node) -> void:
 	for who: String in ["otto", "dani", "nono", "zefa", "bento", "valdir", "juca", "jacira", "tiao", "nina", "dudu", "caco", "andorinha", "grilo", "pitanga", "nara", "iara", "kaue", "bia", "raul", "rosa4", "mico", "caramelo", "pingo", "bemtevi", "golfinho", "marina5", "marina6", "marina7"]:
 		var v: VinylCharacter = VinylCharacter.new()
 		v.setup(who, 1.0)
-		_assert(v.get_child_count() > 0 and ResourceLoader.exists("res://art/actors/%s.res" % who), "Ch4 VinylCharacter '%s' has a drawing of its own" % who)
+		_assert(v.get_child_count() > 0 and VinylCharacter.is_drawn(who), "Ch4 VinylCharacter '%s' has a drawing of its own" % who)
 		v.free()
 	# a hint for every step of the way, and never the same one for ever
 	gs.call("reset_chapter", 4)
@@ -348,7 +401,7 @@ func _bairro(w: WorldScene, gs: Node) -> void:
 	for who: String in ["dade", "lise", "tereza", "basilio", "cida", "nestor", "lola", "dodo", "nico", "milton", "luisa", "bel", "alice", "cecilia", "yumi", "dora", "pombo5", "marina8", "marina9", "marina10"]:
 		var v: VinylCharacter = VinylCharacter.new()
 		v.setup(who, 1.0)
-		_assert(v.get_child_count() > 0 and ResourceLoader.exists("res://art/actors/%s.res" % who), "Ch5 VinylCharacter '%s' has a drawing of its own" % who)
+		_assert(v.get_child_count() > 0 and VinylCharacter.is_drawn(who), "Ch5 VinylCharacter '%s' has a drawing of its own" % who)
 		v.free()
 	gs.call("reset_chapter", 5)
 	var hints: Dictionary = {}
@@ -672,7 +725,7 @@ func run(p_tree: SceneTree) -> void:
 	_assert(v_inst != null and (w_inst.get("camera_rig") as DioramaCamera).camera.get_viewport() == v_inst.world, "The place is painted in a picture of its own, under the interface")
 	_assert(w_inst.get("fx") != null, "WorldScene mounted FxManager")
 	var ways: Dictionary = {}
-	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT + PackedStringArray([WarmUp.SKY]):
+	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT + WarmUp.GROUND + WarmUp.CURTAIN + PackedStringArray([WarmUp.SKY]):
 		ways["res://shaders/%s.gdshader" % q] = true
 	var cold: Array[String] = []
 	for dir: String in ["res://shaders/toy/", "res://shaders/lens/", "res://shaders/ui/"]:
@@ -680,6 +733,12 @@ func run(p_tree: SceneTree) -> void:
 			if f.ends_with(".gdshader") and not ways.has(dir + f):
 				cold.append(f)
 	_assert(cold.is_empty() and DirAccess.get_files_at("res://shaders").is_empty(), "Every shader is made ready behind the opening %s" % str(cold))
+	var odd: Array[String] = []
+	for q: String in WarmUp.ALONE + WarmUp.CROWDS + WarmUp.FLAT:
+		for l: String in WarmUp.way(q).code.split("\n"):
+			if l.begins_with("#define ") and not l.substr(8).get_slice(" ", 0).get_slice("(", 0).is_valid_ascii_identifier():
+				odd.append(q)
+	_assert(odd.is_empty(), "And what is made ready is what the game paints with %s" % str(odd))
 
 	# 11. v0.3.1 i18n template, complete translations & weak-device PACE scaling tests
 	var i18n_n: Node = root.get_node_or_null("I18n")

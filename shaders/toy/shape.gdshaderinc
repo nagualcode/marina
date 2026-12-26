@@ -1,15 +1,17 @@
 // One mould bends into every size: a rounded box keeps the same edge whatever its measures, a capsule its round ends,
 // a cylinder its bevel, a ring its thickness. The mesh only says where on the mould a point is (UV.y: which mould).
+// (P.z of a side of few faces: how much it stands out, so that it takes as much room as the round one)
 
 void bend(int k, vec3 P, vec3 A, highp vec4 S, out highp vec3 p, out vec3 n) {
 	if (k == 0) { p = P; n = A; }
 	else if (k == 1) { p = P * (S.xyz - S.w) + A * S.w; n = A; }
+	else if (k == 5) { p = P * S.xyz; n = A; }
 	else if (k == 2) {
 		highp float al = asin(clamp((S.y - S.z) / S.x, -0.95, 0.95));
 		highp float l = P.x < 0.5 ? mix(-1.5707963, al, P.y) : mix(al, 1.5707963, P.y);
 		highp float r = P.x < 0.5 ? S.y : S.z;
 		n = vec3(A.xy * cos(l), sin(l));
-		p = n * r + vec3(0.0, 0.0, P.x * S.x);
+		p = vec3(n.xy * (r * P.z), n.z * r + P.x * S.x);
 	} else if (k == 3) {
 		highp float al = asin(clamp((S.x - S.y) / max(S.z, 0.0001), -0.95, 0.95));
 		highp float l = P.x < 0.5 ? mix(-1.5707963, al, P.y) : mix(al, 1.5707963, P.y);
@@ -21,7 +23,7 @@ void bend(int k, vec3 P, vec3 A, highp vec4 S, out highp vec3 p, out vec3 n) {
 		highp float t = S.w + P.x * S.z, c = cos(t), s = sin(t);
 		vec3 rd = vec3(c, s, 0.0);
 		n = rd * cos(P.y) + vec3(0.0, 0.0, sin(P.y));
-		p = rd * S.x + n * S.y;
+		p = rd * S.x + n * (S.y * P.z);
 	}
 }
 

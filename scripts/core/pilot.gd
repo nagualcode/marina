@@ -1,6 +1,10 @@
 extends Node
 ## The game without a finger: arrows of a keyboard, a joystick, the remote control of a television.
 ##
+## A remote control has four arrows and a thumb that presses one at a time, so for it there is something between two arrows:
+## whoever walks to the right and presses down goes down and to the right for as long as the key is held; down once more, and
+## it is straight down. The opposite arrow always turns her round at once.
+##
 ## It knows which hand is playing (on the glass, or on the keys), leads Marina with the arrows, and moves a golden ring
 ## between the things that can be chosen on whatever is open. The actions are in the Input Map of the project:
 ## go_left/right/up/down, act (the main key), back (the clever one: opens the menu, closes, gives up), open_map, open_bag,
@@ -21,8 +25,10 @@ signal hand_changed(by_keys: bool)
 
 const GROUP: StringName = &"pilot"
 const WAYS: Dictionary = {"go_left": Vector2i.LEFT, "go_right": Vector2i.RIGHT, "go_up": Vector2i.UP, "go_down": Vector2i.DOWN}
+const SOON: float = 0.5              ## seconds: an arrow that comes this soon after the last one belongs to the same walk
 const FIRST_WAIT: float = 0.42       ## an arrow held down starts to repeat after this
 const NEXT_WAIT: float = 0.14
+const BREATH: float = 0.05
 const GOLD: Color = Color("#ffc62e")
 
 ## what the game says to a finger, and what it says to the keys instead
@@ -48,6 +54,12 @@ var by_keys: bool = false:            ## the last thing used was a key, not a fi
 			by_keys = v
 			hand_changed.emit(v)
 
+var presses: int = 0                  ## how many times an arrow was pressed: whoever waits for a new one looks here
+
+var _down: Array[Vector2i] = []       ## the arrows that are down, the newest last. The engine keeps a list too, but when a key is
+									  ## let go and nobody says so (an emulator, a window that loses the keyboard) it stays there for ever
+var _course: Vector2i = Vector2i.ZERO ## where they lead
+var _let_go: float = -9.0             ## when the last of them was let go
 var _screen: Node = null
 var _level: int = 0
 var _marks: Dictionary = {}           ## where the ring was on each screen that is still open underneath
@@ -59,6 +71,7 @@ var _t: float = 0.0
 var _pop: float = 0.0
 var _hit: float = 0.0
 var _nudge: Vector2 = Vector2.ZERO
+var _drawn: float = 0.0
 var _held: Vector2i = Vector2i.ZERO
 var _wait: float = 0.0
 var _stick: Vector2i = Vector2i.ZERO
@@ -88,21 +101,30 @@ func _notification(what: int) -> void:
 		_back_at = now
 		if not again:
 			_back()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_hands_off()                  # what is let go now nobody will tell us
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch or event is InputEventMouseButton:
 		if event.is_pressed():
 			by_keys = false
+			_hands_off()
 		return
 	if event is InputEventJoypadMotion:
 		_read_stick()
 		return
-	if not (event is InputEventKey or event is InputEventJoypadButton) or not event.is_pressed() or event.is_echo():
+	if not (event is InputEventKey or event is InputEventJoypadButton) or event.is_echo():
+		return
+	if not event.is_pressed():
+		for a: String in WAYS:
+			if event.is_action(a):
+				_release(WAYS[a])
 		return
 	device = "joystick" if event is InputEventJoypadButton else ("remote" if PaceManager.on_tv() else "keyboard")
 	for a: String in WAYS:
 		if event.is_action(a):
+			_press(WAYS[a])
 			_go(WAYS[a])
 			get_viewport().set_input_as_handled()
 			return
@@ -128,7 +150,62 @@ func _input(event: InputEvent) -> void:
 
 ## where the arrows point, for `who` walks with them when nothing is open over it: up to one long
 func heading(who: Node) -> Vector2:
-	return Input.get_vector("go_left", "go_right", "go_up", "go_down") if by_keys and _screen == who else Vector2.ZERO
+	if not by_keys or _screen != who:
+		return Vector2.ZERO
+	return _lean() if _down.is_empty() else Vector2(_course).normalized()
+
+
+func _press(way: Vector2i) -> void:
+	presses += 1
+	if device == "remote":            # one key at a time: whatever was down before is not any more
+		_course = between(_course if not _down.is_empty() or _t - _let_go < SOON else Vector2i.ZERO, way)
+		_down.assign([way])
+		return
+	_down.erase(way)
+	_down.erase(-way)                 # nobody goes both ways: the newest is the one that is meant
+	_down.append(way)
+	_add_up()
+
+
+func _release(way: Vector2i) -> void:
+	if not _down.has(way):
+		return
+	_down.erase(way)
+	if _down.is_empty():
+		_let_go = _t                  # where she was going is remembered for a moment
+	else:
+		_add_up()
+
+
+func _add_up() -> void:
+	_course = Vector2i.ZERO
+	for w: Vector2i in _down:
+		_course += w
+
+
+## she goes to `was` and the arrow `way` is pressed: first what is between the two, and then, if it is pressed again, straight there
+static func between(was: Vector2i, way: Vector2i) -> Vector2i:
+	var along: int = was.x * way.x + was.y * way.y
+	var side: Vector2i = was - way * along
+	return way if along > 0 else way + side
+
+
+func _hands_off() -> void:
+	_down.clear()
+	_let_go = -9.0
+	_held = Vector2i.ZERO
+	_stick = Vector2i.ZERO
+
+
+## the stick of a joystick, whichever leans the most
+static func _lean() -> Vector2:
+	var v: Vector2 = Vector2.ZERO
+	for j: int in Input.get_connected_joypads():
+		var q: Vector2 = Vector2(Input.get_joy_axis(j, JOY_AXIS_LEFT_X), Input.get_joy_axis(j, JOY_AXIS_LEFT_Y))
+		if q.length() > v.length():
+			v = q
+	var l: float = v.length()
+	return v / l * minf(1.0, inverse_lerp(0.3, 1.0, l)) if l > 0.3 else Vector2.ZERO
 
 
 static func _one_way(v: Vector2, least: float) -> Vector2i:
@@ -138,7 +215,7 @@ static func _one_way(v: Vector2, least: float) -> Vector2i:
 
 
 func _read_stick() -> void:
-	var w: Vector2i = _one_way(Input.get_vector("go_left", "go_right", "go_up", "go_down"), 0.35 if _stick != Vector2i.ZERO else 0.55)
+	var w: Vector2i = _one_way(_lean(), 0.12 if _stick != Vector2i.ZERO else 0.36)
 	if w == _stick:
 		return
 	_stick = w
@@ -293,14 +370,17 @@ func choose(id: String) -> void:
 # ---------- every frame ----------
 func _process(delta: float) -> void:
 	_t += delta
-	_find_screen()
-	if not by_keys:
+	if not by_keys:                   # (the first key looks for the screen by itself)
 		if _ring.visible:
 			_ring.visible = false
 		_held = Vector2i.ZERO
 		return
+	_find_screen()
+	for a: String in WAYS:            # (somebody else took the event of the key that was let go)
+		if _down.has(WAYS[a]) and not Input.is_action_pressed(a):
+			_release(WAYS[a])
 	if _held != Vector2i.ZERO:
-		if _one_way(Input.get_vector("go_left", "go_right", "go_up", "go_down"), 0.3) != _held:
+		if not _down.has(_held) and _stick != _held:
 			_held = Vector2i.ZERO
 		else:
 			_wait -= delta
@@ -320,7 +400,10 @@ func _process(delta: float) -> void:
 	_pop = maxf(0.0, _pop - delta * 5.0)
 	_hit = maxf(0.0, _hit - delta * 6.0)
 	_nudge = _nudge.lerp(Vector2.ZERO, 1.0 - exp(-delta * 16.0))
-	_ring.queue_redraw()
+	# on a screen that rests the ring only breathes, and for that a picture now and then is enough
+	if not OS.low_processor_usage_mode or _pop > 0.0 or _hit > 0.0 or _nudge.length_squared() > 0.01 or not _shown.is_equal_approx(to) or _t - _drawn >= BREATH:
+		_drawn = _t
+		_ring.queue_redraw()
 
 
 func _draw_ring() -> void:

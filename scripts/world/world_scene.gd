@@ -40,6 +40,7 @@ var _running: bool = false
 var _exit_cooldown: float = 0.0
 var _transitioning: bool = false
 var _sky: ShaderMaterial
+var _night: NightSky                          ## what is in it when the place floats in space
 
 # fingers
 var _touches: Dictionary = {}
@@ -59,10 +60,12 @@ var _air_t: float = 0.0
 var _time: float = 0.0
 var _still_t: float = 0.0                    ## how long nothing was touched
 var _hint_t: float = 0.0
+var _near_t: float = 0.0
+var _sky_over: Vector3 = Vector3.INF         ## what part of the sky was last shown (2), and in what shape
 var _gust_t: float = 0.0
 var _held_by_gust: bool = false
 var _near: Dictionary = {}                 ## what the main key would use now (only for those who play with keys)
-var _keys_wait: bool = false
+var _keys_wait: int = -1                   ## only an arrow pressed after this one leads her again (-1: any)
 var _keys_still: float = 0.0
 var _push: float = 0.0
 var _squeeze: float = 0.0
@@ -104,6 +107,7 @@ func _ready() -> void:
 	cast.fx = fx
 	add_child(cast)
 	npcs = cast.npcs
+	view.dwellers = [marina, cast, fx, props]
 
 	camera_rig = DioramaCamera.new()
 	camera_rig.name = "CameraRig"
@@ -151,6 +155,9 @@ func _light_up() -> void:
 	if art == null:
 		return
 	view.set_mood(stage.light)
+	if _night != null:
+		_night.visible = art.space
+	_sky_over = Vector3.INF
 	var env: Environment = world_env.environment
 	if art.space or art.sky or art.flat:
 		env.background_mode = Environment.BG_SKY
@@ -158,6 +165,10 @@ func _light_up() -> void:
 		for k in 3:
 			var c: Color = art.sky_colors[k]
 			_sky.set_shader_parameter("c%d" % k, Vector3(c.r, c.g, c.b))
+		if art.space and _night == null:
+			_night = NightSky.new()
+			stage.add_child(_night)
+			_sky.set_shader_parameter("night", _night.picture())
 	else:
 		env.background_mode = Environment.BG_COLOR
 		if art.cave:
@@ -238,10 +249,12 @@ func _setup_ui_and_story() -> void:
 			load_place(pk, "mapa")
 	)
 	hud.restart_requested.connect(func() -> void:
+		await Veil.over(get_tree()).cover(Veil.CREAM, Veil.HONEY, 0.25).finished
 		GameState.reset_chapter(GameState.chapter)
 		get_tree().reload_current_scene()
 	)
 	hud.title_requested.connect(func() -> void:
+		await Veil.over(get_tree()).cover(Veil.SKY, Color.WHITE, 0.25).finished
 		get_tree().change_scene_to_file("res://scenes/title_screen.tscn")
 	)
 
@@ -263,8 +276,13 @@ func _begin_play() -> void:
 	var start_entry: String = GameState.entry_key
 	var use_saved_pos: bool = GameState.has_flag("intro_seen") or GameState.has_flag("vovo1") or GameState.has_flag("intro2") or GameState.has_flag("intro3") or GameState.has_flag("intro4") or GameState.has_flag("intro5")
 	var override_pos: Variant = GameState.player_pos if use_saved_pos else null
+	_transitioning = true             # nobody walks before the story begins
 	_build_place_contents(start_place, start_entry, override_pos)
 	SynthAudio.play_song(GameState.get_music_for_place(start_place))
+	await _unveil()
+	if not is_inside_tree():
+		return
+	_transitioning = false
 	if GameState.chapter == 2:
 		if not GameState.has_flag("intro2") and start_place == "cratera":
 			story2.play_opening()
@@ -292,6 +310,18 @@ func _begin_play() -> void:
 			story.on_arrive(start_place, false)
 
 
+## the first pictures of a place take longer than the others: they stay behind the marks of the paws
+func _unveil() -> void:
+	if Veil.here == null or not Veil.here.visible:
+		return
+	for k in 14:
+		await get_tree().process_frame
+		if k > 1 and stage.settled():
+			break
+	await get_tree().process_frame
+	Veil.here.lift(0.4)
+
+
 # ---------- going from one place to another ----------
 func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	if _transitioning:
@@ -301,9 +331,6 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	_held_by_gust = false
 	_reset_pointer_state()
 	var first_visit: bool = not bool(GameState.seen_places.get(place_key, false))
-	var art: String = ArtStage.path_of(place_key)
-	if place_key != current_place:          # it is read while the colour comes in
-		ResourceLoader.load_threaded_request(art)
 	_walk_out(place_key)
 	var fade_col: Color = Color("#160f22") if place_key in ["tunel", "cratera", "feira", "jardim", "deserto", "piramide"] else (Color("#2a1c22") if place_key in ["sotao", "montmartre"] or place_key == "escola" and not GameState.has_flag("surpresa5") else Color("#fff4dc"))
 	if hud != null:
@@ -318,16 +345,20 @@ func load_place(place_key: String, entry_key: String = "mapa") -> void:
 	SynthAudio.play_song(GameState.get_music_for_place(place_key))
 	_walk_in(entry_key)
 	PaceManager.rest(0.6)
-	for k in 2:                       # the first picture of a new place takes longer than the others: it stays under the colour
+	for k in 10:                      # the first pictures of a new place take longer than the others: they stay under the colour,
 		await get_tree().process_frame
-	VinylCharacter.tidy_shelf()
+		if k > 0 and stage.settled():
+			break
+	await get_tree().process_frame    # and so does the first one where all is as it will be
+	if not is_inside_tree():
+		return
 	if hud != null:
 		await hud.fade_from_color(0.34)
 	if not is_inside_tree():
 		return
 	_exit_cooldown = 1.0
 	_exit_left = ""
-	_keys_wait = false                # an arrow that is still down goes on leading her
+	_keys_wait = -1                   # an arrow that is still down goes on leading her
 	_transitioning = false
 	if not preview_mode:
 		if GameState.chapter == 2 and story2 != null:
@@ -402,6 +433,7 @@ func _build_place_contents(place_key: String, entry_key: String, override_pos: V
 		GameState.flags["trol_fim"] = (spawn.x > 15.5 and spawn.z > 8.0)
 
 	fx.clear_all()
+	Easel.hand.sharp(camera_rig.dots_to_tile())
 	props.build_place(place_key, terrain, GameState.flags)
 	_read_exits(entries, stage.place.words)
 	_light_up()
@@ -461,7 +493,6 @@ func next_moment() -> void:
 	SynthAudio.play_song(GameState.get_music_for_place(current_place))
 	GameState.flush_save()
 	await get_tree().process_frame
-	VinylCharacter.tidy_shelf()
 	await hud.fade_from_color(0.3)
 
 
@@ -520,7 +551,7 @@ func pilot_level() -> int:
 func pilot_act() -> bool:
 	if _held_by_gust or not _pending.is_empty() or _just_shut():
 		return true
-	_keys_wait = true
+	_keys_wait = Pilot.presses
 	if not _near.is_empty():
 		_interact(_near)
 		return true
@@ -773,7 +804,7 @@ func _read_exits(entries: Dictionary, words: Array) -> void:
 		ex["out"] = out
 		ex["gate"] = -0.6 if ex.has("road") else -0.4        # from here on, a touch is on the way out
 		for q: Dictionary in words:
-			var m: Array = q["m"]
+			var m: PackedFloat32Array = q["m"]
 			var c: Vector3 = Vector3(m[3], m[11], m[7])
 			if str(q["t"]) in str(ON_SIGNS.get(ex["to"], "?")).split("|") and Vector2(c.x - p.x, c.z - p.z).length() < 3.6:
 				var h: float = absf(float(q["h"]))
@@ -1029,18 +1060,24 @@ func _stop_walking() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_exit_cooldown = maxf(0.0, _exit_cooldown - delta)
-	_air(delta)
-	_lamps()
-	_sky.set_shader_parameter("aspect", camera_rig._screen.x / maxf(1.0, camera_rig._screen.y))
-	_sky.set_shader_parameter("pan", Vector2((camera_rig.target_pos.x - camera_rig.target_pos.z) * 0.035, -(camera_rig.target_pos.x + camera_rig.target_pos.z) * 0.03))
+	if not view.asleep:
+		_air(delta)
+		_lamps()
+	var over: Vector3 = Vector3((camera_rig.target_pos.x - camera_rig.target_pos.z) * 0.035, -(camera_rig.target_pos.x + camera_rig.target_pos.z) * 0.03, camera_rig._screen.x / maxf(1.0, camera_rig._screen.y))
+	if over != _sky_over:
+		_sky_over = over
+		if _night != null and _night.visible:
+			_night.hang(stage.place.sky_colors, over.z, float(view.world.size.y))
+			_night.drift(Vector2(over.x, over.y), over.z)
 	if preview_mode or hud == null or story == null:
 		return
 	cast.story_on = _is_story_busy() or minigames.is_open() or _transitioning
-	_faces()
-	if current_place == "colina":
-		_gusts(delta)
-	elif current_place == "rua":
-		_green_man(delta)
+	if not view.asleep:               # (the pause card or the map is open)
+		_faces()
+		if current_place == "colina":
+			_gusts(delta)
+		elif current_place == "rua":
+			_green_man(delta)
 	var walking_out: bool = _transitioning and not _walk_path.is_empty()
 	if not walking_out and (_transitioning or _held_by_gust or hud.is_modal_open() or minigames.is_open() or region_map.is_open() or _is_story_busy()):
 		if marina.is_moving and not _is_story_busy():
@@ -1068,10 +1105,11 @@ func _process(delta: float) -> void:
 
 func _walk(delta: float) -> void:
 	var kb: Vector2 = Pilot.heading(self)
-	if _keys_wait:                    # she is on her way to use something: the arrow that is still down has to be let go first
-		if kb == Vector2.ZERO:
-			_keys_wait = false
-		kb = Vector2.ZERO
+	if _keys_wait >= 0:               # she is on her way to use something: the arrow that is still down has to be let go first
+		if kb == Vector2.ZERO or Pilot.presses > _keys_wait:
+			_keys_wait = -1
+		else:
+			kb = Vector2.ZERO
 	if kb != Vector2.ZERO and not terrain.is_walkable(marina.position):
 		# still coming in from the edge of the picture (or put somewhere odd by the story): first to firm ground
 		if _walk_path.is_empty():
@@ -1187,7 +1225,7 @@ func _check_auto_exits() -> void:
 		if q.x > (-0.95 if keys else -0.2) and q.y < 1.15 and h.dot(ex["out"]) > 0.35:
 			if keys:
 				_exit_left = str(ex["id"])
-				_keys_wait = true
+				_keys_wait = Pilot.presses
 			_stop_walking()
 			_dispatch_exit(ex)
 			return
@@ -1304,7 +1342,10 @@ func _gusts(delta: float) -> void:
 
 # ---------- when nothing is touched for a while, what can be used gives a small, quiet glint ----------
 func _hints(delta: float) -> void:
-	_nearby()
+	_near_t -= delta
+	if _near_t <= 0.0:
+		_near_t = 0.1
+		_nearby()
 	if marina.is_moving or not _touches.is_empty():
 		_still_t = 0.0
 		return
@@ -1335,7 +1376,7 @@ func _hints(delta: float) -> void:
 
 ## the two or three nearest things to do pull the picture gently towards them
 func _nearby() -> void:
-	var L: Array = []
+	var L: PackedVector3Array = PackedVector3Array()
 	var m: Vector3 = marina.position
 	for id: String in npcs:
 		var v: VinylCharacter = npcs[id] as VinylCharacter
@@ -1347,10 +1388,17 @@ func _nearby() -> void:
 	for ex in _exits:
 		L.append(ex["pos"])
 	var near: PackedVector3Array = PackedVector3Array()
-	L = L.filter(func(p: Vector3) -> bool:
-		var d: float = Vector2(p.x - m.x, p.z - m.z).length()
-		return d < 5.2 and d > 0.4)
-	L.sort_custom(func(a: Vector3, b: Vector3) -> bool: return Vector2(a.x - m.x, a.z - m.z).length_squared() < Vector2(b.x - m.x, b.z - m.z).length_squared())
-	for k in mini(3, L.size()):
-		near.append(L[k])
+	var least: float = 0.16                          # (squares of how far: from 0.4 to 5.2)
+	while near.size() < 3:
+		var best: float = 27.04
+		var at: Vector3 = Vector3.INF
+		for p in L:
+			var d: float = Vector2(p.x - m.x, p.z - m.z).length_squared()
+			if d < best and d > least:
+				best = d
+				at = p
+		if at == Vector3.INF:
+			break
+		near.append(at)
+		least = best
 	camera_rig.interest = near

@@ -28,7 +28,8 @@ Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimso
 | **Controle de TV** | setas | OK | Voltar ou Menu | pelo menu | pelo menu | não tem |
 
 - O zoom volta ao normal quando a Marina muda de lugar.
-
+- **Diagonais no controle de TV**, que só tem quatro setas: quem anda para a direita e aperta *baixo* desce em diagonal enquanto segura; soltou e apertou *baixo* outra vez, desce reto. A seta oposta sempre vira na hora.
+- No teclado vale a seta mais nova: apertar o lado oposto desfaz o anterior, então uma tecla que "ficou presa" (acontece em emuladores) nunca impede a Marina de virar.
 - Andando com teclas, uma **estrelinha** aparece sobre a pessoa ou a coisa que está ao alcance. Com toque ou mouse ela não aparece por aproximação.
 - Em menus, mapa, diálogos e desafios, as setas movem um **anel dourado**. O botão de voltar fecha, recusa ou abre o menu, conforme o momento.
 - Longe de qualquer estrelinha, o botão de interagir faz a Marina pensar no próximo passo.
@@ -38,44 +39,66 @@ Uma aventura em diorama 3D de brinquedo, por [jardimsonoro.com](https://jardimso
 
 ## De onde vem a arte
 
-Nenhuma imagem ou modelo foi feito à mão: tudo nasce de código, o mesmo que desenha a versão HTML.
+Nenhuma imagem ou modelo foi feito à mão, e nenhum vem pronto no aplicativo: **tudo é desenhado por código, no próprio aparelho**, com a mesma mão que desenha a versão HTML.
 
-1. **Estúdio** (`tools/art_baker/`): abre a versão HTML com um "gravador" dentro da caneta 3D e transforma cada desenho em malhas e filmes de animação. O último passo de cada lugar (`lean.py`) junta o que pode ser desenhado de uma vez só: a mesma imagem, com um terço dos pedidos à placa de vídeo.
-2. **Importador** (`tools/art_import/`): grava recursos nativos do Godot em `res://art` (lugares, elenco, objetos, páginas, cenários dos desafios). `signs.tscn` desenha a folha única de onde saem todos os sinais, painéis e botões da interface.
-3. **No jogo**: `scripts/art/` monta tudo, e `shaders/toy/` dá a luz de brinquedo, o vinil, as texturas, a água, as sombras macias e a lente de miniatura.
+1. **Os desenhos** ficam em `html/fonte/` (`people3.js`, `prop3.js`, `urb3.js`, `land3.js`…). É ali que se muda uma árvore, um rosto, uma rua: a página e o aplicativo mudam juntos.
+2. **O conversor** (`nativo/conversor/`) transforma esses desenhos em C++ (`nativo/gerado/`, que ninguém edita à mão). `nativo/cenas.js` e `nativo/mundo.js` dizem o que o aplicativo pede: um personagem numa pose, um objeto, uma página, um lugar inteiro.
+3. **A biblioteca** (`nativo/src/`) junta isso com a caneta 3D e conversa com o Godot. O que se move vira uma malha só por pessoa, redesenhada a cada quadro; o que está parado é juntado uma vez, na chegada ao lugar.
+4. **No jogo**, `scripts/art/easel.gd` (o cavalete) pede os desenhos à biblioteca, e `shaders/toy/` dá a luz de brinquedo, o vinil, as texturas, a água, as sombras macias e a lente de miniatura.
 
-Para refazer um lugar depois de mudar o desenho em `tools/art_baker/web/marina.html` (precisa de Python 3 com `numpy`, `Pillow` e `playwright`, e do Google Chrome; outro navegador, com `CHROME=/caminho`):
+Mudou um desenho? Converta, confira e compile (precisa de Node, `clang++` e, para o Android, do NDK):
 
 ```bash
-cd tools/art_baker
-python3 page.py web/marina.html /tmp/estudio.html
-python3 places.py /tmp/estudio.html vila          # actors.py, toys.py e pages.py funcionam do mesmo jeito
-python3 lean.py vila                              # só para lugares
-cd ../..
-godot --headless --path . res://tools/art_import/import_art.tscn -- vila
+(cd nativo/conversor && npm install)      # só na primeira vez
+node nativo/conversor/conversor.mjs       # html/fonte → nativo/gerado
+nativo/conversor/prova.sh                 # desenha tudo em JavaScript e em C++ e compara número por número
+nativo/compila.sh                         # a biblioteca do editor, no Mac ou no Linux
+nativo/compila.sh android                 # as dos aparelhos (arm64 e arm32)
+```
+
+As bibliotecas prontas ficam em `nativo/bin/`, então quem só clona o projeto não precisa compilar nada. **Actions > Biblioteca de desenho** compila todas de uma vez, inclusive a do Mac.
+
+As únicas imagens guardadas são fotografias que o próprio jogo tira dos seus desenhos (`tools/photos/`): os retratos dos diálogos, os itens da mochila, as maquetes do mapa, a toalha e as páginas do livro (`art/photos/`, `art/tex/`, `art/pages/`) e a folha única de onde saem os sinais, painéis e botões da interface. Para tirar de novo:
+
+```bash
+# precisa de uma tela; num servidor, com xvfb-run na frente. Os .py usam numpy, OpenCV e Pillow
+godot --rendering-driver opengl3 --path . res://tools/photos/photos.tscn && python3 tools/photos/photos.py   # retratos, itens e maquetes
+godot --rendering-driver opengl3 --path . res://tools/photos/mesa.tscn && python3 tools/photos/mesa.py       # a toalha do livro
+godot --rendering-driver opengl3 --path . res://tools/photos/signs.tscn                                      # sinais, painéis e botões
+godot --rendering-driver opengl3 --path . res://tools/photos/paginas.tscn                                    # as páginas do livro e a logo da abertura
 ```
 
 ## Como ele se mantém leve
 
 - O mundo é pintado numa janela própria (`scripts/world/world_view.gd`), com tantos pontos quantos o aparelho aguenta; a interface fica sempre na resolução da tela. A lente de miniatura trabalha em duas imagens minúsculas e a tela é pintada de uma vez só (`shaders/lens/`).
 - `scripts/core/pace_manager.gd` escolhe a qualidade sozinho. Ele mede quanto cada quadro demora e quanto disso foi gasto pedindo desenhos: se a placa de vídeo é o limite, diminui os pontos (`tier`); se é o processador ou o driver, como num emulador, corta trabalho (`spare`). O que funcionou fica guardado para a próxima vez.
-- As sombras do que está parado são tiradas uma vez por lugar; as do que se move, só no pedaço que a tela mostra.
+- **O chão é guardado** (`scripts/art/carpet.gd`): é pintado uma vez, visto de cima e já com a cor final, numa folha um pouco maior que a tela; em cada quadro ele só é consultado, e quando a câmera anda só o que entra em cena é pintado. As praias e as beiras da terra usam a mesma folha (`shaders/toy/ground_rim`).
+- **As tintas já vêm iluminadas** (`nativo/src/tintas.cpp`): cada cor de um lugar é calculada uma vez para todos os lados em que uma peça pode olhar, ao sol e à sombra. O que está parado usa a cartela do lugar; quem se move, o tinteiro. A placa de vídeo só consulta.
+- **A luz do que tem desenho é calculada nos cantos das peças**: casas, pedras, beiras, lâmpadas e névoa. Tijolos, ardósia e folhas estão prontos em figuras pequenas de `art/tex/`, feitas por `tools/paredes.gd` e `tools/folhas.gd` (rode de novo se mudar o desenho deles).
+- **Água e céu do sonho**: o que não se mexe é pintado uma vez (`scripts/art/water.gd`, `scripts/art/night_sky.gd`); as ondas vêm numa figura pequena, e as estrelas são quadradinhos soltos.
+- **Só existe o que a câmera pode ver** (`nativo/src/celas.cpp`): como ela nunca gira, as costas das coisas paradas são descartadas quando o lugar abre. O resto vira células do tamanho da tela, e só as que a tela toca são desenhadas; vistas de longe, têm cortes mais leves.
+- As sombras do que está parado são tiradas e amaciadas uma vez por lugar. As do que se move usam malhas bem mais simples, só são amaciadas onde alguém pode mesmo fazer sombra (`Easel.hand.veil`) e vão numa figura só com as das nuvens.
+- **Quem se move é desenhado em outro núcleo do processador** (`nativo/src/mao.cpp`), enquanto o quadro anterior vai para a tela. Ninguém espera por ele: se atrasar, o gesto para por um quadro e o jogo não.
+- **Abre direto no livro**: a logo aparece já na tela de abertura do Android, as patinhas da gatinha mostram que algo está sendo preparado (`scripts/ui/veil.gd`, `loading_sign.gd`), e o livro abre com fotografias das páginas. O mundo, as histórias e os shaders são preparados depois, enquanto se olha o livro (`scripts/core/warm_up.gd`); num aparelho que aguenta, a página então ganha vida por cima da fotografia. Quem entra num capítulo antes disso espera com as patinhas.
+- **Atrás da pausa e do mapa ninguém se mexe** (`WorldView.rest`): o mundo vira uma fotografia desfocada, os personagens param, e a tela só é pintada de novo quando algo nela muda (`PaceManager.calm`). O livro faz o mesmo nos aparelhos em que as páginas são só fotografias.
+- **O motor é compilado para o jogo** (`nativo/motor/`): o mesmo Godot, com um remendo pequeno (`marina.patch`): sem duas conversões de cor por ponto da tela, com o som em duas faixas, cada programa da placa de vídeo compilado só quando é usado (eram 388, são uns 115), shaders lidos mais depressa e 18 MB a menos de tabelas. E só com o que o jogo usa: `perfil.py` lê os scripts, as cenas e o C++ e deixa de fora todas as outras classes. O GitHub compila uma vez e guarda; quando um script passa a usar uma classe nova, ele percebe e compila de novo. Com o Godot oficial o jogo é igual, só mais pesado.
 - Cada painel e cada botão é recortado da mesma imagem dos sinais (`scripts/ui/paper_box.gd`), e tudo fica numa folha só: uma tela cheia custa dois ou três desenhos.
 - Um shader só entra em cena depois de ter sido preparado atrás da abertura (`scripts/core/warm_up.gd`). Shader novo precisa entrar na lista de lá; a suíte de testes avisa se faltar.
 - Um shader declara só as imagens que consulta (`STILL`, `MOVES`, `SOFT`, `GRAIN`, `CELLS` em `shaders/toy/light.gdshaderinc`).
 
 ## A versão HTML
 
-[`html/index.html`](html/index.html) é o jogo inteiro numa página só (3 MB, sem nada para baixar depois): os cinco capítulos, o livro, os mapas, os desafios, as quatro línguas, toque, teclado e joystick. Basta abrir no navegador ou colocar em qualquer site.
+[`html/index.html`](html/index.html) é o jogo inteiro numa página só (3,4 MB, sem nada para baixar depois): os cinco capítulos, o livro, os mapas, os desafios, as quatro línguas, toque, teclado, joystick e **controle remoto de TV** (LG, Samsung e outras: setas, OK e Voltar, com as mesmas diagonais do aplicativo). Basta abrir no navegador ou colocar em qualquer site.
 
 Ela nasce de `html/fonte/`:
 
-- os **desenhos** (`people3.js`, `prop3.js`, `urb3.js`…) são os mesmos que o estúdio transforma na arte do Godot;
+- os **desenhos** (`people3.js`, `prop3.js`, `urb3.js`…) são os mesmos que o conversor transforma na biblioteca do aplicativo;
 - as **histórias dos capítulos 4 e 5**, os mapas, os nomes e as traduções vêm direto dos scripts do Godot (`gerar.py` e `gd2js.py`): quem muda uma fala lá muda aqui também;
 - as **músicas** são tocadas ao vivo, das mesmas partituras e com os mesmos sons do `nostalgia.sf2`. Uma oficina em segundo plano (`audio.js`) toca meio segundo de cada vez, com a sala, o eco e a fita do estúdio, e `tools/html/volume.py` acerta cada música com a gravação do aplicativo.
 
 ```bash
 python3 html/fonte/build.py            # monta a página (Python 3 com fonttools e brotli; npm na primeira vez)
+python3 html/fonte/fotos.py            # só quando uma página do livro ou a toalha mudar: as fotografias da abertura (Pillow, playwright e Chrome)
 
 # só depois de mexer nas músicas ou nos músicos:
 python3 tools/musica/pagina.py         # empacota os sons e as tabelas
@@ -85,6 +108,10 @@ python3 tools/html/volume.py vila      # acerta volume e cor com a gravação (n
 ## De onde vem o som
 
 As músicas estão escritas como partituras em `tools/musica/partituras/` e são gravadas com os sons de `tools/musica/nostalgia.sf2`, que fica inteiro no repositório. O jogo só toca a gravação pronta (`audio/musicas/`) e notas soltas da mesma banda (`audio/notas.res`), sem gastar processador com síntese.
+
+- **Duas faixas no Android** (`audio_driver_track` em `nativo/motor/marina.patch`): a música vai mais de meio segundo adiantada, e nem um aparelho engasgado consegue interrompê-la; os efeitos e as notas dos desafios saem numa faixa curta, para responder ao dedo na hora. Se a faixa curta falha, ela mesma pede um pouco mais de folga.
+- **O reverb é uma sala leve** (`nativo/src/sala.cpp`): ecos com tempos de números primos, que nunca caem juntos e por isso soam aveludados. Custa um sétimo do reverb do Godot, e nada quando está em silêncio.
+- As músicas em que o tempo precisa ser exato (a natação e a dança das estátuas) ficam em `CLOSE`, em `scripts/audio/synth_audio.gd`, e saem pela faixa curta.
 
 ```bash
 tools/musica/gravar.sh             # grava tudo de novo
@@ -114,7 +141,7 @@ A cada push em `main` ou `graficos-ricos`, o workflow **APK Android** roda os te
 
 Um APK só serve para celular, tablet e televisão: `arm64-v8a` e `armeabi-v7a`. O emulador leva um APK só dele (`x86_64`), que não é guardado.
 
-Antes de empacotar, `tools/ci/espreme.py` comprime a arte de novo, sem perda. A pasta `publish_assets/` (material da loja) tem um `.gdignore`, para não entrar no jogo.
+A biblioteca de desenho é compilada ali mesmo, da fonte, e as notas soltas são comprimidas de novo, sem perda (`tools/ci/espreme.py`). A pasta `publish_assets/` (material da loja) tem um `.gdignore`, para não entrar no jogo.
 
 **Assinatura.** Sem configuração, cada APK sai com uma chave de teste nova: desinstale a versão anterior antes de instalar a seguinte. Para usar a sua chave, crie estes segredos em *Settings > Secrets and variables > Actions*:
 
@@ -160,8 +187,10 @@ python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto                 # os v�
 ```
 
 ## Estrutura
-- `art/`: a arte pronta, em recursos nativos do Godot
-- `scripts/art/`: lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
+- `html/fonte/`: os desenhos, e o resto da versão HTML
+- `nativo/`: o conversor dos desenhos para C++, a biblioteca, as versões compiladas e o motor do jogo (`nativo/motor/`)
+- `art/`: as fotografias e texturas que o jogo guarda
+- `scripts/art/`: o cavalete, lugares, elenco, objetos, páginas e o estúdio que fotografa retratos e desafios
 - `scripts/core/`: `game_state.gd`, `i18n.gd`, `pace_manager.gd` (qualidade adaptativa e medidas da tela), `pilot.gd` (controles)
 - `scripts/world/`: `world_scene.gd`, a janela do mundo com a lente de miniatura, câmera, elenco e objetos de cada lugar, efeitos
 - `scripts/story/`: `ch1_story.gd`, `ch2_story.gd`, `ch3_story.gd`, `ch4_story.gd` (a prova de natação está em `scripts/world/swim_race.gd`), `ch5_story.gd` (a dança das estátuas está em `scripts/world/statue_dance.gd`)
@@ -173,4 +202,4 @@ python3 tools/loja/monta.py /tmp/cenas tools/loja/pronto                 # os v�
 - `data/i18n/translations.json`: as quatro línguas
 - `LICENCAS.txt`: licenças do motor e das letras, que vão dentro do aplicativo (`tools/licencas.gd` refaz o arquivo)
 - `tests/`: suíte automática
-- `tools/`: estúdio de arte, importador, visualizadores, robô, capturas e scripts do GitHub Actions
+- `tools/`: fotografias, visualizadores, robô, capturas e scripts do GitHub Actions

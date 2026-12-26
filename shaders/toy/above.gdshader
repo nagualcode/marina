@@ -2,32 +2,30 @@ shader_type canvas_item;
 render_mode blend_disabled, unshaded;
 // The picture from above. Near what blocks the sun the edge of a shadow is crisp, farther away it melts, as under a big soft lamp.
 // red: the top of the ground; blue: the sea; alpha: rivers; green: the shade in the corners
-uniform highp sampler2D deep : filter_nearest, repeat_disable;  // the still shadows, two neighbours in every dot
+uniform highp sampler2D high : filter_nearest, repeat_disable;  // how high what the sun sees is
 uniform sampler2D f0 : filter_linear, repeat_disable;
 uniform sampler2D f2 : filter_linear, repeat_disable;
 uniform highp mat4 sun;
 uniform highp vec4 frame;
 uniform highp vec4 frame_above;
-uniform highp vec4 soft;    // widest look, how fast it melts, narrowest, dots across
+uniform highp vec4 soft;    // widest look, how fast it melts the higher what throws it is, narrowest, dots across
 uniform highp vec2 level;   // where the sea and the river are
 
 vec2 disc(int i, float n) { float r = sqrt((float(i) + 0.5) / n), a = float(i) * 2.39996; return vec2(cos(a), sin(a)) * r; }
-highp float depth_at(highp vec2 u) { highp vec4 a = textureLod(deep, (floor(u * soft.w) + 0.5) / soft.w, 0.0); return a.x + a.y / 255.0; }
+highp float high_at(ivec2 p) { highp vec2 t = floor(texelFetch(high, p, 0).rg * 255.0 + 0.5); return (t.x + t.y / 255.0) / 255.0; }
 float bright(highp vec2 u, highp float z) { // four neighbours, softly
-	highp vec2 x = u * soft.w - 0.5, k = floor(x); vec2 f = x - k;
-	highp vec4 a = textureLod(deep, (k + 0.5) / soft.w, 0.0), b = textureLod(deep, (k + vec2(0.5, 1.5)) / soft.w, 0.0);
-	vec4 t = step(vec4(z), vec4(a.x + a.y / 255.0, a.z + a.w / 255.0, b.x + b.y / 255.0, b.z + b.w / 255.0));
+	highp vec2 x = u * soft.w - 0.5, k = floor(x); vec2 f = x - k; ivec2 p = ivec2(k);
+	vec4 t = step(vec4(high_at(p), high_at(p + ivec2(1, 0)), high_at(p + ivec2(0, 1)), high_at(p + ivec2(1, 1))), vec4(z));
 	return mix(mix(t.x, t.y, f.x), mix(t.z, t.w, f.x), f.y);
 }
 float shade(highp vec3 w) {
 	highp vec3 q = (sun * vec4(w, 1.0)).xyz;
 	highp vec2 e = abs(q.xy - 0.5);
-	if (max(e.x, e.y) > 0.494 || q.z > 1.0) return 1.0;
-	q.z -= 0.0012;
+	if (max(e.x, e.y) > 0.494) return 1.0;
 	highp float zb = 0.0; float n = 0.0;
-	for (int i = 0; i < 20; i++) { highp float z = depth_at(q.xy + disc(i, 20.0) * soft.x); if (z < q.z) { zb += z; n += 1.0; } }
+	for (int i = 0; i < 20; i++) { highp float z = high_at(ivec2((q.xy + disc(i, 20.0) * soft.x) * soft.w)); if (z > q.z) { zb += z; n += 1.0; } }
 	if (n < 0.5) return 1.0;
-	highp float r = clamp((q.z - zb / n) * soft.y, soft.z, soft.x); float s = 0.0;
+	highp float r = clamp((zb / n - q.z) * soft.y, soft.z, soft.x); float s = 0.0;
 	for (int i = 0; i < 40; i++) s += bright(q.xy + disc(i, 40.0) * r, q.z);
 	return s / 40.0;
 }

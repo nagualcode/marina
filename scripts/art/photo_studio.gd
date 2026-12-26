@@ -7,12 +7,15 @@ const R2: float = 0.70710678
 const BACKDROP: int = 2      ## layer of the painted sky, which throws no shadow
 const SUN: Vector3 = Vector3(-0.16243, 0.60911, 0.77627)     ## in the game's axes, like everything the shaders read
 
+static var _many: int = 0
+
+var world: int = 0           ## the easel knows by this number whose soft lights are whose
 var table: Node3D            ## what is photographed stands here and looks at the camera
 var cam: Camera3D
 var art: StageArt
 var lit: int = -1
 var shadows: bool = true
-var _models: Array[MeshInstance3D] = []
+var _model: LiveBody = null  ## the page, or the set
 var _extras: Array[Node3D] = []
 var _back: MeshInstance3D
 var _back_mat: ShaderMaterial
@@ -23,6 +26,8 @@ var _sun: Vector3 = SUN
 
 
 func _init() -> void:
+	_many += 1
+	world = _many
 	own_world_3d = true
 	transparent_bg = true
 	handle_input_locally = false
@@ -65,6 +70,54 @@ func _init() -> void:
 	add_child(_lamp)
 	for v: SubViewport in [self, _lamp]:           # nothing flat in them: one round less for the graphics card
 		RenderingServer.viewport_set_disable_2d(v.get_viewport_rid(), true)
+	Easel.field(world, self)
+
+
+## pictures one after the other, as many as this device can afford
+var live: bool = false:
+	set(on):
+		live = on
+		_since = 1e9
+		if on:
+			_go_on(0.0)
+		else:
+			_take(SubViewport.UPDATE_DISABLED)
+
+var _since: float = 0.0
+
+func _go_on(delta: float) -> void:
+	_since += delta
+	var wait: float = PaceManager.get_subviewport_interval()
+	if wait <= 0.0:
+		if render_target_update_mode != SubViewport.UPDATE_ALWAYS:
+			_take(SubViewport.UPDATE_ALWAYS)
+	elif _since >= wait:
+		shoot()
+
+
+## a single picture, now
+func shoot() -> void:
+	_since = 0.0
+	_take(SubViewport.UPDATE_ONCE)
+	if not RenderingServer.frame_post_draw.is_connected(_taken):
+		RenderingServer.frame_post_draw.connect(_taken, CONNECT_ONE_SHOT)
+
+
+## (the engine stops by itself after a single picture, but it does not say so)
+func _taken() -> void:
+	if render_target_update_mode == SubViewport.UPDATE_ONCE:
+		_take(SubViewport.UPDATE_DISABLED)
+
+
+## (the picture of the shadows is taken together with the picture itself)
+func _take(how: SubViewport.UpdateMode) -> void:
+	render_target_update_mode = how
+	_lamp.render_target_update_mode = how if shadows else SubViewport.UPDATE_DISABLED
+
+
+## is a picture being taken now?
+func painting() -> bool:
+	return render_target_update_mode != SubViewport.UPDATE_DISABLED
 
 
 static var _over: CanvasItemMaterial = null
@@ -89,14 +142,13 @@ func frame(dots: Vector2, s: float, x: float, y: float, eye: float, dist: float 
 
 
 func clear() -> void:
-	for m in _models:
-		m.queue_free()
+	if _model != null:
+		_model.queue_free()
+		_model = null
 	for n in _extras:
 		if is_instance_valid(n):
 			n.queue_free()
 	_extras.clear()
-	_models.clear()
-	_mats.clear()
 	art = null
 	lit = -1
 	if _back != null:
@@ -104,16 +156,59 @@ func clear() -> void:
 
 
 # ---------- light ----------
-## every material that stands in the studio (people come with their own)
-var _mats: Array[ShaderMaterial] = []
-var _light: Dictionary = {}
-var _shade: Projection = Projection.IDENTITY
+const LIGHT: Dictionary = {"sun": [SUN.x, SUN.y, SUN.z], "sunC": [0.86, 0.78, 0.64], "sky": [0.42, 0.46, 0.54], "gnd": [0.32, 0.27, 0.26]}
+
+## one material for each way of painting: everybody who stands here shares them, and with them the light (k_* in shaders/toy/light)
+var _mats: Dictionary = {}
+var _look: Dictionary = {}
 
 
-func _process(_delta: float) -> void:
-	# the picture of the shadows is taken together with the picture itself
-	if _lamp.render_target_update_mode != SubViewport.UPDATE_DISABLED or render_target_update_mode != SubViewport.UPDATE_DISABLED:
-		_lamp.render_target_update_mode = render_target_update_mode if shadows else SubViewport.UPDATE_DISABLED
+func material(kind: String) -> ShaderMaterial:
+	var way: String = "toy/" + str(Easel.STUDIO[kind])
+	if not _mats.has(way):
+		var m: ShaderMaterial = ShaderMaterial.new()
+		m.shader = Easel.shader(way, _lamps_or_not())
+		if kind == "glass":
+			m.render_priority = 1
+		for k: String in _look:
+			m.set_shader_parameter(k, _look[k])
+		_mats[way] = m
+	return _mats[way] as ShaderMaterial
+
+
+func _lamps_or_not() -> String:
+	return "LAMPS" if int(_look.get("k_lamps", 0)) > 0 else ""
+
+
+## l: sun (where it comes from), sunC, sky, gnd, exp and lights [[x, y, z, reach, r, g, b], ...], in the game's axes; what it
+## does not say is as in a plain portrait
+func light_up(l: Dictionary) -> void:
+	var all: Dictionary = LIGHT.duplicate()
+	all.merge(l, true)
+	var s: Array = all["sun"]
+	_sun = Vector3(s[0], s[1], s[2]).normalized()
+	_give(ArtStage.mix_light(all, float(all.get("exp", 0.82))))
+	_give(ArtStage.lamp_look(all.get("lights", []), 2))
+	for way: String in _mats:
+		var sh: Shader = Easel.shader(way, _lamps_or_not())
+		if (_mats[way] as ShaderMaterial).shader != sh:
+			(_mats[way] as ShaderMaterial).shader = sh
+
+
+func _give(d: Dictionary) -> void:
+	for k: String in d:
+		if _look.get(k) == d[k] and _look.has(k):
+			continue
+		_look[k] = d[k]
+		for way: String in _mats:
+			(_mats[way] as ShaderMaterial).set_shader_parameter(k, d[k])
+
+
+func _process(delta: float) -> void:
+	if live:
+		_go_on(delta)
+	elif render_target_update_mode == SubViewport.UPDATE_ALWAYS and _lamp.render_target_update_mode != render_target_update_mode:
+		_take(render_target_update_mode)
 
 
 ## where the shadows are taken: the middle and half the width of what throws them
@@ -123,15 +218,13 @@ func _aim_lamp(c: Vector3, half: float) -> void:
 	_lamp_cam.size = 2.0 * half
 	_lamp_cam.far = 2.0 * deep
 	_lamp_cam.transform = Transform3D(b, c + b.z * deep)
-	_shade = ArtStage.sun_matrix(b, c, Vector2(half, half), deep)
-	for q in _mats:
-		_give_shade(q)
+	var m: Projection = ArtStage.sun_matrix(b, c, Vector2(half, half), deep)
+	_give({"k_in": m, "k_out": m.inverse()})
+	_give_shade()
 
 
-func _give_shade(q: ShaderMaterial) -> void:
-	q.set_shader_parameter("s_m", _shade)
-	q.set_shader_parameter("s_shadow", _lamp.get_texture())
-	q.set_shader_parameter("s_shz", Vector4(_lamp.size.x, 1.0 / float(_lamp.size.x), 0.86 if shadows else 0.0, 0.0))
+func _give_shade() -> void:
+	_give({"k_shadow": _lamp.get_texture(), "k_shade": 0.86 if shadows else 0.0})
 
 
 const LAMP: int = 640
@@ -142,116 +235,57 @@ func open(dots: Vector2i) -> void:
 	var l: int = LAMP if dots.x > 2 else 2
 	if _lamp.size.x != l:
 		_lamp.size = Vector2i(l, l)
-		for q in _mats:
-			_give_shade(q)
+		_give_shade()
 
 
 func close() -> void:
-	render_target_update_mode = SubViewport.UPDATE_DISABLED
+	live = false
 	clear()
 	open(Vector2i.ZERO)
 
 
-## something more on the table of a set: it goes in the table's own measures, under the same lamps
+## something more on the table of a set (somebody, or a toy made for this studio): it goes in the table's own measures,
+## under the same lamps
 func add_to_set(n: Node3D) -> void:
-	var mats: Array[ShaderMaterial] = []
-	if n is VinylCharacter:
-		mats.append_array((n as VinylCharacter).studio_materials())
-	elif n is MeshInstance3D:
-		ToyModels.in_studio(n as MeshInstance3D)
-		for s in (n as MeshInstance3D).mesh.get_surface_count():
-			var m: ShaderMaterial = (n as MeshInstance3D).get_surface_override_material(s) as ShaderMaterial
-			if m != null:
-				mats.append(m)
-	for m in mats:
-		light_up(m, _light)
-		_give_shade(m)
-	_mats.append_array(mats)
 	_extras.append(n)
 	table.add_child(n)
-
-
-## l: sun (where it comes from), sunC, sky, gnd, exp and lights [[x, y, z, reach, r, g, b], ...], in the game's axes
-static func light_up(m: ShaderMaterial, l: Dictionary) -> void:
-	if l.has("sun"):
-		var d: Array = l["sun"]
-		m.set_shader_parameter("s_sun", Vector3(d[0], d[1], d[2]).normalized())
-	for q: Array in [["sunC", "s_sunc"], ["sky", "s_sky"], ["gnd", "s_gnd"]]:
-		if l.has(q[0]):
-			var c: Array = l[q[0]]
-			m.set_shader_parameter(q[1], Vector3(c[0], c[1], c[2]))
-	if l.has("exp"):
-		m.set_shader_parameter("s_exp", float(l["exp"]))
-	var many: Array = l.get("lights", [])
-	for k in mini(2, many.size()):
-		var a: Array = many[k]
-		m.set_shader_parameter("s_l%d" % k, Vector4(a[0], a[1], a[2], a[3]))
-		m.set_shader_parameter("s_c%d" % k, Vector4(a[4], a[5], a[6], 0.0))
 
 
 func _bring(a: StageArt, l: Dictionary) -> void:
 	clear()
 	art = a
-	_light = l
-	var d: Array = l.get("sun", [SUN.x, SUN.y, SUN.z])
-	_sun = Vector3(d[0], d[1], d[2]).normalized()
-	for k in a.meshes.size():
-		var n: MeshInstance3D = MeshInstance3D.new()
-		n.mesh = a.meshes[k]
-		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		ToyModels.in_studio(n)
-		for s in n.mesh.get_surface_count():
-			var m: ShaderMaterial = n.get_surface_override_material(s) as ShaderMaterial
-			if m != null:
-				light_up(m, l)
-				_mats.append(m)
-		table.add_child(n)
-		_models.append(n)
-	light_piece(-1)
+	light_up(l)
+	_model = LiveBody.new()
+	_model.studio = self
+	_model.start(a.kind, a.key)
+	table.add_child(_model)
 
 
-## which piece of the set is sounding
+## which piece of the set is sounding (-1: none)
 func light_piece(k: int) -> void:
 	lit = k
-	for i in _models.size():
-		_models[i].visible = art.shows(i, k)
-		_models[i].transform = Transform3D.IDENTITY
-
-
-## the piece that sounds, a little bigger or smaller around where it stands
-func swell(k: int, by: float) -> void:
-	if art == null or k < 0 or k >= art.spots.size():
-		return
-	var q: Vector4 = art.spots[k]
-	var c: Vector3 = Vector3(q.x, q.y, q.z)
-	for i in _models.size():
-		if art.whens[i] == "l%d" % k:
-			_models[i].transform = Transform3D(Basis.from_scale(Vector3.ONE * by), c - c * by)
+	if _model != null and _model.id >= 0:
+		Easel.hand.sound(_model.id, k, Easel.now)
 
 
 # ---------- one thing, one person ----------
 var _guest: Node3D
 
 
-## anything baked (ToyModels.toy), at rest on the table; half: half the room it takes, middle: where its middle is
-func show_thing(n: MeshInstance3D, half: float, middle: Vector3 = Vector3.ZERO) -> void:
+## any toy (ToyModels.toy, made for this studio), at rest on the table; half: half the room it takes, middle: where its middle is
+func show_thing(n: LiveBody, half: float, middle: Vector3 = Vector3.ZERO) -> void:
 	_send_away()
-	_sun = SUN
-	ToyModels.in_studio(n)
-	for s in n.mesh.get_surface_count():
-		if n.get_surface_override_material(s) != null:
-			_mats.append(n.get_surface_override_material(s))
+	light_up({})
 	_guest = n
 	add_child(n)
 	_aim_lamp(middle, half)
 
 
-## somebody from the shoulders up, framed as `who` is (Portraits); the character has to be told it is in the studio
+## somebody from the shoulders up, framed as `who` is (Portraits); the character has to be told whose studio it is in
 ## before it is dressed
 func show_person(c: VinylCharacter, who: String, dots: Vector2) -> void:
 	_send_away()
-	_sun = SUN
-	_mats.append_array(c.studio_materials())
+	light_up({})
 	_guest = c
 	add_child(c)
 	var f: Array = Portraits.of(who)
@@ -278,7 +312,7 @@ func _send_away() -> void:
 
 # ---------- the illustrated pages ----------
 func show_page(a: StageArt, dots: Vector2) -> void:
-	table.transform = Transform3D.IDENTITY     # the pages were baked already turned to the camera
+	table.transform = Transform3D.IDENTITY     # the pages are drawn already turned to the camera
 	_bring(a, a.light)
 	_aim_lamp(Vector3(0.0, 0.62, 0.0), 2.1)
 	if _back == null:

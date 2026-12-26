@@ -24,6 +24,12 @@ const PAPER: Color = Color("#fff9ed")
 const TAB: float = 46.0                   ## how much of the markers one sees
 const OVER: Vector2 = Vector2(8.0, 7.0)   ## how much the covers stand out around the pages
 const TURN: float = 0.62                  ## seconds
+## the pictures of the book, photographed beforehand (tools/photos/paginas.gd): how high each of them is for how wide. Whatever
+## shape a page has, its picture is a piece of the photograph
+const PICTURES: Dictionary = {"capa": 2.1, "colina": 1.47, "voo": 1.47, "aurora": 1.47, "chegada4": 1.47, "casa5": 1.47, "natal": 1.47}
+const WIDE: float = 960.0                 ## dots
+const WORLD: String = "res://scenes/world_scene.tscn"
+const CALM: float = 0.9                   ## seconds without a finger or a key: then the game gets the rest ready
 
 static var open_at: int = 0               ## who comes back from a chapter finds the book open there
 
@@ -50,8 +56,12 @@ var _btn_lang: Button
 var _right: Control = null
 var _left: Control = null
 var _open: float = 0.0                    ## 0: closed, in the middle; 1: open
-var _pool: Array[Dictionary] = []
-var _arts: Dictionary = {}
+var _photos: Dictionary = {}             ## the photographs at hand, and those on their way (null)
+var _studio: SubViewport = null           ## where the picture of the page one is looking at comes alive (PhotoStudio)
+var _alive: String = ""                   ## which one it is
+var _calm: float = 0.0                    ## how long nobody has touched anything
+var _warm: WarmUp = null
+var _drawn: int = 0                       ## how many pictures of the finished book there have been
 
 var _turn: Dictionary = {}                ## the page that is turning
 var _then: int = -1                       ## the page asked for meanwhile
@@ -68,7 +78,6 @@ var _ask_no: Button
 var _asked: Callable = Callable()
 var _langs: Control
 var _lang_btns: Array[Button] = []
-var _curtain: ColorRect
 
 
 func _ready() -> void:
@@ -89,6 +98,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	PaceManager.calm(self, false)
 	for q: Array in [[PaceManager.layout_changed, _on_layout_changed], [PaceManager.quality_changed, _on_quality_changed], [I18n.language_changed, _on_language_changed], [SynthAudio.sound_toggled, _on_sound_toggled]]:
 		if (q[0] as Signal).is_connected(q[1]):
 			(q[0] as Signal).disconnect(q[1])
@@ -148,12 +158,6 @@ func _build() -> void:
 	add_child(_btn_lang)
 	_build_languages()
 	_build_question()
-	_curtain = ColorRect.new()
-	_curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_curtain.color = Color("#fff4dc")
-	_curtain.modulate.a = 0.0
-	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_curtain)
 
 
 func _layer(to: Node) -> Control:
@@ -321,8 +325,8 @@ func _on_layout_changed(_info: Dictionary) -> void:
 
 
 func _on_quality_changed(_tier: int, _cfg: Dictionary) -> void:
-	for q in _pool:
-		_tune(q["studio"])
+	if _alive != "" and not PaceManager.can_play():
+		_rest_studio()
 
 
 func _on_language_changed(_lang: String) -> void:
@@ -415,7 +419,7 @@ func _show_now() -> void:
 	for i in I18n.LANGS.size():
 		var on: bool = I18n.lang == I18n.LANGS[i]
 		UiTheme.style_button(_lang_btns[i], UiTheme.COL_GOLD if on else UiTheme.COL_CREAM_SOFT, UiTheme.COL_COCOA, 25, UiTheme.COL_GOLD_DARK if on else Color("#e8d4bc"), 2, 19, 12, 4)
-	_rest_studios()
+	_rest_studio()
 	_look_ahead()
 
 
@@ -600,20 +604,17 @@ func _way_out(page: Control, says: String, to: String, small: bool = false) -> B
 
 
 func _add_picture(c: Control, n: int, r: Rect2, corner: float = 13.0) -> void:
-	var tr: TextureRect = TextureRect.new()
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.position = r.position
-	tr.size = r.size
-	var m: ShaderMaterial = ShaderMaterial.new()
-	m.shader = preload("res://shaders/ui/picture.gdshader")
-	m.set_shader_parameter("dots", r.size)
-	m.set_shader_parameter("corners", Vector4(corner, corner, corner, corner))
-	tr.material = m
-	tr.texture = _studio_for(_art_of(n), r.size)
-	c.add_child(tr)
-	c.move_child(tr, 0)
+	var p: BookPicture = BookPicture.new()
+	p.what = _art_of(n)
+	p.position = r.position
+	p.size = r.size
+	p.frame(float(PICTURES[p.what]), Easel.page(p.what).foot, corner)
+	c.add_child(p)
+	c.move_child(p, 0)
+	c.set_meta("picture", p)
+	_ask_for(p.what)
+	if _photos.get(p.what) != null:
+		p.show_photo(_photos[p.what] as Texture2D, true)
 
 
 ## the chapter was played to its end
@@ -659,6 +660,7 @@ func _make_cover(c: Control) -> void:
 		lines.draw_rect(Rect2(10.0, r.position.y + 5.0, 2.4, r.size.y - 10.0), Color(CLOTH.darkened(0.34), 0.7))
 		lines.draw_style_box(_frame(Color("#ffd873"), 12.0, 2), inner.grow(-6.0)))
 	var logo: LogoText = LogoText.new()
+	logo.hops = PaceManager.can_play()
 	logo.text = I18n.t("Marina")
 	var w: float = UiTheme.get_font().get_string_size(logo.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x + 24.0
 	logo.px = int(minf(inner.size.y * (0.27 if _lying else 0.17), (inner.size.x - 34.0) / w * 100.0))
@@ -823,7 +825,8 @@ func _begin(to: int) -> void:
 		_tabs[i].set_open(i == to)
 	_layer_leaves()
 	_boards.queue_redraw()
-	_wake_studios()
+	_rest_studio()
+	_calm = 0.0
 
 
 ## a cover is wider than a page and carries its own board
@@ -897,7 +900,6 @@ func _end() -> void:
 	_place()
 	_refresh_edges()
 	_shade.queue_redraw()
-	_rest_studios()
 	if _then >= 0 and _then != _at:
 		var n: int = _then
 		_then = -1
@@ -922,10 +924,22 @@ func _drop_turn() -> void:
 	_open = 1.0 if _at > 0 else 0.0
 
 
+func _input(e: InputEvent) -> void:
+	if e.is_pressed() or e is InputEventMouseMotion and _press != Vector2.INF or e is InputEventJoypadMotion:
+		_calm = 0.0
+
+
 func _process(delta: float) -> void:
 	_t += delta
-	RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, _t, 0.0))       # what moves in the pictures reads the time here
-	(_photo.material as ShaderMaterial).set_shader_parameter("now", _t)
+	_hand_out()
+	_unveil()
+	_get_ready(delta)
+	PaceManager.calm(self, _turn.is_empty() and not PaceManager.can_play())      # a book of photographs: nothing moves by itself
+	if _alive != "":
+		Easel.now = _t                    # what moves in the pictures reads the time here
+		RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, _t, 0.0))
+	if PaceManager.can_play():            # the wind in the tree over the cloth
+		(_photo.material as ShaderMaterial).set_shader_parameter("now", _t)
 	if _song_at > 0.0 and _turn.is_empty():
 		_song_at -= delta
 		if _song_at <= 0.0:
@@ -1082,80 +1096,97 @@ func _tap(at: Vector2) -> void:
 
 
 # ---------- the pictures ----------
-func _dots() -> float:
-	var win: Vector2 = Vector2(get_window().size)
-	return clampf(win.x / maxf(1.0, get_viewport_rect().size.x), 1.0, 4.0) * (0.7 if PaceManager.is_low_power() else 1.0)
+func _ask_for(what: String) -> void:
+	if not _photos.has(what):
+		_photos[what] = null
+		ResourceLoader.load_threaded_request("res://art/pages/%s.webp" % what)
 
 
-func _tune(s: PhotoStudio) -> void:
-	s.msaa_3d = PaceManager.get_subviewport_msaa()
-	s.shadows = not PaceManager.is_low_power()
+## the photographs that have just been read go to the pages that wait for them
+func _hand_out() -> void:
+	for what: String in _photos:
+		if _photos[what] == null and ResourceLoader.load_threaded_get_status("res://art/pages/%s.webp" % what) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_photos[what] = ResourceLoader.load_threaded_get("res://art/pages/%s.webp" % what)
+			for p: Node in find_children("", "BookPicture", true, false):
+				if (p as BookPicture).what == what:
+					(p as BookPicture).show_photo(_photos[what] as Texture2D)
 
 
-func _art(name_: String) -> StageArt:
-	if not _arts.has(name_):
-		var path: String = "res://art/pages/%s.res" % name_
-		if not ResourceLoader.exists(path):
-			path = "res://art/pages/ferias.res"
-		if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_IN_PROGRESS]:
-			_arts[name_] = ResourceLoader.load_threaded_get(path)
-		else:
-			_arts[name_] = load(path)
-	return _arts[name_] as StageArt
+func _picture_of(page: Control) -> BookPicture:
+	return page.get_meta("picture", null) as BookPicture if page != null else null
 
 
-## the studio where this picture is being taken: the one that has it already, or the one that has been idle the longest
-func _studio_for(name_: String, dots: Vector2) -> ViewportTexture:
-	var d: Vector2 = (dots * _dots()).floor()
-	var best: Dictionary = {}
-	for q in _pool:
-		if q["art"] == name_ and q["dots"] == d:
-			q["used"] = _t
-			return (q["studio"] as PhotoStudio).get_texture()
-	for q in _pool:
-		if q["art"] != _art_of(_at) and (best.is_empty() or float(q["used"]) < float(best["used"])):
-			best = q
-	if best.is_empty() or _pool.size() < 2:
-		best = {"studio": PhotoStudio.new(), "art": "", "used": _t, "dots": Vector2.ZERO}
-		add_child(best["studio"])
-		_tune(best["studio"])
-		_pool.append(best)
-	var s: PhotoStudio = best["studio"]
-	best["art"] = name_
-	best["used"] = _t
-	best["dots"] = d
-	s.open(Vector2i(d))
-	s.show_page(_art(name_), d)
-	s.render_target_update_mode = _live()
-	return s.get_texture()
+func _here() -> BookPicture:
+	return _picture_of(_left if _lying and _at > 0 else _right)
 
 
-func _live() -> SubViewport.UpdateMode:
-	return SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+## is there nothing missing in what one sees?
+func is_dressed() -> bool:
+	var p: BookPicture = _here()
+	return p == null or p.dressed
 
 
-## only the picture one is looking at is alive
-func _rest_studios() -> void:
-	for q in _pool:
-		(q["studio"] as PhotoStudio).render_target_update_mode = _live() if q["art"] == _art_of(_at) else SubViewport.UPDATE_DISABLED
+## the book has been painted: whatever was over it goes
+func _unveil() -> void:
+	if _launching or Veil.here == null or not Veil.here.visible or _drawn > 2 or not is_dressed():
+		return
+	_drawn += 1 if _drawn < 2 or Veil.here.was_seen() else 0
+	if _drawn > 2:
+		print("Marina: a abertura acabou em %d ms" % Time.get_ticks_msec())       # for whoever reads the logcat
+		Veil.here.lift()
 
 
-func _wake_studios() -> void:
-	for q in _pool:
-		if q["art"] in [_art_of(int(_turn["from"])), _art_of(int(_turn["to"]))]:
-			(q["studio"] as PhotoStudio).render_target_update_mode = _live()
-
-
-## the pages beside this one, and the place where this chapter goes on, are read before anybody asks for them
+## the pages beside this one are read before anybody asks for them
 func _look_ahead() -> void:
+	var near: PackedStringArray = PackedStringArray([_art_of(_at)])
 	for n: int in [_at + 1, _at - 1]:
-		if n >= 0 and n <= LAST and not _arts.has(_art_of(n)):
-			var path: String = "res://art/pages/%s.res" % _art_of(n)
-			if ResourceLoader.exists(path):
-				ResourceLoader.load_threaded_request(path)
-	for k: String in _arts.keys():
-		if not k in [_art_of(_at), _art_of(mini(LAST, _at + 1)), _art_of(maxi(0, _at - 1)), COVER_ART]:
-			_arts.erase(k)
+		if n >= 0 and n <= LAST:
+			near.append(_art_of(n))
+			_ask_for(_art_of(n))
+	for k: String in _photos.keys():
+		if not k in near and _photos[k] != null:
+			_photos.erase(k)
+
+
+## On a device that can afford it, the picture one is looking at comes alive after a moment: the same people in the same places,
+## and now they breathe
+func _liven() -> void:
+	var p: BookPicture = _here()
+	if p == null or not p.dressed or _alive == p.what and p.living() or not PaceManager.can_play() or _warm == null or not _warm.done:
+		return
+	if _studio == null:
+		_studio = (load("res://scripts/art/photo_studio.gd") as GDScript).new() as SubViewport
+		add_child(_studio)
+	_studio.set("msaa_3d", PaceManager.get_subviewport_msaa())
+	_studio.set("shadows", not PaceManager.is_low_power())
+	var win: Vector2 = Vector2(get_window().size)
+	var d: Vector2 = (p.size * clampf(win.x / maxf(1.0, get_viewport_rect().size.x), 1.0, 4.0)).floor()
+	_studio.call("open", Vector2i(d))
+	_studio.call("show_page", Easel.page(p.what), d)
+	_studio.set("live", true)
+	_alive = p.what
+	p.come_alive(_studio.get_texture())
+
+
+func _rest_studio() -> void:
+	if _studio != null and _alive != "":
+		_studio.set("live", false)
+		_alive = ""
+
+
+## While nobody touches anything the game gets ready what it will need: its ways of painting, one at a time (some of them hold
+## the picture for a moment: nothing moves here just then), and the scene of the world
+func _get_ready(delta: float) -> void:
+	_calm += delta
+	if _warm == null:
+		_warm = WarmUp.of(get_tree())
+	if _calm < CALM or not _turn.is_empty() or _press != Vector2.INF or Veil.here != null and Veil.here.visible:
+		return
+	if _warm.asked == "":
+		_warm.read(WORLD)
+	_warm.breathe(delta)
+	if _calm > CALM + 0.6:
+		_liven()
 
 
 # ---------- into a chapter ----------
@@ -1169,11 +1200,16 @@ func _launch(n: int, fresh: bool) -> void:
 		GameState.reset_chapter(n)
 	else:
 		GameState.load_game(n)
-	# one goes into the picture
+	# one goes into the picture, and the paws show that somebody is on the way
 	var c: Vector2 = _book.position + (Vector2(-_page.x * 0.5, _page.y * 0.5) if _lying else Vector2(_page.x * 0.5, _page.y * 0.3))
 	_book.pivot_offset = c - _book.position
-	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
-	var tw: Tween = create_tween().set_parallel(true)
-	tw.tween_property(_book, "scale", Vector2.ONE * 1.35, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_property(_curtain, "modulate:a", 1.0, 0.3).set_trans(Tween.TRANS_SINE)
-	tw.chain().tween_callback(func() -> void: get_tree().change_scene_to_file("res://scenes/world_scene.tscn"))
+	create_tween().tween_property(_book, "scale", Vector2.ONE * 1.35, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_rest_studio()
+	await Veil.over(get_tree()).cover(Veil.CREAM, Veil.HONEY, 0.3).finished
+	if _warm == null:
+		_warm = WarmUp.of(get_tree())
+	_warm.read(WORLD)
+	while not _warm.ready_for(WORLD):          # what there was no time for
+		_warm.step()
+		await get_tree().process_frame
+	get_tree().change_scene_to_packed(_warm.what_was_read(WORLD))

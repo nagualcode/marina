@@ -82,6 +82,8 @@ func _click(target: Control, p: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
+	if DisplayServer.get_name() == "headless":
+		Easel.paint()                      # without a screen nobody asks for pictures: everything is drawn anyway, to see that it can be
 	if w == null or w.hud == null:
 		return
 	if clock > most:

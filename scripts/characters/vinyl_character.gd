@@ -1,7 +1,7 @@
 class_name VinylCharacter
 extends Node3D
-## People and animals in soft vinyl. The drawings and their poses come from the studio (res://art/actors); the graphics
-## card plays them by itself (shaders/toy/rig), so somebody who goes on doing the same thing costs the processor nothing.
+## People and animals in soft vinyl. The hand of the easel draws them afresh for every picture (LiveBody); here is only
+## what they are doing: which way they look, how fast they go, in what mood they are.
 
 ## who speaks: the name under the words
 const LOOKS: Dictionary = {
@@ -219,19 +219,40 @@ const WEARS: Dictionary = {
 	"raposo": "fox", "tartaruga": "tortoise", "capitao": "mare", "sapo": "frog", "cabra": "goat", "biscoito": "dog",
 	"galinha": "hen", "pega": "sparrow", "baguete": "basset", "pombo": "pigeon",
 }
-const BASE_COLORS: Dictionary = {"frog": "#6cc24f", "hen": "#fffaf0", "goat": "#fbf7ef"}
+## how high they are: what stands over a head begins there
+const HEIGHTS: Dictionary = {
+	"alice": 1.122, "anatole": 1.304, "andorinha": 1.421, "anselmo": 1.403, "anzol": 1.379, "aristides": 1.361,
+	"basilio": 1.323, "basset": 1.075, "bat": 0.571, "bebe": 1.6, "beetle": 0.508, "bel": 1.146, "bemtevi": 0.733,
+	"bento": 1.332, "berta": 1.379, "bia": 1.4, "bolinha": 1.589, "broa": 1.362, "bubble": 1.131, "bus": 1.726,
+	"caco": 1.362, "calmo": 4.777, "caramelo": 0.948, "cart": 0.987, "cecilia": 1.138, "celeste": 1.304,
+	"celestinha": 1.122, "cepilho": 1.362, "chapin": 1.342, "cida": 1.383, "claude": 1.342, "crab": 0.697,
+	"cuigno": 1.6, "dade": 1.452, "dama1": 1.421, "dama2": 1.441, "danca1": 1.379, "danca2": 1.122, "danca3": 1.362,
+	"dani": 1.431, "dodo": 1.342, "dog": 0.79, "dora": 1.153, "duck": 0.22, "dudu": 1.153, "duna": 1.385,
+	"felix": 1.431, "filomena": 1.6, "firefly": 1.441, "flor": 1.304, "fox": 1.009, "frog": 0.538, "gaspard": 1.169,
+	"goat": 1.151, "golfinho": 0.993, "grave": 1.6, "grilo": 1.161, "guarda": 1.504, "hedgehog": 0.519, "hen": 0.842,
+	"hipolito": 1.362, "iara": 1.146, "jacira": 1.393, "jeanne": 1.421, "jelly": 2.519, "juca": 1.161, "kaue": 1.122,
+	"lia": 1.122, "lili": 1.173, "lise": 1.41, "loire": 1.304, "lola": 1.431, "luisa": 1.421, "lulu": 1.122,
+	"luminho": 0.57, "lux": 1.6, "mare": 1.421, "margot": 1.362, "marina": 1.122, "marina10": 1.122, "marina2": 1.173,
+	"marina3": 1.122, "marina4": 1.122, "marina5": 1.122, "marina6": 1.122, "marina7": 1.122, "marina8": 1.122,
+	"marina9": 1.122, "maurice": 1.296, "mico": 0.87, "milton": 1.362, "mimi": 1.431, "mingau": 0.72, "mochibu": 1.156,
+	"nara": 1.431, "nestor": 1.421, "nico": 1.4, "nina": 1.122, "nono": 1.304, "odette": 1.41, "otto": 1.403,
+	"owl": 0.892, "parafuso": 1.6, "pavao": 1.283, "pernalta": 1.6, "pigeon": 0.854, "pingo": 0.747, "pipo": 1.075,
+	"pitanga": 1.122, "pombo5": 0.866, "prego": 1.441, "quitute": 1.6, "raul": 1.304, "rosa4": 1.441, "safira": 0.72,
+	"santos": 1.327, "santos0": 1.327, "senhor1": 1.483, "senhor2": 1.441, "slug": 0.441, "sopro": 0.986,
+	"sparrow": 0.613, "tereza": 1.6, "tiao": 1.504, "tito": 1.122, "tortoise": 1.6, "tumtum": 1.6, "tuti": 1.173,
+	"valdir": 1.441, "violeta": 1.337, "vodisco": 1.355, "volt": 1.6, "vovo": 1.304, "yumi": 1.107, "zeca": 1.161,
+	"zefa": 1.362
+}
+## what people know how to do (each animal knows its own: PODE in nativo/cenas.js)
+const PEOPLE: PackedStringArray = ["idle", "wave", "sit", "work", "dance", "hug", "scared", "lift", "hold", "push", "play", "listen", "chop", "kite", "sleep", "pump", "roll", "drum", "ginga", "swim", "float", "photo", "chiu", "piano", "solo", "baixo", "sopra"]
 ## a pose asked for by the story -> the poses that will do, best first
 const POSES: Dictionary = {
-	"talk": ["talk", "idle"], "chop": ["chop", "work"], "kite": ["kite", "wave"], "lift": ["lift", "wave"], "hold": ["hold", "work"],
-	"push": ["push", "work"], "play": ["play", "work"], "swim": ["swim", "idle"], "sleep": ["sleep", "sit", "idle"], "fly": ["fly", "idle"],
-	"sing": ["sing", "idle"], "fan": ["fan", "idle"], "flee": ["flee", "walk"], "peek": ["peek", "idle"], "sly": ["sly", "idle"], "run": ["run", "walk"],
-	"drum": ["drum", "work"], "ginga": ["ginga", "dance"], "photo": ["photo", "hold"], "float": ["float", "swim", "idle"],
-	"stand": ["stand", "idle"], "listen": ["listen", "idle"], "dance": ["dance", "talk"], "happy": ["idle"],
+	"chop": ["work"], "kite": ["wave"], "lift": ["wave"], "hold": ["work"], "push": ["work"], "play": ["work"], "sleep": ["sit"],
+	"drum": ["work"], "ginga": ["dance"], "photo": ["hold"], "float": ["swim"],
 }
 const MELT: float = 0.2
 
-static var _shelf: Dictionary = {}
-static var _dyed: Dictionary = {}
+static var _known: Dictionary = {}
 
 var char_id: String = "marina"
 var mode: String = "idle"
@@ -243,52 +264,23 @@ var target_yaw: float = 0.0
 var creature_color: String = "#ffffff"
 var cloud_scale: float = 1.0
 var lantern: bool = false
-var in_studio: bool = false          ## lit by the photographer's lamps instead of the place's sun
+var studio: PhotoStudio = null       ## under whose lamps they stand (null: the sun of the place)
+var fine: bool = false               ## for photographs: cut as finely as can be
 var height: float = 1.1
+var statue: bool = false             ## holding still, whatever happens
 
-var _art: ActorArt
-var _body: MeshInstance3D
-var _mats: Array[ShaderMaterial] = []
-var _clip: String = ""
-var _clip_t0: float = 0.0
-var statue: bool = false                 ## holding still, whatever happens
-var _statue_at: float = 0.0
-var _clip_rate: float = 1.0
-var _face_key: String = ""
+var _body: LiveBody
+var _wears: String = ""
+var _poses: Variant = null           ## what it knows how to do; null for people
+var _pose: String = ""
+var _was: Array = ["", false, "", false, false]      ## mode, is_moving, mood, is_talking and lantern, as its drawing knows them
 var _lift_item_node: Node3D
 var _indicator_node: Node3D
 var _indicator_y: float = 1.35
 var _rider_mount: Node3D
-var _blob: MeshInstance3D
 var _last_pos: Vector3 = Vector3.INF
 var _speed: float = 0.0
 var _spin_t: float = 0.0
-
-
-static func art_of(who: String) -> ActorArt:
-	var w: String = str(WEARS.get(who, who))
-	if not _shelf.has(w):
-		var path: String = "res://art/actors/%s.res" % w
-		if not ResourceLoader.exists(path):
-			push_warning("No drawing for '%s'" % who)
-			path = "res://art/actors/lia.res"
-		_shelf[w] = load(path)
-	return _shelf[w] as ActorArt
-
-
-static func clear_shelf() -> void:
-	_shelf.clear()
-	_dyed.clear()
-
-
-## those who stayed behind in another place go out of memory: each one is a mesh and a film
-static func tidy_shelf() -> void:
-	var one: Dictionary = {"nobody": RefCounted.new()}
-	var alone: int = (one["nobody"] as RefCounted).get_reference_count()       # how it counts what only a shelf holds
-	for d: Dictionary in [_dyed, _shelf]:
-		for k: String in d.keys():
-			if (d[k] as RefCounted).get_reference_count() <= alone:
-				d.erase(k)
 
 
 ## what Marina wears depends on the story: pyjamas for the dream, the necklace, the beret, a straw hat, a swimming cap
@@ -312,182 +304,94 @@ static func marina_look() -> String:
 	return "marina"
 
 
+## has somebody a drawing of their own?
+static func is_drawn(who: String) -> bool:
+	return HEIGHTS.has(str(WEARS.get(who, who)))
+
+
+static func _poses_of(w: String) -> Variant:
+	if not _known.has(w):
+		var p: Variant = Easel.hand.poses(w) if Easel.hand != null else null
+		_known[w] = str(p).split(" ", false) if p != null else null
+	return _known[w]
+
+
 func setup(look_id: String, custom_seed: float = 0.0, col_override: String = "") -> void:
 	char_id = look_id
 	seed_v = custom_seed
 	creature_color = col_override
-	_art = art_of(look_id)
+	_wears = str(WEARS.get(look_id, look_id))
+	if not is_drawn(look_id):
+		push_warning("No drawing for '%s'" % look_id)
+		_wears = "lia"
 	if _body == null:
-		_body = MeshInstance3D.new()
+		_body = LiveBody.new()
 		_body.name = "Body"
 		_body.rotation.y = -PI * 0.5          # drawn looking along x; the game looks along z
-		_body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_body.studio = studio
 		add_child(_body)
 		_rider_mount = Node3D.new()
 		_rider_mount.name = "RiderMount"
 		add_child(_rider_mount)
-	_dress()
-	height = _art.bounds.end.y - 0.15 if _art.clips.is_empty() else _standing_height()
+	var o: Dictionary = {"seed": custom_seed}
+	if col_override != "":
+		o["col"] = col_override
+	if _wears.begins_with("marina"):          # her braids swing, and she cannot keep still for long
+		o["spring"] = 1
+		o["fidget"] = 1
+	if fine:
+		o["zoom"] = 4.0
+	_body.start("someone", _wears, o)
+	_poses = _poses_of(_wears)
+	height = float(HEIGHTS[_wears])
 	_indicator_y = height + 0.3
-	_rider_mount.position = Vector3(0.0, 1.0 if str(WEARS.get(look_id, look_id)) == "tortoise" else 0.22, 0.0)
-	_clip = ""
-	_play(_pose_wanted(), 0.0)
-	_show_face(true)
+	_rider_mount.position = Vector3(0.0, 1.0 if _wears == "tortoise" else 0.22, 0.0)
+	_pose = "idle"
+	_look_alive(false)
 
 
 ## another set of clothes for the same person (Marina between chapters)
 func wear(look_id: String) -> void:
-	if look_id == _art.key:
-		return
-	var ghost: bool = not _mats.is_empty() and _mats[0].next_pass != null
-	setup(look_id, seed_v, creature_color)
-	if ghost:
-		enable_occluded_silhouette()
-
-
-func _standing_height() -> float:
-	var h: float = 0.0
-	if _art.face.has("head"):
-		return float((_art.face["head"] as Array)[2]) + 0.34
-	h = _art.bounds.end.y - 0.15
-	return minf(h, 1.6)
-
-
-func _dress() -> void:
-	_mats.clear()
-	var m: ArrayMesh = _art.mesh if _art.mesh != null else _art.states.values()[0] as ArrayMesh
-	if creature_color != "" and BASE_COLORS.has(_art.key) and creature_color != str(BASE_COLORS[_art.key]):
-		var k: String = _art.key + creature_color
-		if not _dyed.has(k):
-			_dyed[k] = _art.recolored(Color(str(BASE_COLORS[_art.key])), Color(creature_color))
-		m = _dyed[k] as ArrayMesh
-	_body.mesh = m
-	_body.custom_aabb = _art.bounds
-	_body.layers = 1 | ArtStage.MOVES
-	for s in m.get_surface_count():
-		var mat: ShaderMaterial = m.surface_get_material(s).duplicate() as ShaderMaterial
-		if in_studio:
-			_to_studio(mat)
-		_body.set_surface_override_material(s, mat)
-		_mats.append(mat)
-	_tell("shift", seed_v * 1.7)
-	var rows: Array = _art.face.get("blink:1", [0, 0, 0])
-	_tell("lids", Vector4(rows[0], 1.0 if _art.face.has("blink:1") else 0.0, 0.0, seed_v))
-	if _art.face.has("talk:1"):
-		_tell("speech", Vector3(_art.face["talk:1"][2], _art.face["talk:2"][2], _art.face["talk:3"][2]))
-
-
-static func _to_studio(mat: ShaderMaterial) -> void:
-	var w: String = mat.shader.resource_path.get_file().get_basename()
-	if ToyModels.IN_STUDIO.has(w):
-		mat.shader = load("res://shaders/toy/%s.gdshader" % ToyModels.IN_STUDIO[w]) as Shader
-
-
-## what the photographer has to light (only once the character is dressed)
-func studio_materials() -> Array[ShaderMaterial]:
-	return _mats
-
-
-func _tell(what: String, v: Variant) -> void:
-	for m in _mats:
-		m.set_shader_parameter(what, v)
-		if m.next_pass != null:
-			(m.next_pass as ShaderMaterial).set_shader_parameter(what, v)
+	if str(WEARS.get(look_id, look_id)) != _wears:
+		setup(look_id, seed_v, creature_color)
 
 
 # ---------- poses ----------
+func _knows(p: String) -> bool:
+	return PEOPLE.has(p) if _poses == null else (_poses as PackedStringArray).has(p)
+
+
 func _pose_wanted() -> String:
-	var L: Dictionary = _art.clips if not _art.clips.is_empty() else _art.states
 	if is_moving and mode != "swim" and mode != "roll":
-		if _speed > 3.1 and L.has("run"):
-			return "run"
-		if L.has("flee") and mode == "flee":
+		if mode == "flee" and _knows("flee"):
 			return "flee"
-		if L.has("walk"):
-			return "walk"
-		if L.has("fly"):
-			return "fly"
-	if is_talking and mode == "idle" and L.has("talk"):
-		return "talk"
-	if L.has(mode):
+		return "fly" if _knows("fly") and (mode == "fly" or not _knows("walk")) else "idle"
+	if _knows(mode):
 		return mode
 	for p: String in POSES.get(mode, []):
-		if L.has(p):
+		if _knows(p):
 			return p
-	return "idle" if L.has("idle") else str(L.keys()[0])
+	return "idle"
 
 
-func _play(clip: String, melt: float = MELT) -> void:
-	if clip == _clip:
+func _play(p: String, melt: bool = true) -> void:
+	if p == _pose:
 		return
-	_clip = clip
-	if _art.clips.is_empty():
-		var m: ArrayMesh = _art.states[clip] as ArrayMesh
-		if _body.mesh != m and creature_color == "":
-			_dress_state(m)
-		return
-	var c: Array = _art.clips[clip]
-	var now: float = ArtStage.now
-	if melt > 0.0 and not _mats.is_empty():
-		_tell("clip_b", _mats[0].get_shader_parameter("clip_a"))
-	_clip_rate = float(c[2])
-	_clip_t0 = now - (seed_v * 1.7 if clip == "idle" or clip == "sit" or clip == "sleep" else 0.0)
-	_tell("clip_a", Vector4(float(c[0]), float(c[1]), _clip_rate, _clip_t0))
-	_tell("melt", Vector2(now if melt > 0.0 else -9.0, maxf(melt, 0.01)))
-
-
-func _dress_state(m: ArrayMesh) -> void:
-	var before: ShaderMaterial = _mats[0] if not _mats.is_empty() else null
-	_mats.clear()
-	_body.mesh = m
-	for s in m.get_surface_count():
-		var mat: ShaderMaterial = m.surface_get_material(s).duplicate() as ShaderMaterial
-		mat.set_shader_parameter("shift", seed_v * 1.7)
-		if in_studio:
-			_to_studio(mat)
-			for q: String in ["s_m", "s_shadow", "s_shz"]:
-				if before != null:
-					mat.set_shader_parameter(q, before.get_shader_parameter(q))
-		_body.set_surface_override_material(s, mat)
-		_mats.append(mat)
+	_pose = p
+	_body.pose(p, melt)
 
 
 ## a statue: whatever the pose was doing, it stays there until let go
 func hold_still(on: bool) -> void:
-	if on == statue or _art == null:
+	if on == statue or _body == null:
 		return
 	statue = on
-	if _art.clips.is_empty() or not _art.clips.has(_clip):
-		return
-	var c: Array = _art.clips[_clip]
-	var now: float = ArtStage.now
-	if on:
-		_statue_at = (now - _clip_t0) * _clip_rate
-		_tell("clip_a", Vector4(float(c[0]), float(c[1]), 0.0001, now - _statue_at / 0.0001))
-	else:
-		_clip_t0 = now - _statue_at / maxf(0.001, _clip_rate)
-		_tell("clip_a", Vector4(float(c[0]), float(c[1]), _clip_rate, _clip_t0))
-
-
-## steps keep time with the ground: the film of the walk runs as fast as she goes
-func _keep_step() -> void:
-	var c: Array = _art.clips.get(_clip, [])
-	if c.size() < 5 or float(c[4]) <= 0.0:
-		return
-	var want: float = float(c[2]) * clampf(_speed / float(c[4]), 0.45, 1.9)
-	if absf(want - _clip_rate) < 0.05 * _clip_rate:
-		return
-	var now: float = ArtStage.now
-	var at: float = (now - _clip_t0) * _clip_rate
-	_clip_rate = want
-	_clip_t0 = now - at / want
-	_tell("clip_a", Vector4(float(c[0]), float(c[1]), _clip_rate, _clip_t0))
+	if _body.id >= 0:
+		Easel.hand.hold(_body.id, on)
 
 
 # ---------- the face ----------
-func _show_face(force: bool = false) -> void:
-	if _art.face.is_empty():
-		return
+func _show_face() -> void:
 	var m: String = mood
 	if mode == "sleep":
 		m = "sleep"
@@ -495,14 +399,16 @@ func _show_face(force: bool = false) -> void:
 		m = "scared"
 	elif (mode == "dance" or mode == "wave" or mode == "lift" or mode == "hug") and m == "normal":
 		m = "happy2" if mode != "wave" else "happy"
-	var k: String = "%s|%s|%s" % [m, is_talking, lantern]
-	if k == _face_key and not force:
-		return
-	_face_key = k
-	var row: Array = _art.face.get("mood:" + m, _art.face.get("mood:None", _art.face.get("mood:<null>", [0, 0, 0])))
-	_tell("face", Vector4(row[0], row[1], row[2], 1.0 if lantern else 0.0))
-	var b: Array = _art.face.get("blink:1", [0, 0, 0])
-	_tell("lids", Vector4(b[0], 0.0 if m == "happy2" or m == "sleep" else 1.0, 1.0 if is_talking else 0.0, seed_v))
+	_body.tell("mood", null if m == "normal" else m)
+	_body.tell("talk", 1 if is_talking else 0)
+	_body.tell("lamp", 5 if lantern else 0)
+
+
+## the drawing is told only what has changed
+func _look_alive(melt: bool = true) -> void:
+	_was = [mode, is_moving, mood, is_talking, lantern]
+	_play(_pose_wanted(), melt)
+	_show_face()
 
 
 # ---------- things around them ----------
@@ -552,17 +458,7 @@ func hide_lift_item() -> void:
 
 ## behind a house or a tree, a soft shape of her shows through
 func enable_occluded_silhouette() -> void:
-	for m in _mats:
-		if not m.shader.resource_path.get_file() in ["rig.gdshader", "rig_skin.gdshader"]:
-			continue
-		var g: ShaderMaterial = ShaderMaterial.new()
-		g.shader = preload("res://shaders/toy/rig_ghost.gdshader")
-		g.render_priority = 3
-		for p: String in ["tracks", "bones", "clip_a", "clip_b", "melt", "face", "lids", "speech"]:
-			var v: Variant = m.get_shader_parameter(p)
-			if v != null:
-				g.set_shader_parameter(p, v)
-		m.next_pass = g
+	_body.show_through()
 
 
 func face_toward(world_pos: Vector3) -> void:
@@ -572,22 +468,25 @@ func face_toward(world_pos: Vector3) -> void:
 
 
 func _process(delta: float) -> void:
-	if _art == null:
+	if _body == null:
 		return
-	if _last_pos != Vector3.INF and delta > 0.0:
-		var v: float = Vector2(global_position.x - _last_pos.x, global_position.z - _last_pos.z).length() / delta
-		_speed = lerpf(_speed, minf(v, 8.0), minf(1.0, delta * 9.0))
-	_last_pos = global_position
-	rotation.y = lerp_angle(rotation.y, target_yaw, minf(1.0, delta * (14.0 if is_moving else 10.0)))
+	# (somebody who stands still is not moved, not even to the same place: that costs as much as moving them)
+	var turn: float = angle_difference(rotation.y, target_yaw)
+	if absf(turn) > 0.0005:
+		rotation.y += turn * minf(1.0, delta * (14.0 if is_moving else 10.0))
+	if is_moving:
+		var at: Vector3 = global_position
+		if _last_pos != Vector3.INF and delta > 0.0:
+			_speed = lerpf(_speed, minf(Vector2(at.x - _last_pos.x, at.z - _last_pos.z).length() / delta, 8.0), minf(1.0, delta * 9.0))
+		_last_pos = at
+	else:
+		_speed = 0.0
+		_last_pos = Vector3.INF
 	if statue:
 		return
-	_play(_pose_wanted())
-	if is_moving:
-		_keep_step()
-	_show_face()
-	if _indicator_node != null and _indicator_node.visible:
-		_indicator_node.rotation.y += delta * 1.8
-		_indicator_node.position.y = _indicator_y + sin(ArtStage.now * 3.2 + seed_v) * 0.05
+	if mode != _was[0] or is_moving != _was[1] or mood != _was[2] or is_talking != _was[3] or lantern != _was[4]:
+		_look_alive()
+	_body.step(delta, maxf(0.06, _speed) if is_moving else 0.0)
 	if _lift_item_node != null:
 		_spin_t += delta
 		var u: float = _spin_t

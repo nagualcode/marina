@@ -11,21 +11,22 @@ signal quality_changed(tier: int, settings: Dictionary)
 signal layout_changed(info: Dictionary)
 
 ## dots: with how many million dots the place is painted at the most (the interface always has all those of the screen);
-## msaa: how smooth its edges are; portraits: the same for the little studios
+## msaa: how smooth its edges are; portraits: the same for the little studios; moving: dots across the picture of the
+## shadows that move, at the most (their edges are soft: a coarser picture does not need more)
 const TIERS: Array[Dictionary] = [
-	{"name": "ULTRA", "dots": 8.3, "msaa": Viewport.MSAA_4X, "portraits": Viewport.MSAA_4X},
-	{"name": "HIGH", "dots": 2.6, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
-	{"name": "BALANCED", "dots": 1.75, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
-	{"name": "SMOOTH", "dots": 1.2, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X},
-	{"name": "LIGHT", "dots": 0.8, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED},
-	{"name": "BATTERY", "dots": 0.55, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED},
+	{"name": "ULTRA", "dots": 8.3, "msaa": Viewport.MSAA_4X, "portraits": Viewport.MSAA_4X, "moving": 768},
+	{"name": "HIGH", "dots": 2.6, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X, "moving": 768},
+	{"name": "BALANCED", "dots": 1.85, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X, "moving": 768},
+	{"name": "SMOOTH", "dots": 1.3, "msaa": Viewport.MSAA_2X, "portraits": Viewport.MSAA_2X, "moving": 640},
+	{"name": "LIGHT", "dots": 0.85, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED, "moving": 512},
+	{"name": "BATTERY", "dots": 0.55, "msaa": Viewport.MSAA_DISABLED, "portraits": Viewport.MSAA_DISABLED, "moving": 448},
 ]
 ## moving: dots across the picture of the shadows that move; every: how many pictures go by between one and the next;
 ## particles: how many little stars and puffs; studio: pictures a second of portraits and challenges
 const WORK: Array[Dictionary] = [
 	{"moving": 768, "every": 1, "particles": 1.0, "studio": 60},
 	{"moving": 512, "every": 2, "particles": 0.7, "studio": 30},
-	{"moving": 0, "every": 1, "particles": 0.4, "studio": 20},
+	{"moving": 0, "every": 2, "particles": 0.4, "studio": 20},
 ]
 
 const PREFS_PATH: String = "user://gfx_pace.cfg"
@@ -91,7 +92,7 @@ func _first_guess() -> void:
 		tier = 2 if OS.get_processor_count() > 4 else 3
 		for c: String in OLD_CARDS:
 			if adapter.contains(c):
-				tier = 4
+				tier = 3
 
 
 static func _is_phone() -> bool:
@@ -112,7 +113,8 @@ func unwatch(v: Viewport) -> void:
 
 func get_tier_settings() -> Dictionary:
 	var d: Dictionary = TIERS[tier].duplicate()
-	d.merge(WORK[spare])
+	d.merge(WORK[spare], true)
+	d["moving"] = mini(int(TIERS[tier]["moving"]), int(WORK[spare]["moving"]))
 	return d
 
 
@@ -148,6 +150,11 @@ func is_low_power() -> bool:
 	return tier >= 4
 
 
+## can this device afford what only pleases: the pictures of the book alive, letters that hop, the wind in a tree?
+func can_play() -> bool:
+	return tier <= 2 and spare == 0 and not on_tv() and not _is_soft_phone
+
+
 # ---------- giving up and getting back ----------
 func set_tier(new_tier: int) -> void:
 	_change(clampi(new_tier, 0, TIERS.size() - 1), spare)
@@ -172,6 +179,32 @@ func _change(t: int, s: int) -> void:
 func rest(seconds: float = 0.8) -> void:
 	_quiet = maxf(_quiet, seconds)
 	_forget()
+
+
+var _calm: Array[Node] = []
+var _again: float = 0.0                         ## seconds left of painting everything all the same
+
+## nothing on this screen moves by itself (the pause card, the map): until everybody lets go, it is painted again only when
+## something on it changes, and the device rests
+func calm(who: Node, on: bool) -> void:
+	_calm.erase(who)
+	if on:
+		_calm.append(who)
+	_settle_down()
+
+
+func _settle_down() -> void:
+	var still: bool = not _calm.is_empty() and _again <= 0.0
+	if OS.low_processor_usage_mode != still:
+		OS.low_processor_usage_mode = still
+		rest(0.6)
+
+
+## back from another app: the system may have lost what was on the screen, so everything is painted again for a moment
+func _notification(what: int) -> void:
+	if not _calm.is_empty() and (what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN):
+		_again = 1.0
+		_settle_down()
 
 
 func _forget() -> void:
@@ -206,12 +239,15 @@ func _least() -> int:
 
 
 func _process(delta: float) -> void:
-	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless:
+	if _again > 0.0:
+		_again -= delta
+		_settle_down()
+	if delta <= 0.0001 or delta > 3.0 or not enabled_adaptive or _is_software_or_headless or OS.low_processor_usage_mode:
 		return
 	if _quiet > 0.0:
 		_quiet -= delta
 		return
-	var asked: float = 0.0
+	var asked: float = Easel.took
 	for v in _watched:
 		if not v is SubViewport or (v as SubViewport).render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			asked += RenderingServer.viewport_get_measured_render_time_cpu(v.get_viewport_rid())

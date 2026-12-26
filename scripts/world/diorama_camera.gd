@@ -47,6 +47,7 @@ var _per: float = 1.92                       ## canvas dots to a point
 func _ready() -> void:
 	process_priority = 80          # once everybody has moved, and just before the stage is lit
 	camera.current = true
+	camera.cull_mask &= ~(Easel.STILL | Easel.MOVES)      # what only throws a shadow is there for the sun
 	add_child(camera)
 	PaceManager.layout_changed.connect(_on_layout_changed)
 	_on_layout_changed(PaceManager.layout_info)
@@ -78,6 +79,12 @@ func base_scale() -> float:
 	if _screen.y > _screen.x * 1.05:
 		return clampf(_screen.x / 375.0 * 1.86, 1.6, 3.6)
 	return clampf(_screen.y / 375.0 * 1.56, 1.34, 3.6)
+
+
+## how many real dots a tile takes at the usual distance, as sharp as this device can paint the place
+func dots_to_tile() -> float:
+	var win: Vector2 = Vector2(DisplayServer.window_get_size())
+	return base_scale() * ArtStage.S3 * PaceManager.dots_to_point(win) * PaceManager.world_scale(win)
 
 
 func _range() -> Vector2:
@@ -265,8 +272,12 @@ func _process(delta: float) -> void:
 		var k: float = 1.0 - exp(-delta * (3.4 if walking else 2.4))
 		var up: float = (talk_height + 20.0) * 0.5 / _per / _s if talking and talk_height > 0.0 else 0.0
 		_dlg += (up - _dlg) * minf(1.0, delta * 4.0)
-		_c += (Vector2(w.x, w.y + _dlg) - _c) * k
-		_s *= exp(log(w.z / _s) * (1.0 - exp(-delta * (2.6 if focus_active else 1.15))))
+		# (the last tenth of a dot is not worth the way: a camera that really stands still asks for nothing)
+		var way: Vector2 = Vector2(w.x, w.y + _dlg) - _c
+		if way.length_squared() * _s * _s > 0.015:
+			_c += way * k
+		if absf(w.z / _s - 1.0) > 0.0004:
+			_s *= exp(log(w.z / _s) * (1.0 - exp(-delta * (2.6 if focus_active else 1.15))))
 		_limit()
 	_apply()
 

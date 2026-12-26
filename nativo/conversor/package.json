@@ -1,0 +1,8 @@
+{
+  "name": "conversor",
+  "private": true,
+  "description": "Turns the drawings of the page (html/fonte) into the C++ of the app (nativo/gerado)",
+  "type": "module",
+  "scripts": { "converte": "node conversor.mjs" },
+  "dependencies": { "acorn": "8.19.2" }
+}

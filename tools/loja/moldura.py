@@ -11,7 +11,7 @@ from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, '..', 'art_baker'))
+sys.path.insert(0, os.path.join(HERE, '..', 'photos'))
 import mesa  # noqa: E402
 
 FONTS = os.path.join(HERE, '..', '..', 'assets', 'fonts')

@@ -18,12 +18,12 @@ config/name_localized={
 "ja": "マリーナのなつやすみ"
 }
 config/description="Aventura e quebra-cabeça em diorama 3D com visual de brinquedo."
-config/version="1.3.7"
-run/main_scene="res://scenes/splash.tscn"
+config/version="1.5.0"
+run/main_scene="res://scenes/opening.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://assets/icons/icon.png"
-boot_splash/bg_color=Color(0.00784314, 0.0196078, 0.0784314, 1)
-boot_splash/image="res://assets/splash/jardimsonoro.png"
+boot_splash/bg_color=Color(0.47451, 0.768627, 0.933333, 1)
+boot_splash/image="res://assets/abertura/boot.png"
 config/quit_on_go_back=false
 
 [audio]
@@ -34,6 +34,7 @@ driver/mix_rate.web=44100
 
 PaceManager="*res://scripts/core/pace_manager.gd"
 I18n="*res://scripts/core/i18n.gd"
+Easel="*res://scripts/art/easel.gd"
 GameState="*res://scripts/core/game_state.gd"
 SynthAudio="*res://scripts/audio/synth_audio.gd"
 Pilot="*res://scripts/core/pilot.gd"
@@ -163,30 +164,6 @@ environment/defaults/default_clear_color=Color(0.525, 0.855, 0.953, 1)
 
 [shader_globals]
 
-r3_sun={
-"type": "vec3",
-"value": Vector3(-0.265, 0.545, 0.795)
-}
-r3_sunc={
-"type": "vec3",
-"value": Vector3(0.92, 0.8, 0.6)
-}
-r3_sky={
-"type": "vec3",
-"value": Vector3(0.37, 0.43, 0.53)
-}
-r3_gnd={
-"type": "vec3",
-"value": Vector3(0.33, 0.27, 0.22)
-}
-r3_fogc={
-"type": "vec3",
-"value": Vector3(0.62, 0.82, 0.95)
-}
-r3_fog={
-"type": "vec4",
-"value": Vector4(38.4, 0.02, 0.14, 0.71)
-}
 r3_env={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)
@@ -195,27 +172,15 @@ r3_wind={
 "type": "vec4",
 "value": Vector4(1, -0.3, 0.62, 1.1)
 }
-r3_view={
-"type": "vec4",
-"value": Vector4(0.552, 0.552, 0.625, 0)
-}
 r3_lod={
 "type": "vec4",
 "value": Vector4(1, 0, 0, 0)
 }
-r3_shz={
-"type": "vec4",
-"value": Vector4(1536, 0.0006510417, 0, 0)
-}
-r3_shm={
-"type": "vec4",
-"value": Vector4(384, 768, 0.0026041667, 0.0013020833)
-}
-r3_m0={
+r3_m1={
 "type": "mat4",
 "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
 }
-r3_m1={
+r3_m10={
 "type": "mat4",
 "value": Projection(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
 }
@@ -231,9 +196,21 @@ r3_shadow2={
 "type": "sampler2D",
 "value": ""
 }
+r3_ripple={
+"type": "sampler2D",
+"value": ""
+}
+r3_pool={
+"type": "vec4",
+"value": Vector4(0, 0, 0.05, 1)
+}
 r3_soft={
 "type": "vec4",
 "value": Vector4(0, 0, 0.05, 1)
+}
+r3_rows={
+"type": "sampler2D",
+"value": ""
 }
 r3_det={
 "type": "sampler2D",
@@ -243,67 +220,7 @@ r3_cel={
 "type": "sampler2D",
 "value": "res://art/tex/cel.res"
 }
-r3_l0={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c0={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_l1={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c1={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_l2={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c2={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_l3={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c3={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_l4={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c4={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_l5={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c5={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_l6={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c6={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_l7={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
-}
-r3_c7={
-"type": "vec4",
-"value": Vector4(0, 0, 0, 0)
+r3_wall={
+"type": "sampler2D",
+"value": "res://art/tex/wall.res"
 }

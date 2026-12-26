@@ -52,7 +52,8 @@ var _got_photo: Control
 var _got_small: Label
 var _got_name: Label
 
-var _menu_backdrop: ColorRect
+var _menu_backdrop: Control
+var _menu_still: StillWorld       ## the world rests behind the card: nobody paints it
 var _menu_card: PanelContainer
 var _menu_title: Label
 var _menu_resume: Button
@@ -89,7 +90,6 @@ var _toast_timer: float = 0.0
 var _toast_fall: Tween
 var _bag_open: bool = false          ## the arrows are choosing a thing in the bag
 var _got_timer: float = 0.0
-var _sv_accum: float = 0.0
 var _t: float = 0.0
 var _bag_seen: Dictionary = {}
 
@@ -395,8 +395,7 @@ func _wide_button(kind: String, bg: Color, ink: Color, high: float = 46.0) -> Bu
 
 
 func _build_menu_modal() -> void:
-	_menu_backdrop = ColorRect.new()
-	_menu_backdrop.color = Color(0.16, 0.1, 0.22, 0.52)
+	_menu_backdrop = Control.new()
 	_full(_menu_backdrop)
 	_menu_backdrop.visible = false
 	_menu_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -405,6 +404,8 @@ func _build_menu_modal() -> void:
 			close_menu()
 	)
 	_root.add_child(_menu_backdrop)
+	_menu_still = StillWorld.new()
+	_menu_backdrop.add_child(_menu_still)
 
 	_menu_card = PanelContainer.new()
 	_menu_card.add_theme_stylebox_override("panel", UiTheme.paper(28, 20, 16, 7))
@@ -811,7 +812,7 @@ func fade_from_color(dur: float = 0.34) -> void:
 
 # ---------- the illustrated pages ----------
 func _open_story(page: String) -> void:
-	var a: StageArt = load("res://art/pages/%s.res" % page) as StageArt if page != "" else null
+	var a: StageArt = Easel.page(page) if page != "" else null
 	_story_art.visible = a != null
 	if a != null:
 		var d: Vector2 = _story_art.custom_minimum_size * _dots()
@@ -820,7 +821,7 @@ func _open_story(page: String) -> void:
 		_story_still.take(Color(0.14, 0.09, 0.2, 0.42))
 		_story_backdrop.visible = true
 	_place_story()
-	_story_studio.render_target_update_mode = (SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS) if a != null else SubViewport.UPDATE_DISABLED
+	_story_studio.live = a != null
 	UiTheme.pop_in(_story_card, 0.9, 0.32)
 
 
@@ -892,6 +893,7 @@ func open_menu() -> void:
 	_bag_open = false
 	SynthAudio.play_sfx("tap")
 	_refresh_labels()
+	_menu_still.take(Color(0.16, 0.1, 0.22, 0.46), true)
 	_menu_backdrop.visible = true
 	_place_menu()
 	UiTheme.pop_in(_menu_card, 0.9, 0.24)
@@ -900,6 +902,7 @@ func open_menu() -> void:
 func close_menu() -> void:
 	SynthAudio.play_sfx("tap")
 	_menu_backdrop.visible = false
+	_menu_still.wake()
 	closed.emit()
 
 
@@ -1002,7 +1005,7 @@ func ask(speaker_id: String, text_key: String, options: Array[String]) -> int:
 func _set_dialogue_portrait(speaker_id: String) -> void:
 	if speaker_id == "narr" or speaker_id.is_empty():
 		_dlg_frame.visible = false
-		_dlg_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_dlg_studio.live = false
 		return
 	var look: String = VinylCharacter.marina_look() if speaker_id == "marina" else speaker_id
 	if _dlg_who != speaker_id or not is_instance_valid(_dlg_person) or _dlg_person.char_id != look:
@@ -1010,12 +1013,12 @@ func _set_dialogue_portrait(speaker_id: String) -> void:
 		_dlg_person = null
 		if speaker_id == "capitao":
 			# the parrot on Dona Maré's shoulder
-			var bird: MeshInstance3D = ToyModels.toy("papagaio")
+			var bird: LiveBody = ToyModels.toy("papagaio", _dlg_studio) as LiveBody
 			bird.rotation.y = float(Portraits.of(speaker_id)[4]) - PI * 0.5
 			_dlg_studio.show_thing(bird, 0.5, Vector3(0.0, 0.2, 0.0))
 		else:
 			_dlg_person = VinylCharacter.new()
-			_dlg_person.in_studio = true
+			_dlg_person.studio = _dlg_studio
 			_dlg_person.setup(look, 1.0)
 			_dlg_studio.show_person(_dlg_person, speaker_id, Vector2(_dlg_studio.size))
 		_frame_portrait()
@@ -1025,7 +1028,7 @@ func _set_dialogue_portrait(speaker_id: String) -> void:
 		_dlg_person.is_talking = true
 		_dlg_person.mood = line_mood if line_mood != "normal" or speaker_id != "marina" else "happy"
 	_dlg_frame.visible = true
-	_dlg_studio.render_target_update_mode = SubViewport.UPDATE_ONCE if PaceManager.get_subviewport_interval() > 0.0 else SubViewport.UPDATE_ALWAYS
+	_dlg_studio.live = true
 
 
 func _open_dialogue(speaker_id: String, text_key: String, options: Array[String]) -> int:
@@ -1090,7 +1093,7 @@ func _close_dialogue() -> void:
 	_dlg_catcher.visible = false
 	_dlg_choices.visible = false
 	_dlg_next.visible = false
-	_dlg_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_dlg_studio.live = false
 	if is_instance_valid(_dlg_person):
 		_dlg_person.is_talking = false
 	closed.emit()
@@ -1165,12 +1168,3 @@ func _process(delta: float) -> void:
 		if _got_timer <= 0.0:
 			_got_panel.visible = false
 			_got_panel.modulate.a = 1.0
-	var sv_iv: float = PaceManager.get_subviewport_interval()
-	if sv_iv > 0.0:
-		_sv_accum += delta
-		if _sv_accum >= sv_iv:
-			_sv_accum = 0.0
-			if _dlg_active and _dlg_frame.visible:
-				_dlg_studio.render_target_update_mode = SubViewport.UPDATE_ONCE
-			if _story_backdrop.visible and _story_art.visible:
-				_story_studio.render_target_update_mode = SubViewport.UPDATE_ONCE

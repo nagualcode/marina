@@ -20,7 +20,9 @@ func _init() -> void:
 	material = m
 
 
-func take(veil: Color) -> void:
+## deep: nobody in the place even breathes meanwhile (the pause card, the map), and the screen is painted again only when
+## something on it changes. Behind a page of the story or a challenge they go on: the story may be moving them.
+func take(veil: Color, deep: bool = false) -> void:
 	if not is_inside_tree():
 		return
 	var m: ShaderMaterial = material as ShaderMaterial
@@ -31,7 +33,7 @@ func take(veil: Color) -> void:
 	if _over != null:
 		texture = _over.soft_picture()
 		m.set_shader_parameter("tint", _over.tint)
-		_over.rest(self, true)
+		_over.rest(self, true, deep)
 	else:
 		if _nothing == null:
 			var im: Image = Image.create_empty(4, 6, false, Image.FORMAT_RGB8)

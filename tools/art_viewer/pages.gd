@@ -19,15 +19,14 @@ func _ready() -> void:
 	if o.has("time"):                       # one moment, however late
 		stage.frozen = true
 		stage.time = float(o["time"])
+		Easel.now = stage.time
 		RenderingServer.global_shader_parameter_set("r3_env", Vector4(0.0, 0.0, stage.time, 0.0))
 	var place: Dictionary = {}
 	if o.has("place"):
-		var p: PlaceArt = (load("res://art/places/%s.scn" % o["place"]) as PackedScene).instantiate() as PlaceArt
-		place = p.lights
-		p.queue_free()
+		place = Easel.look_at(str(o["place"]), {})["light"]
 	var cols: int = maxi(1, int(size.x / cell.x))
 	for k in names.size():
-		var a: StageArt = load("res://art/pages/%s.res" % names[k]) as StageArt
+		var a: StageArt = Easel.set_of(names[k].trim_prefix("set_")) if names[k].begins_with("set_") else Easel.page(names[k])
 		var s: PhotoStudio = PhotoStudio.new()
 		s.open(Vector2i(cell))
 		s.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -35,7 +34,7 @@ func _ready() -> void:
 		box.position = Vector2(float(k % cols) * cell.x, float(k / cols) * cell.y)
 		box.size = cell
 		add_child(s)
-		if a.pieces > 0 or names[k].begins_with("set_"):
+		if a.kind == "set":
 			s.show_set(a, cell, place, Rect2(cell * 0.04, cell * 0.92))
 			s.light_piece(int(o.get("lit", -1)))
 		else:
@@ -43,8 +42,10 @@ func _ready() -> void:
 		box.texture = s.get_texture()
 		box.material = PhotoStudio.over()
 		add_child(box)
-	for _i in int(o.get("wait", 6)):
+	for i in int(o.get("wait", 6)):
 		await get_tree().process_frame
+		if i == 1 and o.has("lit"):         # the piece that sounds is brightest a moment later
+			stage.time += 0.12
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(str(o.get("out", "/tmp/pages.png")))
 	get_tree().quit()

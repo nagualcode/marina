@@ -242,6 +242,11 @@ func mark_place_seen(place_key: String) -> void:
 	request_save()
 
 
+## the hour when everybody has gone somewhere and nobody says where (chapter 5)
+static func all_gone(f: Dictionary) -> bool:
+	return bool(f.get("uniforme5", false)) and not bool(f.get("cap5", false))
+
+
 ## the song of each place, which changes with what has already happened there
 func get_music_for_place(place_key: String) -> String:
 	match place_key:
@@ -262,7 +267,7 @@ func get_music_for_place(place_key: String) -> String:
 		"raia":
 			return "prova"
 		"rua", "praca":
-			if Ch5Story.all_gone(flags):
+			if all_gone(flags):
 				return "balada"
 			if place_key == "praca":
 				return "praca" if has_flag("jam5") else "praca0"
